@@ -86,7 +86,7 @@ export default function HeaderTransparentScroll({ header, pageHasHero = false }:
             44 px sur 80 — tombait exactement dans sa partie faible, entre 27 % et 48 %
             d'opacité seulement.
 
-            Mesuré sur /theme/nutrition de RéseauSanté (photo claire et chargée, encre
+            Mesuré sur /theme/nutrition de Écosystème Santé de la Réunion (photo claire et chargée, encre
             `--foreground`) : contraste au PIRE de 2,41:1 sur le titre et 3,78:1 sur la
             nav, quand WCAG AA demande 4,5:1 — et 3:1 même pour du grand texte. La moyenne
             (5 à 7:1) expliquait que le défaut passe inaperçu : seuls les pixels les plus

@@ -1,6 +1,6 @@
 [← Index des projets](README.md) · [← Doc technique](../doc/README.md)
 
-# Projet RéseauSanté — Rézo Santé Réunion
+# Projet Écosystème Santé de la Réunion
 
 > **Document de travail du projet de configuration.** Il consigne l'état réel de la config au jour
 > de sa création, et surtout **ce que le produit ne sait pas faire** parmi ce qui a été demandé.
@@ -12,13 +12,14 @@
 > [Module Admin](../doc/30-module-admin.md) · [Module formEngine](../doc/28-module-formengine.md).
 > Mémoire : `[[project-rezo-sante-reunion]]`.
 
-Dernière mise à jour : **2026-09-08** (lot 5 §9 — création de fiches : 3 formulaires costum avec les champs **Thématiques** et **Bénéficiaires**, `typeObj` posé en base §6bis.1 ; lot 6 §9 — **changement de slug du costum en production**, `rezoSanteReunion` → `EcosystemeSanteReunion`).
+Dernière mise à jour : **2026-10-01** (lot 7 §9 — **renommage de la marque** en « Écosystème Santé de la Réunion », traduite en « Réunion Health Ecosystem »). Lots antérieurs : lot 5 §9 — création de fiches, 3 formulaires costum avec les champs **Thématiques** et **Bénéficiaires**, `typeObj` posé en base §6bis.1 ; lot 6 §9 — changement de slug du costum en production, `rezoSanteReunion` → `EcosystemeSanteReunion`.
 
 ---
 
 ## 1. Contexte du projet
 
-**RéseauSanté** (« Rézo Santé », domaine visé `rezoSanté.re`) est un réseau réunionnais de **santé
+**Écosystème Santé de la Réunion** (anciennement « RéseauSanté » / « Rézo Santé », domaine visé
+`rezoSanté.re`) est un réseau réunionnais de **santé
 globale** : il rassemble citoyens, associations et professionnels autour de la nutrition, de
 l'activité physique, du sommeil, des addictions, du bien-être mental et — depuis le lot 4 (27/08) —
 de la culture.
@@ -81,6 +82,7 @@ Deux conséquences de conception, à ne pas perdre de vue :
 | 2026-08-27 | Claude | Lot 4 (suite) — **correctif de lisibilité des héros `hero-tinted-overlay`** : `drop-shadow`/`drop-shadow-lg` de Tailwind (≤ 0,15 d'opacité) remplacés par deux utilitaires dédiés `hero-text-shadow`/`hero-text-shadow-strong` (`shared.css`), posés en custom properties surchargeables via `theme.customCSS` (même patron que `--color-hero-tint`). Composant **partagé** avec `nos-commune` : vérifié en clair/sombre/mobile sur les deux configs, aucune régression. Documenté au passage : la cloche de notifications (`header.utilities.notifications`) est active depuis l'origine de cette config, jamais consignée jusqu'ici (§4.1, §10). |
 | 2026-09-08 | Claude | Lot 5 — **création de fiches** : `typeObj` du costum posé en base (`thematic` sur les 3 collections, `beneficiaires` sur les projets, §6bis.1), puis les 3 formulaires costum `rezo-sante-{acteur,projet,ressource}`, leurs routes d'édition bornées et la réconciliation `tags` ⇄ `thematic`. Voir §9. |
 | 2026-09-08 | Claude | Lot 6 — **changement de slug du costum en production** : `rezoSanteReunion` → `EcosystemeSanteReunion`, répercuté sur `sites.json`, les 10 `baseParams`, les 4 sources d'onglets admin, les 3 routes `editModals`, les 3 `costumForms` et la palette de commandes. Dossier d'assets `images/rezoSanteReunion/` inchangé (clé distincte). Voir §9. |
+| 2026-10-01 | Claude | Lot 7 — **renommage de la marque** en « Écosystème Santé de la Réunion », traduite en anglais par « Réunion Health Ecosystem » : 64 occurrences de texte visible dans la config (titre, logo, pied de page, titres SEO, pages légales, FAQ) et 4 commentaires de code. Voir §9. |
 
 ---
 
@@ -822,6 +824,55 @@ Gates rejoués le 08/09 :
 | `typecheck` / `lint` | ✅ / ✅ |
 | `test:unit` (préflight inclus) | ✅ **3140/3146** (6 skip) — **aucun échec** |
 | `config:surface --check` | ⛔ **rouge AVANT ce lot** : le fichier généré est périmé de 3 configs entières (`equipements-Sportifs-Scolaire`, `maison-sport-sante-la-tampon`, `relief`). Régénération volontairement laissée hors de ce lot — elle produit 800+ lignes étrangères. À traiter dans son propre commit |
+
+**Lot 7 — 01/10 — renommage de la marque.** Le site s'appelle désormais **Écosystème Santé de la
+Réunion** (anciennement « RéseauSanté »). Le nom n'apparaissait que dans du texte **visible** — aucune
+clé, aucun identifiant — d'où un renommage mécanique vérifié par recomptage, la structure de la config
+restant identique au caractère près.
+
+| Surface | Occurrences |
+|---|---|
+| `meta.title` · `header.logoTitle` · `footer.copyright` · `footer.contactSection` | 1 chacune (fr + en) |
+| `pages[].title` et `pages[].seo.{title,description}` | 11 titres SEO, 5 titres de page, 4 descriptions (fr + en) |
+| Prose des pages légales (`mentions-legales`, `confidentialite`), sous-titre d'accueil, FAQ | 5 blocs `html` + 3 chaînes (fr + en) |
+| Commentaires de code nommant le site (`index-rezo-sante-reunion.css`, `HeaderTransparentScroll.tsx`, `.design-sync/previews/HeroCarousel.tsx`, `costum/rezo-sante/fns.ts`) | 1 chacun |
+
+**64 occurrences dans la config, 4 dans le code.** Inchangés : le slug
+(`EcosystemeSanteReunion`, cf. lot 6), le nom du fichier de config, la feuille CSS, le dossier
+d'assets, le domaine et l'app Coolify.
+
+**La marque est TRADUITE, contrairement à l'ancienne.** `RéseauSanté` était un nom forgé, identique
+dans les deux langues ; « Écosystème Santé de la Réunion » est descriptif, donc l'anglais porte
+**« Réunion Health Ecosystem »** — registre déjà en place dans la config (« Réunion » sans « Island »,
+« whole-person health » pour « santé globale »). Partage net et vérifié par recomptage : **32
+occurrences `fr`** et **32 occurrences `en`**, aucune ailleurs. Les commentaires de code, eux, sont en
+français et gardent le nom français.
+
+Composés résultants : `meta.title` → `Réunion Health Ecosystem` ; `footer.copyright` →
+`© 2026 Réunion Health Ecosystem — Réunion whole-person health network.` ; titres SEO →
+`Nutrition — Réunion Health Ecosystem`. La prose des pages légales passe sans retouche
+(« Réunion Health Ecosystem processes personal data in accordance with… »).
+
+> ⚠ **Deux points de forme à arbitrer, non touchés.**
+> 1. `header.logoTitle` est rendu en `truncate` (`HeaderTransparentScroll.tsx`) : le gabarit ne casse
+>    pas, mais 29 caractères au lieu de 11 seront **coupés par une ellipse** sur les écrans étroits.
+>    À vérifier au navigateur ; si c'est gênant, la forme courte va dans `logoTitle` et le reste dans
+>    `logoSubtitle`, qui est là pour ça.
+> 2. Le couple titre + sous-titre répète « Santé » et « Réunion » (« Écosystème Santé de la Réunion /
+>    Santé globale à La Réunion »). Resserrer le sous-titre est une décision éditoriale, pas technique.
+>
+> `meta.keywords` n'a pas été enrichi du nouveau nom — ce serait du SEO non demandé.
+> 3. Une phrase d'accueil répète l'île : « À La Réunion, Écosystème Santé de la Réunion relie… », et
+>    son équivalent anglais à l'identique. C'est inhérent au nom choisi, présent dans les DEUX langues,
+>    et relève de la relecture éditoriale — la prose du client n'a pas été réécrite.
+
+Gates rejoués le 01/10 :
+
+| Gate | Résultat |
+|---|---|
+| `config:validate` | ✅ 15 pages · 44 sections |
+| `audit:config` | ✅ **RAS** — parité fr/en conservée (les deux langues portent la même chaîne) |
+| `test:unit` | ✅ **5472/5473** — l'unique échec, `bundle-size`, est **antérieur et sans lien** : il mesure un bundle construit le 30/09, qui ne contient aucune occurrence de la marque (la config n'est pas embarquée) |
 
 ---
 

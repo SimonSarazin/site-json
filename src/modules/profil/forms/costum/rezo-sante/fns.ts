@@ -1,5 +1,5 @@
 /**
- * Module des costums EcosystemeSanteReunion (RéseauSanté) : les deux seules clés de code des trois
+ * Module des costums EcosystemeSanteReunion (Écosystème Santé de la Réunion) : les deux seules clés de code des trois
  * formulaires (`rezo-sante-acteur` / `-projet` / `-ressource`), tout le reste vivant en DONNÉES dans
  * `config.prod.rezo-sante-reunion.json` → `costumForms`.
  *
