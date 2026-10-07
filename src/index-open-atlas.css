@@ -1,0 +1,219 @@
+@import 'tailwindcss';
+@import "tw-animate-css";
+@import "./styles/shared.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Ce fichier ne porte AUCUNE couleur : la palette, les polices, le rayon, les ombres et
+   l'espacement vivent dans `config.theme` (config.prod.open-atlas.json) et sont injectés
+   au runtime — SSR compris — par `SiteTheme`. Même modèle que index-cyber-reunion.css. */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-serif: var(--font-serif);
+  /* Rôle d'AFFICHAGE : les titres suivent la police `sans` du thème (le `serif`
+     de la palette OpenAtlas est générique — pas une police de titre). */
+  --font-display: var(--font-sans);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow: var(--shadow);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
+
+  /* Custom breakpoint for extra small screens */
+  --breakpoint-xs: 475px;
+}
+
+/* Safelist responsive grid-cols */
+@source inline("{,sm:,md:,lg:}grid-cols-{1..6}");
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border);
+  }
+
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+  }
+
+  :root {
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    font-weight: 400;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    letter-spacing: var(--tracking-normal);
+  }
+
+  /* Titres : police d'affichage, resserrée. */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  /* Chiffres et identifiants en police mono. */
+  .tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+
+  p {
+    @apply text-foreground;
+  }
+
+  a {
+    @apply text-primary hover:text-primary/80;
+    text-decoration: inherit;
+  }
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Custom prose styles for markdown content */
+.prose {
+  max-width: none;
+}
+
+.prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6 {
+  color: var(--foreground);
+}
+
+.prose p {
+  color: var(--muted-foreground);
+}
+
+.prose a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.prose a:hover {
+  color: color-mix(in oklch, var(--primary) 80%, transparent);
+}
+
+.prose code {
+  background: var(--muted);
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  font-size: 0.875em;
+}
+
+.prose pre {
+  background: var(--muted);
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+}
+
+.prose blockquote {
+  border-left: 4px solid var(--primary);
+  padding-left: 1rem;
+  margin: 1.5rem 0;
+  font-style: italic;
+  color: var(--muted-foreground);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--muted);
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklch, var(--muted-foreground) 30%, transparent);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklch, var(--muted-foreground) 50%, transparent);
+}
+
+/* Surcharges des tokens partagés (styles/shared.css). */
+:root {
+  /* Bande décorée des `searchHeader`/`cta-newsletter` : suit le mode courant. */
+  --gradient-section: linear-gradient(135deg,
+    color-mix(in oklab, var(--primary) 10%, var(--background)),
+    color-mix(in oklab, var(--accent) 16%, var(--background)));
+}
+
+.dark {
+  --gradient-section: linear-gradient(135deg,
+    color-mix(in oklab, var(--primary) 22%, var(--background)),
+    color-mix(in oklab, var(--accent) 14%, var(--background)));
+}
+
+/* ══ Styles propres à OpenAtlas ══ */
+
+/* Bannière d'accueil (section `hero`) : l'entité n'a pas d'image de bannière et
+   HeroEntityBanner pose un texte blanc — on lui donne un fond de marque. Rouges
+   PROFONDS de la palette (chart-3/4) : le bouton `accent` (= primary) doit ressortir
+   dessus. Une image fournie plus tard se superpose à ce fond. */
+#hero {
+  background: linear-gradient(135deg, var(--chart-4), var(--chart-3));
+}

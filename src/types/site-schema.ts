@@ -1588,6 +1588,7 @@ import {
 } from "@/modules/cagnotte/schema";
 import { CoFormSectionSchema } from "@/modules/coform/schema";
 import { ToolsCatalogSectionSchema } from "@/modules/toolsCatalog/schema";
+import { CompactDashboardSectionSchema } from "@/modules/compact/schema";
 import {
   AacConfigSchema,
   AacDirectorySectionSchema,
@@ -1712,6 +1713,7 @@ export const Section = z.discriminatedUnion("type", [
   CagnotteLayoutSectionSchema,
   CoFormSectionSchema,
   ToolsCatalogSectionSchema,
+  CompactDashboardSectionSchema,
   AacDirectorySectionSchema,
   AacHighlightSectionSchema,
   DataObservatorySectionSchema,

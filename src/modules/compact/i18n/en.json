@@ -1,0 +1,67 @@
+{
+  "login": {
+    "title": "Dashboard for members only",
+    "text": "Sign in to see the community, projects and actions.",
+    "button": "Sign in"
+  },
+  "error": {
+    "title": "Dashboard unavailable",
+    "retry": "Retry"
+  },
+  "community": {
+    "title": "Community",
+    "active": "Active in the last {{days}} days",
+    "all": "All members",
+    "groups": "Groups",
+    "people": "People",
+    "noGroups": "No group defined.",
+    "noPeople": "Nobody to show."
+  },
+  "projects": {
+    "title": "Projects",
+    "favoritesOnly": "Only show my favourite projects",
+    "allStates": "All stages",
+    "stateFilter": "Filter by stage",
+    "total": "{{shown}} shown out of {{total}} projects",
+    "financed": "Funding raised",
+    "toPay": "Left to pay",
+    "organization": "Organization",
+    "empty": "No project active in the last {{days}} days."
+  },
+  "actions": {
+    "title": "Actions",
+    "filterAll": "All",
+    "filterTodo": "To do",
+    "filterDone": "Done",
+    "pending": "{{count}} to finish",
+    "completed": "{{count}} completed",
+    "urgent": "{{count}} urgent",
+    "clearFocus": "Back to all actions",
+    "paid": "Paid €{{paid}} of €{{credits}}",
+    "minutes": "{{count}} min",
+    "empty": "No actions available."
+  },
+  "header": {
+    "credits": "My credits",
+    "creditsTitle": "Signed-in user's credits in this organization",
+    "pledges": "To pay in",
+    "pledgesTitle": "Funding pledges still to pay in",
+    "payables": "To pay",
+    "payablesTitle": "Actions completed less than {{days}} days ago still to pay",
+    "today": "Today",
+    "todayTitle": "{{actions}} task(s) and {{subtasks}} subtask(s) completed today",
+    "todayEmpty": "Nothing completed today.",
+    "tasks": "{{count}} task(s)",
+    "toTest": "To test",
+    "toTestTitle": "Tasks handed in less than {{days}} days ago, waiting for testing",
+    "breadcrumb": "Current selection",
+    "next": "Next:",
+    "noEvent": "No event",
+    "rvTitle": "Today, don't forget!",
+    "rvToday": "My appointments today",
+    "rvSoon": "This week and next",
+    "rvLater": "Later",
+    "none": "Nothing to show.",
+    "failed": "Error"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "login": {
+    "title": "Tableau de bord réservé aux membres",
+    "text": "Connectez-vous pour voir la communauté, les projets et les actions.",
+    "button": "Se connecter"
+  },
+  "error": {
+    "title": "Tableau de bord indisponible",
+    "retry": "Réessayer"
+  },
+  "community": {
+    "title": "Communauté",
+    "active": "Actifs sur {{days}} jours",
+    "all": "Tous les membres",
+    "groups": "Groupes",
+    "people": "Personnes",
+    "noGroups": "Aucun groupe défini.",
+    "noPeople": "Personne à afficher."
+  },
+  "projects": {
+    "title": "Projets",
+    "favoritesOnly": "N'afficher que mes projets favoris",
+    "allStates": "Tous les avancements",
+    "stateFilter": "Filtrer par avancement",
+    "total": "{{shown}} affichés sur {{total}} projets",
+    "financed": "Financement obtenu",
+    "toPay": "Reste à payer",
+    "organization": "Organisation",
+    "empty": "Aucun projet actif sur {{days}} jours."
+  },
+  "actions": {
+    "title": "Actions",
+    "filterAll": "Tous",
+    "filterTodo": "À faire",
+    "filterDone": "Fait",
+    "pending": "{{count}} à finir",
+    "completed": "{{count}} terminées",
+    "urgent": "{{count}} urgentes",
+    "clearFocus": "Revenir à toutes les actions",
+    "paid": "Payé {{paid}} € sur {{credits}} €",
+    "minutes": "{{count}} min",
+    "empty": "Pas d'actions disponibles."
+  },
+  "header": {
+    "credits": "Mes crédits",
+    "creditsTitle": "Crédits de l'utilisateur connecté dans cette organisation",
+    "pledges": "À verser",
+    "pledgesTitle": "Promesses de financement encore à verser",
+    "payables": "À payer",
+    "payablesTitle": "Actions terminées depuis moins de {{days}} jours restant à payer",
+    "today": "Aujourd'hui",
+    "todayTitle": "{{actions}} tâche(s) et {{subtasks}} sous-tâche(s) terminée(s) aujourd'hui",
+    "todayEmpty": "Rien de terminé aujourd'hui.",
+    "tasks": "{{count}} tâche(s)",
+    "toTest": "À tester",
+    "toTestTitle": "Tâches rendues depuis moins de {{days}} jours, en attente de test",
+    "breadcrumb": "Sélection en cours",
+    "next": "Prochain :",
+    "noEvent": "Aucun événement",
+    "rvTitle": "Aujourd'hui, n'oublie pas !",
+    "rvToday": "Mes rendez-vous d'aujourd'hui",
+    "rvSoon": "Cette semaine et la suivante",
+    "rvLater": "Plus tard",
+    "none": "Rien à afficher.",
+    "failed": "Erreur"
+  }
+}

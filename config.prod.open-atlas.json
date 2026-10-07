@@ -1,0 +1,302 @@
+{
+  "version": "1.0.0",
+  "generated": "2026-09-30T12:28:13.048Z",
+  "meta": {
+    "title": {
+      "fr": "OpenAtlas",
+      "en": "OpenAtlas"
+    },
+    "description": {
+      "fr": "OpenAtlas",
+      "en": "OpenAtlas"
+    },
+    "defaultLang": "fr",
+    "languages": [
+      "fr",
+      "en"
+    ],
+    "favicon": "",
+    "themeColor": "#ea4856",
+    "keywords": [
+      "OpenAtlas",
+      "cartographie",
+      "communs"
+    ]
+  },
+  "theme": {
+    "defaultMode": "light",
+    "colors": {
+      "light": {
+        "background": "#ffffff",
+        "foreground": "#171717",
+        "card": "#ffffff",
+        "cardForeground": "#171717",
+        "popover": "#ffffff",
+        "popoverForeground": "#171717",
+        "primary": "#ea4856",
+        "primaryForeground": "#fafafa",
+        "secondary": "#f5f5f5",
+        "secondaryForeground": "#171717",
+        "muted": "#f5f5f5",
+        "mutedForeground": "#737373",
+        "accent": "#ea4856",
+        "accentForeground": "#fafafa",
+        "destructive": "#ef4444",
+        "destructiveForeground": "#fafafa",
+        "border": "#e3e3e3",
+        "input": "#e3e3e3",
+        "ring": "#ea4856",
+        "chart1": "#ea4856",
+        "chart2": "#e41b2c",
+        "chart3": "#b71523",
+        "chart4": "#89101a",
+        "chart5": "#5b0b11",
+        "sidebar": "#f5f5f5",
+        "sidebarForeground": "#171717",
+        "sidebarPrimary": "#ea4856",
+        "sidebarPrimaryForeground": "#fafafa",
+        "sidebarAccent": "#e3e3e3",
+        "sidebarAccentForeground": "#171717",
+        "sidebarBorder": "#e3e3e3",
+        "sidebarRing": "#ea4856"
+      },
+      "dark": {
+        "background": "#171717",
+        "foreground": "#fafafa",
+        "card": "#171717",
+        "cardForeground": "#fafafa",
+        "popover": "#171717",
+        "popoverForeground": "#fafafa",
+        "primary": "#ea4856",
+        "primaryForeground": "#171717",
+        "secondary": "#242424",
+        "secondaryForeground": "#fafafa",
+        "muted": "#242424",
+        "mutedForeground": "#a3a3a3",
+        "accent": "#f33939",
+        "accentForeground": "#171717",
+        "destructive": "#7f1d1d",
+        "destructiveForeground": "#fafafa",
+        "border": "#2e2e2e",
+        "input": "#2e2e2e",
+        "ring": "#ea4856",
+        "chart1": "#ea4856",
+        "chart2": "#e41b2c",
+        "chart3": "#b71523",
+        "chart4": "#89101a",
+        "chart5": "#5b0b11",
+        "sidebar": "#242424",
+        "sidebarForeground": "#fafafa",
+        "sidebarPrimary": "#ea4856",
+        "sidebarPrimaryForeground": "#171717",
+        "sidebarAccent": "#2e2e2e",
+        "sidebarAccentForeground": "#fafafa",
+        "sidebarBorder": "#2e2e2e",
+        "sidebarRing": "#ea4856"
+      }
+    },
+    "typography": {
+      "fontFamily": {
+        "sans": [
+          "sans-serif"
+        ],
+        "serif": [
+          "serif"
+        ],
+        "mono": [
+          "monospace"
+        ]
+      },
+      "letterSpacing": "normal"
+    },
+    "spacing": {
+      "base": "0.25rem"
+    },
+    "borderRadius": {
+      "base": "0.5rem"
+    },
+    "shadows": {
+      "light": {
+        "shadow2xs": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.05)",
+        "shadowXs": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.05)",
+        "shadowSm": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.10), 0rem 1px 2px -1px hsl(0 0% 0% / 0.10)",
+        "shadow": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.10), 0rem 1px 2px -1px hsl(0 0% 0% / 0.10)",
+        "shadowMd": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.10), 0rem 2px 4px -1px hsl(0 0% 0% / 0.10)",
+        "shadowLg": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.10), 0rem 4px 6px -1px hsl(0 0% 0% / 0.10)",
+        "shadowXl": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.10), 0rem 8px 10px -1px hsl(0 0% 0% / 0.10)",
+        "shadow2xl": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.25)"
+      },
+      "dark": {
+        "shadow2xs": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.15)",
+        "shadowXs": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.15)",
+        "shadowSm": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.30), 0rem 1px 2px -1px hsl(0 0% 0% / 0.30)",
+        "shadow": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.30), 0rem 1px 2px -1px hsl(0 0% 0% / 0.30)",
+        "shadowMd": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.30), 0rem 2px 4px -1px hsl(0 0% 0% / 0.30)",
+        "shadowLg": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.30), 0rem 4px 6px -1px hsl(0 0% 0% / 0.30)",
+        "shadowXl": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.30), 0rem 8px 10px -1px hsl(0 0% 0% / 0.30)",
+        "shadow2xl": "0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.75)"
+      }
+    },
+    "customCSS": ""
+  },
+  "header": {
+    "type": "standard",
+    "logoSize": "lg",
+    "nav": [
+      {
+        "label": {
+          "fr": "Compact",
+          "en": "Compact"
+        },
+        "path": "/compact"
+      },
+      {
+        "label": {
+          "fr": "Membres",
+          "en": "Members"
+        },
+        "path": "/membres"
+      }
+    ],
+    "sticky": true,
+    "height": "lg",
+    "utilities": {
+      "themeSwitch": true,
+      "langSwitch": true,
+      "search": false,
+      "auth": true,
+      "cart": false,
+      "notifications": true
+    }
+  },
+  "footer": {
+    "type": "contact-partners",
+    "copyright": {
+      "fr": "© 2026 OpenAtlas",
+      "en": "© 2026 OpenAtlas"
+    }
+  },
+  "pages": [
+    {
+      "path": "/",
+      "title": {
+        "fr": "OpenAtlas",
+        "en": "OpenAtlas"
+      },
+      "layout": "fullwidth",
+      "sections": [
+        {
+          "type": "hero-entity-banner",
+          "id": "hero",
+          "props": {
+            "headline": {
+              "fr": "OpenAtlas",
+              "en": "OpenAtlas"
+            },
+            "subhead": {
+              "fr": "Bienvenue sur OpenAtlas",
+              "en": "Welcome to OpenAtlas"
+            },
+            "ctaButtons": [
+              {
+                "label": {
+                  "fr": "Découvrir",
+                  "en": "Discover"
+                },
+                "path": "/compact",
+                "variant": "default"
+              }
+            ],
+            "showScrollIndicator": false
+          }
+        },
+        {
+          "type": "cta",
+          "id": "cta-compact",
+          "props": {
+            "headline": {
+              "fr": "Explorer OpenAtlas",
+              "en": "Explore OpenAtlas"
+            },
+            "subhead": {
+              "fr": "Accédez à la vue compacte.",
+              "en": "Open the compact view."
+            },
+            "buttons": [
+              {
+                "label": {
+                  "fr": "Voir",
+                  "en": "View"
+                },
+                "href": "/compact",
+                "variant": "default"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "path": "/compact",
+      "title": {
+        "fr": "Compact",
+        "en": "Compact"
+      },
+      "layout": "fullwidth",
+      "sections": [
+        {
+          "type": "compactDashboard",
+          "id": "compact",
+          "props": {
+            "defaultActionFilter": "all"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/membres",
+      "title": {
+        "fr": "Membres - OpenAtlas",
+        "en": "Members - OpenAtlas"
+      },
+      "layout": "fullwidth",
+      "sections": [
+        {
+          "type": "searchHeader",
+          "id": "membres-header",
+          "props": {
+            "headline": {
+              "fr": "Membres",
+              "en": "Members"
+            },
+            "subhead": {
+              "fr": "Les membres d'OpenAtlas",
+              "en": "OpenAtlas members"
+            }
+          }
+        },
+        {
+          "type": "member",
+          "id": "section-membres",
+          "props": {
+            "title": {
+              "fr": "Membres d'OpenAtlas",
+              "en": "OpenAtlas members"
+            },
+            "showRole": true,
+            "showManagement": true,
+            "showCard": false,
+            "card": {
+              "type": "profile",
+              "showStats": false,
+              "showDescription": true,
+              "showAddress": true,
+              "detailsMode": "drawer"
+            },
+            "className": "container mx-auto px-4 py-12"
+          }
+        }
+      ]
+    }
+  ]
+}
