@@ -35,11 +35,12 @@ export function formatAmount(amount: number): string {
 
 /**
  * Image servie par le backend : les chemins relatifs (`/upload/…`) sont
- * préfixés par la base de l'API, les URL absolues passent telles quelles.
+ * préfixés par la base de l'API ; les URL absolues (http, `//`, `data:`)
+ * passent telles quelles.
  */
 export function mediaUrl(path: string | null, baseUrl: string): string | undefined {
   if (!path) return undefined;
-  if (/^https?:\/\//.test(path)) return path;
+  if (/^(https?:|data:|\/\/)/.test(path)) return path;
   return `${baseUrl.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
 }
 

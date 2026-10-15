@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { LocalizedString } from "@/types/locale-schema";
 
 /**
  * Section `compactDashboard` : tableau de bord de pilotage de l'entité du site
@@ -13,8 +12,6 @@ export const CompactDashboardSectionSchema = z.object({
   id: z.string().optional(),
   props: z
     .object({
-      /** Titre au-dessus de la grille ; défaut : nom de l'entité. */
-      title: LocalizedString.optional(),
       /** Filtre d'actions actif à l'ouverture (défaut `todo`). */
       defaultActionFilter: z.enum(["all", "todo", "done"]).optional(),
       className: z.string().optional(),

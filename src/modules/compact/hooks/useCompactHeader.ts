@@ -1,7 +1,8 @@
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useCocolight } from "@/hooks/useCocolight";
+import { toDay } from "../lib/compactDay";
 import { dayBounds, toRendezVous } from "../lib/compactHeader";
-import type { CompactDayProject, CompactHeaderData, CompactHeaderWidget, CompactPayable, CompactPromise, CompactToTest } from "../types";
+import type { CompactDayProject, CompactHeaderData, CompactHeaderWidget, CompactMyPayments, CompactPayable, CompactPromise, CompactToTest } from "../types";
 
 /** Fenêtre des pastilles « À payer » et « À tester » (défaut legacy : 120 jours). */
 const WINDOW_DAYS = 120;
@@ -36,6 +37,8 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
           if (!res) return null;
           return {
             totalRemaining: num(res.totalRemaining),
+            totalEngaged: num(res.totalEngaged),
+            totalPaid: num(res.totalPaid),
             items: rows(res.promises).map((p) => ({
               answerId: String(p.answerId ?? ""),
               projectId: String(p.projectId ?? ""),
@@ -44,6 +47,7 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
               poste: String(p.poste ?? ""),
               engaged: num(p.engaged),
               paid: num(p.paid),
+              pending: num(p.pending),
               remaining: num(p.remaining),
             })) as CompactPromise[],
           };
@@ -58,15 +62,28 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
           if (!res) return null;
           return {
             totalRemaining: num(res.totalRemaining),
+            totalCredits: num(res.totalCredits),
+            totalPaid: num(res.totalPaid),
+            count: num(res.count),
             days: num(res.days) || WINDOW_DAYS,
             items: rows(res.payables).map((p) => ({
               actionId: String(p.actionId ?? ""),
               actionName: String(p.actionName ?? ""),
+              projectId: String(p.projectId ?? ""),
               projectName: String(p.projectName ?? ""),
-              doneAtFormatted: String(p.doneAtFormatted ?? ""),
+              milestoneId: String(p.milestoneId ?? ""),
+              milestoneName: String(p.milestoneName ?? ""),
+              doneAt: Number.isFinite(Number(p.doneAt)) && p.doneAt !== null ? Number(p.doneAt) : null,
               credits: num(p.credits),
               paid: num(p.paid),
+              pending: num(p.pending),
               remaining: num(p.remaining),
+              contributors: rows(p.contributors).map((c) => ({
+                id: String(c.id ?? ""),
+                name: String(c.name ?? ""),
+                due: num(c.due),
+                paid: num(c.paid),
+              })),
             })) as CompactPayable[],
           };
         },
@@ -84,7 +101,9 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
             items: rows(res.actions).map((a) => ({
               actionId: String(a.actionId ?? ""),
               name: String(a.name ?? ""),
+              projectId: String(a.projectId ?? ""),
               projectName: String(a.projectName ?? ""),
+              milestoneName: String(a.milestoneName ?? ""),
               minutes: num(a.minutes),
               declaredBy: String(a.declaredBy ?? ""),
               waitingSince: num(a.waitingSince),
@@ -145,4 +164,55 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
     today: today.data ?? null,
     rendezVous: rendezVous.data ?? null,
   };
+}
+
+/** Paiements reçus par l'utilisateur connecté ; chargés à l'ouverture de la fenêtre seulement. */
+export function useMyPayments(open: boolean) {
+  const { api, loading, me } = useCocolight();
+  const userId = me?.id ?? "";
+
+  return useQuery({
+    queryKey: ["compact", "header", "mypayments", userId],
+    queryFn: async (): Promise<CompactMyPayments> => {
+      const raw = await api!.endpointApi.getMyPayments({ userId });
+      const res = okOrNull(raw);
+      if (!res) throw new Error((raw as { msg?: string } | null)?.msg ?? "Paiements indisponibles");
+      return {
+        count: num(res.count),
+        total: num(res.total),
+        totalPending: num(res.totalPending),
+        totalConfirmed: num(res.totalConfirmed),
+        payments: rows(res.payments).map((p) => ({
+          actionId: String(p.actionId ?? ""),
+          actionName: String(p.actionName ?? ""),
+          financerName: String(p.financerName ?? ""),
+          amount: num(p.amount),
+          type: String(p.type ?? ""),
+          day: String(p.dateFormatted ?? "").slice(0, 10),
+          pending: p.confirmation === "pending",
+        })),
+      };
+    },
+    enabled: open && !loading && !!api && !!userId,
+    staleTime: 30_000,
+  });
+}
+
+/** Une journée de l'utilisateur connecté (fenêtre « Ma journée ») ; chargée seulement quand elle est ouverte. */
+export function useDay(open: boolean, date: Date) {
+  const { api, loading, me } = useCocolight();
+  const userId = me?.id ?? "";
+  const bounds = dayBounds(date);
+
+  return useQuery({
+    queryKey: ["compact", "header", "day", userId, bounds.from],
+    queryFn: async () => {
+      const raw = await api!.endpointApi.getTodayTimeSpent({ userId, ...bounds });
+      const res = okOrNull(raw);
+      if (!res) throw new Error((raw as { msg?: string } | null)?.msg ?? "Journée indisponible");
+      return toDay(res);
+    },
+    enabled: open && !loading && !!api && !!userId,
+    staleTime: 30_000,
+  });
 }

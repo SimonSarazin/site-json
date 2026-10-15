@@ -9,6 +9,7 @@ import type { CompactAction, CompactActionFilter } from "../types";
 import { Panel } from "./Panel";
 
 interface ActionsPanelProps {
+  className?: string;
   actions: CompactAction[];
   loading: boolean;
   filter: CompactActionFilter;
@@ -21,7 +22,7 @@ const FILTERS: { value: CompactActionFilter; key: string }[] = [
   { value: "done", key: "actions.filterDone" },
 ];
 
-export function ActionsPanel({ actions, loading, filter, onFilterChange }: ActionsPanelProps) {
+export function ActionsPanel({ className, actions, loading, filter, onFilterChange }: ActionsPanelProps) {
   const t = useT("modules/compact");
   const { currentLocale } = useLocalization();
   const counts = useMemo(() => countActions(actions), [actions]);
@@ -32,6 +33,7 @@ export function ActionsPanel({ actions, loading, filter, onFilterChange }: Actio
 
   return (
     <Panel
+      className={className}
       title={t("actions.title")}
       icon={<ListTodo className="size-4" />}
       tools={
@@ -61,7 +63,7 @@ export function ActionsPanel({ actions, loading, filter, onFilterChange }: Actio
             <CircleCheck className="size-3.5" />
             {t("actions.completed", undefined, { count: counts.done })}
           </span>
-          <span className="flex items-center gap-1 text-destructive">
+          <span className="flex items-center gap-1 text-primary">
             <AlertCircle className="size-3.5" />
             {t("actions.urgent", undefined, { count: counts.urgent })}
           </span>
@@ -77,20 +79,20 @@ export function ActionsPanel({ actions, loading, filter, onFilterChange }: Actio
       ) : shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("actions.empty")}</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-1.5">
           {shown.map((action) => {
             const done = isDone(action);
             const fullyPaid = action.credits > 0 && (action.paymentStatus === "payed" || action.paid >= action.credits);
             return (
-              <li key={action.id} className="flex gap-3 rounded-md border px-3 py-2">
+              <li key={action.id} className="flex gap-2.5 rounded-md border px-2.5 py-1.5">
                 {done ? (
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                 ) : (
                   <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className={cn("text-sm font-medium", done && "text-muted-foreground line-through")}>
-                    {action.importance === "urgent" && <AlertCircle className="mr-1 inline size-3.5 text-destructive" aria-hidden />}
+                  <p className={cn("text-[13px] font-medium leading-snug", done && "text-muted-foreground line-through")}>
+                    {action.importance === "urgent" && <AlertCircle className="mr-1 inline size-3.5 text-primary" aria-hidden />}
                     {action.name}
                   </p>
                   {action.parentName && <p className="truncate text-xs text-muted-foreground">{action.parentName}</p>}

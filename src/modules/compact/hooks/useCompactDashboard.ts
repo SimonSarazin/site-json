@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCocolight } from "@/hooks/useCocolight";
-import type { CompactAction, CompactDashboardData, CompactFocus } from "../types";
+import { actionsCriteria, isEmptyFocus } from "../lib/compactFocus";
+import { toHoursRows } from "../lib/compactHours";
+import type { CompactAction, CompactDashboardData, CompactFocus, CompactMilestone, CompactNewsData } from "../types";
 
 export const COMPACT_QUERY_KEYS = {
   DASHBOARD: (contextId: string | null) => ["compact", "dashboard", contextId] as const,
   ACTIONS: (contextId: string | null, focus: CompactFocus) => ["compact", "actions", contextId, focus] as const,
+  MILESTONES: (contextId: string | null, projectId: string | null) => ["compact", "milestones", contextId, projectId] as const,
 };
 
 type Refusal = { result: false; error: string };
@@ -37,26 +40,97 @@ export function useCompactDashboard() {
 }
 
 /**
- * Actions d'un projet ou d'une personne. Sans focus, c'est la liste du
- * tableau de bord qui sert : pas de requête.
+ * Actions de la pile de filtres (projet, jalon, personne, cumulables). Sans
+ * filtre, c'est la liste du tableau de bord qui sert : pas de requête.
  */
 export function useCompactActions(focus: CompactFocus, rangeDays: number) {
   const { api, loading, me, contextId, contextType } = useCocolight();
-  const enabled = focus.kind !== "all" && !loading && !!api && !!me && !!contextId && !!contextType;
+  const enabled = !isEmptyFocus(focus) && !loading && !!api && !!me && !!contextId && !!contextType;
 
   return useQuery({
     queryKey: COMPACT_QUERY_KEYS.ACTIONS(contextId ?? null, focus),
     queryFn: async () => {
-      if (focus.kind === "all") return [];
       const response = await api!.endpointApi.compactActions({
         contextId: contextId!,
         contextType: contextType as "organizations" | "projects",
         range: rangeDays,
-        ...(focus.kind === "project" ? { parentId: focus.id } : { userId: focus.id }),
+        ...actionsCriteria(focus),
       });
       return unwrap(response as { result: true; actions: CompactAction[] } | Refusal).actions;
     },
     enabled,
     staleTime: 30 * 1000,
+  });
+}
+
+/** Jalons non clos du projet sélectionné ; pas de requête sans projet. */
+export function useCompactMilestones(projectId: string | null) {
+  const { api, loading, me, contextId, contextType } = useCocolight();
+  const enabled = !!projectId && !loading && !!api && !!me && !!contextId && !!contextType;
+
+  return useQuery({
+    queryKey: COMPACT_QUERY_KEYS.MILESTONES(contextId ?? null, projectId),
+    queryFn: async () => {
+      const response = await api!.endpointApi.compactMilestones({
+        contextId: contextId!,
+        contextType: contextType as "organizations" | "projects",
+        projectId: projectId!,
+      });
+      return unwrap(response as { result: true; milestones: CompactMilestone[] } | Refusal).milestones;
+    },
+    enabled,
+    staleTime: 60 * 1000,
+  });
+}
+
+/**
+ * Heures validées : par projet pour la personne sélectionnée (dans le projet
+ * / jalon s'il y en a), sinon par personne pour le projet (ou le jalon).
+ * Rien sans sélection.
+ */
+export function useCompactHours(focus: CompactFocus) {
+  const { api, loading, me } = useCocolight();
+  const enabled = !isEmptyFocus(focus) && !loading && !!api && !!me;
+  const milestone = focus.projectId && focus.milestoneId ? { milestoneId: focus.milestoneId } : {};
+
+  return useQuery({
+    queryKey: ["compact", "hours", focus] as const,
+    queryFn: async () => {
+      // Une personne : ses heures par projet, restreintes au projet / jalon s'il y en a.
+      if (focus.personId) {
+        const res = await api!.endpointApi.getDoneHoursByUser({
+          userId: focus.personId,
+          ...(focus.projectId ? { projectId: focus.projectId } : {}),
+          ...milestone,
+        });
+        return toHoursRows((res as { projects?: unknown })?.projects, "projects");
+      }
+      if (focus.projectId) {
+        const res = await api!.endpointApi.getDoneHoursByProject({ projectId: focus.projectId, ...milestone });
+        return toHoursRows((res as { users?: unknown })?.users, "users");
+      }
+      return [];
+    },
+    enabled,
+    staleTime: 60 * 1000,
+  });
+}
+
+/** Fil d'actualités du contexte (actions, paiements, financements). */
+export function useCompactNews() {
+  const { api, loading, me, contextId, contextType } = useCocolight();
+  const enabled = !loading && !!api && !!me && !!contextId && !!contextType;
+
+  return useQuery({
+    queryKey: ["compact", "news", contextId ?? null] as const,
+    queryFn: async () => {
+      const response = await api!.endpointApi.compactNews({
+        contextId: contextId!,
+        contextType: contextType as "organizations" | "projects",
+      });
+      return unwrap(response as ({ result: true } & CompactNewsData) | Refusal);
+    },
+    enabled,
+    staleTime: 2 * 60 * 1000,
   });
 }

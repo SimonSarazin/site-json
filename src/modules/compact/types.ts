@@ -35,6 +35,8 @@ export interface CompactProject {
   activeUserIds: string[];
   isAdmin: boolean;
   isFavorite: boolean;
+  /** Images en vedette (showCase), pour le carrousel Showcase. */
+  showcase: { image: string; name: string }[];
 }
 
 export interface CompactAction {
@@ -77,11 +79,29 @@ export interface CompactDashboardData {
   rangeDays: number;
 }
 
-/** Ce qui restreint la liste d'actions : rien, un projet ou une personne. */
-export type CompactFocus =
-  | { kind: "all" }
-  | { kind: "project"; id: string }
-  | { kind: "person"; id: string };
+/**
+ * Pile de filtres qui restreint le tableau de bord, comme le fil d'Ariane du
+ * legacy : un projet (et l'un de ses jalons) et/ou une personne. Tout à null :
+ * rien n'est sélectionné.
+ */
+export interface CompactFocus {
+  projectId: string | null;
+  /** N'a de sens qu'avec un projet. */
+  milestoneId: string | null;
+  personId: string | null;
+}
+
+export type CompactMilestoneStatus = "done" | "totest" | "tracking" | "next" | "discuter" | "todo";
+
+/** Jalon non clos d'un projet (`/costum/compact/milestones`). */
+export interface CompactMilestone {
+  id: string;
+  name: string;
+  status: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  counts: Record<CompactMilestoneStatus | "total", number>;
+}
 
 export type CompactActionFilter = "all" | "todo" | "done";
 
@@ -96,6 +116,8 @@ export interface CompactPromise {
   poste: string;
   engaged: number;
   paid: number;
+  /** Versements enregistrés, en attente de validation. */
+  pending: number;
   remaining: number;
 }
 
@@ -103,18 +125,28 @@ export interface CompactPromise {
 export interface CompactPayable {
   actionId: string;
   actionName: string;
+  projectId: string;
   projectName: string;
-  doneAtFormatted: string;
+  /** "" : action hors jalon. */
+  milestoneId: string;
+  milestoneName: string;
+  /** Fin de l'action (timestamp, secondes) ; formatée dans le fuseau du navigateur. */
+  doneAt: number | null;
   credits: number;
   paid: number;
+  pending: number;
   remaining: number;
+  /** Ce qui est dû / déjà payé à chaque contributeur. */
+  contributors: { id: string; name: string; due: number; paid: number }[];
 }
 
 /** Tâche en attente de test (gettotestactions). Dates en secondes. */
 export interface CompactToTest {
   actionId: string;
   name: string;
+  projectId: string;
   projectName: string;
+  milestoneName: string;
   minutes: number;
   declaredBy: string;
   waitingSince: number;
@@ -128,17 +160,16 @@ export interface CompactDayProject {
   actionsCount: number;
 }
 
-/** Rendez-vous à venir (getrv), date lue dans `startDateFormatted`. */
+/** Rendez-vous à venir (getrv) ; `start` est l'instant réel, à formater dans le fuseau du navigateur. */
 export interface CompactRendezVous {
   id: string;
   name: string;
   start: Date;
-  startLabel: string;
 }
 
 export interface CompactHeaderData {
-  promises: { totalRemaining: number; items: CompactPromise[] } | null;
-  payables: { totalRemaining: number; days: number; items: CompactPayable[] } | null;
+  promises: { totalRemaining: number; totalEngaged: number; totalPaid: number; items: CompactPromise[] } | null;
+  payables: { totalRemaining: number; totalCredits: number; totalPaid: number; count: number; days: number; items: CompactPayable[] } | null;
   toTest: { count: number; days: number; items: CompactToTest[] } | null;
   today: { totalMinutes: number; actionsCount: number; subtasksCount: number; projects: CompactDayProject[] } | null;
   rendezVous: CompactRendezVous[] | null;
@@ -147,3 +178,94 @@ export interface CompactHeaderData {
 }
 
 export type CompactHeaderWidget = "promises" | "payables" | "toTest" | "today" | "rendezVous";
+
+/** Ligne du panneau « Heures d'activité » : une personne (projet sélectionné) ou un projet (personne sélectionnée). */
+export interface CompactHoursRow {
+  id: string;
+  name: string;
+  image: string | null;
+  totalHours: number;
+  actionsCount: number;
+}
+
+// ── Actualités (`/costum/compact/news`) ─────────────────────────────────────
+
+export interface CompactNewsAction {
+  id: string;
+  name: string;
+  status: CompactMilestoneStatus;
+  parentId: string;
+  parentName: string | null;
+  creator: { id: string; name: string; image: string | null } | null;
+  contributorsCount: number;
+  lastActivity: string | null;
+}
+
+export interface CompactNewsPayment {
+  id: string;
+  amount: number;
+  from: string;
+  to: string;
+  confirmation: string;
+  actionName: string;
+  parentId: string;
+  parentName: string | null;
+  date: string | null;
+}
+
+export interface CompactNewsFunding {
+  id: string;
+  amount: number;
+  financerName: string;
+  poste: string;
+  projectId: string;
+  projectName: string | null;
+  date: string | null;
+}
+
+export interface CompactNewsData {
+  rangeDays: number;
+  actions: CompactNewsAction[];
+  payments: CompactNewsPayment[];
+  fundings: CompactNewsFunding[];
+}
+
+/** Paiement reçu pour une contribution (getmypayments). */
+export interface CompactMyPayment {
+  actionId: string;
+  actionName: string;
+  financerName: string;
+  amount: number;
+  type: string;
+  /** « dd/mm/YYYY » : le backend formate l'heure dans SON fuseau, on ne garde que le jour. */
+  day: string;
+  pending: boolean;
+}
+
+export interface CompactMyPayments {
+  count: number;
+  total: number;
+  totalPending: number;
+  totalConfirmed: number;
+  payments: CompactMyPayment[];
+}
+
+/** Une journée de travail (gettodaytimespent sur un jour donné). Timestamps en secondes. */
+export interface CompactDay {
+  totalMinutes: number;
+  actionsCount: number;
+  subtasksCount: number;
+  projects: { projectId: string; projectName: string; projectImage: string | null; minutes: number }[];
+  actions: {
+    actionId: string;
+    name: string;
+    projectId: string;
+    projectName: string;
+    milestoneId: string;
+    milestoneName: string;
+    minutes: number;
+    doneAt: number | null;
+    subtasks: { label: string; minutes: number; checkedAt: number | null }[];
+  }[];
+  rendezvous: { actionId: string; name: string; projectName: string; milestoneName: string; startAt: number | null; isDone: boolean }[];
+}

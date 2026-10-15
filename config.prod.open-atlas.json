@@ -251,7 +251,8 @@
             "defaultActionFilter": "all"
           }
         }
-      ]
+      ],
+      "hideFooter": true
     },
     {
       "path": "/membres",

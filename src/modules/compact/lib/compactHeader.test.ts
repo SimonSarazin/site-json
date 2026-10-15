@@ -1,34 +1,52 @@
 import { describe, expect, it } from "vitest";
-import { dayBounds, formatMinutes, groupRendezVous, nextRendezVous, parseRvDate, toRendezVous } from "./compactHeader";
+import { dayBounds, formatMinutes, groupRendezVous, nextRendezVous, parseMongoDate, parseZonedDate, toRendezVous } from "./compactHeader";
 
-describe("parseRvDate", () => {
-  it("lit dd/mm/YYYY HH:MM en heure locale", () => {
-    const d = parseRvDate("05/10/2026 14:30")!;
-    expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([2026, 9, 5, 14, 30]);
+describe("parseZonedDate", () => {
+  it("lit l'heure murale de Paris, heure d'été comme d'hiver", () => {
+    // Octobre : Paris en UTC+2 → 16:00 à Madagascar (UTC+3), pas 15:00.
+    expect(parseZonedDate("09/10/2026 14:30")?.toISOString()).toBe("2026-10-09T12:30:00.000Z");
+    // Janvier : Paris en UTC+1.
+    expect(parseZonedDate("15/01/2027 10:00")?.toISOString()).toBe("2027-01-15T09:00:00.000Z");
   });
   it("rejette le reste", () => {
-    expect(parseRvDate(null)).toBeNull();
-    expect(parseRvDate("2026-10-05")).toBeNull();
+    expect(parseZonedDate(null)).toBeNull();
+    expect(parseZonedDate("2026-10-05")).toBeNull();
+  });
+});
+
+describe("parseMongoDate", () => {
+  it("accepte les sérialisations Mongo courantes", () => {
+    const iso = "2026-10-09T12:30:00.000Z";
+    const ms = Date.parse(iso);
+    expect(parseMongoDate({ sec: ms / 1000, usec: 0 })?.toISOString()).toBe(iso);
+    expect(parseMongoDate({ $date: { $numberLong: String(ms) } })?.toISOString()).toBe(iso);
+    expect(parseMongoDate({ $date: iso })?.toISOString()).toBe(iso);
+    expect(parseMongoDate(ms / 1000)?.toISOString()).toBe(iso);
+    expect(parseMongoDate(new Date(iso))?.toISOString()).toBe(iso);
+    expect(parseMongoDate(null)).toBeNull();
   });
 });
 
 describe("toRendezVous", () => {
-  it("accepte le résultat brut d'agrégation et trie par date", () => {
+  it("préfère startDate, sinon convertit startDateFormatted depuis Paris, et trie", () => {
     const rows = toRendezVous({
       result: [
-        { _id: "b", name: "RV B", startDateFormatted: "06/10/2026 09:00" },
-        { _id: "a", name: "RV A", startDateFormatted: "05/10/2026 09:00" },
+        { _id: "b", name: "RV B", startDateFormatted: "10/10/2026 09:00" },
+        { _id: "a", name: "RV A", startDate: { sec: Date.parse("2026-10-09T13:00:00Z") / 1000 }, startDateFormatted: "09/10/2026 15:00" },
         { _id: "x", name: "sans date" },
       ],
       ok: 1,
     });
-    expect(rows.map((r) => r.id)).toEqual(["a", "b"]);
+    expect(rows.map((r) => [r.id, r.start.toISOString()])).toEqual([
+      ["a", "2026-10-09T13:00:00.000Z"],
+      ["b", "2026-10-10T07:00:00.000Z"],
+    ]);
   });
 });
 
 describe("groupRendezVous / nextRendezVous", () => {
   const now = new Date(2026, 9, 1, 10, 0);
-  const rv = (id: string, d: Date) => ({ id, name: id, start: d, startLabel: "" });
+  const rv = (id: string, d: Date) => ({ id, name: id, start: d });
   const items = [
     rv("passé", new Date(2026, 8, 30, 9)),
     rv("ce-matin", new Date(2026, 9, 1, 8)),

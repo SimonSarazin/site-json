@@ -38,6 +38,7 @@ const project = (over: Partial<CompactProject>): CompactProject => ({
   activeUserIds: [],
   isAdmin: false,
   isFavorite: false,
+  showcase: [],
   ...over,
 });
 
@@ -73,6 +74,7 @@ describe("mediaUrl", () => {
     expect(mediaUrl("/upload/a.png", "http://api.test/")).toBe("http://api.test/upload/a.png");
     expect(mediaUrl("https://cdn.test/a.png", "http://api.test")).toBe("https://cdn.test/a.png");
     expect(mediaUrl(null, "http://api.test")).toBeUndefined();
+    expect(mediaUrl("data:image/png;base64,x", "http://api.test")).toBe("data:image/png;base64,x");
   });
 });
 
