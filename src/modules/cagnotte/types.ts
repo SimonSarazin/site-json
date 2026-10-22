@@ -29,6 +29,84 @@ import type { Action, ActionStatus } from "@communecter/cocolight-api-client";
 export type FundingActionStatus = Extract<ActionStatus, "todo" | "done">;
 
 /**
+ * Statuts proposés par la modale d'action. `totest`, `next` et `discuter` sont stockés en
+ * `todo` + tag, `tracking` en `todo` + `tracking: true` (cf. `readVisibleStatus`).
+ */
+export const ACTION_VISIBLE_STATUSES = [
+  "todo",
+  "totest",
+  "tracking",
+  "next",
+  "discuter",
+  "done",
+] as const satisfies readonly ActionStatus[];
+
+export type ActionVisibleStatus = (typeof ACTION_VISIBLE_STATUSES)[number];
+
+/** Partage du temps passé : divisé entre les contributeurs (`split`) ou vécu par chacun (`each`). */
+export type ActionTimeSharing = "split" | "each";
+
+/** Priorités d'une action, de la plus basse à la plus haute. */
+export const ACTION_IMPORTANCES = ["low", "medium", "urgent"] as const;
+
+/**
+ * Champs facultatifs de la modale d'action, choisis par l'hôte — même vocabulaire que la config
+ * (`actionEditor.fields` de compact, `cagnotteModuleConfig.actionFields` de l'AAC et de la
+ * cagnotte). Le titre et la récompense sont toujours affichés.
+ */
+export const ACTION_EDITOR_FIELDS = [
+  "milestone",
+  "dates",
+  "status",
+  "importance",
+  "tags",
+  "contributors",
+  "max",
+  "timeSpent",
+  "subtasks",
+  "candidatures",
+] as const;
+
+export type ActionEditorField = (typeof ACTION_EDITOR_FIELDS)[number];
+
+/** Champs d'un hôte sans configuration (AAC, sections cagnotte). */
+export const DEFAULT_ACTION_FIELDS: readonly ActionEditorField[] = ["contributors", "tags", "dates", "status"];
+
+/** Champs activés d'une modale d'action (cf. `featuresFromFields`). */
+export interface ActionDialogFeatures {
+  /** Sélecteur de jalon, « Aucun » compris, au lieu du jalon fixé par l'hôte. */
+  milestone?: boolean;
+  /** Dates avec heure (ISO) ; renvoyées quand le statut change, `set_status` pouvant les effacer. */
+  dates?: boolean;
+  /** Les six statuts visibles. */
+  status?: boolean;
+  importance?: boolean;
+  /** Tags libres ; les tags d'état (`totest`, `next`, `discuter`) restent au sélecteur de statut. */
+  tags?: boolean;
+  /** Assignation de contributeurs : à la création, puis réservée aux admins (`set_contributors`). */
+  contributors?: boolean;
+  /** Nombre maximum de contributeurs. */
+  max?: boolean;
+  /** Temps passé en minutes et partage du temps. */
+  timeSpent?: boolean;
+  subtasks?: boolean;
+  candidatures?: boolean;
+}
+
+/** Les blocs d'une liste de champs de config, activés. */
+export function featuresFromFields(fields: readonly ActionEditorField[]): ActionDialogFeatures {
+  return Object.fromEntries(fields.map((field) => [field, true]));
+}
+
+/** Jalon proposé par un sélecteur de modale d'action. */
+export interface ActionMilestoneOption {
+  milestoneId: string;
+  name: string;
+  description?: string;
+  status?: FundingMilestoneStatus;
+}
+
+/**
  * Statut de paiement d'AFFICHAGE — le vocabulaire de l'UI, pas celui du document. À ne pas
  * confondre avec `financer.payment.status` (`unpaid | partial | payed`, sic) : la traduction
  * se fait dans `toDisplayPaymentStatus`, et nulle part ailleurs.
@@ -86,6 +164,8 @@ export type FundingAction = {
   tags: string[];
   contributors: FundingContributor[];
   authorId?: string;
+  /** Maximum de contributeurs ; `null` sans limite. */
+  max?: number | null;
   entity?: Action;
 };
 
@@ -148,15 +228,40 @@ export type FundingEnvelopeNormalizedData = {
   rawEnvelope: unknown;
 };
 
-/**
- * Contexte d'édition d'une action — bag passé du parent à `ActionEditDialog`.
- * `actionEntityId` est l'ID MongoDB résolu côté envelope (utilisé par la mutation).
- */
+/** Action ouverte en édition par la section `actions` ; `actionEntityId` : id MongoDB résolu sur l'enveloppe. */
 export type EditActionContext = {
   milestoneId: string;
   action: FundingAction;
   actionEntityId: string;
 };
+
+/**
+ * Action telle qu'une modale d'édition la reçoit — baseline du diff
+ * (`calculateActionDiff`). Les champs facultatifs ne sont renseignés que par les
+ * hôtes qui lisent l'action complète (`actionEntityToEditingContext`).
+ */
+export interface EditingActionContext {
+  /** Jalon de l'action, `""` si elle n'en a pas. */
+  milestoneId: string;
+  /** ID MongoDB de l'action (envoyé à la mutation `useEditAction`). */
+  actionEntityId: string;
+  action: {
+    name: string;
+    credits: number;
+    status: ActionVisibleStatus;
+    tags: string[];
+    contributors: Array<{ id: string; name?: string }>;
+    date_start?: number;
+    date_end?: number;
+    importance?: string;
+    max?: number | null;
+    timeSpent?: number;
+    timeSharing?: ActionTimeSharing;
+    authorId?: string;
+    /** Date de création (ms). */
+    createdAt?: number;
+  };
+}
 
 export type PendingDeleteActionContext = {
   milestoneId: string;

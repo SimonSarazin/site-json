@@ -17,10 +17,14 @@ export const DEFAULT_CAGNOTTE_PERMISSIONS: CagnottePermissions = {
   canDeleteMilestone: NEVER,
 
   canCreateAction: NEVER,
+  canCreateActionInProject: false,
+  canEditActionCredits: false,
+  canEditActionMax: false,
   canEditAction: NEVER,
   canMarkActionDone: NEVER,
   canDeleteAction: NEVER,
   canCandidateAction: NEVER,
+  canLeaveAction: NEVER,
 
   isConnected: false,
   isAdmin: false,

@@ -117,6 +117,10 @@ export function calculateCagnottePermissions(
       isAdmin && Boolean(milestone) && milestone!.hasTransactions !== true,
 
     canCreateAction: (milestone) => isAdmin && isMilestoneEditable(milestone),
+    // Même garde que le SDK (`Project.action()` : admin ou contributeur du projet), sans jalon requis.
+    canCreateActionInProject: isAdmin || isContributor,
+    canEditActionCredits: isAdmin,
+    canEditActionMax: isAdmin,
     canEditAction: (action) => {
       if (!action) return false;
       // Une action "done" reste éditable par admin pour corrections, mais pas par un simple contributeur
@@ -142,9 +146,11 @@ export function calculateCagnottePermissions(
     },
     canCandidateAction: (action) => {
       if (!action || action.status !== "todo") return false;
-      if (!currentUserId) return false;
-      return !isUserContributorOf(action);
+      if (!currentUserId || isUserContributorOf(action)) return false;
+      // Au-delà du maximum, `set_contributors` refuse la candidature.
+      return !action.max || (action.contributorIds ?? []).length < action.max;
     },
+    canLeaveAction: (action) => Boolean(action) && action!.status === "todo" && isUserContributorOf(action),
 
     isConnected,
     isAdmin,

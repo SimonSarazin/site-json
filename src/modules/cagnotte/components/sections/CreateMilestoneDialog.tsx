@@ -1,7 +1,9 @@
+import '@/modules/cagnotte/i18n';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, Loader2, Plus } from 'lucide-react';
+import type { QueryKey } from '@tanstack/react-query';
 import { useCocolight } from '@/hooks/useCocolight';
 import { useT } from '@/hooks/useT';
 import { useLoadNamespace } from '@/hooks/useLoadNamespace';
@@ -30,6 +32,10 @@ type CreateMilestoneDialogProps = {
   inputIdPrefix?: string;
   onCreated?: (payload: { milestoneId: string; name: string; targetAmount: number }) => void | Promise<void>;
   onRefetch?: () => unknown | Promise<unknown>;
+  /** Projet sans réponse AAP : seul `oceco.milestones` est écrit, sans montant ni `answerId`. */
+  projectOnly?: boolean;
+  /** Caches de l'hôte à rafraîchir après création. */
+  extraInvalidate?: QueryKey[];
 };
 
 const DEFAULT_VALUES: MilestoneCreateFormData = {
@@ -49,6 +55,8 @@ export default function CreateMilestoneDialog({
   inputIdPrefix = 'milestone',
   onCreated,
   onRefetch,
+  projectOnly = false,
+  extraInvalidate,
 }: CreateMilestoneDialogProps) {
   const { api } = useCocolight();
   useLoadNamespace('modules/cagnotte');
@@ -64,6 +72,8 @@ export default function CreateMilestoneDialog({
     rawEnvelope: null,
     projectId: selectedProjectId,
     answerId,
+    projectOnly,
+    extraInvalidate,
   });
   const isSubmitting = createMilestoneMutation.isPending;
 
@@ -81,7 +91,7 @@ export default function CreateMilestoneDialog({
     // Validations contextuelles non exprimables en Zod statique (dépendent de props).
     if (!isConnected) return setRootError('CreateMilestoneDialog.errors.notConnected');
     if (!api) return setRootError('CreateMilestoneDialog.errors.noApiClient');
-    if (!answerId) return setRootError('CreateMilestoneDialog.errors.noAnswer');
+    if (!projectOnly && !answerId) return setRootError('CreateMilestoneDialog.errors.noAnswer');
     if (!currentUserId) return setRootError('CreateMilestoneDialog.errors.noUser');
 
     form.clearErrors('root');
@@ -147,22 +157,24 @@ export default function CreateMilestoneDialog({
               ) : null}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor={`${inputIdPrefix}-target`}>{t('CreateMilestoneDialog.fields.targetAmount')}</Label>
-              <Input
-                id={`${inputIdPrefix}-target`}
-                type="number"
-                min={0}
-                step="0.01"
-                {...form.register('targetAmount', { valueAsNumber: true })}
-                disabled={isSubmitting}
-                aria-invalid={!!amountError}
-                className="bg-background"
-              />
-              {amountError ? (
-                <p className="text-xs text-destructive">{String(t(amountError))}</p>
-              ) : null}
-            </div>
+            {projectOnly ? null : (
+              <div className="space-y-2">
+                <Label htmlFor={`${inputIdPrefix}-target`}>{t('CreateMilestoneDialog.fields.targetAmount')}</Label>
+                <Input
+                  id={`${inputIdPrefix}-target`}
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  {...form.register('targetAmount', { valueAsNumber: true })}
+                  disabled={isSubmitting}
+                  aria-invalid={!!amountError}
+                  className="bg-background"
+                />
+                {amountError ? (
+                  <p className="text-xs text-destructive">{String(t(amountError))}</p>
+                ) : null}
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor={`${inputIdPrefix}-description`}>{t('CreateMilestoneDialog.fields.description')}</Label>

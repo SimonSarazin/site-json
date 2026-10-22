@@ -1,0 +1,259 @@
+/**
+ * Modale d'action pilotée par identifiants (AAC, cagnotte, compact) : création sans `actionId`,
+ * puis édition. Elle résout projet, action, jalons et droits ; l'hôte choisit les champs
+ * (`features`) et les caches à rafraîchir. Le formulaire fige l'action chargée : un
+ * rechargement pendant la saisie ne l'efface pas.
+ */
+import "@/modules/cagnotte/i18n";
+import { useMemo, useState } from "react";
+import type { QueryKey } from "@tanstack/react-query";
+import type { Action, Project } from "@communecter/cocolight-api-client";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { useCocolight } from "@/hooks/useCocolight";
+import { useT } from "@/hooks/useT";
+import {
+  useDeleteAction,
+  type ActionMutationContext,
+} from "@/modules/cagnotte/actions/mutations";
+import { ActionCreateDialog } from "@/modules/cagnotte/components/sections/parts/ActionCreateDialog";
+import { ActionEditDialog } from "@/modules/cagnotte/components/sections/parts/ActionEditDialog";
+import type { CandidatePeople } from "@/modules/cagnotte/components/sections/parts/actionFields/ActionCandidaturesBlock";
+import { CAGNOTTE_QUERY_KEYS } from "@/modules/cagnotte/constants/queryKeys";
+import { useActionEntity } from "@/modules/cagnotte/hooks/useActionEntity";
+import { useProjectActionPermissions } from "@/modules/cagnotte/hooks/useProjectActionPermissions";
+import { actionEntityToEditingContext } from "@/modules/cagnotte/lib/actionEntityAdapter";
+import { readTasks, sumCheckedMinutes } from "@/modules/cagnotte/lib/actionTasks";
+import { findMilestoneName } from "@/modules/cagnotte/lib/projectMilestoneOptions";
+import type { CagnottePermissions } from "@/modules/cagnotte/permissions";
+import {
+  DEFAULT_ACTION_FIELDS,
+  featuresFromFields,
+  type ActionDialogFeatures,
+  type ActionMilestoneOption,
+} from "@/modules/cagnotte/types";
+import { getServerData, normalizeActionStatus } from "@/modules/cagnotte/utils/dataTransform";
+import { EditorStatusDialog } from "./EditorStatusDialog";
+
+/** Noms (et avatars) connus de l'hôte, par id d'utilisateur (auteur, contributeurs). */
+export type EditorPeople = CandidatePeople;
+
+export interface ActionEditorDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  projectId: string;
+  /** Absent : création. */
+  actionId?: string | null;
+  /** Jalon proposé à la création (`""` = sans jalon). */
+  defaultMilestoneId?: string;
+  /** Champs de la modale ; défaut `DEFAULT_ACTION_FIELDS`. */
+  features?: ActionDialogFeatures;
+  /** Caches de l'hôte à rafraîchir après chaque écriture. */
+  extraInvalidate?: QueryKey[];
+  people?: EditorPeople;
+  /** Après création (statut validé compris) ; la modale passe ensuite en édition de la nouvelle action. */
+  onCreated?: (result: { actionId: string; status: "todo" | "done" }) => void;
+  onDeleted?: () => void;
+}
+
+const DEFAULT_FEATURES = featuresFromFields(DEFAULT_ACTION_FIELDS);
+
+export function ActionEditorDialog(props: ActionEditorDialogProps) {
+  if (!props.open) return null;
+  return <ActionEditorSession key={props.actionId ?? "new"} {...props} />;
+}
+
+function ActionEditorSession({
+  onOpenChange,
+  projectId,
+  actionId,
+  defaultMilestoneId = "",
+  features = DEFAULT_FEATURES,
+  extraInvalidate,
+  people,
+  onCreated,
+  onDeleted,
+}: ActionEditorDialogProps) {
+  const t = useT("modules/cagnotte");
+  const { api } = useCocolight();
+  const [currentId, setCurrentId] = useState(actionId ?? "");
+  const { project, perms, milestones, isLoading: projectLoading } = useProjectActionPermissions(projectId);
+  const actionQuery = useActionEntity(project, currentId);
+  const close = () => onOpenChange(false);
+
+  const hostInvalidate = useMemo(() => extraInvalidate ?? [], [extraInvalidate]);
+  const actionCtx = useMemo<ActionMutationContext>(
+    () => ({
+      api,
+      projectId,
+      project,
+      extraInvalidate: [...hostInvalidate, CAGNOTTE_QUERY_KEYS.ACTION_ENTITY_PREFIX(currentId || null)],
+    }),
+    [api, projectId, project, hostInvalidate, currentId],
+  );
+
+  const title = String(
+    t(currentId ? "ActionsSection.editActionDialog.title" : "ActionsSection.createActionDialog.title"),
+  );
+  if (projectLoading || (currentId && actionQuery.isLoading)) {
+    return <EditorStatusDialog title={title} onClose={close} />;
+  }
+  if (!project) {
+    return <EditorStatusDialog title={title} message={String(t("ActionEditor.projectMissing"))} onClose={close} />;
+  }
+  const projectName = String(getServerData(project).name ?? "");
+
+  if (!currentId) {
+    return (
+      <ActionCreateDialog
+        open
+        onOpenChange={onOpenChange}
+        actionCtx={actionCtx}
+        milestoneId={defaultMilestoneId}
+        milestoneTitle={findMilestoneName(milestones, defaultMilestoneId) ?? ""}
+        projectEntity={project}
+        features={features}
+        milestones={milestones}
+        creditsReadOnly={!perms.canEditActionCredits}
+        maxReadOnly={!perms.canEditActionMax}
+        defaultCredits={1}
+        closeOnSuccess={false}
+        context={{ projectName }}
+        onSuccess={(result) => {
+          onCreated?.(result);
+          if (result.actionId) setCurrentId(result.actionId);
+          else close();
+        }}
+      />
+    );
+  }
+
+  if (!actionQuery.data) {
+    return <EditorStatusDialog title={title} message={String(t("ActionEditor.actionMissing"))} onClose={close} />;
+  }
+
+  return (
+    <ActionEditSession
+      key={currentId}
+      action={actionQuery.data}
+      project={project}
+      projectName={projectName}
+      perms={perms}
+      milestones={milestones}
+      features={features}
+      actionCtx={actionCtx}
+      deleteCtx={{ ...actionCtx, extraInvalidate: hostInvalidate }}
+      people={people}
+      onOpenChange={onOpenChange}
+      onDeleted={onDeleted}
+    />
+  );
+}
+
+interface ActionEditSessionProps {
+  action: Action;
+  project: Project;
+  projectName: string;
+  perms: CagnottePermissions;
+  milestones: readonly ActionMilestoneOption[];
+  features: ActionDialogFeatures;
+  actionCtx: ActionMutationContext;
+  /** Sans l'invalidation de l'action : on ne relit pas une action supprimée. */
+  deleteCtx: ActionMutationContext;
+  people?: EditorPeople;
+  onOpenChange: (open: boolean) => void;
+  onDeleted?: () => void;
+}
+
+function ActionEditSession({
+  action,
+  project,
+  projectName,
+  perms,
+  milestones,
+  features,
+  actionCtx,
+  deleteCtx,
+  people,
+  onOpenChange,
+  onDeleted,
+}: ActionEditSessionProps) {
+  const t = useT("modules/cagnotte");
+  const [editingAction] = useState(() => actionEntityToEditingContext(action));
+  const live = useMemo(() => actionEntityToEditingContext(action), [action]);
+  const deleteMutation = useDeleteAction(deleteCtx);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  // Droits sur l'état courant de l'action (une candidature a pu changer les contributeurs).
+  const rightsInput = {
+    status: normalizeActionStatus(live.action.status),
+    contributorIds: live.action.contributors.map((contributor) => contributor.id),
+    authorId: live.action.authorId,
+    max: live.action.max,
+  };
+  const tasks = getServerData(action).tasks;
+  const authorId = live.action.authorId ?? "";
+  const canEdit = perms.canEditAction(rightsInput);
+
+  return (
+    <>
+      <ActionEditDialog
+        open
+        onOpenChange={onOpenChange}
+        actionCtx={actionCtx}
+        editingAction={editingAction}
+        milestoneTitle={findMilestoneName(milestones, editingAction.milestoneId) ?? ""}
+        projectEntity={project}
+        // Remplacer la liste des contributeurs (`set_contributors`) est réservé aux admins.
+        features={{ ...features, contributors: !!features.contributors && perms.isAdmin }}
+        milestones={milestones}
+        readOnly={!canEdit}
+        creditsReadOnly={!perms.canEditActionCredits}
+        maxReadOnly={!perms.canEditActionMax}
+        timeSpentFromSubtasks={Array.isArray(tasks) && tasks.length > 0}
+        subtasksMinutes={sumCheckedMinutes(readTasks(tasks) ?? [])}
+        context={{
+          projectName,
+          createdByName: authorId ? people?.[authorId]?.name : undefined,
+          createdAt: live.action.createdAt,
+        }}
+        onDelete={perms.canDeleteAction(rightsInput) ? () => setConfirmDelete(true) : undefined}
+        subtasks={features.subtasks ? { tasksValue: tasks, userId: perms.currentUserId, canEdit } : undefined}
+        candidatures={
+          features.candidatures
+            ? {
+                status: rightsInput.status,
+                credits: live.action.credits,
+                max: live.action.max ?? null,
+                contributors: live.action.contributors,
+                people,
+                canCandidate: perms.canCandidateAction(rightsInput),
+                canLeave: perms.canLeaveAction(rightsInput),
+              }
+            : undefined
+        }
+      />
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={String(t("ActionsSection.deleteActionConfirm.title"))}
+        description={String(t("ActionsSection.deleteActionConfirm.description", undefined, { name: live.action.name }))}
+        confirmLabel={String(t("ActionsSection.deleteActionConfirm.confirm"))}
+        cancelLabel={String(t("ActionsSection.deleteActionConfirm.cancel"))}
+        isDestructive
+        isPending={deleteMutation.isPending}
+        onConfirm={() =>
+          deleteMutation.mutate(
+            { actionId: editingAction.actionEntityId, name: live.action.name },
+            {
+              onSuccess: () => {
+                setConfirmDelete(false);
+                onDeleted?.();
+                onOpenChange(false);
+              },
+            },
+          )
+        }
+      />
+    </>
+  );
+}

@@ -28,6 +28,8 @@ export interface CagnotteActionLike {
   /** Liste des IDs de contributeurs assignés à l'action */
   contributorIds?: string[];
   authorId?: string;
+  /** Nombre maximum de contributeurs ; absent ou `null` = sans limite. */
+  max?: number | null;
 }
 
 /**
@@ -42,6 +44,7 @@ export interface ActionPermissionInput {
   status: CagnotteActionStatus;
   contributorIds: string[];
   authorId?: string;
+  max?: number | null;
 }
 
 /**
@@ -85,14 +88,22 @@ export interface CagnottePermissions {
   // Actions
   /** Créer une action dans un milestone (admin + milestone non clôturé) */
   canCreateAction: (milestone: CagnotteMilestoneLike | null | undefined) => boolean;
+  /** Créer une action dans le projet, avec ou sans jalon (admin ou membre du projet) */
+  canCreateActionInProject: boolean;
+  /** Fixer la récompense (`credits`) d'une action (admin) */
+  canEditActionCredits: boolean;
+  /** Fixer le nombre maximum de contributeurs d'une action (admin) */
+  canEditActionMax: boolean;
   /** Éditer une action (admin OU auteur OU contributeur de l'action) — `done` : admin seul */
   canEditAction: (action: CagnotteActionLike | null | undefined) => boolean;
   /** Marquer une action terminée (admin OU auteur OU contributeur de l'action) + action en `todo` */
   canMarkActionDone: (action: CagnotteActionLike | null | undefined) => boolean;
   /** Supprimer une action (admin OU auteur de l'action) — `done` : admin seul */
   canDeleteAction: (action: CagnotteActionLike | null | undefined) => boolean;
-  /** Se porter candidat sur une action (connecté + action `todo` + pas déjà contributeur) */
+  /** Se porter candidat sur une action (connecté + action `todo` + pas déjà contributeur + maximum non atteint) */
   canCandidateAction: (action: CagnotteActionLike | null | undefined) => boolean;
+  /** Retirer sa candidature (contributeur de l'action + action `todo`) */
+  canLeaveAction: (action: CagnotteActionLike | null | undefined) => boolean;
 
   // Méta-info utile aux call-sites
   isConnected: boolean;

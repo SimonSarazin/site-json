@@ -1,0 +1,220 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ActionMutationContext } from "@/modules/cagnotte/actions/mutations";
+
+/**
+ * La modale de création : mêmes sections que l'édition selon la liste des champs, et ce
+ * qu'elle envoie. Les sélecteurs Radix sont remplacés par des `<select>` natifs.
+ */
+
+const mocks = vi.hoisted(() => ({ mutate: vi.fn(), newTag: "neuf" }));
+
+// jsdom ne fournit pas ResizeObserver, dont la case à cocher Radix a besoin.
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
+
+vi.mock("@/hooks/useT", () => ({
+  useT: () => (key: string, _ns?: unknown, params?: Record<string, string>) =>
+    params ? `${key} ${JSON.stringify(params)}` : key,
+}));
+vi.mock("@/lib/toastUtils", () => ({ showSuccessToast: vi.fn(), showErrorToast: vi.fn() }));
+vi.mock("@/modules/cagnotte/actions/mutations", () => ({
+  useCreateAction: () => ({ mutate: mocks.mutate, isPending: false }),
+}));
+vi.mock("@/components/form/SelectMember", () => ({
+  SelectMember: ({ onChange }: { onChange: (value: unknown) => void }) => (
+    <button
+      type="button"
+      onClick={() =>
+        onChange([
+          { id: "u2", type: "citoyens", name: "Tibor", username: "tibor" },
+          { id: "o1", type: "organizations", name: "Asso" },
+        ])
+      }
+    >
+      members
+    </button>
+  ),
+}));
+vi.mock("@/components/form/TagsInput", () => ({
+  TagsInput: ({ tags, onTagsChange }: { tags: string[]; onTagsChange: (tags: string[]) => void }) => (
+    <button type="button" onClick={() => onTagsChange([...tags, mocks.newTag])}>
+      tags:{tags.join(",")}
+    </button>
+  ),
+}));
+vi.mock("./actionFields/ActionDateTimeFields", () => ({ ActionDateTimeFields: () => <span>datetime</span> }));
+vi.mock("./actionFields/ActionMilestoneSelect", () => ({
+  ActionMilestoneSelect: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
+    <select aria-label="milestone" value={value} onChange={(event) => onChange(event.target.value)}>
+      <option value="">none</option>
+      <option value="m1">m1</option>
+    </select>
+  ),
+}));
+vi.mock("./actionFields/ActionStatusSelect", () => ({
+  ActionStatusSelect: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
+    <select aria-label="status" value={value} onChange={(event) => onChange(event.target.value)}>
+      {["todo", "totest", "tracking", "next", "discuter", "done"].map((status) => (
+        <option key={status} value={status}>
+          {status}
+        </option>
+      ))}
+    </select>
+  ),
+}));
+
+const { ActionCreateDialog } = await import("./ActionCreateDialog");
+
+const ctx = {} as ActionMutationContext;
+
+function renderDialog(props: Partial<Parameters<typeof ActionCreateDialog>[0]> = {}) {
+  return render(
+    <ActionCreateDialog
+      open
+      onOpenChange={vi.fn()}
+      actionCtx={ctx}
+      milestoneId="m1"
+      milestoneTitle="Jalon 1"
+      projectEntity={null}
+      {...props}
+    />,
+  );
+}
+
+const submit = () => fireEvent.click(screen.getByText("ActionsSection.createActionDialog.submit"));
+const typeName = (value: string) =>
+  fireEvent.change(screen.getByLabelText("ActionFields.name.label"), { target: { value } });
+const sectionTitles = () => screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+const sent = () => mocks.mutate.mock.lastCall?.[0];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.newTag = "neuf";
+});
+
+describe("ActionCreateDialog — liste des champs", () => {
+  it("sans liste : statut et tags, dates et récompense, contributeurs sans maximum", () => {
+    renderDialog();
+
+    expect(sectionTitles()).toEqual([
+      "ActionFields.sections.tracking",
+      "ActionFields.sections.schedule",
+      "ActionFields.sections.contributors",
+    ]);
+    expect(screen.getByLabelText("status")).toBeTruthy();
+    expect(screen.getByText("tags:")).toBeTruthy();
+    expect(screen.getByText("members")).toBeTruthy();
+    expect(screen.queryByLabelText("ActionFields.max.label")).toBeNull();
+  });
+
+  it("liste vide : seule la récompense, sous son propre titre", () => {
+    renderDialog({ features: {} });
+
+    expect(sectionTitles()).toEqual(["ActionFields.sections.reward"]);
+    expect(screen.queryByText("datetime")).toBeNull();
+    expect(screen.getByLabelText("ActionFields.credits.label")).toBeTruthy();
+  });
+
+  it("tous les champs : sections dans l'ordre de la fiche, sous-tâches annoncées pour après la création", () => {
+    renderDialog({
+      features: { milestone: true, dates: true, status: true, importance: true, max: true, timeSpent: true, subtasks: true },
+    });
+
+    expect(sectionTitles()).toEqual([
+      "ActionFields.sections.tracking",
+      "ActionFields.sections.schedule",
+      "ActionFields.sections.progress",
+      "ActionFields.sections.contributors",
+    ]);
+    expect(screen.getByText("ActionFields.progress.later")).toBeTruthy();
+    expect(screen.getByLabelText("ActionFields.max.label")).toBeTruthy();
+    expect(screen.getByText("ActionFields.max.hint")).toBeTruthy();
+    expect(screen.queryByText("members")).toBeNull();
+  });
+});
+
+describe("ActionCreateDialog — envoi", () => {
+  it("sans liste : nom, récompense, statut, jalon imposé, tags et usernames des seuls citoyens", async () => {
+    renderDialog();
+    typeName("  Atelier  ");
+    fireEvent.change(screen.getByLabelText("ActionFields.credits.label"), { target: { value: "3" } });
+    fireEvent.click(screen.getByText("tags:"));
+    fireEvent.click(screen.getByText("members"));
+    submit();
+
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
+    expect(sent()).toEqual({
+      name: "Atelier",
+      credits: 3,
+      status: "todo",
+      milestoneId: "m1",
+      tags: ["neuf"],
+      contributorUsernames: ["tibor"],
+      startDate: "",
+      endDate: "",
+    });
+  });
+
+  it("champs facultatifs envoyés seulement s'ils sont configurés et remplis", async () => {
+    renderDialog({ features: { milestone: true, max: true, timeSpent: true }, milestoneId: "" });
+    typeName("Atelier");
+    fireEvent.change(screen.getByLabelText("milestone"), { target: { value: "m1" } });
+    fireEvent.change(screen.getByLabelText("ActionFields.max.label"), { target: { value: "2" } });
+    submit();
+
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
+    expect(sent()).toMatchObject({ milestoneId: "m1", max: 2 });
+    expect(sent()).not.toHaveProperty("timeSpent");
+    expect(sent()).not.toHaveProperty("importance");
+  });
+
+  it("après création : statut ramené à à faire / terminé pour l'hôte, fermeture sauf `closeOnSuccess: false`", async () => {
+    const onOpenChange = vi.fn();
+    const onSuccess = vi.fn();
+    renderDialog({ onOpenChange, onSuccess, closeOnSuccess: false });
+    typeName("Atelier");
+    fireEvent.change(screen.getByLabelText("status"), { target: { value: "totest" } });
+    submit();
+
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
+    act(() => mocks.mutate.mock.lastCall?.[1].onSuccess({ actionId: "act-new" }));
+
+    expect(onSuccess).toHaveBeenCalledWith({ actionId: "act-new", status: "todo" });
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("sans nom : message sous le champ, rien n'est envoyé", async () => {
+    renderDialog();
+    submit();
+
+    expect(await screen.findByText("validation.action.nameRequired")).toBeTruthy();
+    expect(mocks.mutate).not.toHaveBeenCalled();
+  });
+
+  it("ni sélecteur ni jalon imposé par l'hôte (compact) : création sans jalon", async () => {
+    renderDialog({ features: { dates: true }, milestoneId: "" });
+    typeName("Atelier");
+    submit();
+
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
+    expect(sent().milestoneId).toBe("");
+  });
+
+  it("statut et tags affichés : un tag d'état tapé comme tag libre est écarté", async () => {
+    mocks.newTag = "next";
+    renderDialog();
+    typeName("Atelier");
+    fireEvent.click(screen.getByText("tags:"));
+    expect(screen.getByText("tags:")).toBeTruthy();
+    submit();
+
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
+    expect(sent()).toMatchObject({ status: "todo", tags: [] });
+  });
+});

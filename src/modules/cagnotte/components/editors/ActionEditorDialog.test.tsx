@@ -1,0 +1,256 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import type { EntityTypes, User } from "@communecter/cocolight-api-client";
+import { calculateCagnottePermissions } from "@/modules/cagnotte/permissions/calculators/cagnotte";
+
+/**
+ * Câblage de la modale d'action autonome : les dialogues RHF sont des stubs qui exposent
+ * leurs props ; projet, action et droits viennent de hooks simulés.
+ */
+
+const mocks = vi.hoisted(() => ({
+  createProps: vi.fn(),
+  editProps: vi.fn(),
+  deleteMutate: vi.fn(),
+  access: { current: null as unknown },
+  actions: {} as Record<string, unknown>,
+}));
+
+vi.mock("@/hooks/useT", () => ({ useT: () => (key: string) => key }));
+vi.mock("@/hooks/useCocolight", () => ({ useCocolight: () => ({ api: {}, me: { id: "u1" } }) }));
+vi.mock("@/components/shared/ConfirmDialog", () => ({
+  ConfirmDialog: ({ open, onConfirm }: { open: boolean; onConfirm: () => void }) =>
+    open ? <button type="button" onClick={onConfirm}>confirm-delete</button> : null,
+}));
+vi.mock("@/modules/cagnotte/actions/mutations", () => ({
+  useDeleteAction: () => ({ mutate: mocks.deleteMutate, isPending: false }),
+}));
+vi.mock("@/modules/cagnotte/components/sections/parts/ActionCreateDialog", () => ({
+  ActionCreateDialog: (props: { onSuccess?: (r: { actionId: string; status: string }) => void }) => {
+    mocks.createProps(props);
+    return (
+      <button type="button" onClick={() => props.onSuccess?.({ actionId: "act-new", status: "todo" })}>
+        created
+      </button>
+    );
+  },
+}));
+vi.mock("@/modules/cagnotte/components/sections/parts/ActionEditDialog", () => ({
+  ActionEditDialog: (props: { onDelete?: () => void }) => {
+    mocks.editProps(props);
+    return props.onDelete ? (
+      <button type="button" onClick={props.onDelete}>
+        delete
+      </button>
+    ) : (
+      <span>edit</span>
+    );
+  },
+}));
+vi.mock("@/modules/cagnotte/hooks/useProjectActionPermissions", () => ({
+  useProjectActionPermissions: () => mocks.access.current,
+}));
+vi.mock("@/modules/cagnotte/hooks/useActionEntity", () => ({
+  useActionEntity: (_project: unknown, id: string) => ({ data: id ? mocks.actions[id] : undefined, isLoading: false }),
+}));
+
+const { ActionEditorDialog } = await import("./ActionEditorDialog");
+
+const project = {
+  getEntityType: () => "projects",
+  isAdmin: () => false,
+  isContributor: () => true,
+  serverData: { name: "Open Atlas" },
+};
+
+function setAccess(roles: { admin?: boolean } = {}) {
+  const entity = { ...project, isAdmin: () => roles.admin ?? false } as unknown as EntityTypes;
+  mocks.access.current = {
+    project: entity,
+    perms: calculateCagnottePermissions(entity, { id: "u1", isConnected: true } as unknown as User),
+    milestones: [{ milestoneId: "m1", name: "Jalon 1", status: "open" }],
+    isLoading: false,
+  };
+}
+
+const lastEditProps = () => mocks.editProps.mock.lastCall?.[0];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.actions = {};
+  setAccess();
+});
+
+describe("ActionEditorDialog — création", () => {
+  it("jalon facultatif, récompense 1 en lecture seule pour un membre, sans fermeture automatique", () => {
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" features={{ milestone: true }} />);
+
+    expect(mocks.createProps).toHaveBeenCalledWith(
+      expect.objectContaining({
+        milestoneId: "",
+        defaultCredits: 1,
+        creditsReadOnly: true,
+        closeOnSuccess: false,
+        features: { milestone: true },
+        context: { projectName: "Open Atlas" },
+      }),
+    );
+  });
+
+  it("après création, passe en édition de la nouvelle action", () => {
+    mocks.actions["act-new"] = { id: "act-new", serverData: { name: "Nouvelle", creator: "u1" } };
+    const onCreated = vi.fn();
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" onCreated={onCreated} />);
+
+    fireEvent.click(screen.getByText("created"));
+
+    expect(onCreated).toHaveBeenCalledWith({ actionId: "act-new", status: "todo" });
+    expect(lastEditProps().editingAction.actionEntityId).toBe("act-new");
+  });
+});
+
+describe("ActionEditorDialog — édition", () => {
+  it("action sans jalon : l'auteur l'édite et peut la supprimer", () => {
+    mocks.actions.a1 = { id: "a1", serverData: { name: "Libre", status: "todo", creator: "u1" } };
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" people={{ u1: { name: "Tibor" } }} />);
+
+    const props = lastEditProps();
+    expect(props.editingAction.milestoneId).toBe("");
+    expect(props.readOnly).toBe(false);
+    expect(props.onDelete).toBeTypeOf("function");
+    expect(props.context.createdByName).toBe("Tibor");
+  });
+
+  it("un membre qui n'est ni auteur ni contributeur consulte sans modifier", () => {
+    mocks.actions.a1 = { id: "a1", serverData: { name: "Autre", status: "todo", creator: "u2" } };
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" />);
+
+    expect(lastEditProps().readOnly).toBe(true);
+    expect(lastEditProps().onDelete).toBeUndefined();
+  });
+
+  it("l'admin fixe récompense et maximum", () => {
+    setAccess({ admin: true });
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", creator: "u2" } };
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" />);
+
+    expect(lastEditProps()).toMatchObject({ readOnly: false, creditsReadOnly: false, maxReadOnly: false });
+  });
+
+  it("suppression confirmée : mutation, puis fermeture", () => {
+    mocks.actions.a1 = { id: "a1", serverData: { name: "Libre", creator: "u1" } };
+    const onOpenChange = vi.fn();
+    const onDeleted = vi.fn();
+    mocks.deleteMutate.mockImplementation((_params, options) => options.onSuccess());
+    render(
+      <ActionEditorDialog open onOpenChange={onOpenChange} projectId="p1" actionId="a1" onDeleted={onDeleted} />,
+    );
+
+    fireEvent.click(screen.getByText("delete"));
+    fireEvent.click(screen.getByText("confirm-delete"));
+
+    expect(mocks.deleteMutate).toHaveBeenCalledWith({ actionId: "a1", name: "Libre" }, expect.any(Object));
+    expect(onDeleted).toHaveBeenCalled();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("action introuvable : message, pas de formulaire", () => {
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="disparue" />);
+
+    expect(screen.getByText("ActionEditor.actionMissing")).toBeTruthy();
+    expect(mocks.editProps).not.toHaveBeenCalled();
+  });
+
+  it("fermée : ne rend rien", () => {
+    const { container } = render(<ActionEditorDialog open={false} onOpenChange={vi.fn()} projectId="p1" />);
+    expect(container.innerHTML).toBe("");
+  });
+});
+
+describe("ActionEditorDialog — sous-tâches et candidatures", () => {
+  const tasks = [
+    { taskId: "t1", task: "Maquette", checked: true, timeSpent: 30 },
+    { taskId: "t2", task: "Relecture", checked: false, timeSpent: 20 },
+  ];
+
+  it("rien sans les champs `subtasks` / `candidatures`", () => {
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u1", tasks } };
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" />);
+
+    expect(lastEditProps().subtasks).toBeUndefined();
+    expect(lastEditProps().candidatures).toBeUndefined();
+  });
+
+  it("le temps affiché est la somme des sous-tâches cochées ; l'auteur les modifie", () => {
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u1", tasks } };
+    render(
+      <ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ subtasks: true, timeSpent: true }} />,
+    );
+
+    expect(lastEditProps()).toMatchObject({
+      timeSpentFromSubtasks: true,
+      subtasksMinutes: 30,
+      subtasks: { tasksValue: tasks, userId: "u1", canEdit: true },
+    });
+  });
+
+  it("un tiers voit les sous-tâches sans les modifier, et peut candidater tant qu'il reste de la place", () => {
+    mocks.actions.a1 = {
+      id: "a1",
+      serverData: { name: "X", status: "todo", creator: "u2", credits: 3, max: 2, links: { contributors: { u2: {} } } },
+    };
+    render(
+      <ActionEditorDialog
+        open
+        onOpenChange={vi.fn()}
+        projectId="p1"
+        actionId="a1"
+        features={{ subtasks: true, candidatures: true }}
+        people={{ u2: { name: "Tibor" } }}
+      />,
+    );
+
+    expect(lastEditProps().subtasks).toMatchObject({ canEdit: false });
+    expect(lastEditProps().candidatures).toEqual({
+      status: "todo",
+      credits: 3,
+      max: 2,
+      contributors: [{ id: "u2" }],
+      people: { u2: { name: "Tibor" } },
+      canCandidate: true,
+      canLeave: false,
+    });
+  });
+
+  it("maximum atteint : plus de candidature ; un contributeur peut se retirer", () => {
+    mocks.actions.a1 = {
+      id: "a1",
+      serverData: { name: "X", status: "todo", creator: "u2", max: 1, links: { contributors: { u1: {} } } },
+    };
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ candidatures: true }} />);
+
+    expect(lastEditProps().candidatures).toMatchObject({ canCandidate: false, canLeave: true });
+  });
+
+  it("sans `features` : les champs par défaut, en création comme en édition", () => {
+    const defaults = { contributors: true, tags: true, dates: true, status: true };
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" />);
+    expect(mocks.createProps.mock.lastCall?.[0].features).toEqual(defaults);
+
+    setAccess({ admin: true });
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u1" } };
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" />);
+    expect(lastEditProps().features).toEqual(defaults);
+  });
+
+  it("assignation des contributeurs : réservée aux admins en édition", () => {
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u1" } };
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ contributors: true }} />);
+    expect(lastEditProps().features.contributors).toBe(false);
+
+    setAccess({ admin: true });
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ contributors: true }} />);
+    expect(lastEditProps().features.contributors).toBe(true);
+  });
+});

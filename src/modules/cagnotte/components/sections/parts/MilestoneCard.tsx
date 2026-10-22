@@ -212,6 +212,7 @@ export function MilestoneCard({
                   status: action.status,
                   contributorIds: action.contributors.map((c) => c.id),
                   authorId: action.authorId,
+                  max: action.max,
                 };
                 const showCandidate = permissions.canCandidateAction(actionLike);
                 const showMarkDone = permissions.canMarkActionDone(actionLike);

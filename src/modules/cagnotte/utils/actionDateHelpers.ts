@@ -58,3 +58,30 @@ export function timestampToFrenchDate(timestamp?: number | null): string {
   const date = new Date(timestamp);
   return Number.isNaN(date.getTime()) ? "" : format(date, "dd/MM/yyyy");
 }
+
+/** ISO 8601 date + heure (secondes et fuseau facultatifs), tel que produit par `DateTimePicker`. */
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
+
+/** Date d'un champ d'action (ISO 8601 ou `DD/MM/YYYY`) en `Date` ; `null` si vide ou invalide. */
+export function parseActionDate(value: string | null | undefined): Date | null {
+  const trimmed = (value ?? "").trim();
+  if (!trimmed) return null;
+  if (ISO_DATE_TIME.test(trimmed)) {
+    const date = new Date(trimmed);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+  const iso = parseFrenchDateToIso(trimmed);
+  return iso ? new Date(iso) : null;
+}
+
+/** Date d'un champ d'action (FR ou ISO) → ISO 8601 attendu par le SDK, `null` si vide ou invalide. */
+export function toIsoOrNull(value: string | null | undefined): string | null {
+  return parseActionDate(value)?.toISOString() ?? null;
+}
+
+/** Timestamp (ms) → ISO 8601 pour pré-remplir un champ date + heure, `''` si absent ou invalide. */
+export function timestampToIso(timestamp?: number | null): string {
+  if (!timestamp) return "";
+  const date = new Date(timestamp);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+}

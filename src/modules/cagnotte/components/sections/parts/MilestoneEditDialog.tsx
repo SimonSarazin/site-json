@@ -11,6 +11,7 @@
  * — réservé à `FinanceSection`), mais il est préservé via `initialValues.status` et
  * renvoyé tel quel à la mutation.
  */
+import "@/modules/cagnotte/i18n";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -54,6 +55,8 @@ interface MilestoneEditDialogProps {
   apiErrorFallbackKey: string;
   /** Appelé après succès (typiquement pour refetcher l'envelope). */
   onSuccess?: () => void;
+  /** Affiche le montant cible (défaut `true`) ; masqué pour un jalon sans ligne budgétaire. */
+  showTargetAmount?: boolean;
 }
 
 export function MilestoneEditDialog({
@@ -65,6 +68,7 @@ export function MilestoneEditDialog({
   mutation,
   apiErrorFallbackKey,
   onSuccess,
+  showTargetAmount = true,
 }: MilestoneEditDialogProps) {
   const t = useT("modules/cagnotte");
 
@@ -162,23 +166,25 @@ export function MilestoneEditDialog({
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="edit-milestone-target">
-                {String(t("ActionsSection.editMilestoneDialog.targetAmountLabel"))}
-              </Label>
-              <Input
-                id="edit-milestone-target"
-                type="number"
-                min={0}
-                step="0.01"
-                {...form.register("targetAmount", { valueAsNumber: true })}
-                disabled={isPending}
-                aria-invalid={!!amountError}
-              />
-              {amountError ? (
-                <p className="text-xs text-destructive">{String(t(amountError))}</p>
-              ) : null}
-            </div>
+            {showTargetAmount ? (
+              <div className="space-y-2">
+                <Label htmlFor="edit-milestone-target">
+                  {String(t("ActionsSection.editMilestoneDialog.targetAmountLabel"))}
+                </Label>
+                <Input
+                  id="edit-milestone-target"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  {...form.register("targetAmount", { valueAsNumber: true })}
+                  disabled={isPending}
+                  aria-invalid={!!amountError}
+                />
+                {amountError ? (
+                  <p className="text-xs text-destructive">{String(t(amountError))}</p>
+                ) : null}
+              </div>
+            ) : null}
 
             {rootError ? (
               <Alert variant="destructive" aria-live="polite">

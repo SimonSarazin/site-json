@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   frenchDateToPickerValue,
+  parseActionDate,
   parseFrenchDateToIso,
   pickerValueToFrenchDate,
   timestampToFrenchDate,
+  timestampToIso,
+  toIsoOrNull,
 } from "./actionDateHelpers";
 
 /**
@@ -92,5 +95,34 @@ describe("timestampToFrenchDate", () => {
 
   it('retourne "" pour un timestamp invalide (NaN)', () => {
     expect(timestampToFrenchDate(NaN)).toBe("");
+  });
+});
+
+describe("parseActionDate / toIsoOrNull — dates FR ou ISO", () => {
+  it("lit une date FR comme minuit local", () => {
+    expect(localDateParts(toIsoOrNull("17/09/2026"))).toEqual([2026, 9, 17]);
+  });
+
+  it("garde l'heure d'une date ISO (mode date + heure)", () => {
+    expect(toIsoOrNull("2026-09-17T16:30:00.000Z")).toBe("2026-09-17T16:30:00.000Z");
+    expect(toIsoOrNull("2026-09-17T19:30:00+03:00")).toBe("2026-09-17T16:30:00.000Z");
+  });
+
+  it("rend null pour une valeur vide ou invalide", () => {
+    expect(toIsoOrNull("")).toBeNull();
+    expect(toIsoOrNull(undefined)).toBeNull();
+    expect(toIsoOrNull("32/13/2026")).toBeNull();
+    expect(parseActionDate("demain")).toBeNull();
+  });
+});
+
+describe("timestampToIso", () => {
+  it("convertit un timestamp ms en ISO", () => {
+    expect(timestampToIso(Date.UTC(2026, 8, 17, 16, 30))).toBe("2026-09-17T16:30:00.000Z");
+  });
+
+  it("rend '' sans timestamp", () => {
+    expect(timestampToIso(undefined)).toBe("");
+    expect(timestampToIso(0)).toBe("");
   });
 });

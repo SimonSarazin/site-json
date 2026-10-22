@@ -1,75 +1,77 @@
 /**
- * Dialog d'édition d'une action — **composant autonome RHF**.
- *
- * Embarque son propre `useForm<ActionEditFormData>` + `zodResolver(actionEditFormSchema)`
- * et la mutation `useEditAction` (factory). Le parent fournit `actionCtx`, `editingAction`
- * (avec le baseline pour calcul du diff), `milestoneTitle`, `projectEntity` et un callback
- * `onSuccess` optionnel.
- *
- * Calcule le delta avant→après via `calculateActionDiff` et n'appelle la mutation que si
- * au moins un champ a changé (sinon toast « aucune modification »).
+ * Modale d'édition d'une action (RHF), commune à l'AAC, à la cagnotte et à compact ; `features`
+ * choisit les champs. Sections : titre, Suivi, Quand et pour combien, Avancement, Candidatures.
+ * Sous-tâches et candidatures s'enregistrent aussitôt ; le reste à « Enregistrer », par
+ * différence avec l'action ouverte (`calculateActionDiff`), sans appel si rien ne change.
  */
+import "@/modules/cagnotte/i18n";
 import { useEffect, useMemo } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Loader2, Pencil } from "lucide-react";
+import { AlertCircle, CalendarDays, Check, Flag, ListChecks, Loader2, Lock, Trash2, Users } from "lucide-react";
 import type { Project } from "@communecter/cocolight-api-client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import { TagsInput } from "@/components/form/TagsInput";
 import { SelectMember, type SelectMemberValue } from "@/components/form/SelectMember";
-import { DatePickerInput } from "@/components/form/DatePickerInput";
 import { useT } from "@/hooks/useT";
 import { showSuccessToast } from "@/lib/toastUtils";
-import {
-  useEditAction,
-  type ActionMutationContext,
-} from "@/modules/cagnotte/actions/mutations";
-import {
-  actionEditFormSchema,
-  type ActionEditFormData,
-} from "@/modules/cagnotte/schemaForm";
-import {
-  frenchDateToPickerValue,
-  pickerValueToFrenchDate,
-  timestampToFrenchDate,
-} from "@/modules/cagnotte/utils/actionDateHelpers";
+import { cn } from "@/lib/utils";
+import { useEditAction, type ActionMutationContext } from "@/modules/cagnotte/actions/mutations";
+import { actionEditFormSchema, type ActionEditFormData } from "@/modules/cagnotte/schemaForm";
+import { timestampToIso } from "@/modules/cagnotte/utils/actionDateHelpers";
 import { calculateActionDiff } from "@/modules/cagnotte/lib/actionDiffCalculator";
+import { candidatureState } from "@/modules/cagnotte/lib/actionCandidatures";
+import { mergeStatusTags, withoutStatusTags } from "@/modules/cagnotte/lib/actionStatus";
+import { readTasks, tasksProgress } from "@/modules/cagnotte/lib/actionTasks";
 import { getApiErrorMessage } from "@/modules/cagnotte/lib/milestoneMutationHandlers";
+import { findMilestoneName } from "@/modules/cagnotte/lib/projectMilestoneOptions";
+import type { CagnotteActionStatus } from "@/modules/cagnotte/permissions/types";
+import {
+  DEFAULT_ACTION_FIELDS,
+  featuresFromFields,
+  type ActionDialogFeatures,
+  type ActionMilestoneOption,
+  type EditingActionContext,
+} from "@/modules/cagnotte/types";
+import { ActionCandidaturesBlock, CandidatureBadge, type CandidatePeople } from "./actionFields/ActionCandidaturesBlock";
+import { ActionContextLine, type ActionDialogContext } from "./actionFields/ActionContextLine";
+import { ActionDateTimeFields } from "./actionFields/ActionDateTimeFields";
+import { ActionImportanceSelect } from "./actionFields/ActionImportanceSelect";
+import { ActionMilestoneSelect } from "./actionFields/ActionMilestoneSelect";
+import { ActionSection } from "./actionFields/ActionSection";
+import { ActionStatusSelect } from "./actionFields/ActionStatusSelect";
+import { ActionSubtasksBlock } from "./actionFields/ActionSubtasksBlock";
+import { ActionTimeSpentFields } from "./actionFields/ActionTimeSpentFields";
+import { INLINE_EDIT_SELECTOR, sectionGridClass } from "./actionFields/layout";
 
-/**
- * Action telle qu'elle est représentée côté UI (récupérée depuis `fundingData.milestones`).
- * Sert de baseline pour le diff calculator.
- */
-export interface EditingActionContext {
-  milestoneId: string;
-  /** ID MongoDB de l'action (envoyé à la mutation `useEditAction`). */
-  actionEntityId: string;
-  action: {
-    name: string;
-    credits: number;
-    status: "todo" | "done";
-    tags: string[];
-    contributors: Array<{ id: string; name?: string }>;
-    date_start?: number;
-    date_end?: number;
-  };
+export type { EditingActionContext };
+
+/** Champ nombre facultatif : vide → `null`. */
+const toNullableNumber = (value: unknown) =>
+  value === "" || value === null || value === undefined ? null : Number(value);
+
+/** Sous-tâches de l'action relue après chaque écriture. */
+export interface ActionSubtasksLive {
+  tasksValue: unknown;
+  /** Utilisateur connecté : auteur des sous-tâches ajoutées et des coches. */
+  userId: string;
+  canEdit: boolean;
+}
+
+/** Candidatures de l'action relue après chaque écriture. */
+export interface ActionCandidaturesLive {
+  status: CagnotteActionStatus;
+  credits: number;
+  max: number | null;
+  contributors: ReadonlyArray<{ id: string; name?: string }>;
+  people?: CandidatePeople;
+  canCandidate: boolean;
+  canLeave: boolean;
 }
 
 export interface ActionEditDialogProps {
@@ -78,13 +80,34 @@ export interface ActionEditDialogProps {
   actionCtx: ActionMutationContext;
   editingAction: EditingActionContext;
   milestoneTitle: string;
-  /**
-   * Entité Project parente — passée à `<SelectMember>` pour le picker de contributeurs.
-   * Si `null`, le picker reste désactivé (les contribs déjà liés restent affichés).
-   */
+  /** Entité Project parente, pour le sélecteur de contributeurs ; `null` le désactive. */
   projectEntity: Project | null;
   onSuccess?: () => void;
+  /** Champs affichés ; défaut `DEFAULT_ACTION_FIELDS`. */
+  features?: ActionDialogFeatures;
+  /** Jalons proposés quand `features.milestone` est actif. */
+  milestones?: readonly ActionMilestoneOption[];
+  /** Consultation seule : champs figés, pas d'enregistrement. */
+  readOnly?: boolean;
+  /** Récompense affichée mais non modifiable. */
+  creditsReadOnly?: boolean;
+  /** Maximum de contributeurs affiché mais non modifiable. */
+  maxReadOnly?: boolean;
+  /** Le temps passé est la somme des sous-tâches cochées : lecture seule. */
+  timeSpentFromSubtasks?: boolean;
+  /** Cette somme, à jour (affichée à la place du temps saisi). */
+  subtasksMinutes?: number;
+  /** Ligne de contexte sous le titre (projet, auteur, date de création). */
+  context?: ActionDialogContext;
+  /** Affiche « Supprimer » ; la confirmation appartient à l'hôte. */
+  onDelete?: () => void;
+  /** Sous-tâches de la section « Avancement » (avec `features.subtasks`). */
+  subtasks?: ActionSubtasksLive;
+  /** Candidatures de la section « Candidatures » (avec `features.candidatures`). */
+  candidatures?: ActionCandidaturesLive;
 }
+
+const DEFAULT_FEATURES = featuresFromFields(DEFAULT_ACTION_FIELDS);
 
 export function ActionEditDialog({
   open,
@@ -94,13 +117,32 @@ export function ActionEditDialog({
   milestoneTitle,
   projectEntity,
   onSuccess,
+  features = DEFAULT_FEATURES,
+  milestones = [],
+  readOnly = false,
+  creditsReadOnly = false,
+  maxReadOnly = false,
+  timeSpentFromSubtasks = false,
+  subtasksMinutes = 0,
+  context,
+  onDelete,
+  subtasks,
+  candidatures,
 }: ActionEditDialogProps) {
   const t = useT("modules/cagnotte");
   const mutation = useEditAction(actionCtx);
+  const withMilestoneSelect = !!features.milestone;
+  const withDates = !!features.dates;
+  const withStatus = !!features.status;
+  const withImportance = !!features.importance;
+  const withTags = !!features.tags;
+  const withContributors = !!features.contributors;
+  const withMax = !!features.max;
+  const withTimeSpent = !!features.timeSpent;
+  // Les tags d'état (totest, next, discuter) appartiennent au sélecteur de statut.
+  const statusOwnsTags = withStatus && withTags;
 
-  // Pré-remplissage des contributeurs déjà liés. On suppose `type: "citoyens"` car
-  // historiquement les contributeurs d'action sont des Users — si un jour le backend
-  // accepte des Organizations, il faudra étendre `EditingActionContext.contributors`.
+  // Contributeurs liés : des Users (`citoyens`).
   const initialContributors = useMemo<SelectMemberValue[]>(
     () =>
       editingAction.action.contributors.map((c) => ({
@@ -117,12 +159,17 @@ export function ActionEditDialog({
       name: editingAction.action.name,
       credits: editingAction.action.credits,
       status: editingAction.action.status,
-      tags: editingAction.action.tags,
+      tags: statusOwnsTags ? withoutStatusTags(editingAction.action.tags) : editingAction.action.tags,
       contributors: initialContributors,
-      startDate: timestampToFrenchDate(editingAction.action.date_start),
-      endDate: timestampToFrenchDate(editingAction.action.date_end),
+      startDate: timestampToIso(editingAction.action.date_start),
+      endDate: timestampToIso(editingAction.action.date_end),
+      milestoneId: editingAction.milestoneId,
+      importance: editingAction.action.importance ?? "",
+      max: editingAction.action.max ?? null,
+      timeSpent: editingAction.action.timeSpent ?? 0,
+      timeSharing: editingAction.action.timeSharing ?? "split",
     }),
-    [editingAction, initialContributors],
+    [editingAction, initialContributors, statusOwnsTags],
   );
 
   const form = useForm<ActionEditFormData>({
@@ -137,25 +184,35 @@ export function ActionEditDialog({
   }, [open, defaultValues, form]);
 
   const isPending = mutation.isPending;
+  const locked = isPending || readOnly;
 
   const onValid = (data: ActionEditFormData) => {
+    if (readOnly) return;
     const updates = calculateActionDiff({
-      previous: editingAction.action,
+      previous: { ...editingAction.action, milestoneId: editingAction.milestoneId },
       next: {
         name: data.name,
         credits: data.credits,
         status: data.status,
-        tags: data.tags,
+        tags: statusOwnsTags
+          ? mergeStatusTags(editingAction.action.tags, editingAction.action.status, data.tags, data.status)
+          : data.tags,
         contributors: data.contributors,
         startDate: data.startDate,
         endDate: data.endDate,
+        ...(withMilestoneSelect ? { milestoneId: data.milestoneId ?? "" } : {}),
+        ...(withImportance ? { importance: data.importance ?? "" } : {}),
+        ...(withMax ? { max: data.max ?? null } : {}),
+        ...(withTimeSpent && !timeSpentFromSubtasks ? { timeSpent: data.timeSpent ?? 0 } : {}),
+        ...(withTimeSpent ? { timeSharing: data.timeSharing ?? "split" } : {}),
       },
-      formatTimestampToFrenchDate: timestampToFrenchDate,
+      formatTimestampToFrenchDate: timestampToIso,
+      // `set_status` peut effacer les dates : renvoyées même quand le champ est masqué.
+      keepDatesOnStatusChange: true,
     });
 
     if (Object.keys(updates).length === 0) {
-      // Aucun champ modifié — pas la peine d'appeler la mutation. On notifie l'utilisateur
-      // et on ferme. Pas de toast d'erreur ici, c'est un cas "neutre" (UX gentle).
+      // Rien de modifié : pas d'appel, on informe et on ferme.
       showSuccessToast("ActionsSection.toasts.noModification.title", t);
       onOpenChange(false);
       return;
@@ -167,6 +224,7 @@ export function ActionEditDialog({
         actionId: editingAction.actionEntityId,
         updates,
         name: data.name,
+        contributorIdsBefore: editingAction.action.contributors.map((contributor) => contributor.id),
       },
       {
         onSuccess: () => {
@@ -174,14 +232,23 @@ export function ActionEditDialog({
           onSuccess?.();
         },
         onError: (error) => {
-          const message = getApiErrorMessage(
-            error,
-            String(t("ActionsSection.errors.actionEditFailed")),
-          );
+          const message = getApiErrorMessage(error, String(t("ActionsSection.errors.actionEditFailed")));
           form.setError("root", { type: "server", message });
         },
       },
     );
+  };
+
+  const onInvalid = (errors: FieldErrors<ActionEditFormData>) => {
+    const hasVisibleError = (
+      ["name", "credits", "startDate", "endDate", "milestoneId", "max", "timeSpent"] as const
+    ).some((field) => errors[field]);
+    if (!hasVisibleError) {
+      form.setError("root", {
+        type: "validation",
+        message: String(t("ActionsSection.errors.actionFormInvalid")),
+      });
+    }
   };
 
   const status = form.watch("status");
@@ -189,168 +256,272 @@ export function ActionEditDialog({
   const contributors = form.watch("contributors");
   const startDate = form.watch("startDate");
   const endDate = form.watch("endDate");
+  const selectedMilestoneId = form.watch("milestoneId") ?? "";
+  const importance = form.watch("importance") ?? "";
+  const timeSharing = form.watch("timeSharing") ?? "split";
 
-  const nameError = form.formState.errors.name?.message;
-  const creditsError = form.formState.errors.credits?.message;
-  const startDateError = form.formState.errors.startDate?.message;
-  const endDateError = form.formState.errors.endDate?.message;
-  const rootError = form.formState.errors.root?.message;
+  const errorText = (message?: string) => (message ? String(t(message)) : undefined);
+  const { errors } = form.formState;
+  const milestoneName = withMilestoneSelect
+    ? findMilestoneName(milestones, selectedMilestoneId) ??
+      (selectedMilestoneId ? String(t("ActionFields.milestone.missing")) : undefined)
+    : milestoneTitle || undefined;
+
+  const trackingCount = [withStatus, withMilestoneSelect, withImportance].filter(Boolean).length;
+  const taskList = subtasks ? readTasks(subtasks.tasksValue) : null;
+  const progress = taskList && taskList.length > 0 ? tasksProgress(taskList) : null;
+  const candidateCount = candidatures?.contributors.length ?? 0;
+
+  const maxField = withMax ? (
+    <label htmlFor="edit-action-max" className="flex items-center gap-1.5">
+      {String(t("ActionFields.max.inline"))}
+      <Input
+        id="edit-action-max"
+        type="number"
+        min={1}
+        step="1"
+        placeholder="—"
+        aria-label={String(t("ActionFields.max.label"))}
+        {...form.register("max", { setValueAs: toNullableNumber })}
+        disabled={locked}
+        readOnly={maxReadOnly}
+        aria-invalid={!!errors.max}
+        className="h-8 w-16"
+      />
+    </label>
+  ) : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl border border-primary/20 bg-card p-0 overflow-hidden">
-        <DialogHeader className="space-y-2 px-6 pt-6 pb-4 border-b bg-muted/30">
-          <DialogTitle className="text-xl font-display">
-            {String(t("ActionsSection.editActionDialog.title"))}
-          </DialogTitle>
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary">
-            <span className="font-semibold">
-              {String(t("ActionsSection.editActionDialog.milestoneLabel"))}
-            </span>
-            <span className="text-foreground">
-              {milestoneTitle ||
-                String(t("ActionsSection.editActionDialog.noMilestoneSelected"))}
-            </span>
-          </div>
+      <DialogContent
+        className="gap-0 overflow-hidden border bg-card p-0 sm:max-w-2xl"
+        onEscapeKeyDown={(event) => {
+          // Échap dans une saisie en ligne l'annule, sans fermer la modale.
+          if (event.target instanceof Element && event.target.closest(INLINE_EDIT_SELECTOR)) event.preventDefault();
+        }}
+      >
+        <DialogHeader className="space-y-1.5 border-b px-6 pb-4 pt-6 text-left">
+          <DialogTitle className="text-xl font-display">{String(t("ActionsSection.editActionDialog.title"))}</DialogTitle>
+          {context ? <ActionContextLine context={context} milestoneName={milestoneName} /> : null}
         </DialogHeader>
 
-        <form onSubmit={form.handleSubmit(onValid)} className="contents">
-          <div className="space-y-4 px-6 py-5">
+        <form onSubmit={form.handleSubmit(onValid, onInvalid)} className="contents">
+          <div className="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-5">
+            {readOnly ? (
+              <Alert aria-live="polite">
+                <Lock className="h-4 w-4" />
+                <AlertDescription>{String(t("ActionFields.readOnly"))}</AlertDescription>
+              </Alert>
+            ) : null}
+
             <div className="space-y-2">
-              <Label htmlFor="edit-action-name">
-                {String(t("ActionsSection.editActionDialog.nameLabel"))}
-              </Label>
+              <Label htmlFor="edit-action-name">{String(t("ActionFields.name.label"))}</Label>
               <Input
                 id="edit-action-name"
                 {...form.register("name")}
-                placeholder={String(t("ActionsSection.editActionDialog.namePlaceholder"))}
-                disabled={isPending}
-                aria-invalid={!!nameError}
+                placeholder={String(t("ActionFields.name.placeholder"))}
+                disabled={locked}
+                aria-invalid={!!errors.name}
+                className="h-12 text-base font-semibold"
               />
-              {nameError ? (
-                <p className="text-xs text-destructive">{String(t(nameError))}</p>
-              ) : null}
+              {errors.name ? <p className="text-xs text-destructive">{errorText(errors.name.message)}</p> : null}
             </div>
 
-            <div className="space-y-2">
-              <Label>{String(t("ActionsSection.editActionDialog.contributorsLabel"))}</Label>
-              <SelectMember
-                entity={projectEntity}
-                value={contributors}
-                onChange={(next) =>
-                  form.setValue(
-                    "contributors",
-                    Array.isArray(next) ? next : next ? [next] : [],
-                  )
-                }
-                multiple
-                searchType="citoyens"
-                disabled={isPending}
-                placeholder={String(
-                  t("ActionsSection.editActionDialog.contributorsPlaceholder"),
-                )}
-                searchPlaceholder={String(
-                  t("ActionsSection.editActionDialog.contributorsPlaceholder"),
-                )}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label>{String(t("ActionsSection.editActionDialog.tagsLabel"))}</Label>
-              <TagsInput
-                tags={tags}
-                onTagsChange={(value) => form.setValue("tags", value)}
-                maxTags={10}
-                texts={{
-                  placeholder: String(t("ActionsSection.editActionDialog.tagsPlaceholder")),
-                  maxReached: String(t("ActionsSection.editActionDialog.tagsMaxReached")),
-                }}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="edit-action-start-date">
-                  {String(t("ActionsSection.editActionDialog.startDateLabel"))}
-                </Label>
-                <DatePickerInput
-                  value={frenchDateToPickerValue(startDate)}
-                  onChange={(value) =>
-                    form.setValue("startDate", pickerValueToFrenchDate(value))
-                  }
-                  placeholder={String(t("ActionsSection.editActionDialog.startDatePlaceholder"))}
-                  disabled={isPending}
-                  endYear={2100}
-                />
-                {startDateError ? (
-                  <p className="text-xs text-destructive">{String(t(startDateError))}</p>
+            {trackingCount > 0 || withTags ? (
+              <ActionSection id="edit-action-tracking" icon={Flag} title={String(t("ActionFields.sections.tracking"))}>
+                {trackingCount > 0 ? (
+                  <div className={sectionGridClass(trackingCount)}>
+                    {withStatus ? (
+                      <ActionStatusSelect
+                        id="edit-action-status"
+                        value={status}
+                        onChange={(value) => form.setValue("status", value)}
+                        disabled={locked}
+                      />
+                    ) : null}
+                    {withMilestoneSelect ? (
+                      <ActionMilestoneSelect
+                        id="edit-action-milestone"
+                        value={selectedMilestoneId}
+                        onChange={(value) => form.setValue("milestoneId", value)}
+                        milestones={milestones}
+                        disabled={locked}
+                      />
+                    ) : null}
+                    {withImportance ? (
+                      <ActionImportanceSelect
+                        id="edit-action-importance"
+                        value={importance}
+                        onChange={(value) => form.setValue("importance", value)}
+                        disabled={locked}
+                      />
+                    ) : null}
+                  </div>
                 ) : null}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="edit-action-end-date">
-                  {String(t("ActionsSection.editActionDialog.endDateLabel"))}
-                </Label>
-                <DatePickerInput
-                  value={frenchDateToPickerValue(endDate)}
-                  onChange={(value) => form.setValue("endDate", pickerValueToFrenchDate(value))}
-                  placeholder={String(t("ActionsSection.editActionDialog.endDatePlaceholder"))}
-                  disabled={isPending}
-                  endYear={2100}
-                />
-                {endDateError ? (
-                  <p className="text-xs text-destructive">{String(t(endDateError))}</p>
-                ) : null}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="edit-action-credits">
-                  {String(t("ActionsSection.editActionDialog.creditsLabel"))}
-                </Label>
-                <Input
-                  id="edit-action-credits"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  {...form.register("credits", { valueAsNumber: true })}
-                  disabled={isPending}
-                  aria-invalid={!!creditsError}
-                />
-                {creditsError ? (
-                  <p className="text-xs text-destructive">{String(t(creditsError))}</p>
-                ) : null}
-              </div>
-
-              <div className="space-y-2">
-                <Label>{String(t("ActionsSection.editActionDialog.statusLabel"))}</Label>
-                <Select
-                  value={status}
-                  onValueChange={(value) => form.setValue("status", value as "todo" | "done")}
-                  disabled={isPending}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue
-                      placeholder={String(t("ActionsSection.editActionDialog.statusPlaceholder"))}
+                {withTags ? (
+                  <div className="space-y-2">
+                    <Label>{String(t("ActionFields.tags.label"))}</Label>
+                    <TagsInput
+                      tags={tags}
+                      onTagsChange={(value) => form.setValue("tags", statusOwnsTags ? withoutStatusTags(value) : value)}
+                      maxTags={10}
+                      texts={{
+                        placeholder: String(t("ActionFields.tags.placeholder")),
+                        maxReached: String(t("ActionFields.tags.maxReached")),
+                      }}
                     />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="todo">
-                      {String(t("ActionsSection.editActionDialog.statusOptionTodo"))}
-                    </SelectItem>
-                    <SelectItem value="done">
-                      {String(t("ActionsSection.editActionDialog.statusOptionDone"))}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+                  </div>
+                ) : null}
+              </ActionSection>
+            ) : null}
 
-            {rootError ? (
+            <ActionSection
+              id="edit-action-schedule"
+              icon={CalendarDays}
+              title={String(t(withDates ? "ActionFields.sections.schedule" : "ActionFields.sections.reward"))}
+            >
+              <div className={cn("grid grid-cols-1 gap-3", withDates && "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8.5rem]")}>
+                {withDates ? (
+                  <ActionDateTimeFields
+                    idPrefix="edit-action"
+                    startDate={startDate}
+                    endDate={endDate}
+                    onStartDateChange={(value) => form.setValue("startDate", value)}
+                    onEndDateChange={(value) => form.setValue("endDate", value)}
+                    startError={errorText(errors.startDate?.message)}
+                    endError={errorText(errors.endDate?.message)}
+                    disabled={locked}
+                  />
+                ) : null}
+                <div className="min-w-0 space-y-2">
+                  <Label htmlFor="edit-action-credits">{String(t("ActionFields.credits.label"))}</Label>
+                  <div className="relative">
+                    <Input
+                      id="edit-action-credits"
+                      type="number"
+                      min={0}
+                      step="1"
+                      {...form.register("credits", { valueAsNumber: true })}
+                      disabled={locked}
+                      readOnly={creditsReadOnly}
+                      aria-invalid={!!errors.credits}
+                      className={cn("pr-16", withDates ? "" : "sm:w-44")}
+                    />
+                    <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
+                      {String(t("ActionFields.credits.unit"))}
+                    </span>
+                  </div>
+                  {errors.credits ? <p className="text-xs text-destructive">{errorText(errors.credits.message)}</p> : null}
+                </div>
+              </div>
+            </ActionSection>
+
+            {subtasks || withTimeSpent ? (
+              <ActionSection
+                id="edit-action-progress"
+                icon={ListChecks}
+                title={String(t("ActionFields.sections.progress"))}
+                aside={
+                  progress
+                    ? String(
+                        t("ActionFields.progress.summary", undefined, {
+                          done: String(progress.done),
+                          total: String(progress.total),
+                          minutes: String(progress.minutes),
+                        }),
+                      )
+                    : undefined
+                }
+              >
+                {subtasks ? (
+                  <ActionSubtasksBlock
+                    actionCtx={actionCtx}
+                    actionId={editingAction.actionEntityId}
+                    tasksValue={subtasks.tasksValue}
+                    userId={subtasks.userId}
+                    canEdit={subtasks.canEdit}
+                  />
+                ) : null}
+                {subtasks && withTimeSpent ? <Separator /> : null}
+                {withTimeSpent ? (
+                  <ActionTimeSpentFields
+                    // Remonté quand la source change : champ du formulaire ↔ somme en lecture seule.
+                    key={timeSpentFromSubtasks ? "subtasks" : "manual"}
+                    id="edit-action-time-spent"
+                    minutesProps={
+                      timeSpentFromSubtasks
+                        ? { value: subtasksMinutes }
+                        : form.register("timeSpent", { setValueAs: (value) => toNullableNumber(value) ?? 0 })
+                    }
+                    fromSubtasks={timeSpentFromSubtasks}
+                    sharing={timeSharing}
+                    onSharingChange={(value) => form.setValue("timeSharing", value)}
+                    error={errorText(errors.timeSpent?.message)}
+                    disabled={locked}
+                  />
+                ) : null}
+              </ActionSection>
+            ) : null}
+
+            {candidatures || withMax || withContributors ? (
+              <ActionSection
+                id="edit-action-people"
+                icon={Users}
+                title={
+                  candidatures
+                    ? candidatures.max
+                      ? String(t("ActionFields.candidatures.countMax", undefined, {
+                          count: String(candidateCount),
+                          max: String(candidatures.max),
+                        }))
+                      : String(t("ActionFields.candidatures.count", undefined, { count: String(candidateCount) }))
+                    : String(t("ActionFields.sections.contributors"))
+                }
+                aside={
+                  maxField || candidatures ? (
+                    <>
+                      {maxField}
+                      {candidatures ? (
+                        <CandidatureBadge state={candidatureState(candidatures.status, candidateCount, candidatures.max)} />
+                      ) : null}
+                    </>
+                  ) : undefined
+                }
+              >
+                {errors.max ? <p className="text-xs text-destructive">{errorText(errors.max.message)}</p> : null}
+                {candidatures ? (
+                  <ActionCandidaturesBlock
+                    actionCtx={actionCtx}
+                    actionId={editingAction.actionEntityId}
+                    credits={candidatures.credits}
+                    contributors={candidatures.contributors}
+                    people={candidatures.people}
+                    canCandidate={candidatures.canCandidate}
+                    canLeave={candidatures.canLeave}
+                  />
+                ) : null}
+                {withContributors ? (
+                  <div className="space-y-2" role="group" aria-labelledby="edit-action-assign-label">
+                    <Label id="edit-action-assign-label">{String(t("ActionFields.contributors.label"))}</Label>
+                    <SelectMember
+                      entity={projectEntity}
+                      value={contributors}
+                      onChange={(next) => form.setValue("contributors", Array.isArray(next) ? next : next ? [next] : [])}
+                      multiple
+                      searchType="citoyens"
+                      disabled={locked}
+                      placeholder={String(t("ActionFields.contributors.placeholder"))}
+                      searchPlaceholder={String(t("ActionFields.contributors.placeholder"))}
+                    />
+                  </div>
+                ) : null}
+              </ActionSection>
+            ) : null}
+
+            {errors.root?.message ? (
               <Alert variant="destructive" aria-live="polite">
                 <AlertCircle className="h-4 w-4" />
-                <AlertDescription>{rootError}</AlertDescription>
+                <AlertDescription>{errors.root.message}</AlertDescription>
               </Alert>
             ) : null}
 
@@ -364,25 +535,32 @@ export function ActionEditDialog({
             ) : null}
           </div>
 
-          <DialogFooter className="px-6 py-4 border-t bg-muted/20">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isPending}
-            >
-              {String(t("ActionsSection.editActionDialog.cancel"))}
-            </Button>
-            <Button type="submit" disabled={isPending} className="bg-primary hover:bg-primary/90">
-              {isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Pencil className="h-4 w-4" />
+          <DialogFooter className={cn("border-t bg-muted/20 px-6 py-4", onDelete && "sm:justify-between")}>
+            {onDelete ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={onDelete}
+                disabled={isPending}
+                className="text-destructive hover:text-destructive"
+              >
+                <Trash2 className="h-4 w-4" />
+                {String(t("ActionsSection.actionsButtons.delete"))}
+              </Button>
+            ) : null}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
+                {String(t("ActionsSection.editActionDialog.cancel"))}
+              </Button>
+              {readOnly ? null : (
+                <Button type="submit" disabled={isPending}>
+                  {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                  {isPending
+                    ? String(t("ActionsSection.editActionDialog.submitting"))
+                    : String(t("ActionsSection.editActionDialog.submit"))}
+                </Button>
               )}
-              {isPending
-                ? String(t("ActionsSection.editActionDialog.submitting"))
-                : String(t("ActionsSection.editActionDialog.submit"))}
-            </Button>
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>

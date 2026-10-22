@@ -24,6 +24,7 @@ import { AdminConfigSchema } from "../modules/admin/schema";
 import { CommandPaletteConfigSchema } from "@/modules/commandPalette/schema";
 import { BlogConfigSchema } from "@/modules/blog/configSchema";
 import { VisibilityConditionSchema, type VisibilityCondition } from "@/lib/visibility/schema";
+import type { ActionEditorField } from "@/modules/cagnotte/types";
 
 /**
  * Schéma réutilisable pour les champs qui acceptent soit un nom d'icône
@@ -2397,10 +2398,26 @@ const PerformanceConfig = z.object({
   criticalCSS: z.boolean().default(true),
 });
 
+/** Champs de la modale d'action (cf. `ACTION_EDITOR_FIELDS`, cagnotte). */
+export const CAGNOTTE_ACTION_FIELD_VALUES = [
+    "milestone",
+    "dates",
+    "status",
+    "importance",
+    "tags",
+    "contributors",
+    "max",
+    "timeSpent",
+    "subtasks",
+    "candidatures",
+] as const satisfies readonly ActionEditorField[];
+
 const CagnotteModuleConfig = z.object({
     defaultType: z.enum(["standard", "aac"]).optional().default("standard"),
     predefinedAmounts: z.array(z.number()).optional(),
     context: z.string().optional(),
+    /** Champs de la modale d'action de l'AAC et des sections cagnotte ; défaut : contributeurs, tags, dates, statut. */
+    actionFields: z.array(z.enum(CAGNOTTE_ACTION_FIELD_VALUES)).optional(),
 });
 
 export type CagnotteModuleConfig = z.infer<typeof CagnotteModuleConfig>;

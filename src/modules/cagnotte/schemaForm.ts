@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { ACTION_VISIBLE_STATUSES } from "@/modules/cagnotte/types";
+import { parseActionDate } from "@/modules/cagnotte/utils/actionDateHelpers";
 
 /**
  * Schémas Zod pour les formulaires du module cagnotte (dialogs de création/édition
@@ -15,15 +17,6 @@ import { z } from "zod";
 // ============================================================================
 // SCHÉMAS PARTAGÉS
 // ============================================================================
-
-/**
- * Date au format français `DD/MM/YYYY` utilisé par `DatePickerInput`.
- * Accepte aussi la chaîne vide pour les champs optionnels.
- */
-const frenchDateOrEmptySchema = z.union([
-  z.string().regex(/^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/, "validation.date.frenchFormat"),
-  z.literal(""),
-]);
 
 /**
  * Montant numérique positif ou nul. Côté UI, l'input HTML utilise `type="number"` +
@@ -82,13 +75,16 @@ export type MilestoneEditFormData = z.infer<typeof milestoneEditFormSchema>;
 // ACTION
 // ============================================================================
 
-const actionStatusSchema = z.enum(["todo", "done"]);
+const actionStatusSchema = z.enum(ACTION_VISIBLE_STATUSES);
 
-/**
- * Schéma de **création** d'une action dans un milestone (ActionCreateDialog).
- * Les dates sont en format français (`DD/MM/YYYY`) tel que saisi par `DatePickerInput` ;
- * la validation cross-field (startDate ≤ endDate) est faite via `.superRefine`.
- */
+/** Date d'action : ISO 8601, `DD/MM/YYYY` ou vide. */
+const actionDateSchema = z
+  .string()
+  .refine((value) => value.trim() === "" || parseActionDate(value) !== null, "validation.date.frenchFormat");
+
+/** Montant entier positif ou nul : le SDK refuse les crédits décimaux. */
+const nonNegativeIntegerAmountSchema = nonNegativeAmountSchema.int("validation.amount.integer");
+
 /**
  * Schéma Zod pour un contributeur sélectionné via `<SelectMember>`.
  * Mirroir structurel de `SelectMemberValue` (cf. `src/components/form/SelectMember.tsx`).
@@ -101,64 +97,85 @@ const selectMemberValueSchema = z.object({
   username: z.string().optional(),
 });
 
-export const actionCreateFormSchema = z
-  .object({
-    name: z.string().trim().min(1, "validation.action.nameRequired"),
-    credits: nonNegativeAmountSchema,
-    status: actionStatusSchema,
-    milestoneId: milestoneIdSchema,
-    tags: z.array(z.string()).max(10, "validation.action.tagsMax"),
-    contributors: z.array(selectMemberValueSchema),
-    startDate: frenchDateOrEmptySchema,
-    endDate: frenchDateOrEmptySchema,
-  })
-  .superRefine((data, ctx) => {
-    if (!data.startDate || !data.endDate) return;
-    // Conversion DD/MM/YYYY → Date pour comparaison
-    const [sd, sm, sy] = data.startDate.split("/").map(Number);
-    const [ed, em, ey] = data.endDate.split("/").map(Number);
-    const start = new Date(sy, sm - 1, sd);
-    const end = new Date(ey, em - 1, ed);
-    if (start > end) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["endDate"],
-        message: "validation.action.dateRange",
-      });
-    }
-  });
+/**
+ * Champs facultatifs de la fiche d'action, présents seulement quand l'hôte active le bloc
+ * correspondant. `max: null` = sans limite de contributeurs.
+ */
+const actionOptionalFieldsSchema = {
+  importance: z.string().optional(),
+  max: z
+    .number({ error: "validation.action.maxInvalid" })
+    .int("validation.action.maxInvalid")
+    .min(1, "validation.action.maxInvalid")
+    .nullable()
+    .optional(),
+  timeSpent: z
+    .number({ error: "validation.action.timeSpentInvalid" })
+    .int("validation.action.timeSpentInvalid")
+    .min(0, "validation.action.timeSpentInvalid")
+    .optional(),
+  timeSharing: z.enum(["split", "each"]).optional(),
+};
+
+/** Fin ≥ début (dates FR ou ISO). */
+function refineActionDateRange(data: { startDate: string; endDate: string }, ctx: z.RefinementCtx) {
+  const start = parseActionDate(data.startDate);
+  const end = parseActionDate(data.endDate);
+  if (start && end && start > end) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["endDate"],
+      message: "validation.action.dateRange",
+    });
+  }
+}
+
+const actionCreateBaseSchema = z.object({
+  name: z.string().trim().min(1, "validation.action.nameRequired"),
+  credits: nonNegativeIntegerAmountSchema,
+  status: actionStatusSchema,
+  milestoneId: milestoneIdSchema,
+  tags: z.array(z.string()).max(10, "validation.action.tagsMax"),
+  contributors: z.array(selectMemberValueSchema),
+  startDate: actionDateSchema,
+  endDate: actionDateSchema,
+  ...actionOptionalFieldsSchema,
+});
+
+/**
+ * Schéma de **création** d'une action dans un milestone (ActionCreateDialog).
+ * La validation cross-field (startDate ≤ endDate) est faite via `.superRefine`.
+ */
+export const actionCreateFormSchema = actionCreateBaseSchema.superRefine(refineActionDateRange);
 
 export type ActionCreateFormData = z.infer<typeof actionCreateFormSchema>;
 
 /**
+ * Variante de création où le jalon est facultatif (`""` = aucun) : l'hôte propose un
+ * sélecteur de jalon au lieu d'imposer celui d'où part la création.
+ */
+export const actionCreateOptionalMilestoneFormSchema = actionCreateBaseSchema
+  .extend({ milestoneId: z.string().trim() })
+  .superRefine(refineActionDateRange);
+
+/**
  * Schéma d'**édition** d'une action (ActionEditDialog).
- * Mêmes champs que création + `id` requis pour identifier l'action ciblée.
+ * Mêmes champs que création + `id` requis ; `milestoneId` facultatif (`""` = aucun).
  */
 export const actionEditFormSchema = z
   .object({
     id: z.string().min(1, "validation.action.idRequired"),
     name: z.string().trim().min(1, "validation.action.nameRequired"),
-    credits: nonNegativeAmountSchema,
+    credits: nonNegativeIntegerAmountSchema,
     status: actionStatusSchema,
+    milestoneId: z.string().trim().optional(),
     tags: z.array(z.string()).max(10, "validation.action.tagsMax"),
     contributors: z.array(selectMemberValueSchema),
-    startDate: frenchDateOrEmptySchema,
-    endDate: frenchDateOrEmptySchema,
+    startDate: actionDateSchema,
+    endDate: actionDateSchema,
+    ...actionOptionalFieldsSchema,
   })
-  .superRefine((data, ctx) => {
-    if (!data.startDate || !data.endDate) return;
-    const [sd, sm, sy] = data.startDate.split("/").map(Number);
-    const [ed, em, ey] = data.endDate.split("/").map(Number);
-    const start = new Date(sy, sm - 1, sd);
-    const end = new Date(ey, em - 1, ed);
-    if (start > end) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["endDate"],
-        message: "validation.action.dateRange",
-      });
-    }
-  });
+  .superRefine(refineActionDateRange);
 
 export type ActionEditFormData = z.infer<typeof actionEditFormSchema>;
 

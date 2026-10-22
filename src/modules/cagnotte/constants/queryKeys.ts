@@ -49,7 +49,8 @@ export const CAGNOTTE_QUERY_KEYS = {
   // `answers.<step>.depense` d'une réponse, TEL QUE le document le porte — la
   // seconde entrée de cache par laquelle la fiche commun et `MilestoneListField`
   // relisent les paliers (staleTime 60 s), distincte de l'enveloppe.
-  // Producteur : modules/aac/hooks/useCommunRawDepenses (qui ré-exporte la constante)
+  // Producteurs : modules/aac/hooks/useCommunRawDepenses (qui ré-exporte la constante),
+  // hooks/useAnswerDepensesDocument (même requête, même cache)
   // Consommateurs invalidants : la réparation des dépenses orphelines
   // (`useOrphanDepenseRepair`), les mutations paliers via `extraInvalidate`
   // (fiche commun), `useGenerateAacProject`, `useAssociateExistingAacProject`.
@@ -66,6 +67,19 @@ export const CAGNOTTE_QUERY_KEYS = {
   CAGNOTTE_BILLS: (entityId: string | null, userId: string | null, filter: "attention" | "all") =>
     ["cagnotte-bills", entityId, userId, filter] as const,
   CAGNOTTE_BILLS_PREFIX: () => ["cagnotte-bills"] as const,
+
+  // Entité `Project` du SDK lue par id dans le contexte de l'utilisateur (`isAdmin()`,
+  // `oceco.milestones`, `project.action()`). Producteur : hooks/useProjectEntity.
+  PROJECT_ENTITY: (projectId: string | null, userId: string | null) =>
+    ["cagnotte-project-entity", projectId, userId] as const,
+  PROJECT_ENTITY_PREFIX: (projectId: string | null) =>
+    ["cagnotte-project-entity", projectId] as const,
+
+  // Entité `Action` du SDK lue par id (modale d'édition). Producteur : hooks/useActionEntity.
+  ACTION_ENTITY: (actionId: string | null, userId: string | null) =>
+    ["cagnotte-action-entity", actionId, userId] as const,
+  ACTION_ENTITY_PREFIX: (actionId: string | null) =>
+    ["cagnotte-action-entity", actionId] as const,
 } as const;
 
 export type CagnotteQueryKeyType = ReturnType<

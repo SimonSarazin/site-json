@@ -25,6 +25,7 @@ import {
   toNumber,
   toSafeInt,
   toString,
+  toTimestampMs,
 } from "./dataTransform";
 import { readFinancerPaymentState } from "./financerPayment";
 import { normalizeFundingEnvelope } from "../hooks/useFundingEnvelope";
@@ -507,6 +508,28 @@ describe("normalizeFundingEnvelope — bloc `payment` des financeurs", () => {
   });
 });
 
+describe("normalizeFundingEnvelope — actions", () => {
+  it("garde le maximum de contributeurs ; absent ou nul = sans limite", () => {
+    const envelope = {
+      projects: [
+        {
+          id: "answer-5",
+          project: { id: "project-5" },
+          depenses: [{ milestone: "m1", price: 100 }],
+          actions: [
+            { id: "a1", name: "Atelier", milestone: { milestoneId: "m1" }, max: 2 },
+            { id: "a2", name: "Relecture", milestone: { milestoneId: "m1" } },
+          ],
+        },
+      ],
+    };
+
+    const { projects } = normalizeFundingEnvelope(envelope);
+
+    expect(projects[0].milestones[0].actions.map((action) => action.max)).toEqual([2, null]);
+  });
+});
+
 describe("normalizeFundingEnvelope — moyens de paiement de l'entité", () => {
   it("garde les indicateurs `stripe` / `helloasso` de `getEnvelopeData` avec la clé publique", () => {
     const { paymentMethods } = normalizeFundingEnvelope({
@@ -741,5 +764,23 @@ describe("buildItemsFromRawDepenses — la ligne brute (saisie) prime sur la pho
     expect(items.map((i) => i.name)).toEqual(["Hébergement"]);
     expect(items[0].status).toBe("close");
     expect(items[0].price).toBe(7000);
+  });
+});
+
+describe("toTimestampMs", () => {
+  it("lit les formats de date d'un document", () => {
+    const ms = Date.UTC(2026, 8, 17, 16, 30);
+    expect(toTimestampMs(new Date(ms))).toBe(ms);
+    expect(toTimestampMs("2026-09-17T16:30:00.000Z")).toBe(ms);
+    expect(toTimestampMs(ms / 1000)).toBe(ms);
+    expect(toTimestampMs(ms)).toBe(ms);
+    expect(toTimestampMs({ sec: ms / 1000, usec: 0 })).toBe(ms);
+    expect(toTimestampMs({ $date: ms })).toBe(ms);
+  });
+
+  it("rend undefined pour une valeur illisible", () => {
+    expect(toTimestampMs(undefined)).toBeUndefined();
+    expect(toTimestampMs("pas une date")).toBeUndefined();
+    expect(toTimestampMs(new Date("invalide"))).toBeUndefined();
   });
 });
