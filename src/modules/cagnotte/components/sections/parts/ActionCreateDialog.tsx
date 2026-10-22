@@ -10,7 +10,7 @@ import { AlertCircle, CalendarDays, Flag, Info, ListChecks, Loader2, Plus, Users
 import type { Project } from "@communecter/cocolight-api-client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TagsInput } from "@/components/form/TagsInput";
@@ -35,6 +35,7 @@ import { getApiErrorMessage } from "@/modules/cagnotte/lib/milestoneMutationHand
 import { normalizeActionStatus } from "@/modules/cagnotte/utils/dataTransform";
 import { ActionContextLine, type ActionDialogContext } from "./actionFields/ActionContextLine";
 import { ActionDateTimeFields } from "./actionFields/ActionDateTimeFields";
+import { ActionDialogHeader } from "./actionFields/ActionDialogHeader";
 import { ActionImportanceSelect } from "./actionFields/ActionImportanceSelect";
 import { ActionMilestoneSelect } from "./actionFields/ActionMilestoneSelect";
 import { ActionSection } from "./actionFields/ActionSection";
@@ -214,17 +215,14 @@ export function ActionCreateDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-0 overflow-hidden border bg-card p-0 sm:max-w-2xl">
-        <DialogHeader className="space-y-1.5 border-b px-6 pb-4 pt-6 text-left">
-          <DialogTitle className="text-xl font-display">
-            {String(t("ActionsSection.createActionDialog.title"))}
-          </DialogTitle>
+        <ActionDialogHeader title={String(t("ActionsSection.createActionDialog.title"))}>
           {context ? (
             <ActionContextLine
               context={context}
               milestoneName={withMilestoneSelect ? findMilestoneName(milestones, selectedMilestoneId) : milestoneTitle || undefined}
             />
           ) : null}
-        </DialogHeader>
+        </ActionDialogHeader>
 
         <form onSubmit={form.handleSubmit(onValid, onInvalid)} className="contents">
           <div className="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-5">
@@ -343,8 +341,8 @@ export function ActionCreateDialog({
                   />
                 ) : null}
                 {withSubtasks ? (
-                  <p className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
-                    <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <p className="flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-2 text-xs text-muted-foreground">
+                    <Info className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                     {String(t("ActionFields.progress.later"))}
                   </p>
                 ) : null}
@@ -414,7 +412,7 @@ export function ActionCreateDialog({
             ) : null}
           </div>
 
-          <DialogFooter className="border-t bg-muted/20 px-6 py-4">
+          <DialogFooter className="border-t border-primary/25 bg-accent/40 px-6 py-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
               {String(t("ActionsSection.createActionDialog.cancel"))}
             </Button>

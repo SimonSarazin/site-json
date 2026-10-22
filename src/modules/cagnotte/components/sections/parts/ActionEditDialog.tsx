@@ -12,7 +12,7 @@ import { AlertCircle, CalendarDays, Check, Flag, ListChecks, Loader2, Lock, Tras
 import type { Project } from "@communecter/cocolight-api-client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -41,6 +41,7 @@ import {
 import { ActionCandidaturesBlock, CandidatureBadge, type CandidatePeople } from "./actionFields/ActionCandidaturesBlock";
 import { ActionContextLine, type ActionDialogContext } from "./actionFields/ActionContextLine";
 import { ActionDateTimeFields } from "./actionFields/ActionDateTimeFields";
+import { ActionDialogHeader } from "./actionFields/ActionDialogHeader";
 import { ActionImportanceSelect } from "./actionFields/ActionImportanceSelect";
 import { ActionMilestoneSelect } from "./actionFields/ActionMilestoneSelect";
 import { ActionSection } from "./actionFields/ActionSection";
@@ -300,10 +301,9 @@ export function ActionEditDialog({
           if (event.target instanceof Element && event.target.closest(INLINE_EDIT_SELECTOR)) event.preventDefault();
         }}
       >
-        <DialogHeader className="space-y-1.5 border-b px-6 pb-4 pt-6 text-left">
-          <DialogTitle className="text-xl font-display">{String(t("ActionsSection.editActionDialog.title"))}</DialogTitle>
+        <ActionDialogHeader title={String(t("ActionsSection.editActionDialog.title"))}>
           {context ? <ActionContextLine context={context} milestoneName={milestoneName} /> : null}
-        </DialogHeader>
+        </ActionDialogHeader>
 
         <form onSubmit={form.handleSubmit(onValid, onInvalid)} className="contents">
           <div className="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-5">
@@ -535,7 +535,7 @@ export function ActionEditDialog({
             ) : null}
           </div>
 
-          <DialogFooter className={cn("border-t bg-muted/20 px-6 py-4", onDelete && "sm:justify-between")}>
+          <DialogFooter className={cn("border-t border-primary/25 bg-accent/40 px-6 py-4", onDelete && "sm:justify-between")}>
             {onDelete ? (
               <Button
                 type="button"

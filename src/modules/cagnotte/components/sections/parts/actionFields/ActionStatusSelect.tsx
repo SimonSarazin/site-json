@@ -8,7 +8,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useT } from "@/hooks/useT";
+import { cn } from "@/lib/utils";
 import { ACTION_VISIBLE_STATUSES, type ActionVisibleStatus } from "@/modules/cagnotte/types";
+
+const COLORS: Record<ActionVisibleStatus, string> = {
+  todo: "bg-muted-foreground",
+  next: "bg-chart-5",
+  tracking: "bg-chart-1",
+  totest: "bg-chart-4",
+  discuter: "bg-chart-2",
+  done: "bg-chart-3",
+};
 
 interface ActionStatusSelectProps {
   id: string;
@@ -29,6 +39,7 @@ export function ActionStatusSelect({ id, value, onChange, disabled }: ActionStat
         <SelectContent>
           {ACTION_VISIBLE_STATUSES.map((status) => (
             <SelectItem key={status} value={status}>
+              <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", COLORS[status])} />
               {String(t(`ActionFields.status.${status}`))}
             </SelectItem>
           ))}
