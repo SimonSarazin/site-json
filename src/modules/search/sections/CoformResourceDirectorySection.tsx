@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import { X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import NavLink from "@/components/layout/NavLink";
 import { useT } from "@/hooks/useT";
 import { useLoadNamespace } from "@/hooks/useLoadNamespace";
 import { cn } from "@/lib/utils";
@@ -30,8 +32,17 @@ import {
   PRICE_FILTER_GROUPS,
   buildResourceDirectoryFilters,
   parseResourceDirectoryItem,
-  resolveAnswerParent,
 } from "../lib/resourceDirectory";
+import {
+  CAPACITY_FILTER_RANGES,
+  defaultOpenFilterGroups,
+  matchesCapacity,
+  matchesZones,
+  parentIdsFilter,
+  resourceCapacity,
+  selectedZones,
+  thematicParentIds,
+} from "../lib/resourceDirectoryFilters";
 
 const RD_LIST_PREFIX = "resource-directory-list";
 // L'éclatement « 1 salle = 1 réponse » de `getRessourceTL` fait qu'une page de N
@@ -45,7 +56,10 @@ const RD_PAGE_SIZE = 500;
  * porteur résolu + adresse/geo/image + garde région + `documents` + **éclatement
  * 1 salle = 1 réponse**, CÔTÉ SERVEUR. Facette **« type »** CÔTÉ CLIENT ;
  * **3 facettes prix** CÔTÉ SERVEUR (heure / demi-journée / journée, calquées sur
- * Communecter). Pas de recherche texte.
+ * Communecter — `priceFilters`, défaut true). En option : **réseaux thématiques**
+ * du lieu porteur (`thematicFilter`, CÔTÉ SERVEUR via `parentId`), **capacité**
+ * (`capacityFilter`) et **zone** du lieu porteur (`regionFilter`), CÔTÉ CLIENT.
+ * Pas de recherche texte.
  */
 export default function CoformResourceDirectorySection({
   id,
@@ -60,6 +74,7 @@ export default function CoformResourceDirectorySection({
   const {
     title,
     description,
+    customHeader,
     resourceTypes,
     finderSuffix,
     fieldSuffixes,
@@ -70,6 +85,12 @@ export default function CoformResourceDirectorySection({
     columns,
     filtersTitle,
     bg,
+    limit,
+    showFilters = true,
+    priceFilters = true,
+    capacityFilter = false,
+    regionFilter,
+    thematicFilter,
   } = props;
 
   const addressLevel1 = scope?.addressLevel1;
@@ -88,20 +109,27 @@ export default function CoformResourceDirectorySection({
       // `form` : indispensable à l'éclatement serveur des salles et au filtre
       // prix par formulaire (`Navigator::getRessourceTL`).
       defaultFields: ["name", "description", "answers", "collection", "form"],
-      indexStepList: RD_PAGE_SIZE,
+      indexStepList: Math.min(limit ?? RD_PAGE_SIZE, RD_PAGE_SIZE),
       notSourceKey: true,
       ...(costumSlug ? { costumSlug } : {}),
       ...(contextId ? { contextId } : {}),
       ...(contextType ? { contextType } : {}),
     }),
-    [fixedFilters, costumSlug, contextId, contextType],
+    [fixedFilters, costumSlug, contextId, contextType, limit],
   );
 
+  // `order` : Type, Thématique, Capacité, Zone, puis les prix — les groupes « par réponses »
+  // (`filtersByPath`) se rangent avec les autres sur cette même clé.
   const filtersProps = useMemo<FiltersSectionProps>(
     () => ({
       title: filtersTitle,
       hideSearch: true,
-      defaultOpenGroups: ["resourceType", "priceHourly"],
+      defaultOpenGroups: defaultOpenFilterGroups({
+        thematic: !!thematicFilter,
+        capacity: capacityFilter,
+        region: !!regionFilter,
+        priceGroupIds: priceFilters ? PRICE_FILTER_GROUPS.map((g) => g.field) : [],
+      }),
       filterGroups: [
         {
           // Groupe SANS `field` : sélection dans `selectedFilters.resourceType`
@@ -111,31 +139,81 @@ export default function CoformResourceDirectorySection({
           type: "filters",
           optionStyle: "check",
           keepOptionOrder: true,
+          order: 0,
           options: resourceTypes.map((rt) => ({ id: rt.id, label: rt.label, name: rt.id })),
         },
+        ...(capacityFilter
+          ? [
+              {
+                // Sans `field` : `selectedFilters.capacity` = ids de tranche → filtre CÔTÉ CLIENT.
+                id: "capacity",
+                label: { fr: "Capacité d'accueil", en: "Capacity" },
+                type: "filters" as const,
+                optionStyle: "check" as const,
+                keepOptionOrder: true,
+                order: 2,
+                options: CAPACITY_FILTER_RANGES.map((r) => ({ id: r.id, name: r.id, label: r.label })),
+              },
+            ]
+          : []),
+        ...(regionFilter
+          ? [
+              {
+                // Zones chargées par `FiltersSection` ; la sélection (`searchByFields`, type `scopeList`)
+                // n'est PAS envoyée au backend (la réponse n'a pas d'adresse) : filtre CÔTÉ CLIENT.
+                id: "region",
+                label: regionFilter.label,
+                type: "scopeList" as const,
+                config: { countryCode: regionFilter.countryCode, level: regionFilter.level, sortBy: "name" },
+                optionStyle: "check" as const,
+                order: 3,
+              },
+            ]
+          : []),
         // 3 groupes prix (heure / demi-journée / journée), calqués sur Communecter.
         // Groupe AVEC `field` : sélection → `searchByFields` → `{ <field>: { $in: [tranches] } }`
         // → filtre CÔTÉ SERVEUR (le backend teste chaque champ indépendamment → ET).
         // `searchByFields` est keyé par `option.name` : il DOIT être unique entre les
         // 3 groupes (les tranches `50-100` / `100-200` reviennent) → `name` préfixé du
         // `field`, `variants` porte la vraie valeur `"min-max"` envoyée au backend.
-        ...PRICE_FILTER_GROUPS.map((g) => ({
-          id: g.field,
-          label: g.label,
-          type: "filters" as const,
-          field: g.field,
-          optionStyle: "check" as const,
-          keepOptionOrder: true, // tranches croissantes, pas de tri par libellé
-          options: g.ranges.map((r) => ({
-            id: `${g.field}:${r.id}`,
-            name: `${g.field}:${r.id}`,
-            variants: [r.id],
-            label: r.label,
-          })),
-        })),
+        ...(priceFilters
+          ? PRICE_FILTER_GROUPS.map((g, i) => ({
+              id: g.field,
+              label: g.label,
+              type: "filters" as const,
+              field: g.field,
+              optionStyle: "check" as const,
+              keepOptionOrder: true, // tranches croissantes, pas de tri par libellé
+              order: 4 + i,
+              options: g.ranges.map((r) => ({
+                id: `${g.field}:${r.id}`,
+                name: `${g.field}:${r.id}`,
+                variants: [r.id],
+                label: r.label,
+              })),
+            }))
+          : []),
       ],
+      // Réseaux thématiques : `filterTarget: "parentId"` pose la sélection en `parentId` (lieux
+      // membres) ; la liste la croise avec le lieu cliqué (cf. `parentIdsFilter`).
+      ...(thematicFilter
+        ? {
+            filtersByPath: {
+              thematic: {
+                label: thematicFilter.label,
+                thematicPath: thematicFilter.thematicPath,
+                finderPath: thematicFilter.finderPath,
+                // Sélection posée en `parentId` (lieux membres) : le champ que filtre le backend.
+                filterTarget: "parentId" as const,
+                notSourceKey: true,
+                optionStyle: "check" as const,
+                order: 1,
+              },
+            },
+          }
+        : {}),
     }),
-    [resourceTypes, filtersTitle],
+    [resourceTypes, filtersTitle, priceFilters, capacityFilter, regionFilter, thematicFilter],
   );
 
   const listConf = useMemo<ListConf>(
@@ -157,19 +235,33 @@ export default function CoformResourceDirectorySection({
       data-co="coform-resource-directory"
     >
       <div className="container mx-auto px-6">
-        {(title || description) && (
-          <header className="mb-6 space-y-1">
-            {title && <h2 className="text-2xl font-bold text-foreground">{t(title)}</h2>}
-            {description && <p className="text-sm text-muted-foreground">{t(description)}</p>}
+        {(title || description || customHeader?.title || customHeader?.linkText) && (
+          <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 space-y-1">
+              {(title || customHeader?.title) && (
+                <h2 className="text-2xl font-extrabold text-foreground">
+                  {t(title ?? customHeader!.title!)}
+                </h2>
+              )}
+              {description && <p className="text-sm text-muted-foreground">{t(description)}</p>}
+            </div>
+            {customHeader?.linkText && customHeader.linkHref && (
+              <Button asChild variant="outline" size="sm" className="shrink-0 text-foreground">
+                {/* Lien venu de la config : NavLink classe l'href (interne, mailto:, externe) —
+                    un <Link> brut enverrait un `mailto:` dans le routeur (CLAUDE.md, liens de config). */}
+                <NavLink to={customHeader.linkHref}>
+                  <ArrowRight className="mr-1 h-4 w-4" />
+                  <span>{t(customHeader.linkText)}</span>
+                </NavLink>
+              </Button>
+            )}
           </header>
         )}
 
         <PageFiltersProvider>
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-4 lg:items-start">
-            <aside className="lg:col-span-1">
-              <FiltersSection props={filtersProps} />
-            </aside>
-            <div className="lg:col-span-3">
+          <div className={cn("grid grid-cols-1 gap-6", showFilters && "lg:grid-cols-4 lg:items-start")}>
+            {showFilters && <aside className="lg:col-span-1"><FiltersSection id={id ? `${id}-filters` : undefined} props={filtersProps} /></aside>}
+            <div className={showFilters ? "lg:col-span-3" : undefined}>
               <ResourceDirectoryList
                 baseParams={baseParams}
                 listConf={listConf}
@@ -179,6 +271,8 @@ export default function CoformResourceDirectorySection({
                 costumSlug={costumSlug}
                 contextId={contextId}
                 contextType={contextType}
+                limit={limit}
+                showFilters={showFilters}
               />
             </div>
           </div>
@@ -197,6 +291,8 @@ interface ResourceDirectoryListProps {
   costumSlug?: string;
   contextId?: string;
   contextType?: string;
+  limit?: number;
+  showFilters?: boolean;
 }
 
 function ResourceDirectoryList({
@@ -208,6 +304,8 @@ function ResourceDirectoryList({
   costumSlug,
   contextId,
   contextType,
+  limit,
+  showFilters,
 }: ResourceDirectoryListProps) {
   const t = useT("modules/search");
   const pf = usePageFilters();
@@ -217,18 +315,25 @@ function ResourceDirectoryList({
   // depuis les cartes via `ResourceDirectoryActionsProvider`.
   const [activeParent, setActiveParent] = useState<ActiveResourceParent | null>(null);
 
-  // Facette « prix » (`field`) → `searchByFields` → filtres SERVEUR.
+  // Facettes prix (`field`) → `searchByFields` → filtres SERVEUR. Réseaux thématiques : `_id` (lieux
+  // membres) n'existe pas sur une réponse → renvoyé en `parentId`, croisé avec le lieu cliqué.
   const { filters } = useMemo(
     () => searchByFieldsToQuery(pf.searchByFields ?? {}),
     [pf.searchByFields],
   );
-  const serverFilters = useMemo(
-    () => ({
-      ...filters,
-      ...(activeParent ? { parentId: { $in: [activeParent.id] } } : {}),
-    }),
-    [filters, activeParent],
+  const lieuxFiltres = useMemo(
+    () => parentIdsFilter(thematicParentIds(pf.searchByFields), showFilters && activeParent ? activeParent.id : null),
+    [pf.searchByFields, activeParent, showFilters],
   );
+  // Aucun lieu possible (cf. `parentIdsFilter`) : pas de requête — un `$in` vide serait ignoré par le
+  // backend, qui rendrait tout l'annuaire — et liste vide.
+  const aucunLieu = lieuxFiltres !== null && lieuxFiltres.length === 0;
+  const serverFilters = useMemo(() => {
+    // `parentId` est recomposé ici (réseaux cochés × lieu cliqué, cf. `parentIdsFilter`).
+    const { parentId: _reseaux, ...rest } = filters;
+    void _reseaux;
+    return { ...rest, ...(lieuxFiltres && lieuxFiltres.length > 0 ? { parentId: { $in: lieuxFiltres } } : {}) };
+  }, [filters, lieuxFiltres]);
   const mergedBaseParams = useMemo(
     () => canonicalSearchProStaticBaseParams(baseParams, serverFilters, {}),
     [baseParams, serverFilters],
@@ -248,6 +353,7 @@ function ResourceDirectoryList({
     mapUsed: false,
     baseParams: mergedBaseParams,
     variant: "navigator-tl-ressource",
+    enabled: !aucunLieu,
   });
 
   const parseOpts = useMemo(
@@ -281,29 +387,37 @@ function ResourceDirectoryList({
     [transformedResults, parseOpts],
   );
 
-  // Facette « type » (client) : `selectedFilters.resourceType` = ids de type.
-  const selectedFilters = pf.selectedFilters;
-  const visible = useMemo(() => {
-    const typeSel = selectedFilters?.resourceType ?? [];
-    return typeSel.length === 0
-      ? items
-      : items.filter((it) => it.model.type && typeSel.includes(it.model.type.id));
-  }, [items, selectedFilters]);
-
+  // Lieux porteurs de TOUTES les ressources chargées (et pas des seules affichées) : le filtre de zone
+  // en a besoin pour décider de ce qui s'affiche. `model.parent` = `resolveAnswerParent`, déjà résolu
+  // par `parseResourceDirectoryItem`.
   const parentIds = useMemo(
-    () =>
-      visible
-        .map((it) => resolveAnswerParent(it.serverData, resourceTypes, finderSuffix)?.id)
-        .filter((v): v is string => !!v),
-    [visible, resourceTypes, finderSuffix],
+    () => items.map((it) => it.model.parent?.id).filter((v): v is string => !!v),
+    [items],
   );
-  const { parents } = useResourceParentsQuery(parentIds, { costumSlug, contextId, contextType });
+  const { parents, isLoading: parentsLoading, isError: parentsError } = useResourceParentsQuery(parentIds, { costumSlug, contextId, contextType });
+
+  // Facettes CLIENT : type (`selectedFilters.resourceType`), capacité (`selectedFilters.capacity`),
+  // zone du lieu porteur (`searchByFields`, type `scopeList`).
+  const selectedFilters = pf.selectedFilters;
+  const zones = useMemo(() => selectedZones(pf.searchByFields), [pf.searchByFields]);
+  const visible = useMemo(() => {
+    if (aucunLieu) return [];
+    const typeSel = selectedFilters?.resourceType ?? [];
+    const capacitySel = selectedFilters?.capacity ?? [];
+    const filtered = items.filter((it) => {
+      if (typeSel.length > 0 && !(it.model.type && typeSel.includes(it.model.type.id))) return false;
+      if (!matchesCapacity(resourceCapacity(it.model.stats[0]), capacitySel)) return false;
+      const parentId = it.model.parent?.id;
+      return matchesZones(parentId ? parents.get(parentId)?.zones : undefined, zones);
+    });
+    return limit === undefined ? filtered : filtered.slice(0, limit);
+  }, [aucunLieu, items, selectedFilters, zones, parents, limit]);
 
   return (
-    <ResourceDirectoryActionsProvider value={{ activeParent, setActiveParent }}>
+    <ResourceDirectoryActionsProvider value={showFilters ? { activeParent, setActiveParent } : null}>
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        {activeParent && (
+        {showFilters && activeParent && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
             {t("resourceDirectory.activeParentFilter", undefined, { name: activeParent.name ?? "" })}
             <button
@@ -321,11 +435,15 @@ function ResourceDirectoryList({
         </p>
       </div>
 
-      {error ? (
+      {/* Zone cochée : elle se juge sur l'adresse des lieux porteurs — s'ils n'ont pas pu être lus, la
+          liste vide serait un « Aucun résultat » faux. */}
+      {error || (zones.length > 0 && parentsError) ? (
         <div className="rounded border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
           {t("Aucun résultat trouvé.")}
         </div>
-      ) : isPending ? (
+      ) : !aucunLieu && (isPending || (zones.length > 0 && parentsLoading)) ? (
+        // Zone cochée : tant que les lieux porteurs ne sont pas lus, aucune ressource ne passe le filtre —
+        // squelette plutôt qu'un « Aucun résultat » faux.
         <SearchListSkeleton />
       ) : visible.length === 0 ? (
         <div className="py-8 text-center text-sm text-muted-foreground">
@@ -337,11 +455,15 @@ function ResourceDirectoryList({
         </ResourceParentsProvider>
       )}
 
-      <div ref={lastItemRef} className="h-12" />
-      {isFetchingNextPage && (
-        <p className="py-4 text-center text-sm text-muted-foreground">
-          {t("Chargement plus de résultats…")}
-        </p>
+      {limit === undefined && (
+        <>
+          <div ref={lastItemRef} className="h-12" />
+          {isFetchingNextPage && (
+            <p className="py-4 text-center text-sm text-muted-foreground">
+              {t("Chargement plus de résultats…")}
+            </p>
+          )}
+        </>
       )}
     </div>
     </ResourceDirectoryActionsProvider>

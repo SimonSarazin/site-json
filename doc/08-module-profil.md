@@ -475,7 +475,7 @@ export const ProfileTabSchema = z.object({
   label: LocalizedString,
   path: z.string().optional(),    // chemin URL personnalisé (par défaut = id)
   sections: z.array(ProfileSectionSchema).optional(), // Option 1: sections composables
-  component: z.enum(["SocialTab", "MembershipTab", "NewsTab"]).optional(), // Option 2: composant dédié
+  component: z.enum(["SocialTab", "MembershipTab", "NewsTab", "StructuresTab"]).optional(), // Option 2: composant dédié
   subRoutes: z.array(ProfileTabSubRouteSchema).optional(), // Sous-routes (ex: news/:newsId)
   condition: ProfileTabConditionSchema, // Conditions d'affichage
 }).refine(
@@ -516,7 +516,8 @@ export const ProfilesConfigSchema = z.object({
 
 ### Onglets paramétrables — `tab.props` (MembershipTab)
 
-Un tab en mode `component` accepte `props` (record libre, validé par le composant). Pour
+Un tab en mode `component` accepte `props` (record libre ; `StructuresTab` : validé par le schéma —
+`superRefine` — et revalidé à l'exécution, les autres par leur composant). Pour
 `MembershipTab` :
 
 ```jsonc
@@ -534,6 +535,95 @@ Un tab en mode `component` accepte `props` (record libre, validé par le composa
 
 Même commutateur `scope` sur les sections `profile-related` (onglets Projets/Événements d'une
 organisation, via `useRelatedEntities`).
+
+### Onglet « Structures » — `StructuresTab` (structures administrées et leurs créneaux)
+
+Sur **son propre** profil, la liste des structures que le compte administre — admin **validé**
+(`isAdmin`, sans `isAdminPending`/`toBeValidated`/`isInviting` : la règle serveur
+`Authorisation::isElementAdmin`, cf. `lib/adminLinks.ts`), quel que soit leur statut de modération —,
+chacune avec ses créneaux de tous statuts (réponses d'un formulaire CoForm) et un bouton « Ajouter
+un créneau ». En option : « Modifier » dans le détail d'un créneau, et le groupe des créneaux que le
+compte a déposés hors de ses structures. Première config : SSBE.
+
+```jsonc
+{ "id": "structures", "component": "StructuresTab",
+  "condition": { "entityTypes": ["citoyens"], "userContext": "own", "auth": "required" },
+  "props": {
+    "answers": { "formId": "<ObjectId du formulaire>",
+                 "structureFinderPath": "answers.<étape>.finder<kunik>",   // finder « structure »
+                 "editButton": true,                                       // « Modifier » dans le détail
+                 "submittedSlots": true },                                 // créneaux déposés ailleurs
+    "scope": "costum",                                                     // défaut code
+    "structureStatusField": "statusActor",                                 // modération des structures
+    "emptyAction": { "label": { "fr": "Voir les structures du réseau" }, "href": "/structure" } } }
+```
+
+- **Props validées** par le schéma (`StructuresTabPropsSchema`, `superRefine` de l'onglet) :
+  `config:validate` signale un formulaire ou un chemin de finder **mal formé** (ObjectId,
+  `answers.<étape>.finder<kunik>`) au bon chemin (`props.answers.structureFinderPath`…) ; un id bien
+  formé mais faux ne se voit qu'à l'écran. `structureStatusField` (chemin pointé) est refusé en
+  `scope: network` : hors du site porteur, le même champ peut dire autre chose (`statusActor` vaut
+  « Une personne morale » dans un autre costum). La config n'étant jamais parsée par Zod au runtime,
+  `ProfileTemplateDynamic` revalide les props : invalides, l'onglet ne rend rien ; valides, il les
+  transmet NETTOYÉES (`parsed.data`) — une option oubliée du schéma disparaîtrait sans bruit, d'où le
+  test « props intactes » de `schema.test.ts`.
+- **Affichage** : un accordéon, un bloc par structure (logo, nom, commune, compteurs par statut,
+  « Voir la fiche », « Ajouter un créneau ») ; avec `structureStatusField`, une structure **non
+  validée** porte une pastille dans son en-tête (« En attente de validation », ou « Validation
+  refusée » — deux états pour l'admin, cf. `structureModeration`) et une explication au dépliage
+  (« n'apparaît pas encore dans les listes du site » — sa page de profil, elle, reste publique) ; une structure validée n'en porte pas, l'exception seule est
+  signalée ; jusqu'à trois structures tout est déplié, au-delà la
+  première seule (`defaultOpenStructures`) — seule une structure dépliée charge ses créneaux. Chaque
+  créneau tient en une ligne : titre, type, statut de modération (pastille icône + libellé, statut
+  NORMALISÉ — cf. `normalizeStatus` : un statut absent se lit « En attente », ici comme dans le
+  détail), **bande de la semaine** lundi→dimanche (doublée d'un texte pour les lecteurs d'écran) et
+  horaire. La ligne est un bouton nommé par l'action (« Voir le détail du créneau … ») et décrit par
+  le reste. Un clic ouvre le détail `coform-answer` (`SlotDetail`, Suspense local : le profil ne
+  disparaît pas derrière un spinner au premier chargement), en lecture, ou avec « Modifier » si
+  `answers.editButton` — gate du détail : gestionnaire, admin de n'importe quelle structure citée,
+  ou auteur (`canEditCoformAnswer`, cf. [07-module-search](07-module-search.md)) ; `user` est projeté
+  dans toutes les listes de l'onglet pour que l'auteur soit reconnu partout. Les compteurs d'en-tête ne valent que
+  pour une liste complète ; tant qu'une page reste à charger, l'en-tête dit « 50+ créneaux ».
+- **Données** : `useUserOrganizations` + `validatedAdminLinkFilters` (+ `sourceKey: [porteur]` en
+  `scope: costum`) ; créneaux par `useSearchQuery` filtré sur
+  `{ form, "<structureFinderPath>.<id>": { $exists: true } }`. Toutes les listes de l'onglet
+  partagent **un préfixe de cache par utilisateur** (`SEARCH_QUERY_KEYS.MANAGED_ANSWERS_PREFIX`,
+  défini dans search) et se distinguent par leurs filtres : la réponse dépend du compte, et le
+  détail d'un créneau les rafraîchit toutes d'un appel après une modification (un créneau peut
+  changer de groupe). Côté SSBE, le hook `SportSanteBienetre::searchAnswers` lève le filtre
+  « Validé » quand la recherche est bornée, en `$and`, à une structure que l'utilisateur administre
+  (la première condition stricte décide) ou à ses propres créneaux (`isBoundToOwnAnswers`) ; contrat :
+  `modules/costum/tests/SportSanteBienetreBoundSearchTest.php`.
+  Ce filtre vaut sur le chemin nominal (recherche portant le costum) : **ce n'est pas une frontière
+  d'accès** — des chemins hors hook existent côté serveur (cf. doc projet SSBE, §13).
+- **Ajout** : `CoFormModal` (lazy) avec le finder **prérempli** (`buildFinderDefaultValues`) et
+  **masqué** (`hiddenFields`, cf. [21-module-coform](21-module-coform.md)), `elementId` = la
+  structure — le brouillon est rangé par structure, sans quoi un brouillon commencé ailleurs
+  changerait en silence la valeur du champ masqué. Après l'enregistrement : toutes les listes gérées
+  du compte sont invalidées (préfixe partagé) et cette structure est dépliée, donc rechargée ; rien de
+  public (un créneau n'est publié qu'à sa validation). Un ajout depuis une liste publique
+  (`/creneaux`, `useAnswerCreated`) invalide aussi ces listes.
+  Le formulaire est préchauffé au survol/focus du bouton ; à la fermeture d'une boîte, le focus
+  revient à l'élément qui l'a ouverte (au bouton « Ajouter » de l'en-tête si c'était celui de l'état
+  vide, que la liste remplace — `useReturnFocus`). Une ligne peut aussi quitter sa liste au
+  rechargement qui suit une modification (créneau changé de structure) : dans les secondes qui suivent
+  la fermeture, l'arrivée des données relance la vérification — repli sur le déclencheur du groupe,
+  puis sur le titre de l'onglet si le groupe entier disparaît.
+- **Créneaux déposés ailleurs** (`answers.submittedSlots`) : sous les structures, un groupe « Mes
+  autres créneaux » (« Mes créneaux » pour un compte sans structure) liste les créneaux que le compte
+  a DÉPOSÉS (`{ form, user: <id> }`, `user` projeté pour reconnaître l'auteur) sous une structure qu'il
+  n'administre pas, ou sans structure — tous statuts. Ceux d'une structure listée sont écartés
+  côté client (`citedStructures` : toutes les structures du finder, qui est `multiple`) ; chaque
+  ligne dit sa structure. Rendu seulement quand la liste des structures est connue (l'exclusion en a
+  besoin) et s'il a du contenu. **Exige le hook serveur** : sans `isBoundToOwnAnswers`, un auteur
+  non admin n'y verrait que ses créneaux validés.
+- **SSR** : tout dépend de `me` → neutralisé avant hydratation (titre + squelette), aucun
+  préchargement. La condition `userContext` attend désormais l'hydratation (`lib/tabVisibility.ts`) :
+  un onglet `own` n'apparaît qu'après, ce qui supprime aussi l'écart SSR/client d'« Amis » et de
+  « Communautés ».
+- **Modification** (`answers.editButton`) : le statut ne craint rien — un non-admin du costum ne le
+  voit ni ne l'envoie (`isAdminOnly`), et `SaveAnswerAction` fusionne champ par champ ; le finder
+  structure reste modifiable (un créneau déplacé change de groupe, ou quitte l'onglet).
 
 ### Routage d'ÉDITION — `editModals[]` + clauses `when`
 
@@ -568,9 +658,11 @@ sous-types) — premier match gagne, repli `edit-profile` :
 
 Sur la section `profile-header` : `addConfig` gouverne le menu « Créer ». Un builtin
 (`organization|project|event|poi`) non désactivé ouvre le **form costum du site** quand il en
-existe exactement UN pour ce type (`costumCreateKey` — même règle que `create: "inherit"` de
-l'admin) ; ≥ 2 forms → modale standard conservée, le site déclare l'entrée voulue via
-`addConfig.custom` :
+existe exactement UN pour ce type (`costumCreateKey`, `components/add/addModals.ts` — même règle
+que `create: "inherit"` de l'admin : la règle commune `siteCostumAddModal`) ; ≥ 2 forms → modale
+standard conservée, le site déclare l'entrée voulue via `addConfig.custom`. Le bouton « Ajouter »
+d'un finder coform ne suit PAS cette règle : un formulaire costum n'y sert que déclaré
+(`coform.finderAddNew`, cf. [21-module-coform](21-module-coform.md)) :
 
 ```jsonc
 "addConfig": { "organization": false, "project": false, "event": false, "poi": false,
@@ -585,7 +677,7 @@ permissions).
 
 ## Sections de profil
 
-Le module profil propose **21 types de sections** configurables:
+Le module profil propose **22 types de sections** configurables:
 
 | Section                    | Type                         | Variantes/Options                              | Description                               |
 | -------------------------- | ---------------------------- | ---------------------------------------------- | ----------------------------------------- |
@@ -595,6 +687,7 @@ Le module profil propose **21 types de sections** configurables:
 | `profile-about`            | ProfileAboutSection          | layout: column, grid                           | Description et à propos                   |
 | `profile-about-tl`         | ProfileTiersLieuxAboutSection| —                                              | À propos tiers-lieux (variante custom)    |
 | `profile-about-ssbe`       | ProfileSsbeAboutSection      | —                                              | À propos SSBE (variante custom)           |
+| `profile-parent62-about`   | ProfileParent62AboutSection  | —                                              | À propos parent62 (variante custom, 2 costumForms `organizations` distingués par tag) |
 | `profile-map`              | ProfileMapSection            | height, zoom, showMarker                       | Carte de localisation (Leaflet)           |
 | `profile-organizer`        | ProfileOrganizerSection      | showLogo, showDescription, showLink            | Organisateur/Porteur de projet            |
 | `profile-members`          | ProfileMembersSection        | limit, showRole, showManagement                | Liste des membres                         |
@@ -604,7 +697,7 @@ Le module profil propose **21 types de sections** configurables:
 | `profile-actions`          | ProfileActionsSectionSchema  | showEditButton, showAddDropdown, layout        | Boutons d'action (éditer, ajouter, email) |
 | `profile-event-dates`      | ProfileEventDatesSectionSchema | showType, dateFormat                         | Dates d'événement (start/end)             |
 | `profile-badges`           | ProfileBadgesSectionSchema   | layout (grid, flex, list), maxDisplay          | Badges et certifications                  |
-| `profile-tags`             | ProfileTagsSectionSchema     | maxDisplay, linkable, searchOnClick            | Tags et mots-clés                         |
+| `profile-tags`             | ProfileTagsSectionSchema     | maxDisplay, linkable, searchOnClick, hideTags (tags non affichés, égalité stricte — un marqueur d'annuaire classe la fiche sans se lire) | Tags et mots-clés                         |
 | `profile-fields`           | ProfileFieldsSectionSchema   | variant (card, plain), columns (1, 2), fields[] | **Champs d'entité déclarés en config** — dont les champs costum, sans code par site |
 | `profile-opening-hours`    | ProfileOpeningHoursSectionSchema | format (table, list, compact), showCurrentStatus | Horaires d'ouverture          |
 | `profile-tab-layout`       | ProfileTabLayoutSectionSchema | leftSections, rightSections                   | Layout deux colonnes pour tabs            |
@@ -696,6 +789,22 @@ export const ProfileHeaderSectionSchema = z.object({
   showAllPhotosButton: z.boolean().optional().default(true),
 });
 ```
+
+**Bannière et photo de profil — envoi** (`ProfileImageUpload`) : le recadrage propose un format — « Original » (ratio de la
+photo, sélectionné par défaut), 16:9, 3:1, 4:3, carré — ou « Utiliser l'image entière », qui envoie le
+fichier d'origine sans le retoucher. Une photo de profil non carrée est complétée, avant l'envoi, en
+carré transparent (PNG, image entière centrée — `padFileToSquare`) : elle s'affiche en rond
+`object-cover` hors de l'en-tête et le backend en tire une miniature 50×50 recadrée au centre. Le carré
+est plafonné à 1024 px (`MAX_SQUARE_SIDE`, image réduite en gardant ses proportions) : sans plafond, une
+photo 4000×3000 donnait un PNG de plusieurs dizaines de Mo, et Safari iOS refuse d'exporter un canvas
+au-delà de 16,7 Mpx. La photo est d'abord allégée (`lightenImage`, comme la bannière) : une photo déjà
+carrée, ou dont la mise au carré échoue, part donc allégée et non à pleine taille. Après un échec d'envoi,
+le champ fichier est remis à zéro pour qu'on puisse rechoisir la même photo. La bannière,
+elle, est allégée avant l'envoi (`lightenImage` : au-delà de 1 Mo, plus grand côté ramené à 1920 px,
+JPEG 0,85) et sa zone de recadrage (`cropW`/`cropH`) suit les dimensions du fichier envoyé (`fitWithin`) :
+envoyée telle quelle, une photo d'appareil (15,8 Mo, 6875×4544) dépassait la taille de requête de PHP
+— le backend ne recevait aucun fichier (« Le chargement du document ne s'est pas deroulé correctement »). L'affichage, lui, ne change pas (cadre fixe en `object-cover`).
+⚠️ `bannerHeight` n'est lu par aucun composant.
 
 ### Supprimer une fiche depuis son profil
 
@@ -1193,6 +1302,16 @@ création, elle, passait par `me.costum(slug)`. ⚠ Un `costumForm` sans `costum
 silence côté config. Gardes : `useEntityMutation.test.ts` (§ « EDIT costum : épingle du schéma ») et le préflight
 `tests/preflight/costum-form-slug.test.ts`.
 
+**Costum LIVE (`VITE_COSTUM_FORCE_LIVE=true`, posé par site dans `sites.json` → `env`)** : la lib ignore ses schémas
+bundlés et ne résout un costum que depuis son cache live. Or `get()` ne précharge que le costum de la
+PROVENANCE de la fiche (`source.key`). Quand la fiche vient d'ailleurs — cas d'un annuaire : un lieu de
+tiers-lieux.org a `source.key: "laRosee"`, `"franceTierslieux"`… —, le costum du FORMULAIRE n'est jamais
+chargé, `setCostumScope` épingle un contexte NU (aucun champ) et l'enregistrement rejette
+`holderOrganization` (59 lieux sur 59 mesurés). Dans ce mode, `pinSchemaCostumScope` appelle d'abord
+`entity.loadCostumScope(slug)` (charge le costum du formulaire en live, cache de session, puis épingle) et
+ne retombe sur `setCostumScope` que si ce chargement échoue ou ne rend rien. Une fiche dont la provenance
+EST le costum du formulaire (parent62) ne dépendait pas de ce chargement. Hors mode live : inchangé.
+
 ---
 
 ### Édition inline d'une propriété `serverData` (pattern `updateField` + `refresh`)
@@ -1228,7 +1347,7 @@ Depuis la branche `review`, les tabs de profil supportent une `condition.auth` e
 }
 ```
 
-Valeurs : `"required"` (connecté seulement), `"anonymous"` (déconnecté seulement), `"any"` (tous). Évalué via `useVisibility()` du système de visibilité.
+Valeurs : `"required"` (connecté seulement), `"anonymous"` (déconnecté seulement), `"any"` (tous). Évalué par `isTabVisible` (`lib/tabVisibility.ts`), après hydratation seulement.
 
 ---
 
@@ -1444,7 +1563,9 @@ profil de l'entité (`EntityStatusButton`).
 - Réponse obligatoire : pas de croix de fermeture, Échap et clic extérieur neutralisés
   (`showCloseButton={false}` + `onEscapeKeyDown`/`onInteractOutside`) — seuls Accepter/Refuser referment
   la modale (`onSuccess` de la mutation).
-- Après la réponse (acceptée ou refusée), retour à l'accueil (`navigate("/")`), quelle que soit la page.
+- Après la réponse, on quitte la page courante, quelle qu'elle soit : **acceptée → fiche rejointe**
+  (`/profil/<slug>`, comme « Continuer » sur `AcceptInvitationPage`), **refusée → accueil** (`/`, aussi
+  en repli si l'entité n'a pas de slug).
   La modale s'ouvre aussi par-dessus la page du lien Accepter/Refuser du mail (`AcceptInvitationPage`),
   dont elle masque le bouton : une fois l'invitation tranchée, cette page n'a plus d'objet.
 - `useHydrated()` : `me` est toujours `null` au SSR, donc `open` reste `false` au 1er render client pour
@@ -1607,6 +1728,43 @@ moments :
 ---
 
 ## Actions et boutons : comportement non connecté
+
+### Ouvrir une action depuis un lien — `?participer`, `?ajouter=<type>`
+
+Un site tiers (l'extension WordPress de tiers-lieux.org, qui affiche les événements d'un lieu) peut
+envoyer le visiteur **directement** sur une action de la fiche, sans lui faire chercher dans les menus :
+
+| URL | Effet | Condition |
+|---|---|---|
+| `/profil/<événement>?participer` | ouvre la confirmation « Participer à cet événement » | l'action `participate` est disponible (connecté, pas encore participant) |
+| `/profil/<lieu>?ajouter=event` | ouvre la modale de création d'un événement | `event` figure dans le menu « Créer » (`canAddEvent`, `addConfig`) — `organization`, `project`, `poi` marchent de même |
+
+Règles, posées par `hooks/useUrlIntent.ts` (`useUrlIntent`, `useProfilePageIntent`) :
+
+- **Mêmes gardes qu'un clic.** Le lien ne crée aucun droit : sans action disponible (déconnecté, déjà
+  participant, type non autorisé), rien ne s'ouvre et la fiche s'affiche normalement — le paramètre
+  reste alors dans l'URL, et l'action s'ouvrira si les droits arrivent (connexion via le header).
+- **Une seule ouverture.** Le paramètre est retiré de l'URL (`replace`) à la **fermeture** de ce qui
+  a été ouvert, confirmée ou non. Rien ne part sans confirmation : le lien n'inscrit personne tout seul.
+- **L'entité de la page, et elle seule.** `useProfilePageIntent` ne rend l'intention que si l'entité
+  est celle de `ProfileEntityContext` : l'aperçu d'un autre événement (agenda, recherche, y compris
+  dans un onglet de la fiche) ne la voit pas.
+- **Par identité, pas par type.** `?participer` vise l'action `participate`, pas le type `join`, que
+  portent aussi « devenir membre » d'une organisation ou « devenir administrateur ».
+- **Dérivé, pas posé par un effet.** L'état « ouvert » vaut `clicUtilisateur ?? intentionUrl` au rendu ;
+  `react-hooks/set-state-in-effect` est en erreur dans ce dépôt.
+- **Création depuis le lien : fermer, puis rediriger.** Avec `?ajouter`, `AddEntityDropdown` passe
+  `onCreated` à la modale (qui ne redirige alors pas elle-même) : la fermeture retire le paramètre de
+  l'URL du lieu, puis on navigue vers la fiche créée — qui n'hérite ainsi d'aucun paramètre du lien.
+- **Une instance par page.** Les composants qui lisent l'intention sont partagés ; une config qui
+  monterait deux fois le même (en-tête avec actions **et** section `profile-actions`) ouvrirait deux
+  dialogues sur la même intention. Aucune config ne le fait aujourd'hui ; ne pas l'introduire.
+
+Câblage : `EntityActionButtons` choisit l'action et la passe à `StatusDropdownLayout` (`urlAction`,
+`onUrlActionDone`) ; `AddEntityDropdown` lit `?ajouter` lui-même. Tests : `hooks/useUrlIntent.test.tsx`,
+`action-buttons/StatusDropdownLayout.urlAction.test.tsx`, `EntityActionButtons.urlIntent.test.tsx`,
+`action-buttons/AddEntityDropdown.urlIntent.test.tsx`.
+
 
 ### `ProfileActions` (`components/actions/ProfileActions.tsx`)
 

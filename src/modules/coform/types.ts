@@ -172,7 +172,11 @@ export interface CoFormInputField {
   positions?: Record<string, string>;
   type: string;
   isRequired?: boolean;
-  activeComments?: boolean;
+  /**
+   * La question ouverte aux commentaires — drapeau BRUT du legacy : un booléen le plus souvent, mais
+   * aussi `"true"`, ou `[]` laissé par son éditeur. Se lit par `isTruthyFlag` (`parseCoFormFields`).
+   */
+  activeComments?: boolean | string | readonly unknown[];
   width?: string;
   /**
    * Éditeur markdown sur un textarea. ACTIF PAR DÉFAUT : seul un `false`
@@ -847,6 +851,12 @@ export interface FormFieldMapping {
    * compact. Si vide, on fallback sur le label de l'input.
    */
   evaluationKey?: string;
+  /**
+   * La question est ouverte aux commentaires (`activeComments` du legacy) : quand le formulaire montre
+   * une réponse enregistrée — en écriture comme en lecture —, un bouton à côté de son libellé ouvre sa
+   * discussion (`FormQuestionDiscussions`). Absent : fermée.
+   */
+  activeComments?: boolean;
 }
 
 // ============================================================================
@@ -1151,13 +1161,13 @@ export interface FinderConfig {
   myContacts: boolean;
   /** Initialiser avec l'utilisateur connecté */
   initCurrentUser: boolean;
-  /** Label de l'élément recherché (ex: "Organisation", "Tiers-lieu") */
+  /** Label de l'élément recherché (ex: "Organisation", "Tiers-lieu"). Vide ⇒ libellé traduit. */
   elementLabel: string;
   /** Titre de la modale, déjà traduit — prioritaire sur « Rechercher un {{label}} ». */
   title?: string;
-  /** Texte du bouton de recherche */
+  /** Texte du bouton de recherche. Vide ⇒ libellé traduit. */
   buttonLabel: string;
-  /** Placeholder du champ de recherche */
+  /** Placeholder du champ de recherche. Vide ⇒ libellé traduit. */
   placeholderSearchField: string;
   /** Nom du champ (pour identifier les éléments sélectionnés) */
   field: string;

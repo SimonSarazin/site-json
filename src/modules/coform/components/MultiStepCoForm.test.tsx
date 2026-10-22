@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import type { CoFormData } from "../types";
 
 /**
@@ -40,7 +40,19 @@ vi.mock("./ChooseProposalField", () => ({
   },
 }));
 
+// Le bouton de discussion d'une question : un témoin, qui dit l'étape qu'il lit (`useFormStepKey`, comme le vrai).
+vi.mock("./QuestionDiscussionButton", async () => {
+  const { useFormStepKey } = await import("../contexts/FormStepKeyContext");
+  return {
+    QuestionDiscussionButton: ({ field }: { field: { name: string } }) => {
+      const etape = useFormStepKey();
+      return <span data-temoin-discussion={field.name} data-etape={etape ?? ""} />;
+    },
+  };
+});
+
 import { MultiStepCoForm } from "./MultiStepCoForm";
+import { QuestionDiscussionContext } from "../contexts/QuestionDiscussionContext";
 
 /** Deux étapes : le cas nominal du wizard (une seule tomberait en mode simple). */
 const FORM_DATA = {
@@ -177,5 +189,101 @@ describe("MultiStepCoForm — contexte de `chooseProposal`", () => {
         answerId: "answer-1",
       }),
     );
+  });
+});
+
+/** Deux étapes, chacune une question ouverte aux commentaires — sous la MÊME clé. */
+const DEUX_ETAPES_DISCUTEES = {
+  _id: { _str: "form-1" },
+  id: "form-1",
+  name: "Appel",
+  created: 0,
+  creator: "creator1",
+  type: "form",
+  inputs: {
+    etapeUn_0: { step: 1, name: "Dépôt", inputs: { projet: { type: "text", label: "Le projet", activeComments: true } } },
+    etapeDeux_1: { step: 2, name: "Jury", inputs: { projet: { type: "text", label: "Le projet, vu du jury", activeComments: true } } },
+  },
+} as unknown as CoFormData;
+const temoins = (racine: HTMLElement) =>
+  [...racine.querySelectorAll("[data-temoin-discussion]")].map(t => `${t.getAttribute("data-temoin-discussion")}@${t.getAttribute("data-etape")}`);
+
+describe("MultiStepCoForm — l'étape des questions ouvertes aux commentaires", () => {
+  beforeEach(() => {
+    mockUseCoFormDraft.mockReset();
+    mockUseCoFormDraft.mockReturnValue(draftInerte());
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it("l'étape affichée dit SA clé au bouton de discussion de ses questions", () => {
+    const { container } = render(
+      <QuestionDiscussionContext.Provider value="answer-1">
+        <MultiStepCoForm formData={DEUX_ETAPES_DISCUTEES} formId="form-1" userId="user-1" />
+      </QuestionDiscussionContext.Provider>,
+    );
+    expect(temoins(container)).toEqual(["projet@etapeUn_0"]);
+  });
+
+  it("ouvert sur la seconde étape : c'est SA clé", () => {
+    const { container } = render(
+      <QuestionDiscussionContext.Provider value="answer-1">
+        <MultiStepCoForm formData={DEUX_ETAPES_DISCUTEES} formId="form-1" userId="user-1" initialStepKey="etapeDeux_1" />
+      </QuestionDiscussionContext.Provider>,
+    );
+    expect(temoins(container)).toEqual(["projet@etapeDeux_1"]);
+  });
+});
+
+/** `hiddenFields` sur le chemin wizard : même garde que le formulaire simple (cf. DynamicCoForm.test). */
+describe("MultiStepCoForm — champs masqués par l'appelant (`hiddenFields`)", () => {
+  /** Étape 1 à deux champs (dont un requis, masqué) : on voit ce qui reste et ce qui revient. */
+  const FORM_MASQUE = {
+    ...FORM_DATA,
+    inputs: {
+      s1: {
+        step: 1,
+        name: "Salle",
+        inputs: {
+          nom: { type: "text", label: "Nom", isRequired: true },
+          capacite: { type: "text", label: "Capacité" },
+        },
+      },
+      s2: { step: 2, name: "Équipements", inputs: { description: { type: "text", label: "Description" } } },
+    },
+  } as unknown as CoFormData;
+
+  beforeEach(() => {
+    mockUseCoFormDraft.mockReset();
+    mockUseCoFormDraft.mockReturnValue(draftInerte());
+    // Propre à ce bloc : jsdom n'implémente pas `scrollIntoView`, que le wizard appelle au montage.
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it("le champ masqué n'est pas rendu, les autres si", async () => {
+    const { container } = render(
+      <MultiStepCoForm
+        formData={FORM_MASQUE}
+        onFinalSubmit={vi.fn()}
+        formId="form-1"
+        userId="user-1"
+        defaultValues={{ s1: { nom: "Salle A" } }}
+        hiddenFields={["nom"]}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector("#capacite")).not.toBeNull());
+    expect(container.querySelector("#nom")).toBeNull();
+  });
+
+  it("requis et vide : « Suivant » échoue, le champ revient et RESTE pendant la saisie", async () => {
+    const { container, getByText } = render(
+      <MultiStepCoForm formData={FORM_MASQUE} onFinalSubmit={vi.fn()} formId="form-1" userId="user-1" hiddenFields={["nom"]} />,
+    );
+    await waitFor(() => expect(container.querySelector("#capacite")).not.toBeNull());
+    expect(container.querySelector("#nom")).toBeNull();
+    fireEvent.click(getByText("coform.navigation.next"));
+    await waitFor(() => expect(container.querySelector("#nom")).not.toBeNull());
+    // Une saisie valide lève l'erreur : le champ ne doit pas disparaître sous les doigts.
+    fireEvent.change(container.querySelector("#nom")!, { target: { value: "Salle B" } });
+    await waitFor(() => expect((container.querySelector("#nom") as HTMLInputElement | null)?.value).toBe("Salle B"));
   });
 });

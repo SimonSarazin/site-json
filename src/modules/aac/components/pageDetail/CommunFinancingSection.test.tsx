@@ -35,7 +35,7 @@ function makeConfig(depenseStepKey: string | null): AacResolvedConfig {
     configId: null,
     aapType: "aac",
     steps: [],
-    roles: { depenseStepKey, evalStepKey: null, financementStepKey: null, suiviStepKey: null },
+    roles: { depenseStepKey, evalStepKey: null, evalStepKeyFound: null, financementStepKey: null, suiviStepKey: null },
     criteria: [],
     criteriaSource: "none",
     gates: {
@@ -123,6 +123,53 @@ describe("CommunFinancingSection — un palier clos est marqué comme tel (M17)"
   });
 });
 
+describe("CommunFinancingSection — rendu `list` (interface editorial)", () => {
+  const PAYE = { logs: [{ amount: 300, confirmation: "validated" }] };
+
+  it("une ligne par dépense ; le clic révèle l'historique de ses financements", () => {
+    depenses = [
+      { poste: "Local", priceInt: 1000, financer: [{ id: "r1", name: "Région", amount: 300, payment: PAYE }] },
+      { poste: "Site web", priceInt: 250 },
+    ];
+    renderSection({ layout: "list" });
+
+    const local = screen.getByRole("button", { name: /Local/ });
+    expect(local.textContent).toMatch(/1\D?000/);
+    expect(local.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Région")).toBeNull();
+
+    fireEvent.click(local);
+
+    expect(local.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Région")).toBeTruthy();
+    expect(screen.getByText("detail.objectives.paid")).toBeTruthy();
+  });
+
+  it("sans financement, le panneau le dit", () => {
+    depenses = [{ poste: "Site web", priceInt: 250 }];
+    renderSection({ layout: "list" });
+
+    fireEvent.click(screen.getByRole("button", { name: /Site web/ }));
+
+    expect(screen.getByText("detail.objectives.noFundingYet")).toBeTruthy();
+  });
+
+  it("badge « clos » sur la seule dépense close, exclue du total", () => {
+    depenses = [
+      { poste: "Ouvert", priceInt: 100 },
+      { poste: "Autre", priceInt: 250 },
+      { poste: "Clos", priceInt: 900, include: false },
+    ];
+    renderSection({ layout: "list" });
+
+    const badges = screen.getAllByText("detail.objectives.closedBadge");
+    expect(badges).toHaveLength(1);
+    expect(badges[0].closest("button")?.textContent).toContain("Clos");
+    const total = screen.getByText("detail.financing.expensesTotal").closest("p");
+    expect(total?.textContent).toMatch(/350/);
+  });
+});
+
 describe("CommunFinancingSection — description du palier", () => {
   const toggleOf = (title: string) => screen.getByText(title).closest("button") as HTMLButtonElement;
   const panelOf = (title: string) =>
@@ -165,5 +212,144 @@ describe("CommunFinancingSection — description du palier", () => {
 
     fireEvent.click(toggleOf("Sans"));
     expect(panelOf("Sans").querySelector("p")).toBeNull();
+  });
+});
+
+/**
+ * Un fil de discussion par palier (parité de « Commenter » sur chaque carte de la liste des
+ * dépenses du legacy). La section ne connaît pas l'espace de discussion : elle demande le bouton à
+ * la page, en lui donnant ce qui désigne le fil — la CLÉ de la ligne dans le document.
+ */
+describe("CommunFinancingSection — le bouton de discussion d'un palier", () => {
+  const bouton = vi.fn(({ lineKey, name }: { lineKey: string; name: string }) => (
+    <button type="button" data-discussion-de={lineKey}>{`discuter:${name}`}</button>
+  ));
+  const demandes = () => bouton.mock.calls.map(([palier]) => palier);
+  const bascule = (titre: string) => screen.getByText(titre).closest("button") as HTMLButtonElement;
+  // La fiche lit ici ses dépenses à `aapStep1` : la liste que l'espace de discussion connaît. Et le
+  // contrôleur porte le DOCUMENT des dépenses, comme en vrai : c'est en lui que se lit la clé.
+  const avecDocument = (document: unknown) => ({ ...makeCtrl(), depensesDocument: document }) as unknown as CommunObjectivesController;
+  const monter = (over: Partial<Parameters<typeof CommunFinancingSection>[0]> = {}) =>
+    renderSection({
+      aacConfig: makeConfig("aapStep1"), renderMilestoneDiscussion: bouton,
+      ctrl: avecDocument([{ poste: "Local" }, { poste: "Matériel" }]), ...over,
+    });
+
+  beforeEach(() => {
+    bouton.mockClear();
+    depenses = [{ poste: "Local", priceInt: 100 }, { poste: "Matériel", priceInt: 200 }];
+  });
+
+  it("demande à la page le bouton de CHAQUE palier, par la clé de sa ligne et par son nom", () => {
+    monter();
+    expect(demandes()).toEqual([{ lineKey: "0", name: "Local" }, { lineKey: "1", name: "Matériel" }]);
+  });
+
+  /**
+   * Une position n'est pas une clé (revue du 16/10) : retomber sur elle inventait la clé que
+   * `depenseKey.ts` interdit — et un palier pouvait ouvrir le fil d'une AUTRE dépense. Sans clé
+   * lisible au document, pas de bouton.
+   */
+  it("document pas encore là : aucun bouton — la position ne vaut pas clé", () => {
+    monter({ ctrl: makeCtrl() });
+    expect(demandes()).toEqual([]);
+  });
+
+  it("un palier dont la position manque au document n'a pas de bouton ; les autres, si", () => {
+    depenses = [{ poste: "Local", priceInt: 100 }, { poste: "Matériel", priceInt: 200 }, { poste: "Transport", priceInt: 50 }];
+    monter({ ctrl: avecDocument([{ poste: "Local" }, { poste: "Matériel" }]) });
+    expect(demandes()).toEqual([{ lineKey: "0", name: "Local" }, { lineKey: "1", name: "Matériel" }]);
+  });
+
+  it("la clé se lit dans le DOCUMENT : des dépenses en objet à clés creuses ne se numérotent pas par position", () => {
+    const ctrl = { ...makeCtrl(), depensesDocument: { "0": { poste: "Local" }, "3": { poste: "Matériel" } } } as unknown as CommunObjectivesController;
+    monter({ ctrl });
+    expect(demandes()).toEqual([{ lineKey: "0", name: "Local" }, { lineKey: "3", name: "Matériel" }]);
+  });
+
+  it("un tableau à trou garde ses rangs : la ligne d'après un trou ne recule pas", () => {
+    depenses = [{ poste: "Local", priceInt: 100 }, {}, { poste: "Matériel", priceInt: 200 }];
+    const ctrl = { ...makeCtrl(), depensesDocument: [{ poste: "Local" }, null, { poste: "Matériel" }] } as unknown as CommunObjectivesController;
+    monter({ ctrl });
+    expect(demandes().map(palier => palier.lineKey)).toEqual(["0", "1", "2"]);
+  });
+
+  it("le pose dans l'en-tête de la carte, HORS du bouton qui la déplie — un bouton ne s'imbrique pas dans un autre", () => {
+    monter();
+    const discuter = screen.getByText("discuter:Local");
+    expect(bascule("Local").contains(discuter)).toBe(false);
+    expect(discuter.closest("[data-milestone-discussion-slot]")).not.toBeNull();
+    // Même ligne d'en-tête : l'emplacement est le voisin immédiat du bouton qui déplie.
+    expect(discuter.closest("[data-milestone-discussion-slot]")!.previousElementSibling).toBe(bascule("Local"));
+  });
+
+  it("cliquer « discuter » ne déplie pas la carte, et la déplier ne retire pas le bouton", () => {
+    monter();
+    fireEvent.click(screen.getByText("discuter:Local"));
+    expect(bascule("Local").getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(bascule("Local"));
+    expect(bascule("Local").getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("discuter:Local")).toBeTruthy();
+  });
+
+  it("sans étape résolue, c'est `aapStep1` : le bouton est demandé", () => {
+    monter({ aacConfig: makeConfig(null) });
+    expect(demandes().map(palier => palier.lineKey)).toEqual(["0", "1"]);
+  });
+
+  it("dépenses lues à une AUTRE étape : aucun bouton n'est demandé — par la clé seule, il ouvrirait le fil d'une autre ligne", () => {
+    monter({ aacConfig: makeConfig("etapeA") });
+    expect(bouton).not.toHaveBeenCalled();
+    for (const emplacement of document.querySelectorAll("[data-milestone-discussion-slot]")) {
+      expect(emplacement.childNodes).toHaveLength(0);
+    }
+    // … et la liste, elle, s'affiche toujours.
+    expect(screen.getByText("Local")).toBeTruthy();
+  });
+
+  it("l'emplacement réservé suit la taille du bouton : étroit sous 80 rem, large au-delà", () => {
+    monter();
+    const classes = document.querySelector("[data-milestone-discussion-slot]")!.className.split(/\s+/);
+    const reserve = "group-has-[[data-milestone-discussion-slot]:not(:empty)]/paliers:";
+    expect(classes).toContain(`sm:${reserve}min-w-20`);
+    expect(classes).toContain(`xl:${reserve}min-w-40`);
+    expect(classes).not.toContain(`sm:${reserve}min-w-40`);
+  });
+
+  it.each([
+    ["la page n'en demande pas", undefined],
+    ["le bouton n'a rien à montrer", () => null],
+  ])("quand %s, l'emplacement reste VIDE — c'est ce qui le fait s'effacer", (_cas, rendu) => {
+    renderSection({ aacConfig: makeConfig("aapStep1"), renderMilestoneDiscussion: rendu });
+    const emplacements = [...document.querySelectorAll("[data-milestone-discussion-slot]")];
+    expect(emplacements).toHaveLength(2);
+    for (const emplacement of emplacements) {
+      expect(emplacement.childNodes).toHaveLength(0);
+      expect(emplacement.className).toContain("empty:hidden");
+    }
+  });
+
+  it("rendu `list` : le bouton se pose sous la ligne, HORS du bouton qui la déplie", () => {
+    monter({ layout: "list" });
+    const discuter = screen.getByText("discuter:Local");
+    expect(bascule("Local").contains(discuter)).toBe(false);
+    expect(discuter.closest("[data-milestone-discussion-slot]")!.previousElementSibling).toBe(bascule("Local"));
+  });
+
+  /**
+   * L'interface editorial passe TOUJOURS un élément : c'est le bouton qui décide, au rendu, s'il a
+   * quelque chose à montrer (`CommunMilestoneDiscussionButton` rend `null` sans fil, ou sans message
+   * ni session). L'emplacement est alors vide dans le DOM ; sans `empty:hidden`, il laissait sa marge
+   * sous chaque ligne de dépense.
+   */
+  it("rendu `list` : un bouton qui ne rend rien laisse un emplacement VIDE, qui s'efface", () => {
+    const Rien = () => null;
+    monter({ layout: "list", renderMilestoneDiscussion: () => <Rien /> });
+    const emplacements = [...document.querySelectorAll("[data-milestone-discussion-slot]")];
+    expect(emplacements).toHaveLength(2);
+    for (const emplacement of emplacements) {
+      expect(emplacement.childNodes).toHaveLength(0);
+      expect(emplacement.className).toContain("empty:hidden");
+    }
   });
 });

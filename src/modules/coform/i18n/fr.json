@@ -84,6 +84,12 @@
       "submittedAt": "Soumis le {{date}}",
       "updatedAt": "Modifié le {{date}}",
       "author": "Auteur",
+      "empty": {
+        "title": "Cette réponse est encore vide",
+        "description": "Aucune question n'a encore reçu de réponse.",
+        "descriptionCanFill": "Aucune question n'a encore reçu de réponse. Vous pouvez la remplir dès maintenant.",
+        "fill": "Remplir"
+      },
       "editDenied": {
         "not_logged_in": "Vous devez être connecté pour modifier cette réponse.",
         "not_owner": "Vous ne pouvez modifier que vos propres réponses.",
@@ -148,6 +154,7 @@
     },
     "finder": {
       "fallbackElement": "élément",
+      "fallbackButton": "Rechercher et ajouter",
       "requiredField": "Ce champ est requis",
       "elementCard": {
         "edit": "Modifier",
@@ -161,9 +168,14 @@
         "searchPlaceholder": "Entrez le nom de l'élément recherché",
         "selectedHeading_one": "Sélectionné",
         "selectedHeading_other": "Sélectionnés",
+        "selectedAnnouncement": "Ajout à la sélection : {{name}}",
+        "selectedSingleAnnouncement": "Sélection : {{name}}",
+        "deselectedAnnouncement": "Retrait de la sélection : {{name}}",
         "resultsHeading": "Résultats ({{count}})",
         "noResults": "Aucun résultat trouvé pour \"{{query}}\"",
+        "allAlreadySelected": "Les résultats pour \"{{query}}\" sont déjà sélectionnés.",
         "addNewPrompt": "Votre {{label}} n'existe pas encore ?",
+        "addNewNotListed": "Votre {{label}} n'est pas dans la liste ?",
         "addNewButton": "Ajouter",
         "inviteTitle": "Inviter par email",
         "inviteNameLabel": "Nom",
@@ -171,7 +183,10 @@
         "inviteEmailLabel": "Email",
         "inviteEmailPlaceholder": "adresse@email.com",
         "inviteSendButton": "Envoyer l'invitation",
-        "searchHint": "Tapez au moins 2 caractères pour lancer la recherche",
+        "searchHint": "Tapez au moins {{count}} caractères pour lancer la recherche",
+        "searching": "Recherche en cours…",
+        "searchError": "La recherche n'a pas abouti.",
+        "retry": "Réessayer",
         "cancel": "Annuler",
         "validate": "Valider"
       },
@@ -583,7 +598,15 @@
       }
     },
     "field": {
-      "required": "obligatoire"
+      "required": "obligatoire",
+      "discussion": {
+        "question": "Commenter cette question",
+        "questionNamed": "Commenter la question « {{label}} »",
+        "messages_one": "{{count}} message",
+        "messages_other": "{{count}} messages",
+        "unread_one": "{{count}} non lu",
+        "unread_other": "{{count}} non lus"
+      }
     }
   }
 }

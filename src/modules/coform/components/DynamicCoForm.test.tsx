@@ -40,7 +40,19 @@ vi.mock("./ChooseProposalField", () => ({
   },
 }));
 
+// Le bouton de discussion d'une question : un témoin, qui dit l'étape qu'il lit (`useFormStepKey`, comme le vrai).
+vi.mock("./QuestionDiscussionButton", async () => {
+  const { useFormStepKey } = await import("../contexts/FormStepKeyContext");
+  return {
+    QuestionDiscussionButton: ({ field }: { field: { name: string } }) => {
+      const etape = useFormStepKey();
+      return <span data-temoin-discussion={field.name} data-etape={etape ?? ""} />;
+    },
+  };
+});
+
 import { DynamicCoForm } from "./DynamicCoForm";
+import { QuestionDiscussionContext } from "../contexts/QuestionDiscussionContext";
 
 const FORM_DATA = {
   _id: { _str: "form-1" },
@@ -217,5 +229,112 @@ describe("DynamicCoForm — contexte de `chooseProposal`", () => {
     const sansParent = { ...FORM_AAP, parent: null } as unknown as CoFormData;
     render(<DynamicCoForm formData={sansParent} onSubmit={vi.fn()} formId="form-1" answerId="answer-1" />);
     expect(chooseProposalSpy).toHaveBeenCalledWith(expect.objectContaining({ context: null }));
+  });
+});
+
+/** Deux étapes, chacune une question ouverte aux commentaires — sous la MÊME clé. */
+const DEUX_ETAPES_DISCUTEES = {
+  _id: { _str: "form-1" },
+  id: "form-1",
+  name: "Appel",
+  created: 0,
+  creator: "creator1",
+  type: "form",
+  inputs: {
+    etapeUn_0: { step: 1, name: "Dépôt", inputs: { projet: { type: "text", label: "Le projet", activeComments: true } } },
+    etapeDeux_1: { step: 2, name: "Jury", inputs: { projet: { type: "text", label: "Le projet, vu du jury", activeComments: true } } },
+  },
+} as unknown as CoFormData;
+const temoins = (racine: HTMLElement) =>
+  [...racine.querySelectorAll("[data-temoin-discussion]")].map(t => `${t.getAttribute("data-temoin-discussion")}@${t.getAttribute("data-etape")}`);
+
+describe("DynamicCoForm — l'étape des questions ouvertes aux commentaires", () => {
+  beforeEach(() => {
+    mockUseCoFormDraft.mockReset();
+    mockUseCoFormDraft.mockReturnValue(draftInerte());
+  });
+
+  it("chaque étape dit SA clé au bouton de discussion de ses questions", () => {
+    const { container } = render(
+      <QuestionDiscussionContext.Provider value="answer-1">
+        <DynamicCoForm formData={DEUX_ETAPES_DISCUTEES} onSubmit={vi.fn()} formId="form-1" userId="user-1" />
+      </QuestionDiscussionContext.Provider>,
+    );
+    expect(temoins(container)).toEqual(["projet@etapeUn_0", "projet@etapeDeux_1"]);
+  });
+
+  it("sans réponse dont on discute, pas de bouton", () => {
+    const { container } = render(<DynamicCoForm formData={DEUX_ETAPES_DISCUTEES} onSubmit={vi.fn()} formId="form-1" userId="user-1" />);
+    expect(temoins(container)).toEqual([]);
+  });
+});
+
+/**
+ * `hiddenFields` : masquage décidé par l'APPELANT — ex. la structure d'un créneau déposé depuis sa
+ * fiche. Le champ n'est pas rendu, mais sa valeur préremplie part au submit (là où
+ * `access.restrictedFields`, retiré du parse, la perdrait). En erreur, il revient pour être corrigé.
+ */
+describe("DynamicCoForm — champs masqués par l'appelant (`hiddenFields`)", () => {
+  const FORM_CRENEAU = {
+    ...FORM_DATA,
+    inputs: {
+      s1: {
+        step: 1,
+        name: "Créneau",
+        inputs: {
+          nom: { type: "text", label: "Nom" },
+          structure: { type: "text", label: "Structure", isRequired: true },
+        },
+      },
+    },
+  } as unknown as CoFormData;
+
+  beforeEach(() => {
+    mockUseCoFormDraft.mockReset();
+    mockUseCoFormDraft.mockReturnValue(draftInerte());
+  });
+
+  it("n'est pas rendu, et sa valeur préremplie part au submit", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    const { container } = render(
+      <DynamicCoForm
+        formData={FORM_CRENEAU}
+        onSubmit={onSubmit}
+        formId="form-1"
+        userId="user-1"
+        defaultValues={{ structure: "Club Rando Santé" }}
+        hiddenFields={["structure"]}
+      />,
+    );
+    expect(container.querySelector("#nom")).not.toBeNull();
+    expect(container.querySelector("#structure")).toBeNull();
+    fireEvent.submit(container.querySelector("form")!);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ structure: "Club Rando Santé" });
+  });
+
+  it("requis mais vide : la soumission échoue et le champ revient pour être corrigé", async () => {
+    const onSubmit = vi.fn();
+    const { container } = render(
+      <DynamicCoForm formData={FORM_CRENEAU} onSubmit={onSubmit} formId="form-1" userId="user-1" hiddenFields={["structure"]} />,
+    );
+    expect(container.querySelector("#structure")).toBeNull();
+    fireEvent.submit(container.querySelector("form")!);
+    await waitFor(() => expect(container.querySelector("#structure")).not.toBeNull());
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("une fois révélé, le champ RESTE quand l'erreur se lève (pas de démontage pendant la saisie)", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    const { container } = render(
+      <DynamicCoForm formData={FORM_CRENEAU} onSubmit={onSubmit} formId="form-1" userId="user-1" hiddenFields={["structure"]} />,
+    );
+    fireEvent.submit(container.querySelector("form")!);
+    await waitFor(() => expect(container.querySelector("#structure")).not.toBeNull());
+    fireEvent.change(container.querySelector("#structure")!, { target: { value: "Club Rando Santé" } });
+    fireEvent.submit(container.querySelector("form")!);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(container.querySelector("#structure")).not.toBeNull();
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ structure: "Club Rando Santé" });
   });
 });

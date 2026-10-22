@@ -38,6 +38,7 @@ const ROLES: AacStepRoles = {
   depenseStepKey: "etapeA",
   evalStepKey: "etapeB",
   financementStepKey: null,
+  evalStepKeyFound: null,
   suiviStepKey: null,
 };
 
@@ -88,8 +89,44 @@ describe("resolveAacCardFields", () => {
   it("construit `path` depuis la clé d'étape RÉSOLUE, pas depuis aapStepN", () => {
     const { fields } = resolveAacCardFields(meta(), ROLES);
     expect(fields.title?.path).toBe("answers.etapeA.q_titre");
-    expect(fields.choose?.path).toBe("answers.etapeB.choose");
     expect(JSON.stringify(fields)).not.toContain("aapStep");
+  });
+
+  it("`choose` ne se devine JAMAIS : sans chemin en config, il reste null", () => {
+    // Le form déclare pourtant la question `choose` sur son étape d'évaluation :
+    // un AAP n'a pas d'étape de sélection, et seule la config sait si l'appel en a une.
+    const { fields, source } = resolveAacCardFields(meta(), ROLES);
+    expect(meta().byId.choose?.stepKey).toBe("etapeB");
+    expect(fields.choose).toBeNull();
+    expect(source.choose).toBe("none");
+  });
+
+  it("`choose` ne vient pas non plus de `form.mapping` : la config seule en décide", () => {
+    const withMapping = buildAacFormMeta("f1", {
+      ...FORM,
+      mapping: { choose: "answers.etapeB.choose" },
+    });
+    const { fields, source } = resolveAacCardFields(withMapping, ROLES);
+    expect(fields.choose).toBeNull();
+    expect(source.choose).toBe("none");
+  });
+
+  it("un `choose` sans préfixe `answers.` est REFUSÉ, pas lu comme champ racine", () => {
+    // Lu à la racine, il posait un statut « En attente » sans restreindre l'annuaire.
+    for (const malformed of ["etapeB.choose", "choose"]) {
+      const { fields, source } = resolveAacCardFields(meta(), ROLES, { choose: malformed });
+      expect(fields.choose, malformed).toBeNull();
+      expect(source.choose, malformed).toBe("none");
+    }
+  });
+
+  it("`choose` déclaré en config est honoré, avec les métadonnées de la question", () => {
+    const { fields, source } = resolveAacCardFields(meta(), ROLES, {
+      choose: "answers.etapeB.choose",
+    });
+    expect(fields.choose?.path).toBe("answers.etapeB.choose");
+    expect(fields.choose?.label).toBe("Sélection");
+    expect(source.choose).toBe("config");
   });
 
   it("scan : titre par type text, description par textarea, image par uploader", () => {
@@ -277,12 +314,59 @@ describe("resolveAacCardFields", () => {
     expect(fields.title?.stepKey).toBe("etapeA");
   });
 
+  describe("rôle `adresse` — strictement opt-in", () => {
+    /** Le même form, plus la question adresse que projets.re a ajoutée. */
+    const withAddress = () =>
+      buildAacFormMeta("f1", {
+        ...FORM,
+        inputs: {
+          ...FORM.inputs,
+          etapeA: {
+            inputs: {
+              ...FORM.inputs.etapeA.inputs,
+              q_adr: { type: "tpls.forms.cplx.address", label: "Adresse", position: 7 },
+            },
+          },
+        },
+      });
+
+    it("l'override de config le résout, avec les métadonnées de la question", () => {
+      const { fields, source } = resolveAacCardFields(withAddress(), ROLES, {
+        adresse: "answers.etapeA.q_adr",
+      });
+
+      expect(fields.adresse).toMatchObject({
+        stepKey: "etapeA",
+        id: "q_adr",
+        path: "answers.etapeA.q_adr",
+        label: "Adresse",
+      });
+      expect(source.adresse).toBe("config");
+    });
+
+    // `adresse` n'est jamais deviné par le scan, même si une question `location` existe.
+    it("le form porte une question adresse mais la config se tait ⇒ AUCUNE devinette", () => {
+      const { fields, source } = resolveAacCardFields(withAddress(), ROLES);
+
+      expect(fields.adresse).toBeNull();
+      expect(source.adresse).toBe("none");
+    });
+
+    it("un chemin RACINE est honoré comme pour les autres rôles", () => {
+      const { fields, source } = resolveAacCardFields(meta(), ROLES, { adresse: "address" });
+
+      expect(fields.adresse).toMatchObject({ stepKey: null, id: "address", path: "address" });
+      expect(source.adresse).toBe("config");
+    });
+  });
+
   it("form vide : tous les rôles à null, aucune exception", () => {
     const empty = buildAacFormMeta("f1", undefined);
     const { fields } = resolveAacCardFields(empty, {
       depenseStepKey: null,
       evalStepKey: null,
       financementStepKey: null,
+      evalStepKeyFound: null,
       suiviStepKey: null,
     });
     expect(Object.values(fields).every((v) => v === null)).toBe(true);

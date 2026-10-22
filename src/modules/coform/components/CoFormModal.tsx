@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, type ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
@@ -30,13 +30,31 @@ export interface CoFormModalProps {
   onOpenChange: (open: boolean) => void;
   /** Titre affiché dans le header du modal (optionnel) */
   title?: string;
+  /**
+   * Style du titre. À poser avec `hideBanner` : sans bannière, c'est le titre
+   * du header qui porte la fiche, et le défaut `text-lg` est trop discret pour
+   * ce rôle.
+   */
+  titleClassName?: string;
+  /**
+   * Masque la bannière du formulaire (son nom en `<h1>` 4xl). À poser quand la
+   * modale a déjà un titre qui identifie ce qu'on regarde : sinon le nom du
+   * FORMULAIRE écrase visuellement celui de la RÉPONSE affichée.
+   */
+  hideBanner?: boolean;
+  /**
+   * Actions rendues à droite du titre (ex. « Modifier » sur une fiche en
+   * lecture seule). Elles doivent vivre DANS le Dialog : le contenu est monté
+   * dans un portail, l'appelant ne peut rien poser par-dessus.
+   */
+  headerActions?: ReactNode;
   /** Clé d'une étape à afficher en mode standalone */
   stepKey?: string;
   /** Clé d'un champ unique à afficher (requiert stepKey) */
   inputKey?: string;
   /** ID de la réponse existante à éditer */
   answerId?: string;
-  /** Valeurs par défaut pour pré-remplir (mode édition) */
+  /** Valeurs par défaut : réponse éditée, ou préremplissage d'une création (cf. `hiddenFields`). */
   defaultValues?: AllStepsData;
   /**
    * `updated` de la réponse éditée. À TRANSMETTRE dès qu'on passe `answerId` :
@@ -56,6 +74,14 @@ export interface CoFormModalProps {
   className?: string;
   /** Liste de clés d'inputs verrouillés (non modifiables dans le modal) */
   lockedFields?: string[];
+  /**
+   * Champs MASQUÉS à l'affichage pour cet appel (clés `field.name`, préfixe de type compris, comme
+   * `lockedFields` — ex. `finder<kunik>`). Le champ reste dans le schéma et sa valeur (souvent
+   * préremplie par `defaultValues`) part au submit : c'est ce qui le distingue de
+   * `access.restrictedFields`, que le parse retire et dont la valeur serait perdue. Un champ masqué
+   * en ERREUR de validation est réaffiché, sans quoi l'erreur listée resterait inatteignable.
+   */
+  hiddenFields?: readonly string[];
   /**
    * Étapes à retirer du parcours pour cet appel (cf. `SmartCoForm`). La règle
    * vient de l'appelant, pas du formulaire — typiquement « l'étape d'évaluation
@@ -90,6 +116,7 @@ export function CoFormModal({
   open,
   onOpenChange,
   title,
+  titleClassName,
   stepKey,
   inputKey,
   answerId,
@@ -100,10 +127,13 @@ export function CoFormModal({
   closeOnSubmit = !inputKey,
   className,
   lockedFields,
+  hiddenFields,
   hiddenStepKeys,
   elementId,
   elementType,
   unknownFieldVariant,
+  hideBanner = false,
+  headerActions,
 }: CoFormModalProps) {
   useLoadNamespace("modules/coform");
   const t = useT("modules/coform");
@@ -193,7 +223,13 @@ export function CoFormModal({
         >
           {title && (
             <DialogHeader className="px-6 pt-6 pb-2">
-              <DialogTitle>{title}</DialogTitle>
+              {/* `pr-8` : le bouton de fermeture du Dialog est en `absolute
+                  top-4 right-4` — sans cette marge, une action de header
+                  passerait dessous. */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
+                <DialogTitle className={titleClassName}>{title}</DialogTitle>
+                {headerActions}
+              </div>
             </DialogHeader>
           )}
           {!title && (
@@ -216,10 +252,12 @@ export function CoFormModal({
               submitRef={submitRef}
               discardDraftRef={discardDraftRef}
               lockedFields={lockedFields}
+              hiddenFields={hiddenFields}
               hiddenStepKeys={hiddenStepKeys}
               elementId={elementId}
               elementType={elementType}
               unknownFieldVariant={unknownFieldVariant}
+              hideBanner={hideBanner}
             />
           </div>
         </DialogContent>
@@ -228,8 +266,7 @@ export function CoFormModal({
   );
 }
 
-// Export default requis pour lazy(() => import(...)) — consommateurs lazy :
-// SearchProStatic (bouton « Ajouter » coform) et PreviewCoformAnswer (bouton
-// « Modifier »), qui ne doivent pas tirer le chunk coform tant que la modale
-// n'est pas demandée.
+// Export default requis pour lazy(() => import(...)) : ses consommateurs (bouton
+// « Ajouter » de SearchProStatic, « Modifier » d'un détail, « Créer » d'une table
+// admin…) ne tirent le chunk coform qu'à l'ouverture de la modale.
 export default CoFormModal;

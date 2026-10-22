@@ -21,7 +21,7 @@
   - [`ThemeConfigSchema`](#themeconfigschema)
   - [`PerformanceConfigSchema`](#performanceconfigschema)
   - [`ProfilesConfigSchema`](#profilesconfigschema)
-  - [`AmpliConfigSchema`](#ampliconfigschema)
+  - [`ampli`](#ampli)
   - [`floatingQRCode`](#floatingqrcode)
   - [`auth`](#auth)
   - [`AdvancedSiteConfig`](#advancedsiteconfig)
@@ -70,7 +70,7 @@ export const SiteConfig = z.object({
     bgColor: z.string().optional().default("#ffffff"),
     fgColor: z.string().optional().default("#000000"),
   }).optional(),
-  ampli: z.array(AmpliConfigSchema).optional(),
+  ampli: z.boolean().optional(),
 });
 ```
 
@@ -92,7 +92,7 @@ export const SiteConfig = z.object({
 | **auth**         | `object`                | Non      | Configuration de l'authentification                                |
 | **profiles**     | `ProfilesConfigSchema`  | Non      | Configuration des pages profil                                     |
 | **floatingQRCode** | `object`              | Non      | QR Code flottant                                                   |
-| **ampli**        | `AmpliConfigSchema[]`   | Non      | Configuration du module Ampli                                      |
+| **ampli**        | `boolean`                    | Non | Active les amplis, lus dans `costum.ampli` du porteur        |
 
 ---
 
@@ -234,6 +234,7 @@ const EnhancedNavItem: z.ZodType<EnhancedNavItemType> = z.lazy(() =>
     description: LocalizedString.optional(),
     featured: z.boolean().optional(),
     iconOnly: z.boolean().optional(),
+    placement: z.literal("actions").optional(),
   }).refine(d => d.path || d.href || d.children || d.megaMenu, {
     message: "NavItem : path, href, children ou megaMenu obligatoire"
   })
@@ -253,6 +254,7 @@ const EnhancedNavItem: z.ZodType<EnhancedNavItemType> = z.lazy(() =>
 | `description` | `LocalizedString`     | Non      | Description de l'element de navigation                                   |
 | `featured`    | `boolean`             | Non      | Affiche le sous-menu en mise en avant (colonne "lien principal" + grille)|
 | `iconOnly`    | `boolean`             | Non      | Barre desktop du header `stacked` : icône seule, le libellé devenant le nom accessible (`aria-label`) et l'infobulle. Ignoré sans `icon` ; le menu mobile et les autres variantes affichent le libellé |
+| `placement`   | `"actions"`           | Non      | Barre desktop du header `stacked` : sort l'entrée du menu centré pour la poser dans le groupe d'actions de droite (thème, langue, connexion…) — typiquement une loupe icône seule vers une page de recherche, à la place d'un déclencheur de header. Ignoré par les autres variantes ; le menu mobile garde la liste complète |
 
 #### Accent de page (`page.accent`)
 
@@ -725,45 +727,22 @@ Chaque `ProfileConfigSchema` configure le layout, les sections et les onglets du
 
 ---
 
-## `AmpliConfigSchema`
+## `ampli`
 
-Configuration du module Ampli (amplification de projets). Defini dans `src/modules/ampli/schema.ts`.
+Active les amplis du site (module Ampli). Les amplis eux-memes sont declares dans Co, sous `costum.ampli.<slug>` du porteur — la config ne fait que les activer.
 
 ```ts
-export const AmpliConfigSchema = z.object({
-  layout: AmpliLayoutVariantSchema.optional().default("default"),
-  seo: z.object({
-    titleTemplate: z.string().optional(),
-    descriptionTemplate: z.string().optional(),
-  }).optional(),
-  slug: z.string().min(1),
-  props: z.object({
-    coform: z.string().min(1),
-    path: z.object({
-      name: z.string().min(1),
-      description: z.string().optional(),
-      address: z.string().min(1),
-      image: z.string().optional(),
-      finder: z.string().optional(),
-      tags: z.string().optional(),
-    }),
-    hero: z.object({ /* ... */ }).optional(),
-    intro: z.object({ /* ... */ }).optional(),
-    features: z.object({ /* ... */ }).optional(),
-    message: z.object({ /* ... */ }).optional(),
-    community: z.object({ /* ... */ }).optional(),
-    dashboard: z.object({ /* ... */ }).optional(),
-    news: z.object({ /* ... */ }).optional(),
-  }),
-});
+ampli: z.boolean().optional(),
 ```
 
-| Cle      | Type     | Requis ? | Description                              |
-| -------- | -------- | -------- | ---------------------------------------- |
-| `layout` | `enum`   | Non      | Variante de layout (defaut: `"default"`) |
-| `seo`    | `object` | Non      | Templates SEO                            |
-| `slug`   | `string` | Oui      | Slug de la page Ampli                    |
-| `props`  | `object` | Oui      | Contenu et chemins de la page            |
+| Valeur    | Effet                                                                     |
+| --------- | ------------------------------------------------------------------------- |
+| `true`    | amplis lus dans `costum.ampli` ; routes `/ampli` (liste) + `/ampli/:slug` |
+| absent    | aucune route ampli                                                        |
+
+`true` STRICT : la config n'etant jamais parsee par Zod au runtime, `"true"` en chaine n'active rien. La forme tableau historique (`ampli: [{ slug, props: { coform, path } }]`) a ete retiree, surcharges de textes comprises : une config restee dessus n'active aucun ampli.
+
+> Forme attendue de `costum.ampli.<slug>` (dont `coform`) et migration : voir [Module Ampli](22-module-ampli.md#activation-et-source-des-amplis-costumampli).
 
 ---
 

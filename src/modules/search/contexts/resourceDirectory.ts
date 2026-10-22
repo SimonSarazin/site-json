@@ -9,8 +9,8 @@ export interface ResourceParentInfo {
   streetAddress?: string;
   postalCode?: string;
   addressLocality?: string;
-  /** `address.level1` — sert la garde région de la section. */
-  level1?: string;
+  /** Ids des zones de l'adresse (`level1`…`level4`, tous niveaux confondus) — filtre de zone de l'annuaire. */
+  zones?: string[];
   coords?: { lat: number; lng: number } | null;
 }
 

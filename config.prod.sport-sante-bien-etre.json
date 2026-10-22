@@ -90,6 +90,18 @@
           },
           {
             "label": {
+              "fr": "Actualités",
+              "en": "News"
+            },
+            "path": "/blog",
+            "icon": "newspaper",
+            "description": {
+              "fr": "Les dernières actualités du réseau Sport Santé.",
+              "en": "The latest news from the Sport Health network."
+            }
+          },
+          {
+            "label": {
               "fr": "FAQ",
               "en": "FAQ"
             },
@@ -304,50 +316,27 @@
           }
         },
         {
-          "type": "gridLayout",
-          "id": "section-activity-grid",
+          "type": "searchHeader",
+          "id": "title-header-actu",
           "props": {
-            "leftColumns": 2,
-            "rightColumns": 2,
-            "gap": 4,
-            "leftSection": {
-              "type": "searchHeader",
-              "id": "left-showcase-header",
-              "props": {
-                "headline": {
-                  "fr": "Des activités labellisées, un gage de qualité et de sécurité",
-                  "en": "Labeled activities, a guarantee of quality and safety"
-                }
-              }
+            "headline": {
+              "fr": "Bougez avec nous !",
+              "en": "Move with us!"
             },
-            "rightSection": {
-              "type": "searchHeader",
-              "id": "right-showcase-header",
-              "props": {
-                "subhead": {
-                  "fr": "Les créneaux labellisés sport santé pour tous et sport santé sur ordonnance répondent aux exigences régionales selon des critères de sécurités et des critères de qualités. Les professionnels sont formés et vous proposent des activités adaptées à vos besoins, à vos objectifs. Vous serez encadré et accompagné tout au long de votre pratique. Alon bougé sora valab !",
-                  "en": "The sport health for all and sport health on prescription labeled slots meet regional requirements according to safety and quality criteria. Professionals are trained and offer you activities adapted to your needs, your goals. You will be supervised and supported throughout your practice. Alon bougé sora valab !"
-                },
-                "buttons": [
-                  {
-                    "label": {
-                      "fr": "Ajouter une activité",
-                      "en": "Add an activity"
-                    },
-                    "href": "/",
-                    "variant": "primary"
-                  },
-                  {
-                    "label": {
-                      "fr": "Ajouter une structure",
-                      "en": "Add a structure"
-                    },
-                    "href": "/",
-                    "variant": "outline"
-                  }
-                ]
-              }
+            "subhead": {
+              "fr": "Retrouvez nos dernières actualités et les rendez-vous sport-santé près de chez vous.",
+              "en": "Find the latest news and events near you."
             }
+          }
+        },
+        {
+          "type": "articleFeed",
+          "id": "home-article-feed",
+          "props": {
+            "costumSlug": "sportSanteBienetre",
+            "featured": true,
+            "cardVariant": "poster",
+            "pageSize": 4
           }
         },
         {
@@ -1244,20 +1233,20 @@
                 "organizations"
               ],
               "defaultFilters": {
-                                  "$or": {
-                                    "source.key": "sportSanteBienetre",
-                                    "source.keys": "sportSanteBienetre",
-                                    "reference.costum": "sportSanteBienetre"
-                                  },
-                                  "statusActor": "Validé"
-                                }
+                  "$or": {
+                    "source.key": "sportSanteBienetre",
+                    "source.keys": "sportSanteBienetre",
+                    "reference.costum": "sportSanteBienetre"
+                  },
+                  "statusActor": "Validé"
+                }
             },
             "list": {
               "columns": {
-                "sm": 1,
-                "md": 1,
-                "lg": 1,
-                "xl": 1
+                "sm": 2,
+                "md": 3,
+                "lg": 3,
+                "xl": 3
               },
               "card": {
                 "type": "contact-card",
@@ -1265,6 +1254,7 @@
               }
             },
             "map": {
+              "splitRatio": "50-50",
               "marker": {
                 "useItemImage": true,
                 "style": "pin",
@@ -1459,6 +1449,50 @@
                 "kind": "preview"
               }
             }
+          }
+        },
+        {
+          "type": "searchHeader",
+          "id": "mss-galerie-header",
+          "props": {
+            "headline": {
+              "fr": "Les Maisons Sport Santé en images",
+              "en": "The Sport Health Houses in pictures"
+            },
+            "subhead": {
+              "fr": "Découvrez l'ambiance des Maisons Sport Santé de La Réunion : des lieux d'accueil chaleureux où chacun peut reprendre une activité physique adaptée, accompagné par des professionnels.",
+              "en": "Discover the atmosphere of the Sport Health Houses in Réunion: welcoming places where everyone can take up adapted physical activity again, supported by professionals."
+            }
+          }
+        },
+        {
+          "type": "gallery",
+          "id": "mss-galerie",
+          "props": {
+            "columns": 5,
+            "lightbox": true,
+            "images": [
+              {
+                "src": "images/sportSanteBienetre/mss/MaisonSportSante1.webp",
+                "alt": { "fr": "Maison Sport Santé – photo 1", "en": "Sport Health House – photo 1" }
+              },
+              {
+                "src": "images/sportSanteBienetre/mss/MaisonSportSante2.webp",
+                "alt": { "fr": "Maison Sport Santé – photo 2", "en": "Sport Health House – photo 2" }
+              },
+              {
+                "src": "images/sportSanteBienetre/mss/MaisonSportSante3.webp",
+                "alt": { "fr": "Maison Sport Santé – photo 3", "en": "Sport Health House – photo 3" }
+              },
+              {
+                "src": "images/sportSanteBienetre/mss/MaisonSportSante4.webp",
+                "alt": { "fr": "Maison Sport Santé – photo 4", "en": "Sport Health House – photo 4" }
+              },
+              {
+                "src": "images/sportSanteBienetre/mss/MaisonSportSante5.webp",
+                "alt": { "fr": "Maison Sport Santé – photo 5", "en": "Sport Health House – photo 5" }
+              }
+            ]
           }
         }
       ]
@@ -2788,17 +2822,7 @@
             "subhead": {
               "fr": "Explorez les activités sport santé labellisées à La Réunion et trouvez celle qui vous convient !",
               "en": "Explore the labeled sport health activities in Réunion and find the one that suits you!"
-            },
-            "buttons": [
-              {
-                "label": {
-                  "fr": "Ajouter un créneau",
-                  "en": "Add a slot"
-                },
-                "href": "/",
-                "variant": "primary"
-              }
-            ]
+            }
           }
         },
         {
@@ -3322,6 +3346,19 @@
                   }
                 },
                 "defaultViewMode": "list",
+                "addButton": {
+                  "show": true,
+                  "adminOnly": false,
+                  "coform": "6928096adf5caf0d230e7f26",
+                  "label": {
+                    "fr": "Ajouter un créneau",
+                    "en": "Add a slot"
+                  },
+                  "successMessage": {
+                    "fr": "Créneau ajouté. Il sera publié après validation.",
+                    "en": "Slot added. It will be published once validated."
+                  }
+                },
                 "baseParams": {
                   "defaultTypes": [
                     "answers"
@@ -3348,11 +3385,13 @@
                     "type": "card-answer",
                     "detailsMode": "dialog",
                     "structureAction": {
-                      "kind": "preview"
+                      "kind": "preview",
+                      "audience": "managers"
                     }
                   },
                   "preview": {
-                    "type": "coform-answer"
+                    "type": "coform-answer",
+                    "editButton": true
                   }
                 },
                 "map": {
@@ -5298,39 +5337,133 @@
     {
       "path": "/blog",
       "title": {
-        "fr": "Actualités",
-        "en": "News"
+        "fr": "Actus & événements",
+        "en": "News & events"
       },
-      "layout": "default",
+      "layout": "fullwidth",
       "sections": [
         {
           "type": "searchHeader",
           "id": "ssb-blog-search",
           "props": {
+            "headline": {
+              "fr": "Actus & événements",
+              "en": "News & events"
+            },
+            "subhead": {
+              "fr": "Les dernières actualités et les rendez-vous Sport Santé Bien-être à La Réunion.",
+              "en": "Latest Sport-Health news and events in Réunion."
+            },
             "showSearch": true,
             "searchPlaceholder": {
-              "fr": "Rechercher un article…",
-              "en": "Search an article…"
+              "fr": "Rechercher une actu ou un événement…",
+              "en": "Search for news or an event…"
             },
             "showActiveFiltersTags": true
           }
         },
         {
-          "type": "articleFeed",
-          "id": "ssb-article-feed",
+          "type": "tabs",
+          "id": "ssb-blog-tabs",
           "props": {
-            "title": {
-              "fr": "Actualités",
-              "en": "News"
-            },
-            "description": {
-              "fr": "Les dernières actualités Sport Santé Bien-être à La Réunion.",
-              "en": "Latest Sport-Health news in Réunion."
-            },
-            "costumSlug": "sportSanteBienetre",
-            "pageSize": 12,
-            "featured": true,
-            "detailBasePath": "/blog"
+            "defaultTab": "actus",
+            "orientation": "horizontal",
+            "tabs": [
+              {
+                "id": "actus",
+                "label": {
+                  "fr": "Actus",
+                  "en": "News"
+                },
+                "icon": "newspaper",
+                "content": [
+                  {
+                    "type": "articleFeed",
+                    "id": "ssb-article-feed",
+                    "props": {
+                      "costumSlug": "sportSanteBienetre",
+                      "pageSize": 12,
+                      "cardVariant": "default",
+                      "feedLayout": "grid",
+                      "fullWidth": true
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "evenements",
+                "label": {
+                  "fr": "Événements",
+                  "en": "Events"
+                },
+                "icon": "calendar",
+                "content": [
+                  {
+                    "type": "searchProStatic",
+                    "id": "ssb-blog-events-list",
+                    "props": {
+                      "useFilter": true,
+                      "showMap": false,
+                      "enableMap": false,
+                      "showActiveFiltersTypes": true,
+                      "showActiveFiltersTags": true,
+                      "disableInfiniteScroll": false,
+                      "baseParams": {
+                        "defaultTypes": [
+                          "events"
+                        ],
+                        "sourceKey": [
+                          "sportSanteBienetre"
+                        ],
+                        "costumSlug": "sportSanteBienetre",
+                        "fediverse": false,
+                        "defaultFilters": {
+                          "category": {
+                            "$ne": "sessionFormation"
+                          }
+                        },
+                        "defaultSortBy": {
+                          "startDate": -1
+                        },
+                        "defaultFields": [
+                          "name",
+                          "slug",
+                          "collection",
+                          "type",
+                          "source",
+                          "shortDescription",
+                          "description",
+                          "profilImageUrl",
+                          "profilMediumImageUrl",
+                          "profilThumbImageUrl",
+                          "medias",
+                          "urls",
+                          "address",
+                          "tags",
+                          "created",
+                          "startDate",
+                          "endDate",
+                          "organizer",
+                          "reference"
+                        ]
+                      },
+                      "list": {
+                        "layout": "timeline",
+                        "previewParam": "preview-events",
+                        "card": {
+                          "type": "event",
+                          "detailsMode": "drawer",
+                          "tagLimit": 1
+                        },
+                        "preview": {
+                          "type": "event"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
           }
         }
       ]
@@ -5588,6 +5721,85 @@
         "fr": "Accédez à la communauté Sport Santé Bien-être",
         "en": "Access the Sport Health Wellness community"
       }
+    },
+    "register": {
+      "title": {
+        "fr": "Créer un compte",
+        "en": "Create an account"
+      },
+      "mode": "single_step_register",
+      "fields": [
+        {
+          "name": "typepro",
+          "label": {
+            "fr": "Profession",
+            "en": "Profession"
+          },
+          "widget": "select",
+          "required": true,
+          "placeholder": {
+            "fr": "Choisir votre profession",
+            "en": "Choose your profession"
+          },
+          "options": [
+            {
+              "value": "Éducateur(ice) Sportif(ive)",
+              "label": {
+                "fr": "Éducateur(ice) Sportif(ive)",
+                "en": "Sports educator"
+              }
+            },
+            {
+              "value": "Enseignant(e) en APA",
+              "label": {
+                "fr": "Enseignant(e) en APA",
+                "en": "Adapted physical activity teacher"
+              }
+            },
+            {
+              "value": "Médecins",
+              "label": {
+                "fr": "Médecins",
+                "en": "Physicians"
+              }
+            },
+            {
+              "value": "Autre professionnels de Santé",
+              "label": {
+                "fr": "Autre professionnels de Santé",
+                "en": "Other health professionals"
+              }
+            },
+            {
+              "value": "Dirigeant Associatif",
+              "label": {
+                "fr": "Dirigeant Associatif",
+                "en": "Association leader"
+              }
+            },
+            {
+              "value": "autres",
+              "label": {
+                "fr": "Autres à préciser",
+                "en": "Other (please specify)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "othersTypepro",
+          "label": {
+            "fr": "Précisez votre profession",
+            "en": "Please specify your profession"
+          },
+          "widget": "text",
+          "required": true,
+          "showIf": {
+            "field": "typepro",
+            "equals": "autres"
+          }
+        }
+      ]
     }
   },
   "blog": {
@@ -5762,6 +5974,26 @@
       "layout": "default",
       "hideHeader": false,
       "hideFooter": false,
+      "editModals": [
+        {
+          "editModal": "edit-sport-sante-bienetre-citoyen",
+          "userContext": "own",
+          "when": {
+            "or": [
+              {
+                "field": "sourceKeys",
+                "op": "contains",
+                "value": "sportSanteBienetre"
+              },
+              {
+                "field": "reference.costum",
+                "op": "contains",
+                "value": "sportSanteBienetre"
+              }
+            ]
+          }
+        }
+      ],
       "sections": [
         {
           "type": "profile-header",
@@ -5794,6 +6026,32 @@
                 },
                 {
                   "type": "profile-about"
+                },
+                {
+                  "type": "profile-fields",
+                  "title": {
+                    "fr": "Profil professionnel",
+                    "en": "Professional profile"
+                  },
+                  "variant": "card",
+                  "fields": [
+                    {
+                      "field": "typepro",
+                      "label": {
+                        "fr": "Profession",
+                        "en": "Profession"
+                      },
+                      "icon": "briefcase"
+                    },
+                    {
+                      "field": "othersTypepro",
+                      "label": {
+                        "fr": "Précision",
+                        "en": "Details"
+                      },
+                      "icon": "briefcase"
+                    }
+                  ]
                 },
                 {
                   "type": "profile-organizer"
@@ -5878,6 +6136,38 @@
             "userContext": "own"
           },
           "component": "MembershipTab"
+        },
+        {
+          "id": "structures",
+          "label": {
+            "fr": "Structures",
+            "en": "Organizations"
+          },
+          "condition": {
+            "entityTypes": [
+              "citoyens"
+            ],
+            "userContext": "own",
+            "auth": "required"
+          },
+          "component": "StructuresTab",
+          "props": {
+            "answers": {
+              "formId": "6928096adf5caf0d230e7f26",
+              "structureFinderPath": "answers.sportSanteBienetre2172025_854_0.findersportSanteBienetre2172025_854_0mdn1fzoewyjg66n85p",
+              "editButton": true,
+              "submittedSlots": true
+            },
+            "scope": "costum",
+            "structureStatusField": "statusActor",
+            "emptyAction": {
+              "label": {
+                "fr": "Référencer ma structure",
+                "en": "Register my organization"
+              },
+              "href": "/structure"
+            }
+          }
         }
       ]
     },
@@ -6651,6 +6941,426 @@
     "fgColor": "#000000"
   },
   "costumForms": {
+    "sport-sante-bienetre-citoyen": {
+      "id": "sport-sante-bienetre-citoyen",
+      "entityType": "citoyens",
+      "collection": "citoyens",
+      "costumSlug": "sportSanteBienetre",
+      "icon": "user",
+      "layout": {
+        "kind": "tabs"
+      },
+      "serializeGroups": {
+        "address": {
+          "serverKey": "address",
+          "read": "address:read",
+          "write": "address:write"
+        },
+        "social": {
+          "serverKey": "socialNetwork",
+          "read": "social:readFlat",
+          "write": "coerce:orEmpty",
+          "groupReadOnly": true
+        }
+      },
+      "chrome": {
+        "title": {
+          "edit": {
+            "fr": "Modifier mon profil",
+            "en": "Edit my profile"
+          }
+        },
+        "submitLabel": {
+          "edit": {
+            "fr": "Enregistrer",
+            "en": "Save"
+          }
+        }
+      },
+      "sections": [
+        {
+          "id": "identity",
+          "label": {
+            "fr": "Identité",
+            "en": "Identity"
+          },
+          "icon": "user",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "name",
+                "slug",
+                "birthDate",
+                "shortDescription",
+                "description",
+                "tags"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pro",
+          "label": {
+            "fr": "Profil professionnel",
+            "en": "Professional profile"
+          },
+          "icon": "briefcase",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "typepro",
+                "othersTypepro"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "contact",
+          "label": {
+            "fr": "Coordonnées",
+            "en": "Contact details"
+          },
+          "icon": "map-pin",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "email",
+                "mobile",
+                "fixe",
+                "url"
+              ]
+            },
+            {
+              "columns": 1,
+              "fields": [
+                "address",
+                "addressCountry",
+                "addressLocality",
+                "postalCode",
+                "streetAddress"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "social",
+          "label": {
+            "fr": "Réseaux sociaux",
+            "en": "Social networks"
+          },
+          "icon": "share-2",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "_social",
+                "github",
+                "gitlab",
+                "facebook",
+                "twitter",
+                "instagram",
+                "diaspora",
+                "mastodon",
+                "telegram",
+                "signal"
+              ]
+            }
+          ]
+        }
+      ],
+      "fields": {
+        "name": {
+          "widget": "text",
+          "required": true,
+          "label": {
+            "fr": "Nom complet",
+            "en": "Full name"
+          }
+        },
+        "slug": {
+          "widget": "text",
+          "required": true,
+          "label": {
+            "fr": "Nom d'utilisateur",
+            "en": "Username"
+          },
+          "info": {
+            "fr": "Identifiant de votre page de profil (lettres, chiffres, sans espace).",
+            "en": "Your profile page identifier (letters, digits, no spaces)."
+          }
+        },
+        "birthDate": {
+          "widget": "date",
+          "read": "coerce:dateYMDutc",
+          "label": {
+            "fr": "Date de naissance",
+            "en": "Birth date"
+          }
+        },
+        "shortDescription": {
+          "widget": "textarea",
+          "widgetProps": {
+            "rows": 2
+          },
+          "label": {
+            "fr": "En quelques mots",
+            "en": "In a few words"
+          }
+        },
+        "description": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Présentation",
+            "en": "About you"
+          }
+        },
+        "tags": {
+          "widget": "tags",
+          "label": {
+            "fr": "Mots-clés",
+            "en": "Keywords"
+          }
+        },
+        "typepro": {
+          "widget": "select",
+          "label": {
+            "fr": "Profession",
+            "en": "Profession"
+          },
+          "placeholder": {
+            "fr": "Choisir votre profession",
+            "en": "Choose your profession"
+          },
+          "enum": [
+            {
+              "value": "Éducateur(ice) Sportif(ive)",
+              "label": {
+                "fr": "Éducateur(ice) Sportif(ive)",
+                "en": "Sports educator"
+              }
+            },
+            {
+              "value": "Enseignant(e) en APA",
+              "label": {
+                "fr": "Enseignant(e) en APA",
+                "en": "Adapted physical activity teacher"
+              }
+            },
+            {
+              "value": "Médecins",
+              "label": {
+                "fr": "Médecins",
+                "en": "Physicians"
+              }
+            },
+            {
+              "value": "Autre professionnels de Santé",
+              "label": {
+                "fr": "Autre professionnels de Santé",
+                "en": "Other health professionals"
+              }
+            },
+            {
+              "value": "Dirigeant Associatif",
+              "label": {
+                "fr": "Dirigeant Associatif",
+                "en": "Association leader"
+              }
+            },
+            {
+              "value": "autres",
+              "label": {
+                "fr": "Autres à préciser",
+                "en": "Other (please specify)"
+              }
+            }
+          ]
+        },
+        "othersTypepro": {
+          "widget": "text",
+          "label": {
+            "fr": "Précisez votre profession",
+            "en": "Please specify your profession"
+          },
+          "visibleIf": {
+            "field": "typepro",
+            "op": "eq",
+            "value": "autres"
+          },
+          "requiredIf": {
+            "field": "typepro",
+            "op": "eq",
+            "value": "autres"
+          }
+        },
+        "email": {
+          "widget": "text",
+          "label": {
+            "fr": "Adresse e-mail",
+            "en": "Email address"
+          },
+          "widgetProps": {
+            "inputType": "email"
+          }
+        },
+        "mobile": {
+          "widget": "tel",
+          "label": {
+            "fr": "Téléphone mobile",
+            "en": "Mobile phone"
+          }
+        },
+        "fixe": {
+          "widget": "tel",
+          "label": {
+            "fr": "Téléphone fixe",
+            "en": "Landline"
+          }
+        },
+        "url": {
+          "widget": "text",
+          "label": {
+            "fr": "Site web",
+            "en": "Website"
+          },
+          "widgetProps": {
+            "inputType": "url"
+          }
+        },
+        "address": {
+          "widget": "location",
+          "label": {
+            "fr": "Adresse",
+            "en": "Address"
+          }
+        },
+        "geo": {
+          "widget": "hidden",
+          "type": "object",
+          "writeOnly": true,
+          "write": "geo:write"
+        },
+        "geoPosition": {
+          "widget": "hidden",
+          "type": "object",
+          "writeOnly": true,
+          "write": "geoPosition:write"
+        },
+        "addressCountry": {
+          "widget": "hidden",
+          "group": "address"
+        },
+        "addressLocality": {
+          "widget": "hidden",
+          "group": "address"
+        },
+        "postalCode": {
+          "widget": "hidden",
+          "group": "address"
+        },
+        "streetAddress": {
+          "widget": "hidden",
+          "group": "address"
+        },
+        "localityId": {
+          "widget": "hidden",
+          "group": "address"
+        },
+        "_social": {
+          "type": "object",
+          "widget": "editSocial",
+          "label": "",
+          "renderOnly": true
+        },
+        "github": {
+          "type": "string",
+          "widget": "hidden",
+          "label": "github",
+          "write": "coerce:orEmpty",
+          "group": "social"
+        },
+        "gitlab": {
+          "type": "string",
+          "widget": "hidden",
+          "label": "gitlab",
+          "write": "coerce:orEmpty",
+          "group": "social"
+        },
+        "facebook": {
+          "type": "string",
+          "widget": "hidden",
+          "label": "facebook",
+          "write": "coerce:orEmpty",
+          "group": "social"
+        },
+        "twitter": {
+          "type": "string",
+          "widget": "hidden",
+          "label": "twitter",
+          "write": "coerce:orEmpty",
+          "group": "social"
+        },
+        "instagram": {
+          "type": "string",
+          "widget": "hidden",
+          "label": "instagram",
+          "write": "coerce:orEmpty",
+          "group": "social"
+        },
+        "diaspora": {
+          "type": "string",
+          "widget": "hidden",
+          "label": "diaspora",
+          "write": "coerce:orEmpty",
+          "group": "social"
+        },
+        "mastodon": {
+          "type": "string",
+          "widget": "hidden",
+          "label": "mastodon",
+          "write": "coerce:orEmpty",
+          "group": "social"
+        },
+        "telegram": {
+          "type": "string",
+          "widget": "hidden",
+          "label": "telegram",
+          "write": "coerce:orEmpty",
+          "group": "social"
+        },
+        "signal": {
+          "type": "string",
+          "widget": "hidden",
+          "label": "signal",
+          "write": "coerce:orEmpty",
+          "group": "social"
+        }
+      },
+      "afterSubmit": "afterSubmit:reloadOnSlugChange",
+      "mutation": {
+        "entityType": "citoyens",
+        "payloadEmitEmptyOnEdit": true,
+        "navigateOnSuccess": false,
+        "successKey": {
+          "add": "toast.profile.updateSuccess",
+          "edit": "toast.profile.updateSuccess"
+        },
+        "errorKey": {
+          "add": "toast.profile.updateError",
+          "edit": "toast.profile.updateError"
+        },
+        "errorContext": {
+          "add": "EntityFormModal · ADD_CITOYEN",
+          "edit": "EntityFormModal · EDIT_CITOYEN"
+        },
+        "invalidateFn": {
+          "fn": "invalidate:standard"
+        }
+      }
+    },
     "sport-sante-bienetre-ressource": {
       "id": "sport-sante-bienetre-ressource",
       "entityType": "poi",

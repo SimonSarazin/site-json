@@ -55,7 +55,7 @@ describe("registre prop-descriptions ⇄ schéma (garde-fou)", () => {
    * écrite dans le message de commit.
    */
   const MIN_COVERAGE: Record<string, number> = {
-    admin: 25,
+    admin: 27,
     auth: 17,
     commandPalette: 16,
     costumForm: 26,
@@ -66,6 +66,7 @@ describe("registre prop-descriptions ⇄ schéma (garde-fou)", () => {
     profiles: 27,
     "section:action-tiles": 8,
     "section:map-bubbles": 5,
+    "section:featured-carousel": 5,
     "section:agenda": 15,
     "section:cardCountCT": 4,
     "section:content": 1,
@@ -75,6 +76,7 @@ describe("registre prop-descriptions ⇄ schéma (garde-fou)", () => {
     "section:searchHeader": 10,
     "section:searchPro": 66,
     "section:searchProStatic": 85,
+    "section:stats": 4,
     "section:thematics": 2,
     theme: 11,
   };
@@ -95,14 +97,9 @@ describe("registre prop-descriptions ⇄ schéma (garde-fou)", () => {
   it("aucun dump ne redevient illisible (plafond de taille)", () => {
     // Avant `reused: "ref"` + repli de l'union Section, `profiles` sortait
     // 683 Ko et `page` 509 Ko : l'outil central de la skill était inutilisable
-    // sur les blocs les plus courants. Plafond LARGE : il n'attrape que la
-    // vraie régression, celle qui rend un dump illisible — pas la croissance
-    // ordinaire du schéma.
+    // sur les blocs les plus courants. Le plafond n'attrape que CETTE
+    // régression-là, pas la croissance ordinaire du schéma.
     //
-    // 60 000 → 70 000 le 2026-09-23 : `searchProStatic.observatory` (dimensions,
-    // KPI, graphes du tableau de bord embarqué) ajoute 6 Ko à sa section et
-    // 2 Ko au bloc `page`, qui passe de 59 à 61 Ko. Croissance assumée d'une
-    // surface de config réelle, sans commune mesure avec les 500 Ko d'origine.
     const CEILING = 70_000;
     const selectors = [...ROOT_BLOCK_SELECTORS, ...[...sectionOptions().keys()].map((t) => `section:${t}`)];
     const oversized = selectors
