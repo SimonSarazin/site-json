@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { AlertCircle, CheckCircle2, Circle, CircleCheck, Clock, Coins, ListTodo, Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
@@ -16,6 +16,10 @@ interface ActionsPanelProps {
   onFilterChange: (filter: CompactActionFilter) => void;
   /** Termine une action (confirmation dans la ligne) ; absent : lecture seule. */
   onComplete?: (action: CompactAction) => Promise<void>;
+  /** Ouvre une action de projet ; absent = lignes en lecture seule. */
+  onOpenAction?: (action: CompactAction) => void;
+  /** À droite du pied (création d'action). */
+  footerAction?: ReactNode;
 }
 
 const FILTERS: { value: CompactActionFilter; key: string }[] = [
@@ -24,7 +28,16 @@ const FILTERS: { value: CompactActionFilter; key: string }[] = [
   { value: "done", key: "actions.filterDone" },
 ];
 
-export function ActionsPanel({ className, actions, loading, filter, onFilterChange, onComplete }: ActionsPanelProps) {
+export function ActionsPanel({
+  className,
+  actions,
+  loading,
+  filter,
+  onFilterChange,
+  onComplete,
+  onOpenAction,
+  footerAction,
+}: ActionsPanelProps) {
   // Ligne dont la confirmation est ouverte ; actions en cours de clôture ;
   // actions terminées ici, affichées cochées jusqu'à la relecture du serveur.
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -91,6 +104,7 @@ export function ActionsPanel({ className, actions, loading, filter, onFilterChan
             <AlertCircle className="size-3.5" />
             {t("actions.urgent", undefined, { count: counts.urgent })}
           </span>
+          {footerAction}
         </div>
       }
     >
@@ -107,8 +121,16 @@ export function ActionsPanel({ className, actions, loading, filter, onFilterChan
           {shown.map((action) => {
             const done = isDone(action);
             const fullyPaid = action.credits > 0 && (action.paymentStatus === "payed" || action.paid >= action.credits);
+            // Seules les actions de projet s'ouvrent : le SDK ne charge pas celles d'une organisation.
+            const openable = !!onOpenAction && action.parentType === "projects";
             return (
-              <li key={action.id} className="flex gap-2.5 rounded-md border px-2.5 py-1.5">
+              <li
+                key={action.id}
+                className={cn(
+                  "flex gap-2.5 rounded-md border px-2.5 py-1.5",
+                  openable && "relative hover:bg-muted/50 focus-within:ring-2 focus-within:ring-ring",
+                )}
+              >
                 {done || completed.has(action.id) ? (
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                 ) : completing.has(action.id) ? (
@@ -120,7 +142,7 @@ export function ActionsPanel({ className, actions, loading, filter, onFilterChan
                     aria-expanded={confirming === action.id}
                     aria-label={t("actions.completeOne", undefined, { name: action.name })}
                     title={t("actions.complete")}
-                    className="group/check mt-0.5 shrink-0 self-start rounded-full text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                    className="group/check relative z-10 mt-0.5 shrink-0 self-start rounded-full text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     <Circle className="size-4 group-hover/check:hidden" aria-hidden />
                     <CheckCircle2 className="hidden size-4 group-hover/check:block" aria-hidden />
@@ -157,7 +179,7 @@ export function ActionsPanel({ className, actions, loading, filter, onFilterChan
                       role="group"
                       aria-label={t("actions.complete")}
                       onKeyDown={(e) => e.key === "Escape" && setConfirming(null)}
-                      className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-primary/5 px-2 py-1.5 text-xs"
+                      className="relative z-10 mt-2 flex flex-wrap items-center gap-2 rounded-md bg-primary/5 px-2 py-1.5 text-xs"
                     >
                       <span className="min-w-0 flex-1">
                         {action.credits > 0
@@ -182,6 +204,14 @@ export function ActionsPanel({ className, actions, loading, filter, onFilterChan
                     </div>
                   )}
                 </div>
+                {openable && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenAction?.(action)}
+                    className="absolute inset-0 rounded-md focus-visible:outline-none"
+                    aria-label={t("actions.open", undefined, { name: action.name })}
+                  />
+                )}
               </li>
             );
           })}

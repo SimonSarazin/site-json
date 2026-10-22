@@ -80,7 +80,10 @@
           "fr": "Compact",
           "en": "Compact"
         },
-        "path": "/compact"
+        "path": "/compact",
+        "visibility": {
+          "auth": "required"
+        }
       }
     ],
     "sticky": true,
@@ -867,7 +870,12 @@
           "type": "compactDashboard",
           "id": "compact",
           "props": {
-            "defaultActionFilter": "all"
+            "defaultActionFilter": "all",
+            "actionEditor": {
+              "enabled": true,
+              "milestones": true,
+              "fields": ["milestone", "dates", "status", "importance", "contributors", "max", "timeSpent", "subtasks", "candidatures"]
+            }
           }
         }
       ]

@@ -58,7 +58,11 @@
     "error_noTime": "No time spent is declared: fill it in before completing it.",
     "error_alreadyDone": "It is already completed.",
     "error_forbidden": "You do not work on this action.",
-    "doneToast": "“{{name}}” is completed"
+    "doneToast": "“{{name}}” is completed",
+    "add": "New action",
+    "addSelectProject": "Select a project to add an action to it.",
+    "addForbidden": "Only project members add actions.",
+    "open": "Open action “{{name}}”"
   },
   "header": {
     "credits": "My credits",
@@ -92,7 +96,9 @@
     "emptyText": "This project has no open milestone.",
     "noAction": "No action",
     "reached": "Reached",
-    "progress": "{{done}}/{{total}} done"
+    "progress": "{{done}}/{{total}} done",
+    "add": "New milestone",
+    "edit": "Edit milestone “{{name}}”"
   },
   "hours": {
     "title": "Activity hours",

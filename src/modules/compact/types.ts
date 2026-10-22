@@ -105,6 +105,13 @@ export interface CompactMilestone {
 
 export type CompactActionFilter = "all" | "todo" | "done";
 
+/** Modale d'action ou de jalon ouverte sur le tableau de bord. */
+export type CompactModal =
+  | { kind: "editAction"; projectId: string; actionId: string }
+  | { kind: "createAction"; projectId: string }
+  | { kind: "editMilestone"; projectId: string; milestoneId: string }
+  | { kind: "createMilestone"; projectId: string };
+
 // ── En-tête : pastilles et rendez-vous (endpoints legacy co2/action/*) ──────
 
 /** Promesse de financement à verser (getmypromises). */

@@ -8,19 +8,24 @@ import { toast } from "sonner";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
+import { useProjectActionPermissions } from "@/modules/cagnotte/components/editors";
+import { CompactModalContext } from "../contexts/CompactModalContext";
 import { CompactWriteError, useCompactActions, useCompactDashboard, useCompactHours, useCompactMilestones, useCompactNews, useCompleteAction } from "../hooks/useCompactDashboard";
 import { useCompactFold } from "../hooks/useCompactFold";
 import { useIsXl } from "../hooks/useIsXl";
 import { useCompactHeader } from "../hooks/useCompactHeader";
+import { DEFAULT_ACTION_EDITOR_FIELDS } from "../lib/actionEditor";
 import { isEmptyFocus, NO_FOCUS, toggleMilestone, togglePerson, toggleProject } from "../lib/compactFocus";
 import type { CompactDashboardSectionProps } from "../schema";
-import type { CompactActionFilter, CompactFocus } from "../types";
+import type { CompactActionFilter, CompactFocus, CompactModal } from "../types";
 import { ActionsPanel } from "./ActionsPanel";
 import { ActivityHoursPanel } from "./ActivityHoursPanel";
 import { CommunityPanel } from "./CommunityPanel";
+import { CompactActionDialogs } from "./CompactActionDialogs";
 import { ContextBreadcrumb } from "./ContextBreadcrumb";
+import { CreateActionButton } from "./CreateActionButton";
 import { DashboardHeader } from "./DashboardHeader";
-import { MilestonesPanel } from "./MilestonesPanel";
+import { MilestonesPanel, type MilestoneEditor } from "./MilestonesPanel";
 import { NewsPanel } from "./NewsPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
 
@@ -66,7 +71,8 @@ const AREA_CLASS: Record<(typeof AREAS)[number], string> = {
  * Tableau de bord compact : Actualités | Projets | Jalons | Actions | Communauté | Heures.
  * Projet, jalon et personne se cumulent en une pile de filtres qui restreint
  * les actions, les heures et le fil (requêtes dédiées). Re-cliquer un filtre
- * dans son panneau, ou sa croix dans le fil d'Ariane, le retire.
+ * dans son panneau, ou sa croix dans le fil d'Ariane, le retire. Avec `actionEditor`,
+ * actions et jalons s'ouvrent dans les modales cagnotte.
  */
 export function CompactDashboard({ props }: { props: CompactDashboardSectionProps }) {
   const t = useT("modules/compact");
@@ -86,6 +92,13 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
   // Le repli n'existe qu'à partir de xl : en dessous, la grille s'empile.
   const isXl = useIsXl();
   const fold = { news: savedFold.news && isXl, side: savedFold.side && isXl, mid: savedFold.mid && isXl };
+  const [modal, setModal] = useState<CompactModal | null>(null);
+  const editor = props.actionEditor;
+  const editorEnabled = editor?.enabled === true;
+  // Projet sélectionné qui peut porter actions et jalons (l'organisation porteuse ne le peut pas).
+  const focusedProjectId =
+    dashboard.data?.projects.find((p) => p.id === selectedProjectId)?.type === "projects" ? selectedProjectId : null;
+  const milestoneRights = useProjectActionPermissions(editorEnabled && editor?.milestones ? focusedProjectId : null);
 
   if (!sessionLoading && !me) {
     return (
@@ -175,94 +188,122 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
   const midFold = (context: string | null) => ({ collapsed: fold.mid, onToggle: () => toggleFold("mid"), name: t("fold.mid"), context });
   const sideFold = (context: string | null) => ({ collapsed: fold.side, onToggle: () => toggleFold("side"), name: t("fold.side"), context });
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <DashboardHeader
-        credits={data.me.credits}
-        header={header}
-        breadcrumb={
-          <ContextBreadcrumb
-            focus={focus}
-            projects={data.projects}
-            people={people}
-            milestones={selectedProjectId ? milestones.data : undefined}
-            onFocusChange={(next) => changeFocus(next)}
-          />
+  // Les jalons du panneau (`compactMilestones`) et ceux du SDK partagent leur id.
+  const milestoneEditor: MilestoneEditor | undefined =
+    editorEnabled && editor?.milestones && focusedProjectId
+      ? {
+          canCreate: milestoneRights.perms.canCreateMilestone,
+          canEdit: (id) => milestoneRights.perms.canEditMilestone(milestoneRights.milestones.find((m) => m.milestoneId === id)),
+          create: () => setModal({ kind: "createMilestone", projectId: focusedProjectId }),
+          edit: (id) => setModal({ kind: "editMilestone", projectId: focusedProjectId, milestoneId: id }),
         }
-      />
-      <div className={GRID} style={gridVars}>
-        <NewsPanel
-          className={cn(CELL, AREA_CLASS.news)}
-          fold={{ collapsed: fold.news, onToggle: () => toggleFold("news"), name: t("news.title") }}
-          news={news.data}
-          loading={news.isPending}
-          error={news.error}
-          project={selectedProject}
-        />
-        <ProjectsPanel
-          className={cn(CELL, AREA_CLASS.projects)}
-          fold={sideFold(projectName)}
-          active={!!focus.projectId}
-          data={data}
-          selectedProjectId={focus.projectId}
-          onSelectProject={(id) => changeFocus(toggleProject(focus, id), "side")}
-        />
-        <MilestonesPanel
-          className={cn(CELL, AREA_CLASS.milestones)}
-          fold={midFold(milestoneName)}
-          active={!!focus.milestoneId}
-          projectId={selectedProjectId}
-          milestones={milestones.data}
-          loading={milestones.isPending}
-          error={milestones.error}
-          selectedMilestoneId={focus.milestoneId}
-          onSelectMilestone={(id) => changeFocus(toggleMilestone(focus, id), "mid")}
-        />
-        <ActionsPanel
-          className={cn(CELL, AREA_CLASS.actions)}
-          actions={isEmptyFocus(focus) ? data.actions : (focused.data ?? [])}
-          loading={!isEmptyFocus(focus) && focused.isPending}
-          filter={filter}
-          onFilterChange={setFilter}
-          onComplete={async (action) => {
-            try {
-              const { myShare } = await completeAction.mutateAsync(action.id);
-              toast.success(t("actions.doneToast", undefined, { name: action.name }), {
-                description: myShare > 0 ? t("actions.creditsReceived", undefined, { credits: myShare }) : undefined,
-              });
-            } catch (error) {
-              const code = error instanceof CompactWriteError ? error.code : null;
-              toast.error(t("actions.completeFailed"), {
-                description: code && COMPLETE_ERRORS.includes(code) ? t(`actions.error_${code}`) : (error as Error).message,
-              });
-              throw error;
-            }
-          }}
-        />
-        <CommunityPanel
-          className={cn(CELL, AREA_CLASS.community)}
-          fold={sideFold(personName)}
-          active={!!focus.personId}
-          community={data.community}
-          actions={data.actions}
-          rangeDays={data.rangeDays}
-          selectedPersonId={focus.personId}
-          onSelectPerson={(id) => changeFocus(togglePerson(focus, id), "side")}
-        />
-        <ActivityHoursPanel
-          className={cn(CELL, AREA_CLASS.hours)}
-          fold={midFold(null)}
-          mode={focus.personId ? "person" : focus.projectId ? "project" : null}
-          scopeLabel={
-            personName !== null
-              ? [t("hours.personScope", undefined, { name: personName }), projectScope].filter(Boolean).join(" • ")
-              : projectScope
+      : undefined;
+
+  return (
+    <CompactModalContext.Provider value={editorEnabled ? setModal : null}>
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        <DashboardHeader
+          credits={data.me.credits}
+          header={header}
+          breadcrumb={
+            <ContextBreadcrumb
+              focus={focus}
+              projects={data.projects}
+              people={people}
+              milestones={selectedProjectId ? milestones.data : undefined}
+              onFocusChange={(next) => changeFocus(next)}
+            />
           }
-          rows={hours.data}
-          loading={hours.isPending}
-          error={hours.error}
         />
+        <div className={GRID} style={gridVars}>
+          <NewsPanel
+            className={cn(CELL, AREA_CLASS.news)}
+            fold={{ collapsed: fold.news, onToggle: () => toggleFold("news"), name: t("news.title") }}
+            news={news.data}
+            loading={news.isPending}
+            error={news.error}
+            project={selectedProject}
+          />
+          <ProjectsPanel
+            className={cn(CELL, AREA_CLASS.projects)}
+            fold={sideFold(projectName)}
+            active={!!focus.projectId}
+            data={data}
+            selectedProjectId={focus.projectId}
+            onSelectProject={(id) => changeFocus(toggleProject(focus, id), "side")}
+          />
+          <MilestonesPanel
+            className={cn(CELL, AREA_CLASS.milestones)}
+            fold={midFold(milestoneName)}
+            active={!!focus.milestoneId}
+            projectId={selectedProjectId}
+            milestones={milestones.data}
+            loading={milestones.isPending}
+            error={milestones.error}
+            selectedMilestoneId={focus.milestoneId}
+            onSelectMilestone={(id) => changeFocus(toggleMilestone(focus, id), "mid")}
+            milestoneEditor={milestoneEditor}
+          />
+          <ActionsPanel
+            className={cn(CELL, AREA_CLASS.actions)}
+            actions={isEmptyFocus(focus) ? data.actions : (focused.data ?? [])}
+            loading={!isEmptyFocus(focus) && focused.isPending}
+            filter={filter}
+            onFilterChange={setFilter}
+            onComplete={async (action) => {
+              try {
+                const { myShare } = await completeAction.mutateAsync(action.id);
+                toast.success(t("actions.doneToast", undefined, { name: action.name }), {
+                  description: myShare > 0 ? t("actions.creditsReceived", undefined, { credits: myShare }) : undefined,
+                });
+              } catch (error) {
+                const code = error instanceof CompactWriteError ? error.code : null;
+                toast.error(t("actions.completeFailed"), {
+                  description: code && COMPLETE_ERRORS.includes(code) ? t(`actions.error_${code}`) : (error as Error).message,
+                });
+                throw error;
+              }
+            }}
+            onOpenAction={
+              editorEnabled
+                ? (action) => setModal({ kind: "editAction", projectId: action.parentId, actionId: action.id })
+                : undefined
+            }
+            footerAction={editorEnabled ? <CreateActionButton projectId={focusedProjectId} /> : null}
+          />
+          <CommunityPanel
+            className={cn(CELL, AREA_CLASS.community)}
+            fold={sideFold(personName)}
+            active={!!focus.personId}
+            community={data.community}
+            actions={data.actions}
+            rangeDays={data.rangeDays}
+            selectedPersonId={focus.personId}
+            onSelectPerson={(id) => changeFocus(togglePerson(focus, id), "side")}
+          />
+          <ActivityHoursPanel
+            className={cn(CELL, AREA_CLASS.hours)}
+            fold={midFold(null)}
+            mode={focus.personId ? "person" : focus.projectId ? "project" : null}
+            scopeLabel={
+              personName !== null
+                ? [t("hours.personScope", undefined, { name: personName }), projectScope].filter(Boolean).join(" • ")
+                : projectScope
+            }
+            rows={hours.data}
+            loading={hours.isPending}
+            error={hours.error}
+          />
+        </div>
+        {editorEnabled ? (
+          <CompactActionDialogs
+            modal={modal}
+            onClose={() => setModal(null)}
+            fields={editor?.fields ?? DEFAULT_ACTION_EDITOR_FIELDS}
+            people={people}
+          />
+        ) : null}
       </div>
-    </div>
+    </CompactModalContext.Provider>
   );
 }

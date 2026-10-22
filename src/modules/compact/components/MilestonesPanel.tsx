@@ -1,4 +1,4 @@
-import { CalendarDays, Flag, Milestone } from "lucide-react";
+import { CalendarDays, Flag, Milestone, Pencil, Plus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
@@ -6,6 +6,14 @@ import { cn } from "@/lib/utils";
 import { milestoneProgress, milestoneState, type MilestoneState } from "../lib/compactMilestones";
 import type { CompactMilestone } from "../types";
 import { CountChip, Panel, type PanelFold } from "./Panel";
+
+/** Création et édition des jalons du projet sélectionné (modales cagnotte). */
+export interface MilestoneEditor {
+  canCreate: boolean;
+  canEdit: (milestoneId: string) => boolean;
+  create: () => void;
+  edit: (milestoneId: string) => void;
+}
 
 interface MilestonesPanelProps {
   /** Repli de la colonne Jalons/Heures vers la gauche (≥ xl). */
@@ -20,6 +28,8 @@ interface MilestonesPanelProps {
   error: Error | null;
   selectedMilestoneId: string | null;
   onSelectMilestone: (id: string) => void;
+  /** Absent : jalons en lecture seule. */
+  milestoneEditor?: MilestoneEditor;
 }
 
 /** Liseré et barre : la couleur dit l'état du jalon, lisible de loin. */
@@ -31,9 +41,21 @@ const STATE_CLASSES: Record<MilestoneState, { border: string; bar: string }> = {
 
 /**
  * Jalons non clos du projet sélectionné, du plus ancien au plus récent.
- * Cliquer un jalon restreint les actions à ce jalon.
+ * Cliquer un jalon restreint les actions à ce jalon ; avec `milestoneEditor`,
+ * le crayon l'ouvre en édition et « + » en crée un.
  */
-export function MilestonesPanel({ fold, className, active, projectId, milestones, loading, error, selectedMilestoneId, onSelectMilestone }: MilestonesPanelProps) {
+export function MilestonesPanel({
+  fold,
+  className,
+  active,
+  projectId,
+  milestones,
+  loading,
+  error,
+  selectedMilestoneId,
+  onSelectMilestone,
+  milestoneEditor,
+}: MilestonesPanelProps) {
   const t = useT("modules/compact");
   const { currentLocale } = useLocalization();
   const formatDate = (iso: string | null) =>
@@ -68,8 +90,9 @@ export function MilestonesPanel({ fold, className, active, projectId, milestones
               : state === "reached"
                 ? t("milestones.reached")
                 : t("milestones.progress", undefined, { done: m.counts.done, total: m.counts.total });
+          const editable = milestoneEditor?.canEdit(m.id) ?? false;
           return (
-            <li key={m.id}>
+            <li key={m.id} className="relative">
               <button
                 type="button"
                 onClick={() => onSelectMilestone(m.id)}
@@ -78,6 +101,7 @@ export function MilestonesPanel({ fold, className, active, projectId, milestones
                   "w-full rounded-md border border-l-4 px-2.5 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   STATE_CLASSES[state].border,
                   selected ? "bg-primary/10 ring-1 ring-primary" : "hover:bg-muted",
+                  editable && "pr-8",
                 )}
               >
                 <span className="block text-[13px] font-medium leading-snug">{m.name}</span>
@@ -104,6 +128,17 @@ export function MilestonesPanel({ fold, className, active, projectId, milestones
                   <span className="shrink-0 text-xs text-muted-foreground">{label}</span>
                 </span>
               </button>
+              {editable && (
+                <button
+                  type="button"
+                  onClick={() => milestoneEditor?.edit(m.id)}
+                  aria-label={t("milestones.edit", undefined, { name: m.name })}
+                  title={t("milestones.edit", undefined, { name: m.name })}
+                  className="absolute right-1 top-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <Pencil className="size-3.5" aria-hidden />
+                </button>
+              )}
             </li>
           );
         })}
@@ -118,7 +153,24 @@ export function MilestonesPanel({ fold, className, active, projectId, milestones
       active={active}
       title={t("milestones.title")}
       icon={<Milestone className="size-4" />}
-      tools={projectId && milestones ? <CountChip>{milestones.length}</CountChip> : undefined}
+      tools={
+        projectId && milestones ? (
+          <>
+            <CountChip>{milestones.length}</CountChip>
+            {milestoneEditor?.canCreate && (
+              <button
+                type="button"
+                onClick={milestoneEditor.create}
+                aria-label={t("milestones.add")}
+                title={t("milestones.add")}
+                className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <Plus className="size-4" aria-hidden />
+              </button>
+            )}
+          </>
+        ) : undefined
+      }
     >
       {body}
     </Panel>

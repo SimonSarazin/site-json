@@ -1,0 +1,265 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import type { CompactAction, CompactDashboardData, CompactMilestone, CompactProject } from "../types";
+import type { CompactDashboardSectionProps } from "../schema";
+
+/**
+ * Branchement des modales d'action et de jalon sur le tableau de bord : OFF sans
+ * `actionEditor`, ouvertures par clic, gardes de droits. Les modales cagnotte sont des stubs
+ * qui exposent leurs props ; les données du tableau de bord sont simulées.
+ */
+
+const mocks = vi.hoisted(() => ({
+  actionEditor: vi.fn(),
+  milestoneEditor: vi.fn(),
+  access: {} as Record<string, unknown>,
+  data: null as unknown,
+  milestones: [] as unknown[],
+}));
+
+vi.mock("@/hooks/useT", () => ({ useT: () => (key: string) => key }));
+vi.mock("@/hooks/useLocalization", () => ({ useLocalization: () => ({ currentLocale: "fr" }) }));
+vi.mock("@/hooks/useCocolight", () => ({ useCocolight: () => ({ me: { id: "u1" }, loading: false }) }));
+vi.mock("./DashboardHeader", () => ({ DashboardHeader: () => null }));
+vi.mock("./CommunityPanel", () => ({ CommunityPanel: () => null }));
+vi.mock("./NewsPanel", () => ({ NewsPanel: () => null }));
+vi.mock("./ActivityHoursPanel", () => ({ ActivityHoursPanel: () => null }));
+vi.mock("../hooks/useIsXl", () => ({ useIsXl: () => false }));
+vi.mock("../hooks/useCompactHeader", () => ({ useCompactHeader: () => ({}) }));
+vi.mock("../hooks/useCompactDashboard", () => ({
+  CompactWriteError: class extends Error {},
+  useCompactDashboard: () => ({ data: mocks.data, error: null }),
+  useCompactActions: () => ({ data: (mocks.data as CompactDashboardData).actions, isPending: false }),
+  useCompactMilestones: () => ({ data: mocks.milestones, isPending: false, error: null }),
+  useCompactHours: () => ({ data: undefined, isPending: false, error: null }),
+  useCompactNews: () => ({ data: undefined, isPending: false, error: null }),
+  useCompleteAction: () => ({ mutateAsync: vi.fn() }),
+}));
+vi.mock("@/modules/cagnotte/components/editors", () => ({
+  featuresFromFields: (fields: string[]) => Object.fromEntries(fields.map((field) => [field, true])),
+  useProjectActionPermissions: (projectId: string | null) =>
+    mocks.access[projectId ?? ""] ?? { perms: {}, milestones: [], isLoading: false },
+  ActionEditorDialog: (props: { open: boolean }) => {
+    if (props.open) mocks.actionEditor(props);
+    return null;
+  },
+  MilestoneEditorDialog: (props: { open: boolean }) => {
+    if (props.open) mocks.milestoneEditor(props);
+    return null;
+  },
+}));
+
+const { CompactDashboard } = await import("./CompactDashboard");
+
+function project(overrides: Partial<CompactProject>): CompactProject {
+  return {
+    id: "p1",
+    type: "projects",
+    name: "Open Atlas",
+    slug: "open-atlas",
+    image: null,
+    progression: 0,
+    avancement: null,
+    lastActionDate: null,
+    financed: 0,
+    toPay: 0,
+    contributorsCount: 0,
+    activeUserIds: [],
+    isAdmin: false,
+    isFavorite: false,
+    showcase: [],
+    ...overrides,
+  };
+}
+
+function action(overrides: Partial<CompactAction>): CompactAction {
+  return {
+    id: "a1",
+    name: "États généraux",
+    status: "todo",
+    parentId: "p1",
+    parentType: "projects",
+    parentName: "Open Atlas",
+    startDate: null,
+    endDate: null,
+    created: null,
+    importance: null,
+    tags: [],
+    milestoneId: null,
+    credits: 1,
+    paid: 0,
+    paymentStatus: null,
+    timeSpentMinutes: 0,
+    contributorIds: [],
+    ...overrides,
+  };
+}
+
+const MEMBER = { perms: { canCreateActionInProject: true, canCreateMilestone: false, canEditMilestone: () => false }, milestones: [], isLoading: false };
+const ADMIN = {
+  perms: { canCreateActionInProject: true, canCreateMilestone: true, canEditMilestone: (m?: { status?: string }) => !!m && m.status !== "close" },
+  milestones: [
+    { milestoneId: "m1", name: "Jalon 1", status: "open" },
+    { milestoneId: "m2", name: "Jalon clos", status: "close" },
+  ],
+  isLoading: false,
+};
+
+function milestone(overrides: Partial<CompactMilestone>): CompactMilestone {
+  return {
+    id: "m1",
+    name: "Jalon 1",
+    status: "open",
+    startDate: null,
+    endDate: null,
+    counts: { done: 0, totest: 0, tracking: 0, next: 0, discuter: 0, todo: 0, total: 0 },
+    ...overrides,
+  };
+}
+
+function renderDashboard(props: CompactDashboardSectionProps = {}) {
+  return render(<CompactDashboard props={{ defaultActionFilter: "all", ...props }} />);
+}
+
+/** Sélectionne le projet dans le panneau Projets (son nom figure aussi sur les actions). */
+function selectProject(name: string) {
+  const button = screen
+    .getAllByText(name)
+    .map((el) => el.closest("button"))
+    .find((el) => el?.hasAttribute("aria-pressed"));
+  fireEvent.click(button!);
+}
+
+const EDITOR: CompactDashboardSectionProps = {
+  actionEditor: { enabled: true, milestones: true, fields: ["milestone", "dates", "status"] },
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.access = {};
+  mocks.milestones = [];
+  mocks.data = {
+    context: { id: "org", type: "organizations", name: "Org", slug: "org" },
+    me: { id: "u1", credits: 0 },
+    community: { members: [{ id: "u1", name: "Tibor", image: null, username: "tibor" }], activeUsers: [], roles: [] },
+    projects: [project({}), project({ id: "org", type: "organizations", name: "Org" })],
+    projectsTotal: 2,
+    projectStates: [],
+    favoriteProjectIds: [],
+    actions: [action({}), action({ id: "a-org", name: "Action d'organisation", parentId: "org", parentType: "organizations" })],
+    rangeDays: 90,
+  } satisfies CompactDashboardData;
+});
+
+describe("CompactDashboard — sans actionEditor (défaut)", () => {
+  it("lecture seule : ni bouton de création, ni ligne cliquable", () => {
+    renderDashboard();
+    expect(screen.queryByText("actions.add")).toBeNull();
+    expect(screen.queryAllByRole("button", { name: "actions.open" })).toHaveLength(0);
+  });
+});
+
+describe("CompactDashboard — actionEditor actif", () => {
+  it("clic sur une action de projet : modale d'édition, champs de la config", () => {
+    renderDashboard(EDITOR);
+    const openButtons = screen.getAllByRole("button", { name: "actions.open" });
+    expect(openButtons).toHaveLength(1); // l'action d'organisation ne s'ouvre pas
+
+    fireEvent.click(openButtons[0]);
+
+    expect(mocks.actionEditor).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        projectId: "p1",
+        actionId: "a1",
+        features: { milestone: true, dates: true, status: true },
+        extraInvalidate: [["compact"]],
+        people: { u1: { name: "Tibor", image: null } },
+      }),
+    );
+  });
+
+  it("« Nouvelle action » désactivée tant qu'aucun projet n'est sélectionné", () => {
+    renderDashboard(EDITOR);
+    const button = screen.getByText("actions.add").closest("button")!;
+    expect(button.disabled).toBe(true);
+  });
+
+  it("sans fields : jeu de base (jalon, dates, contributeurs)", () => {
+    renderDashboard({ actionEditor: { enabled: true } });
+    fireEvent.click(screen.getByRole("button", { name: "actions.open" }));
+    expect(mocks.actionEditor.mock.lastCall?.[0].features).toEqual({ milestone: true, dates: true, contributors: true });
+  });
+});
+
+describe("CreateActionButton — projet sélectionné", () => {
+  it("un membre crée une action dans le projet sélectionné", async () => {
+    mocks.access.p1 = MEMBER;
+    const { CompactModalContext } = await import("../contexts/CompactModalContext");
+    const { CreateActionButton } = await import("./CreateActionButton");
+    const open = vi.fn();
+    render(
+      <CompactModalContext.Provider value={open}>
+        <CreateActionButton projectId="p1" />
+      </CompactModalContext.Provider>,
+    );
+
+    fireEvent.click(screen.getByText("actions.add"));
+    expect(open).toHaveBeenCalledWith({ kind: "createAction", projectId: "p1" });
+  });
+
+  it("un non-membre ne crée pas : bouton désactivé, raison en infobulle", async () => {
+    mocks.access.p1 = { perms: { canCreateActionInProject: false }, milestones: [], isLoading: false };
+    const { CompactModalContext } = await import("../contexts/CompactModalContext");
+    const { CreateActionButton } = await import("./CreateActionButton");
+    render(
+      <CompactModalContext.Provider value={vi.fn()}>
+        <CreateActionButton projectId="p1" />
+      </CompactModalContext.Provider>,
+    );
+
+    const button = screen.getByText("actions.add").closest("button")!;
+    expect(button.disabled).toBe(true);
+    expect(button.parentElement?.getAttribute("title")).toBe("actions.addForbidden");
+  });
+
+});
+
+describe("Panneau Jalons — édition et création", () => {
+  it("l'admin édite un jalon du projet sélectionné et en crée un", () => {
+    mocks.access.p1 = ADMIN;
+    // m3 n'est pas dans les jalons du SDK : pas de crayon.
+    mocks.milestones = [milestone({}), milestone({ id: "m3", name: "Jalon inconnu" })];
+    renderDashboard(EDITOR);
+    selectProject("Open Atlas");
+
+    const editButtons = screen.getAllByRole("button", { name: "milestones.edit" });
+    expect(editButtons).toHaveLength(1);
+    fireEvent.click(editButtons[0]);
+    expect(mocks.milestoneEditor).toHaveBeenLastCalledWith(expect.objectContaining({ projectId: "p1", milestoneId: "m1" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "milestones.add" }));
+    expect(mocks.milestoneEditor).toHaveBeenLastCalledWith(expect.objectContaining({ projectId: "p1", milestoneId: null }));
+  });
+
+  it("un membre sans droits sur les jalons : lecture seule", () => {
+    mocks.access.p1 = MEMBER;
+    mocks.milestones = [milestone({})];
+    renderDashboard(EDITOR);
+    selectProject("Open Atlas");
+
+    expect(screen.getByText("Jalon 1")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "milestones.edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "milestones.add" })).toBeNull();
+  });
+
+  it("sans actionEditor.milestones : pas d'édition des jalons", () => {
+    mocks.access.p1 = ADMIN;
+    mocks.milestones = [milestone({})];
+    renderDashboard({ actionEditor: { enabled: true } });
+    selectProject("Open Atlas");
+
+    expect(screen.queryByRole("button", { name: "milestones.edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "milestones.add" })).toBeNull();
+  });
+});

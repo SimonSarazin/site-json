@@ -58,7 +58,11 @@
     "error_noTime": "Aucun temps passé n'est déclaré : renseignez-le avant de la terminer.",
     "error_alreadyDone": "Elle est déjà terminée.",
     "error_forbidden": "Vous ne travaillez pas sur cette action.",
-    "doneToast": "« {{name}} » est terminée"
+    "doneToast": "« {{name}} » est terminée",
+    "add": "Nouvelle action",
+    "addSelectProject": "Sélectionnez un projet pour y ajouter une action.",
+    "addForbidden": "Seuls les membres du projet y ajoutent des actions.",
+    "open": "Ouvrir l'action « {{name}} »"
   },
   "header": {
     "credits": "Mes crédits",
@@ -92,7 +96,9 @@
     "emptyText": "Ce projet n'a pas de jalon ouvert.",
     "noAction": "Aucune action",
     "reached": "Atteint",
-    "progress": "{{done}}/{{total}} terminées"
+    "progress": "{{done}}/{{total}} terminées",
+    "add": "Nouveau jalon",
+    "edit": "Modifier le jalon « {{name}} »"
   },
   "hours": {
     "title": "Heures d'activité",
