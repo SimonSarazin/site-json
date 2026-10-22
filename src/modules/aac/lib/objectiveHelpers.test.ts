@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   actionCreatedLabel,
+  actionRights,
   canManageObjectiveActions,
   normalizeActionForEdit,
   resolveCommunOwnerIds,
@@ -10,6 +11,7 @@ import {
   uniqueActionRows,
 } from "./objectiveHelpers";
 import type { CagnotteFundableItem, FundingAction } from "@/modules/cagnotte/types";
+import type { MilestoneCardPermissions } from "@/modules/cagnotte/permissions/types";
 
 describe("resolveCommunOwnerIds", () => {
   it("retient le déposant, quel que soit le visiteur", () => {
@@ -73,6 +75,13 @@ describe("normalizeActionForEdit", () => {
     expect(normalizeActionForEdit({ status: "disabled" }).status).toBe("todo");
     expect(normalizeActionForEdit({ status: "archived" }).status).toBe("todo");
     expect(normalizeActionForEdit({}).status).toBe("todo");
+  });
+
+  it("recopie le maximum de contributeurs ; absent ou nul = sans limite", () => {
+    expect(normalizeActionForEdit({ max: 3 }).max).toBe(3);
+    expect(normalizeActionForEdit({ max: "2" }).max).toBe(2);
+    expect(normalizeActionForEdit({ max: 0 }).max).toBeNull();
+    expect(normalizeActionForEdit({}).max).toBeNull();
   });
 
   it("reconnaît `done` quelle que soit la casse — une action terminée ne se rouvre pas par un `Done`", () => {
@@ -169,5 +178,21 @@ describe("uniqueActionRows", () => {
 
   it("garde toutes les actions sans id", () => {
     expect(uniqueActionRows([item("1", [action(""), action("")])])).toHaveLength(2);
+  });
+});
+
+describe("actionRights", () => {
+  it("transmet le maximum au droit de candidater", () => {
+    const canCandidateAction = vi.fn(() => false);
+    const permissions = {
+      canCandidateAction,
+      canMarkActionDone: () => false,
+      canEditAction: () => false,
+      canDeleteAction: () => false,
+    } as unknown as MilestoneCardPermissions;
+    const action = normalizeActionForEdit({ id: "a1", status: "todo", max: 1, links: { contributors: { u2: {} } } });
+
+    expect(actionRights(permissions, action).canCandidate).toBe(false);
+    expect(canCandidateAction).toHaveBeenCalledWith({ status: "todo", contributorIds: ["u2"], authorId: "", max: 1 });
   });
 });

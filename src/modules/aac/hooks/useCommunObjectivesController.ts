@@ -241,13 +241,9 @@ export function useCommunObjectivesController({
         ? await me.project({ id: effectiveProjectId })
         : await api!.project({ id: effectiveProjectId })) as Project;
       /**
-       * On arrive ici parce que le cache n'avait PAS l'entité — typiquement
-       * `useCommunProjectEntity` a avalé un échec et mis `null` en cache pour
-       * deux minutes. La modale reçoit `projectEntity` / `actionCtx.project`,
-       * c'est-à-dire cette valeur de cache : sans l'y écrire, elle s'ouvrirait
-       * sur un projet nul et `useCreateAction` lèverait `projectMissing` une
-       * fois la saisie faite. L'écriture sert aussi les droits (`isAdmin()`) et
-       * le repli `oceco.milestones[]`, qui lisent la même entrée.
+       * Le cache n'avait pas l'entité (`useCommunProjectEntity` met `null` en cache après un
+       * échec) : l'y écrire sert `actionCtx.project` (mutations de la liste), les droits
+       * (`isAdmin()`) et le repli `oceco.milestones[]`, qui lisent cette entrée.
        */
       queryClient.setQueryData(
         AAC_QUERY_KEYS.COMMUN_PROJECT(effectiveProjectId, me?.id ?? null),

@@ -1,40 +1,27 @@
-import { useMemo } from "react";
 import { useT } from "@/hooks/useT";
 import { useLoadNamespace } from "@/hooks/useLoadNamespace";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { ActionCreateDialog } from "@/modules/cagnotte/components/sections/parts/ActionCreateDialog";
-import { ActionEditDialog, type EditingActionContext } from "@/modules/cagnotte/components/sections/parts/ActionEditDialog";
+import { ActionEditorDialog } from "@/modules/cagnotte/components/editors";
+import { useActionEditorFields } from "@/modules/cagnotte/hooks/useActionEditorFields";
 import { resolveAacActionEntityId } from "@/modules/aac/lib/objectiveHelpers";
 import type { CommunObjectivesController } from "./CommunMilestoneDialogs";
 
 /**
- * Les dialogues d'action de la fiche (suppression, création, édition), montés une fois par la page
- * comme `CommunMilestoneDialogs`.
+ * Dialogues d'action de la fiche (suppression, modale d'action), montés une fois par la page comme
+ * `CommunMilestoneDialogs` ; champs de la modale : `cagnotteModuleConfig.actionFields`.
  */
 export function CommunActionDialogs({ ctrl }: { ctrl: CommunObjectivesController }) {
     useLoadNamespace("modules/aac");
     const t = useT("modules/aac");
-
-    // Mémoïsé sur l'état du contrôleur : `ActionEditDialog` fait `form.reset()` à chaque nouvelle identité.
-    const editingAction = useMemo<EditingActionContext | null>(() => {
-        const action = ctrl.selectedAction;
-        if (!action) return null;
-        return {
-            milestoneId: ctrl.selectedMilestoneId,
-            actionEntityId: resolveAacActionEntityId(action),
-            action: {
-                name: action.name ?? "",
-                credits: Number(action.credits ?? 0),
-                status: action.status ?? "todo",
-                tags: action.tags ?? [],
-                contributors: action.contributors ?? [],
-                date_start: action.date_start,
-                date_end: action.date_end,
-            },
-        };
-    }, [ctrl.selectedMilestoneId, ctrl.selectedAction]);
+    const features = useActionEditorFields();
 
     if (!ctrl.canManageActions) return null;
+
+    const editingActionId =
+        ctrl.isEditActionOpen && ctrl.selectedAction ? resolveAacActionEntityId(ctrl.selectedAction) : "";
+    const refreshEnvelope = () => {
+        void ctrl.refetchFundingEnvelope();
+    };
 
     return (
         <>
@@ -58,30 +45,20 @@ export function CommunActionDialogs({ ctrl }: { ctrl: CommunObjectivesController
                 }
                 onConfirm={ctrl.confirmDeleteAction}
             />
-            <ActionCreateDialog
-                open={ctrl.isCreateActionOpen}
-                onOpenChange={ctrl.setIsCreateActionOpen}
-                actionCtx={ctrl.actionCtx}
-                milestoneId={ctrl.selectedMilestoneId}
-                milestoneTitle={ctrl.selectedMilestoneTitle}
-                projectEntity={ctrl.projectEntity}
-                onSuccess={async () => {
-                    await ctrl.refetchFundingEnvelope();
+            <ActionEditorDialog
+                open={ctrl.isCreateActionOpen || !!editingActionId}
+                onOpenChange={(open) => {
+                    if (open) return;
+                    ctrl.setIsCreateActionOpen(false);
+                    ctrl.setIsEditActionOpen(false);
                 }}
+                projectId={ctrl.actionCtx.projectId}
+                actionId={editingActionId || null}
+                defaultMilestoneId={ctrl.selectedMilestoneId}
+                features={features}
+                onCreated={refreshEnvelope}
+                onDeleted={refreshEnvelope}
             />
-            {editingAction ? (
-                <ActionEditDialog
-                    open={ctrl.isEditActionOpen}
-                    onOpenChange={ctrl.setIsEditActionOpen}
-                    actionCtx={ctrl.actionCtx}
-                    editingAction={editingAction}
-                    milestoneTitle={ctrl.selectedMilestoneTitle}
-                    projectEntity={ctrl.projectEntity}
-                    onSuccess={async () => {
-                        await ctrl.refetchFundingEnvelope();
-                    }}
-                />
-            ) : null}
         </>
     );
 }

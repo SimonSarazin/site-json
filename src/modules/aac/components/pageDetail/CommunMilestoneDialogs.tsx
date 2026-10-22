@@ -79,7 +79,7 @@ export function CommunMilestoneDialogs({ ctrl }: { ctrl: CommunObjectivesControl
                     milestoneId={ctrl.selectedMilestone.id}
                     answerDepenseIndex={ctrl.selectedMilestone.answerDepenseIndex}
                     mutation={ctrl.activeEditMilestoneMutation as unknown as UseMutationResult<void, Error, EditMilestoneParams>}
-                    apiErrorFallbackKey="ActionsSection.errors.milestoneEditFailed"
+                    apiErrorFallbackKey="ActionsSection.errors.milestoneUpdateFailed"
                     onSuccess={ctrl.handleMilestoneEditSuccess}
                 />
             ) : null}

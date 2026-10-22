@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeAll } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import type { ReactNode } from "react";
 import i18n from "@/i18n";
@@ -11,32 +11,26 @@ import type { CommunObjectivesController } from "./CommunMilestoneDialogs";
 
 /**
  * Ce que le bloc « Suivi des actions » et ses dialogues décident, au-delà du contrôleur reçu :
- *  1. le contexte d'édition d'une action (`CommunActionDialogs`) est STABLE d'un rendu à l'autre — le
- *     dialogue (réel ici) fait `form.reset()` sur son identité, une saisie en cours
- *     ne doit pas être effacée parce que le parent s'est rerendu ;
+ *  1. ce que la fiche passe à la modale d'action (`CommunActionDialogs`) : ouverture,
+ *     action et projet ciblés, palier par défaut, champs de la config, fermeture ;
  *  2. QUI voit la barre de gestion d'un palier, et en particulier « Restaurer »,
  *     qui suit `canRestoreMilestone` — ni le droit d'édition, ni celui de suppression.
  */
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-// La modale de création a ses propres dépendances (mutation de création,
-// résolution d'id) hors du périmètre de CE composant.
-vi.mock("@/modules/cagnotte/components/sections/parts/ActionCreateDialog", () => ({
-  ActionCreateDialog: () => null,
-}));
+const mocks = vi.hoisted(() => ({ editor: vi.fn(), features: { status: true, tags: true } }));
 
-// Le dialogue d'ÉDITION est monté pour de vrai : c'est son `form.reset()` que l'on
-// éprouve. Seule sa mutation est neutralisée.
-vi.mock("@/modules/cagnotte/actions/mutations", () => ({
-  useEditAction: () => ({ mutate: vi.fn(), isPending: false }),
+// La modale (pilotée par identifiants, chargée par elle-même) est un stub qui expose ses props.
+vi.mock("@/modules/cagnotte/components/editors", () => ({
+  ActionEditorDialog: (props: unknown) => {
+    mocks.editor(props);
+    return null;
+  },
 }));
-
-// Les pickers du dialogue (membres, dates, tags) portent leurs propres dépendances
-// (API, calendrier, suggestions) : neutralisés — seul le champ « nom » nous intéresse.
-vi.mock("@/components/form/SelectMember", () => ({ SelectMember: () => null }));
-vi.mock("@/components/form/DatePickerInput", () => ({ DatePickerInput: () => null }));
-vi.mock("@/components/form/TagsInput", () => ({ TagsInput: () => null }));
+vi.mock("@/modules/cagnotte/hooks/useActionEditorFields", () => ({
+  useActionEditorFields: () => mocks.features,
+}));
 
 const { CommunActionsSection } = await import("./CommunActionsSection");
 const { CommunActionDialogs } = await import("./CommunActionDialogs");
@@ -154,45 +148,64 @@ beforeAll(async () => {
   await i18n.changeLanguage("fr");
 });
 
-describe("CommunActionDialogs — édition d'une action", () => {
-  const champNom = () => screen.getByRole("textbox", { name: "Nom de l'action" }) as HTMLInputElement;
+describe("CommunActionDialogs — modale d'action unique", () => {
+  type EditorProps = {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    projectId: string | null;
+    actionId: string | null;
+    defaultMilestoneId?: string;
+    features?: unknown;
+    onCreated?: (result: { actionId: string; status: string }) => void;
+    onDeleted?: () => void;
+  };
+  const props = () => mocks.editor.mock.lastCall?.[0] as EditorProps;
 
-  it("la saisie en cours survit à un rerendu du parent", async () => {
-    const cible = action();
-    const ctrl = controleur({
-      isEditActionOpen: true,
-      selectedMilestoneId: "m1",
-      selectedMilestoneTitle: "Prototype",
-      selectedAction: cible,
-    });
-    const { rerender } = poserDialogues(ctrl);
+  beforeEach(() => mocks.editor.mockClear());
 
-    expect(champNom().value).toBe("Atelier");
-    fireEvent.change(champNom(), { target: { value: "Atelier 2" } });
-    expect(champNom().value).toBe("Atelier 2");
+  it("fermée par défaut, avec les champs de la config", () => {
+    poserDialogues(controleur());
 
-    // Le parent se rerend — refetch au retour du focus, spinner d'une opération
-    // sur un AUTRE palier… — avec la MÊME action sélectionnée.
-    await act(async () => {
-      rerender(controleur({ ...ctrl, loadingIds: { ...AUCUN_CHARGEMENT, closingItemId: "it2" } }));
-    });
-
-    expect(champNom().value).toBe("Atelier 2");
+    expect(props()).toMatchObject({ open: false, actionId: null, projectId: "p1", features: mocks.features });
   });
 
-  it("ouvre le dialogue sur l'action sélectionnée, palier et action nommés", () => {
+  it("édition : l'action sélectionnée, dans le projet résolu, avec son palier", () => {
     poserDialogues(
-      controleur({
-        isEditActionOpen: true,
-        selectedMilestoneId: "m1",
-        selectedMilestoneTitle: "Prototype",
-        selectedAction: action({ name: "Maquette", credits: 800 }),
-      }),
+      controleur({ isEditActionOpen: true, selectedMilestoneId: "m1", selectedAction: action({ id: "act-9" }) }),
     );
 
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(champNom().value).toBe("Maquette");
-    expect((screen.getByRole("spinbutton") as HTMLInputElement).value).toBe("800");
+    expect(props()).toMatchObject({ open: true, actionId: "act-9", projectId: "p1", defaultMilestoneId: "m1" });
+  });
+
+  it("création : pas d'action ciblée, le palier choisi par défaut", () => {
+    poserDialogues(controleur({ isCreateActionOpen: true, selectedMilestoneId: "m1" }));
+
+    expect(props()).toMatchObject({ open: true, actionId: null, defaultMilestoneId: "m1" });
+  });
+
+  it("édition demandée sans action sélectionnée : rien ne s'ouvre", () => {
+    poserDialogues(controleur({ isEditActionOpen: true, selectedAction: null }));
+
+    expect(props().open).toBe(false);
+  });
+
+  it("fermer remet les deux drapeaux à faux ; créer ou supprimer recharge l'enveloppe", () => {
+    const ctrl = controleur({ isCreateActionOpen: true });
+    poserDialogues(ctrl);
+
+    act(() => props().onOpenChange(false));
+    expect(ctrl.setIsCreateActionOpen).toHaveBeenCalledWith(false);
+    expect(ctrl.setIsEditActionOpen).toHaveBeenCalledWith(false);
+
+    props().onCreated?.({ actionId: "act-new", status: "todo" });
+    props().onDeleted?.();
+    expect(ctrl.refetchFundingEnvelope).toHaveBeenCalledTimes(2);
+  });
+
+  it("sans droit de gérer les actions : aucune modale", () => {
+    poserDialogues(controleur({ canManageActions: false }));
+
+    expect(mocks.editor).not.toHaveBeenCalled();
   });
 });
 
