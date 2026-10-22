@@ -71,6 +71,13 @@
           "en": "Support"
         },
         "path": "/accompagnement"
+      },
+      {
+        "label": {
+          "fr": "Compact",
+          "en": "Compact"
+        },
+        "path": "/compact"
       }
     ],
     "sticky": true,
@@ -840,6 +847,24 @@
               }
             ],
             "align": "center"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/compact",
+      "title": {
+        "fr": "Compact — Open Atlas",
+        "en": "Compact — Open Atlas"
+      },
+      "layout": "fullwidth",
+      "hideFooter": true,
+      "sections": [
+        {
+          "type": "compactDashboard",
+          "id": "compact",
+          "props": {
+            "defaultActionFilter": "all"
           }
         }
       ]
