@@ -554,7 +554,13 @@ défaut) : `CommunMilestonesList` (frise des paliers, gestion au survol, « Ajou
 `CommunActionsFeed` (toutes les actions à plat, commandes en ligne), dans
 `components/pageDetail/CommunActionsLists.tsx`. Les dialogues d'action (`CommunActionDialogs`) sont
 montés une fois par la page (`AacCommunDetailPage`), à côté de `CommunMilestoneDialogs`, pour toutes
-les interfaces : une vue ne les monte pas. La liste ne montre chaque action qu'une fois
+les interfaces : une vue ne les monte pas. Création et édition passent par la modale d'action unique
+du module cagnotte (`ActionEditorDialog`, la même que compact). Ses champs se règlent par
+`config.cagnotteModuleConfig.actionFields` (défaut : contributeurs, tags, dates, statut ; vocabulaire
+dans [doc/18](18-module-cagnotte.md#dialogs-autonomes-rhf)). Ses droits se calculent sur le projet
+lié, comme le contrôle du SDK : le déposant du commun (`ownerIds`) qui n'est ni admin du projet, ni
+auteur, ni contributeur d'une action la voit en lecture seule. Les commandes de la liste gardent les
+droits de la fiche. La liste ne montre chaque action qu'une fois
 (`uniqueActionRows`, `lib/objectiveHelpers.ts`). Un clic sur un palier filtre la liste des actions sur
 ce palier, un second clic ou « Toutes les actions » retire le filtre. L'état vit dans l'interface
 (`selectedMilestoneId`/`onSelectMilestone`, `milestoneFilter`/`onClearMilestoneFilter`) ; sans ces

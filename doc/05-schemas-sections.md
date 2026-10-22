@@ -2813,6 +2813,27 @@ sans `link` n'est pas enveloppée du tout.
 
 ---
 
+## `compactDashboard`
+
+Tableau de bord de pilotage de l'entité du site (portage du bloc CMS costum `compactDashboard`) :
+actualités, projets, jalons, actions, communauté, heures. Réservé aux membres de l'entité ; données servies par
+`/costum/compact/*`. Lecture seule tant que `actionEditor` n'est pas activé.
+
+```ts
+import { CompactDashboardSectionSchema } from "@/modules/compact/schema";
+```
+
+| Propriété | Type | Description |
+| --------- | ---- | ----------- |
+| `defaultActionFilter` | `"all" \| "todo" \| "done"` | Filtre d'actions à l'ouverture (défaut code `todo`) |
+| `actionEditor.enabled` | `boolean?` | Active les modales d'action du module cagnotte : clic sur une action de projet, « Nouvelle action » pour les membres du projet sélectionné |
+| `actionEditor.milestones` | `boolean?` | Panneau Jalons : crayon d'édition et « + » de création (admins du projet) |
+| `actionEditor.fields` | `string[]?` | Champs de la modale d'action : `milestone`, `dates`, `status`, `importance`, `tags`, `contributors`, `max`, `timeSpent`, `subtasks`, `candidatures` (défaut code `milestone` + `dates` + `contributors`) ; même vocabulaire que `cagnotteModuleConfig.actionFields` (AAC, sections cagnotte) |
+
+Les modales sont `ActionEditorDialog` / `MilestoneEditorDialog` (cf. [Module Cagnotte](18-module-cagnotte.md#éditeurs-autonomes-action-jalon)).
+
+---
+
 ## Voir aussi
 
 - [Schema principal](04-schema-principal.md)

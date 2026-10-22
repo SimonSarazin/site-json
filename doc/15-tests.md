@@ -597,6 +597,24 @@ D'autres tests CoForm couvrent : `formParser.test.ts` (parsing schéma de form),
 
 - `lib/actionDiffCalculator.test.ts` : calcul de diff entre états d'actions
 - `lib/actionIdResolvers.test.ts` : résolution d'IDs d'actions
+- `lib/actionStatus.test.ts` : statut visible d'une action (lecture legacy `getActionStatus`), tags d'état gardés quand on édite les tags
+- `lib/actionTasks.test.ts`, `lib/actionCandidatures.test.ts` : sous-tâches (lecture, progression, minutes) et état des candidatures
+- `hooks/useActionEditorFields.test.ts` : champs de la modale d'action (défaut, `cagnotteModuleConfig.actionFields`) et vocabulaire commun aux configs
+- `hooks/useProjectEntity.test.tsx` : cache de l'entité projet (un échec est relu au montage suivant, un succès est gardé)
+- `lib/actionEntityAdapter.test.ts` : entité `Action` du SDK → contexte d'édition (jalon absent ou introuvable, `max` legacy)
+- `lib/milestoneMutationHandlers.test.ts` : orchestration des paliers, dont `editProjectMilestone` (mode projet seul)
+- `actions/mutations/action.test.tsx` : ordre des écritures de `useEditAction`, création sans jalon, `extraInvalidate`
+- `actions/mutations/milestone.test.tsx` : création des paliers, mode projet seul
+- `permissions/calculators/cagnotte.test.ts` : droits cagnotte (porteurs, création d'action dans un projet)
+- `schemaForm.test.ts` : schémas des formulaires (statuts visibles, dates FR ou ISO, crédits entiers)
+- `components/editors/ActionEditorDialog.test.tsx`, `MilestoneEditorDialog.test.tsx` : éditeurs autonomes (création → édition, lecture seule, suppression, jalon lié ou projet seul)
+- `components/sections/parts/Action{Create,Edit}Dialog.features.test.tsx` : sections selon la liste des champs et ce que la modale envoie (détacher le jalon, dates renvoyées au changement de statut, max vidé, temps passé dérivé, tags d'état)
+- `components/sections/parts/actionFields/ActionSubtasksBlock.test.tsx`, `ActionCandidaturesBlock.test.tsx` : sous-tâches et candidatures enregistrées aussitôt
+
+#### Compact (`src/modules/compact/`)
+
+- `lib/compactActions.test.ts`, `lib/compactHeader.test.ts` : filtres, compteurs et en-tête du tableau de bord
+- `components/CompactDashboard.test.tsx` : modales d'action et de jalon — OFF sans `actionEditor`, ouverture au clic, champs de la config, « Nouvelle action » et édition des jalons du panneau selon les droits
 - `utils/actionDateHelpers.test.ts` : helpers sur les dates d'actions
 - `utils/dataTransform.test.ts` : transformation des données cagnotte
 - `utils/format.test.ts` : formatage montants et affichage

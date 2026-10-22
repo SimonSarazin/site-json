@@ -335,10 +335,14 @@ Plusieurs permissions sont des **fonctions** (prenant un objet milestone ou acti
 | | `canRestoreMilestone` | `(m) => boolean` | Restaurer un milestone clôturé (admin + statut `close`) |
 | | `canDeleteMilestone` | `(m) => boolean` | Supprimer un milestone (admin + pas de transactions encaissées) |
 | **Actions** | `canCreateAction` | `(m) => boolean` | Créer une action dans un milestone (admin + milestone non clôturé) |
+| | `canCreateActionInProject` | `boolean` | Créer une action dans le projet, avec ou sans jalon (admin ou membre du projet) |
+| | `canEditActionCredits` | `boolean` | Fixer la récompense (`credits`) d'une action (admin) |
+| | `canEditActionMax` | `boolean` | Fixer le nombre maximum de contributeurs d'une action (admin) |
 | | `canEditAction` | `(a) => boolean` | Éditer une action (admin OU contributeur de l'action ; si `done` : admin seulement) |
 | | `canMarkActionDone` | `(a) => boolean` | Marquer une action terminée (admin OU contributeur + action en `todo`) |
 | | `canDeleteAction` | `(a) => boolean` | Supprimer une action (admin uniquement) |
-| | `canCandidateAction` | `(a) => boolean` | Se porter candidat sur une action (connecté + `todo` + pas déjà contributeur) |
+| | `canCandidateAction` | `(a) => boolean` | Se porter candidat sur une action (connecté + `todo` + pas déjà contributeur + maximum `a.max` non atteint ; les listes le lisent sur l'enveloppe, `FundingAction.max`) |
+| | `canLeaveAction` | `(a) => boolean` | Retirer sa candidature (contributeur de l'action + `todo`) |
 | **Méta** | `isConnected` | `boolean` | Utilisateur connecté |
 | | `isAdmin` | `boolean` | Admin du projet |
 | | `isContributor` | `boolean` | Contributeur du projet |
