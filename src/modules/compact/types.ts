@@ -269,3 +269,32 @@ export interface CompactDay {
   }[];
   rendezvous: { actionId: string; name: string; projectName: string; milestoneName: string; startAt: number | null; isDone: boolean }[];
 }
+
+/** Créneau de la grille horaire (getdayslots). Timestamps en secondes. */
+export interface CompactSlot {
+  actionId: string;
+  /** "" : le créneau est celui de l'action elle-même. */
+  taskId: string;
+  kind: "action" | "task";
+  name: string;
+  actionName: string;
+  projectName: string;
+  milestoneName: string;
+  startAt: number;
+  endAt: number;
+  status: string;
+  isDone: boolean;
+  /** Action dont la durée se calcule depuis ses sous-tâches : déplaçable, pas redimensionnable. */
+  hasTasks: boolean;
+}
+
+/** Action d'une file de « Ma journée » : en cours (tracking) ou à venir (next). */
+export interface CompactQueueAction {
+  actionId: string;
+  name: string;
+  parentName: string;
+  milestoneName: string;
+  minutes: number;
+  subtasksTotal: number;
+  subtasksDone: number;
+}

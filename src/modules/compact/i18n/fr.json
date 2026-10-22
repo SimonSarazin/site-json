@@ -46,7 +46,19 @@
     "clearFocus": "Revenir à toutes les actions",
     "paid": "Payé {{paid}} € sur {{credits}} €",
     "minutes": "{{count}} min",
-    "empty": "Pas d'actions disponibles."
+    "empty": "Pas d'actions disponibles.",
+    "complete": "Terminer",
+    "completeOne": "Terminer « {{name}} »",
+    "completing": "Clôture en cours",
+    "confirm": "Terminer cette action ?",
+    "confirmWithCredits": "Terminer cette action ? Ses {{credits}} crédits seront répartis entre les contributeurs.",
+    "cancel": "Annuler",
+    "creditsReceived": "Vous recevez {{credits}} crédits.",
+    "completeFailed": "L'action n'a pas pu être terminée",
+    "error_noTime": "Aucun temps passé n'est déclaré : renseignez-le avant de la terminer.",
+    "error_alreadyDone": "Elle est déjà terminée.",
+    "error_forbidden": "Vous ne travaillez pas sur cette action.",
+    "doneToast": "« {{name}} » est terminée"
   },
   "header": {
     "credits": "Mes crédits",
@@ -209,7 +221,14 @@
     "yesterday": "hier",
     "since": "depuis {{days}} j",
     "emptyTitle": "Rien n'attend de test",
-    "emptyText": "Les tâches passées « à tester » depuis moins de {{days}} jours apparaîtront ici."
+    "emptyText": "Les tâches passées « à tester » depuis moins de {{days}} jours apparaîtront ici.",
+    "validate": "Terminer",
+    "validateOne": "Terminer « {{name}} »",
+    "validateTitle": "Valider et terminer cette tâche",
+    "validated": "« {{name}} » est validée et terminée",
+    "validateFailed": "La tâche n'a pas pu être terminée",
+    "done": "Terminée",
+    "noTime": "Temps non déclaré"
   },
   "today": {
     "title": "Ma journée",
@@ -230,5 +249,15 @@
     "emptyTodayText": "Cochez une sous-tâche ou terminez une tâche pour l'inscrire ici.",
     "emptyDay": "Rien de terminé le {{day}}",
     "emptyDayText": "Aucune tâche ni sous-tâche terminée ce jour-là."
+  },
+  "grid": {
+    "title": "Grille horaire",
+    "empty": "Aucun créneau posé ce jour-là.",
+    "saveFailed": "Le créneau n'a pas pu être enregistré.",
+    "keyboard": "Flèches haut et bas : déplacer le créneau d'un quart d'heure. Avec Maj : changer sa durée."
+  },
+  "queues": {
+    "tracking": "En cours",
+    "next": "Next"
   }
 }

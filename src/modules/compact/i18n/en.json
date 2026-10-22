@@ -46,7 +46,19 @@
     "clearFocus": "Back to all actions",
     "paid": "Paid €{{paid}} of €{{credits}}",
     "minutes": "{{count}} min",
-    "empty": "No actions available."
+    "empty": "No actions available.",
+    "complete": "Complete",
+    "completeOne": "Complete “{{name}}”",
+    "completing": "Completing",
+    "confirm": "Complete this action?",
+    "confirmWithCredits": "Complete this action? Its {{credits}} credits will be shared among contributors.",
+    "cancel": "Cancel",
+    "creditsReceived": "You receive {{credits}} credits.",
+    "completeFailed": "The action could not be completed",
+    "error_noTime": "No time spent is declared: fill it in before completing it.",
+    "error_alreadyDone": "It is already completed.",
+    "error_forbidden": "You do not work on this action.",
+    "doneToast": "“{{name}}” is completed"
   },
   "header": {
     "credits": "My credits",
@@ -209,7 +221,14 @@
     "yesterday": "yesterday",
     "since": "{{days}} days",
     "emptyTitle": "Nothing is waiting for testing",
-    "emptyText": "Tasks moved to “to test” less than {{days}} days ago will appear here."
+    "emptyText": "Tasks moved to “to test” less than {{days}} days ago will appear here.",
+    "validate": "Complete",
+    "validateOne": "Complete “{{name}}”",
+    "validateTitle": "Validate and complete this task",
+    "validated": "“{{name}}” is validated and completed",
+    "validateFailed": "The task could not be completed",
+    "done": "Completed",
+    "noTime": "No time declared"
   },
   "today": {
     "title": "My day",
@@ -230,5 +249,15 @@
     "emptyTodayText": "Check a subtask or complete a task to record it here.",
     "emptyDay": "Nothing completed on {{day}}",
     "emptyDayText": "No task or subtask was completed that day."
+  },
+  "grid": {
+    "title": "Time grid",
+    "empty": "No slot placed that day.",
+    "saveFailed": "The slot could not be saved.",
+    "keyboard": "Up and down arrows: move the slot by a quarter hour. With Shift: change its length."
+  },
+  "queues": {
+    "tracking": "In progress",
+    "next": "Next"
   }
 }

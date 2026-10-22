@@ -4,11 +4,13 @@ import { AlertCircle, LogIn } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
-import { useCompactActions, useCompactDashboard, useCompactHours, useCompactMilestones, useCompactNews } from "../hooks/useCompactDashboard";
+import { CompactWriteError, useCompactActions, useCompactDashboard, useCompactHours, useCompactMilestones, useCompactNews, useCompleteAction } from "../hooks/useCompactDashboard";
 import { useCompactFold } from "../hooks/useCompactFold";
+import { useIsXl } from "../hooks/useIsXl";
 import { useCompactHeader } from "../hooks/useCompactHeader";
 import { isEmptyFocus, NO_FOCUS, toggleMilestone, togglePerson, toggleProject } from "../lib/compactFocus";
 import type { CompactDashboardSectionProps } from "../schema";
@@ -37,12 +39,19 @@ import { ProjectsPanel } from "./ProjectsPanel";
 const GRID = cn(
   "grid min-h-0 flex-1 gap-3 md:grid-cols-2",
   "xl:grid-cols-[var(--col-news)_var(--col-side)_var(--col-mid)_minmax(0,1.1fr)] xl:grid-rows-[minmax(0,0.47fr)_minmax(0,0.53fr)]",
-  "xl:transition-[grid-template-columns] xl:duration-300 motion-reduce:transition-none",
+  // Les pistes repliables passent de `minmax(rail, Nfr)` à `minmax(rail, 0fr)` :
+  // seule la fraction change, ce qui s'interpole — d'une fraction à une longueur
+  // fixe, la colonne sautait au lieu de glisser.
+  "xl:transition-[grid-template-columns] xl:duration-[400ms] xl:ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
   "xl:[grid-template-areas:'news_projects_milestones_actions'_'news_community_hours_actions']",
 );
 const CELL = "h-[24rem] md:h-[26rem] xl:h-auto";
+/** Refus de clôture qui ont un message dédié (sinon : message du serveur). */
+const COMPLETE_ERRORS = ["noTime", "alreadyDone", "forbidden"];
 /** Largeur d'un rail replié. */
 const RAIL = "2.75rem";
+/** Piste d'une colonne repliable : même minimum (le rail), seule la fraction varie. */
+const track = (collapsed: boolean, fr: number) => `minmax(${RAIL},${collapsed ? 0 : fr}fr)`;
 const AREAS = ["news", "projects", "milestones", "actions", "community", "hours"] as const;
 const AREA_CLASS: Record<(typeof AREAS)[number], string> = {
   news: "xl:[grid-area:news]",
@@ -72,7 +81,11 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
   const milestones = useCompactMilestones(selectedProjectId);
   const hours = useCompactHours(focus);
   const news = useCompactNews();
-  const { fold, toggle: toggleFold, autoCollapse, releaseAuto } = useCompactFold();
+  const completeAction = useCompleteAction();
+  const { fold: savedFold, toggle: toggleFold, autoCollapse, releaseAuto } = useCompactFold();
+  // Le repli n'existe qu'à partir de xl : en dessous, la grille s'empile.
+  const isXl = useIsXl();
+  const fold = { news: savedFold.news && isXl, side: savedFold.side && isXl, mid: savedFold.mid && isXl };
 
   if (!sessionLoading && !me) {
     return (
@@ -110,7 +123,7 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-3">
         <Skeleton className="h-14 w-full shrink-0" />
-        <div className={GRID} style={{ "--col-news": "minmax(0,1fr)", "--col-side": "minmax(0,1.45fr)", "--col-mid": "minmax(0,1fr)" } as CSSProperties}>
+        <div className={GRID} style={{ "--col-news": track(false, 1), "--col-side": track(false, 1.45), "--col-mid": track(false, 1) } as CSSProperties}>
           {AREAS.map((area) => (
             <Skeleton key={area} className={cn(CELL, AREA_CLASS[area])} />
           ))}
@@ -122,9 +135,9 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
   const data = dashboard.data;
   /**
    * Changer la pile de filtres (projet, jalon, personne — cumulables). Posé
-   * depuis un panneau, un filtre replie la colonne qui le porte (projet /
-   * personne → Projets/Communauté, jalon → Jalons/Heures) : on le change
-   * ensuite depuis le fil d'Ariane. Quand la colonne ne porte plus aucun
+   * depuis un panneau, une personne ou un jalon replie la colonne qui le
+   * porte (Projets/Communauté, Jalons/Heures) : on le change ensuite depuis
+   * le fil d'Ariane. Un projet, lui, ne replie rien. Quand la colonne ne porte plus aucun
    * filtre, elle se redéplie si son repli était automatique.
    */
   const changeFocus = (next: CompactFocus, fromColumn?: "side" | "mid") => {
@@ -132,9 +145,12 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
     if (!next.projectId && !next.personId) releaseAuto("side");
     if (!next.milestoneId) releaseAuto("mid");
     // Un filtre posé replie sa colonne ; un filtre retiré, non.
+    // Choisir un projet ne replie pas : Projets et Communauté partagent la
+    // colonne, et la communauté doit rester sous la main pour croiser le
+    // projet avec une personne.
     const added =
       fromColumn === "side"
-        ? (next.projectId && next.projectId !== focus.projectId) || (next.personId && next.personId !== focus.personId)
+        ? !!next.personId && next.personId !== focus.personId
         : fromColumn === "mid" && !!next.milestoneId && next.milestoneId !== focus.milestoneId;
     if (fromColumn && added) autoCollapse(fromColumn);
     // Un jalon montre tous les statuts : le legacy repasse le filtre sur « Tous ».
@@ -152,9 +168,9 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
   const projectScope = [projectName, milestoneName].filter((n): n is string => n !== null).join(" • ");
 
   const gridVars = {
-    "--col-news": fold.news ? RAIL : "minmax(0,1fr)",
-    "--col-side": fold.side ? RAIL : "minmax(0,1.45fr)",
-    "--col-mid": fold.mid ? RAIL : "minmax(0,1fr)",
+    "--col-news": track(fold.news, 1),
+    "--col-side": track(fold.side, 1.45),
+    "--col-mid": track(fold.mid, 1),
   } as CSSProperties;
   const midFold = (context: string | null) => ({ collapsed: fold.mid, onToggle: () => toggleFold("mid"), name: t("fold.mid"), context });
   const sideFold = (context: string | null) => ({ collapsed: fold.side, onToggle: () => toggleFold("side"), name: t("fold.side"), context });
@@ -208,6 +224,20 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
           loading={!isEmptyFocus(focus) && focused.isPending}
           filter={filter}
           onFilterChange={setFilter}
+          onComplete={async (action) => {
+            try {
+              const { myShare } = await completeAction.mutateAsync(action.id);
+              toast.success(t("actions.doneToast", undefined, { name: action.name }), {
+                description: myShare > 0 ? t("actions.creditsReceived", undefined, { credits: myShare }) : undefined,
+              });
+            } catch (error) {
+              const code = error instanceof CompactWriteError ? error.code : null;
+              toast.error(t("actions.completeFailed"), {
+                description: code && COMPLETE_ERRORS.includes(code) ? t(`actions.error_${code}`) : (error as Error).message,
+              });
+              throw error;
+            }
+          }}
         />
         <CommunityPanel
           className={cn(CELL, AREA_CLASS.community)}

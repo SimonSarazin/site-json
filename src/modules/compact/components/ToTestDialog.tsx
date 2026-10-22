@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Clock, FlaskConical, Hourglass } from "lucide-react";
+import { toast } from "sonner";
+import { Check, Clock, FlaskConical, Hourglass, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
+import { CompactWriteError, useCompleteAction } from "../hooks/useCompactDashboard";
 import { formatMinutes } from "../lib/compactHeader";
 import { toTestProjects, waitedDays } from "../lib/compactToTest";
 import type { CompactHeaderData } from "../types";
@@ -16,8 +18,8 @@ interface ToTestDialogProps {
 /**
  * Fenêtre « À tester », ouverte par la pastille du même nom (comme le
  * legacy) : la file des tâches rendues qui attendent d'être testées, de la
- * plus ancienne à la plus récente, filtrable par projet. Lecture seule :
- * « Terminer » (passer la tâche à terminé) n'est pas porté.
+ * plus ancienne à la plus récente, filtrable par projet. « Terminer » valide
+ * une tâche d'un clic (statut, crédits, jalon : /costum/compact/done).
  */
 export function ToTestDialog({ open, onOpenChange, toTest }: ToTestDialogProps) {
   const t = useT("modules/compact");
@@ -47,6 +49,40 @@ function ToTestQueue({ toTest }: { toTest: ToTestDialogProps["toTest"] }) {
   // Le projet filtré a pu se vider entre deux rafraîchissements : on retombe sur tout.
   const filter = projectId && projects.some((p) => p.projectId === projectId) ? projectId : null;
   const shown = filter ? toTest.items.filter((a) => a.projectId === filter) : toTest.items;
+  const completeAction = useCompleteAction();
+  // Tâches en cours de validation, et validées ici (affichées comme telles
+  // jusqu'à ce que la file relue les retire).
+  const [busy, setBusy] = useState<Set<string>>(new Set());
+  const [validated, setValidated] = useState<Set<string>>(new Set());
+
+  /**
+   * « Terminer » sans ouvrir la tâche, comme le legacy : le test se fait
+   * ailleurs, on ne revient ici que pour acter, et la file se dépile à la
+   * chaîne — d'où un clic, sans confirmation. Le bouton se verrouille le temps
+   * de l'appel (un double clic terminerait et créditerait deux fois — le
+   * serveur le refuse de toute façon).
+   */
+  const validate = async (actionId: string, name: string) => {
+    setBusy((s) => new Set(s).add(actionId));
+    try {
+      const { myShare } = await completeAction.mutateAsync(actionId);
+      setValidated((s) => new Set(s).add(actionId));
+      toast.success(t("totest.validated", undefined, { name }), {
+        description: myShare > 0 ? t("actions.creditsReceived", undefined, { credits: myShare }) : undefined,
+      });
+    } catch (error) {
+      const code = error instanceof CompactWriteError ? error.code : null;
+      toast.error(t("totest.validateFailed"), {
+        description: code && ["noTime", "alreadyDone", "forbidden"].includes(code) ? t(`actions.error_${code}`) : (error as Error).message,
+      });
+    } finally {
+      setBusy((s) => {
+        const next = new Set(s);
+        next.delete(actionId);
+        return next;
+      });
+    }
+  };
   const now = new Date();
 
   const waited = (since: number) => {
@@ -122,6 +158,31 @@ function ToTestQueue({ toTest }: { toTest: ToTestDialogProps["toTest"] }) {
                       </span>
                     )}
                   </span>
+                  {validated.has(a.actionId) ? (
+                    <span className="flex shrink-0 items-center gap-1 self-center rounded-md px-2.5 py-1 text-xs font-medium text-primary">
+                      <Check className="size-3.5" />
+                      {t("totest.done")}
+                    </span>
+                  ) : a.minutes <= 0 ? (
+                    // Sans temps déclaré, le serveur refuse la clôture (noTime) :
+                    // pas de bouton, mais on dit pourquoi.
+                    <span className="flex shrink-0 items-center gap-1 self-center px-2.5 py-1 text-xs text-muted-foreground" title={t("actions.error_noTime")}>
+                      <Clock className="size-3.5" aria-hidden />
+                      {t("totest.noTime")}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void validate(a.actionId, a.name)}
+                      disabled={busy.has(a.actionId)}
+                      aria-label={t("totest.validateOne", undefined, { name: a.name })}
+                      title={t("totest.validateTitle")}
+                      className="flex shrink-0 items-center gap-1 self-center rounded-md border border-primary/40 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-60 disabled:hover:bg-transparent disabled:hover:text-primary"
+                    >
+                      {busy.has(a.actionId) ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> : <Check className="size-3.5" aria-hidden />}
+                      {t("totest.validate")}
+                    </button>
+                  )}
                 </li>
               );
             })}

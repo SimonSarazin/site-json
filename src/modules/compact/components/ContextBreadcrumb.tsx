@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ChevronDown, X } from "lucide-react";
+import { Briefcase, Check, ChevronDown, Flag, User, X } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useT } from "@/hooks/useT";
@@ -128,7 +128,10 @@ function Segment({
             title={current ? t("crumb.change", undefined, { level: label.toLowerCase() }) : t(`crumb.choose_${level}`)}
             className="flex min-w-0 items-center gap-1.5 rounded-full py-1 pl-2.5 pr-2 hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:hover:bg-transparent"
           >
-            <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.08em] opacity-70">{label}</span>
+            {/* Pas d'étiquette « Projet / Personne » : un segment posé se lit à son
+                nom ; vide, une icône dit ce qu'il attend (le nom complet est
+                dans l'aria-label et l'infobulle). */}
+            {!current && <LevelIcon level={level} />}
             {current && <span className={cn("max-w-[14rem] truncate", last && "font-medium")}>{current.name}</span>}
             {canOpen && <ChevronDown className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-180")} />}
           </button>
@@ -171,4 +174,11 @@ function Segment({
       )}
     </span>
   );
+}
+
+const LEVEL_ICONS = { project: Briefcase, milestone: Flag, person: User } as const;
+
+function LevelIcon({ level }: { level: Level }) {
+  const Icon = LEVEL_ICONS[level];
+  return <Icon className="size-3.5 shrink-0" aria-hidden />;
 }

@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { CalendarClock, Check, ChevronLeft, ChevronRight, Clock } from "lucide-react";
+import { CalendarClock, CalendarRange, Check, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
-import { useDay } from "../hooks/useCompactHeader";
+import { useDay, useDaySlots, useMoveSlot } from "../hooks/useCompactHeader";
 import { dayItemTime, fromDateInput, isSameDay, scopedStats, shiftDay, toDateInput } from "../lib/compactDay";
 import { formatMinutes } from "../lib/compactHeader";
+import { DayGrid } from "./DayGrid";
+import { DayQueues } from "./DayQueues";
 import { SummaryTiles } from "./FinanceParts";
 
 interface TodayDialogProps {
@@ -19,15 +21,15 @@ interface TodayDialogProps {
  * Fenêtre « Ma journée », ouverte par la pastille « Aujourd'hui » (comme le
  * legacy) : le relevé d'une journée — rendez-vous, temps passé, tâches et
  * sous-tâches terminées, par projet — avec navigation vers les jours
- * précédents. Lecture seule : la grille horaire, « Ajouter à ma journée » et
- * les files « En cours » / « Next » ne sont pas portées.
+ * précédents ; grille horaire des créneaux (déplacer / étirer) ; files « En
+ * cours » et « Next ». « Ajouter à ma journée » n'est pas porté.
  */
 export function TodayDialog({ open, onOpenChange }: TodayDialogProps) {
   const t = useT("modules/compact");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85dvh] w-[min(46rem,calc(100vw-2rem))] max-w-none flex-col gap-4 sm:max-w-none">
+      <DialogContent className="flex h-[85dvh] w-[min(68rem,calc(100vw-2rem))] max-w-none flex-col gap-4 sm:max-w-none">
         {/* Rendu DANS la fenêtre : le jour consulté repart d'aujourd'hui à chaque ouverture. */}
         <DayView />
         <DialogDescription className="sr-only">{t("today.description")}</DialogDescription>
@@ -42,6 +44,9 @@ function DayView() {
   const [date, setDate] = useState(() => new Date());
   const [projectId, setProjectId] = useState<string | null>(null);
   const day = useDay(true, date);
+  const slots = useDaySlots(true, date);
+  const move = useMoveSlot();
+  const [showGrid, setShowGrid] = useState(true);
   const today = new Date();
   const atToday = isSameDay(date, today);
   const goTo = (next: Date) => {
@@ -58,6 +63,107 @@ function DayView() {
   const filter = projectId && data?.projects.some((p) => p.projectId === projectId) ? projectId : null;
   const stats = data ? scopedStats(data, filter) : null;
   const actions = data ? (filter ? data.actions.filter((a) => a.projectId === filter) : data.actions) : [];
+
+  const recap =
+    day.error ? (
+      <p className="py-10 text-center text-sm text-destructive">{day.error.message}</p>
+    ) : !data || !stats ? (
+      <div className="space-y-2">
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-40 w-full" />
+      </div>
+    ) : data.actions.length === 0 && data.rendezvous.length === 0 ? (
+      <div className="py-10 text-center">
+        <Clock className="mx-auto mb-2 size-8 text-muted-foreground/50" />
+        <p className="text-sm font-medium">{atToday ? t("today.emptyToday") : t("today.emptyDay", undefined, { day: dayLabel })}</p>
+        <p className="text-xs text-muted-foreground">{atToday ? t("today.emptyTodayText") : t("today.emptyDayText")}</p>
+      </div>
+    ) : (
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
+        {data.rendezvous.length > 0 && (
+          <section>
+            <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              <CalendarClock className="size-3.5" />
+              {t("today.rendezvous")}
+              <span className="font-mono tabular-nums">{data.rendezvous.length}</span>
+            </h3>
+            <ul className="divide-y rounded-md border">
+              {data.rendezvous.map((rv) => (
+                <li key={rv.actionId} className="flex items-center gap-3 px-3 py-2">
+                  <span className="w-12 shrink-0 font-mono text-xs tabular-nums">{hour(rv.startAt)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cn("block truncate text-sm", rv.isDone && "text-muted-foreground line-through")}>{rv.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {[rv.projectName || t("today.noProject"), rv.milestoneName].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  {rv.isDone && <Check className="size-4 shrink-0 text-primary" aria-label={t("today.done")} />}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+  
+        <SummaryTiles
+          tiles={[
+            { label: t("today.spent"), value: formatMinutes(stats.minutes), strong: true },
+            { label: t("today.tasks"), value: String(stats.actions) },
+            { label: t("today.subtasks"), value: String(stats.subtasks) },
+            { label: t("today.projects"), value: String(stats.projects) },
+          ]}
+        />
+  
+        {data.projects.length > 1 && (
+          <div role="group" aria-label={t("today.filter")} className="flex flex-wrap gap-1.5">
+            {data.projects.map((p) => {
+              const selected = filter === p.projectId;
+              return (
+                <button
+                  key={p.projectId}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setProjectId(selected ? null : p.projectId)}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors",
+                    selected ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {p.projectName || t("pledges.project")}
+                  <span className="font-mono tabular-nums opacity-70">{formatMinutes(p.minutes)}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+  
+        <ul className="divide-y rounded-md border">
+          {actions.map((a) => (
+            <li key={a.actionId} className="flex gap-3 px-3 py-2.5">
+              <span className="w-12 shrink-0 pt-0.5 font-mono text-xs tabular-nums text-muted-foreground">{hour(dayItemTime(a))}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{a.name}</p>
+                <p className="truncate text-xs text-muted-foreground">{[a.projectName, a.milestoneName].filter(Boolean).join(" · ")}</p>
+                {a.subtasks.length > 0 && (
+                  <ul className="mt-1.5 space-y-1">
+                    {a.subtasks.map((s, i) => (
+                      <li key={i} className="flex items-center gap-2 text-xs">
+                        <Check className="size-3 shrink-0 text-primary" aria-hidden />
+                        <span className="min-w-0 flex-1 truncate">{s.label}</span>
+                        <span className="shrink-0 font-mono tabular-nums text-muted-foreground">
+                          {formatMinutes(s.minutes)}
+                          {s.checkedAt ? ` · ${hour(s.checkedAt)}` : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <span className="shrink-0 font-mono text-sm font-semibold tabular-nums">{formatMinutes(a.minutes)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
 
   return (
     <>
@@ -109,105 +215,39 @@ function DayView() {
         </div>
       </DialogHeader>
 
-      {day.error ? (
-        <p className="py-10 text-center text-sm text-destructive">{day.error.message}</p>
-      ) : !data || !stats ? (
-        <div className="space-y-2">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-40 w-full" />
-        </div>
-      ) : data.actions.length === 0 && data.rendezvous.length === 0 ? (
-        <div className="py-10 text-center">
-          <Clock className="mx-auto mb-2 size-8 text-muted-foreground/50" />
-          <p className="text-sm font-medium">{atToday ? t("today.emptyToday") : t("today.emptyDay", undefined, { day: dayLabel })}</p>
-          <p className="text-xs text-muted-foreground">{atToday ? t("today.emptyTodayText") : t("today.emptyDayText")}</p>
-        </div>
-      ) : (
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
-          {data.rendezvous.length > 0 && (
-            <section>
-              <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                <CalendarClock className="size-3.5" />
-                {t("today.rendezvous")}
-                <span className="font-mono tabular-nums">{data.rendezvous.length}</span>
-              </h3>
-              <ul className="divide-y rounded-md border">
-                {data.rendezvous.map((rv) => (
-                  <li key={rv.actionId} className="flex items-center gap-3 px-3 py-2">
-                    <span className="w-12 shrink-0 font-mono text-xs tabular-nums">{hour(rv.startAt)}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className={cn("block truncate text-sm", rv.isDone && "text-muted-foreground line-through")}>{rv.name}</span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {[rv.projectName || t("today.noProject"), rv.milestoneName].filter(Boolean).join(" · ")}
-                      </span>
-                    </span>
-                    {rv.isDone && <Check className="size-4 shrink-0 text-primary" aria-label={t("today.done")} />}
-                  </li>
-                ))}
-              </ul>
-            </section>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setShowGrid((v) => !v)}
+          aria-pressed={showGrid}
+          className={cn(
+            "flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors",
+            showGrid ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground",
           )}
+        >
+          <CalendarRange className="size-3.5" />
+          {t("grid.title")}
+          {slots.data && <span className="font-mono tabular-nums opacity-70">{slots.data.length}</span>}
+        </button>
+      </div>
 
-          <SummaryTiles
-            tiles={[
-              { label: t("today.spent"), value: formatMinutes(stats.minutes), strong: true },
-              { label: t("today.tasks"), value: String(stats.actions) },
-              { label: t("today.subtasks"), value: String(stats.subtasks) },
-              { label: t("today.projects"), value: String(stats.projects) },
-            ]}
-          />
+      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
+        {showGrid && (
+          <section aria-label={t("grid.title")} className="flex min-h-[18rem] flex-col lg:w-80 lg:shrink-0">
+            {slots.error ? (
+              <p className="py-6 text-center text-sm text-destructive">{slots.error.message}</p>
+            ) : !slots.data ? (
+              <Skeleton className="h-full min-h-[18rem] w-full" />
+            ) : (
+              <DayGrid date={date} slots={slots.data} onMove={(slot, startAt, endAt) => move.mutateAsync({ slot, startAt, endAt })} />
+            )}
+          </section>
+        )}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">{recap}</div>
+      </div>
 
-          {data.projects.length > 1 && (
-            <div role="group" aria-label={t("today.filter")} className="flex flex-wrap gap-1.5">
-              {data.projects.map((p) => {
-                const selected = filter === p.projectId;
-                return (
-                  <button
-                    key={p.projectId}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setProjectId(selected ? null : p.projectId)}
-                    className={cn(
-                      "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors",
-                      selected ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {p.projectName || t("pledges.project")}
-                    <span className="font-mono tabular-nums opacity-70">{formatMinutes(p.minutes)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <ul className="divide-y rounded-md border">
-            {actions.map((a) => (
-              <li key={a.actionId} className="flex gap-3 px-3 py-2.5">
-                <span className="w-12 shrink-0 pt-0.5 font-mono text-xs tabular-nums text-muted-foreground">{hour(dayItemTime(a))}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{a.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{[a.projectName, a.milestoneName].filter(Boolean).join(" · ")}</p>
-                  {a.subtasks.length > 0 && (
-                    <ul className="mt-1.5 space-y-1">
-                      {a.subtasks.map((s, i) => (
-                        <li key={i} className="flex items-center gap-2 text-xs">
-                          <Check className="size-3 shrink-0 text-primary" aria-hidden />
-                          <span className="min-w-0 flex-1 truncate">{s.label}</span>
-                          <span className="shrink-0 font-mono tabular-nums text-muted-foreground">
-                            {formatMinutes(s.minutes)}
-                            {s.checkedAt ? ` · ${hour(s.checkedAt)}` : ""}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                <span className="shrink-0 font-mono text-sm font-semibold tabular-nums">{formatMinutes(a.minutes)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {/* Hors du jour consulté : les files ne changent pas avec la date. */}
+      <DayQueues />
     </>
   );
 }

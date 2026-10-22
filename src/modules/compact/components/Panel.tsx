@@ -23,8 +23,9 @@ interface PanelProps {
    */
   active?: boolean;
   /**
-   * Repli vers la gauche (≥ `xl` seulement) : replié, le panneau devient un
-   * rail vertical. `context` = nom de la sélection que porte la colonne, écrit
+   * Repli vers la gauche : replié, le panneau devient un rail vertical.
+   * `collapsed` doit déjà tenir compte de l'écran (le repli n'existe qu'à
+   * partir de `xl`, cf. useIsXl). `context` = nom de la sélection que porte la colonne, écrit
    * sur le rail avec le fil rouge — même replié, on voit où on est.
    */
   fold?: PanelFold;
@@ -56,13 +57,21 @@ export function Panel({ title, icon, tools, footer, active, fold, className, chi
           active ? "scale-x-100" : "scale-x-0",
         )}
       />
-      {fold && collapsed && (
+      {/* Rail du panneau replié. Toujours rendu quand le panneau se replie,
+          pour un fondu enchaîné avec le contenu : au repli, le contenu
+          s'efface d'abord, puis le rail apparaît pendant que la colonne se
+          resserre ; au dépliage, l'inverse. La partie cachée est `inert`. */}
+      {fold && (
         <button
           type="button"
           onClick={fold.onToggle}
+          inert={!collapsed}
           aria-label={t("fold.expand", undefined, { name: fold.name })}
           title={t("fold.expand", undefined, { name: fold.name })}
-          className="hidden size-full flex-col items-center gap-3 py-3 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring xl:flex"
+          className={cn(
+            "absolute inset-0 z-10 flex flex-col items-center gap-3 overflow-hidden bg-card py-3 text-muted-foreground transition-opacity ease-out hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring motion-reduce:transition-none",
+            collapsed ? "opacity-100 duration-200 delay-150" : "pointer-events-none opacity-0 duration-100",
+          )}
         >
           <span className={cn(active && "text-primary")}>{icon}</span>
           <span className="text-[11px] font-semibold uppercase tracking-[0.08em] [writing-mode:vertical-rl] rotate-180">{title}</span>
@@ -74,33 +83,41 @@ export function Panel({ title, icon, tools, footer, active, fold, className, chi
           )}
         </button>
       )}
-      <header className={cn("flex min-h-10 flex-wrap items-center gap-2 px-3 pb-1.5 pt-2.5", collapsed && "xl:hidden")}>
-        <h2
-          className={cn(
-            "flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]",
-            active ? "text-primary" : "text-muted-foreground",
-          )}
-        >
-          {icon}
-          {title}
-        </h2>
-        <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          {tools}
-          {fold && (
-            <button
-              type="button"
-              onClick={fold.onToggle}
-              aria-label={t("fold.collapse", undefined, { name: fold.name })}
-              title={t("fold.collapse", undefined, { name: fold.name })}
-              className="hidden rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring xl:inline-flex"
-            >
-              <ChevronsLeft className="size-4" />
-            </button>
-          )}
-        </div>
-      </header>
-      <div className={cn("min-h-0 flex-1 overflow-y-auto px-3 pb-3", collapsed && "xl:hidden")}>{children}</div>
-      {footer && <footer className={cn("border-t px-3 py-1.5 text-xs text-muted-foreground", collapsed && "xl:hidden")}>{footer}</footer>}
+      <div
+        inert={collapsed}
+        className={cn(
+          "flex min-h-0 flex-1 flex-col transition-opacity ease-out motion-reduce:transition-none",
+          collapsed ? "opacity-0 duration-100" : "opacity-100 duration-200 delay-[220ms]",
+        )}
+      >
+        <header className="flex min-h-10 flex-wrap items-center gap-2 px-3 pb-1.5 pt-2.5">
+          <h2
+            className={cn(
+              "flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]",
+              active ? "text-primary" : "text-muted-foreground",
+            )}
+          >
+            {icon}
+            {title}
+          </h2>
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            {tools}
+            {fold && (
+              <button
+                type="button"
+                onClick={fold.onToggle}
+                aria-label={t("fold.collapse", undefined, { name: fold.name })}
+                title={t("fold.collapse", undefined, { name: fold.name })}
+                className="hidden rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring xl:inline-flex"
+              >
+                <ChevronsLeft className="size-4" />
+              </button>
+            )}
+          </div>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">{children}</div>
+        {footer && <footer className="border-t px-3 py-1.5 text-xs text-muted-foreground">{footer}</footer>}
+      </div>
     </section>
   );
 }

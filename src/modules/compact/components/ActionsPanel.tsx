@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { AlertCircle, CheckCircle2, Circle, CircleCheck, Clock, Coins, ListTodo } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AlertCircle, CheckCircle2, Circle, CircleCheck, Clock, Coins, ListTodo, Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
@@ -14,6 +14,8 @@ interface ActionsPanelProps {
   loading: boolean;
   filter: CompactActionFilter;
   onFilterChange: (filter: CompactActionFilter) => void;
+  /** Termine une action (confirmation dans la ligne) ; absent : lecture seule. */
+  onComplete?: (action: CompactAction) => Promise<void>;
 }
 
 const FILTERS: { value: CompactActionFilter; key: string }[] = [
@@ -22,7 +24,29 @@ const FILTERS: { value: CompactActionFilter; key: string }[] = [
   { value: "done", key: "actions.filterDone" },
 ];
 
-export function ActionsPanel({ className, actions, loading, filter, onFilterChange }: ActionsPanelProps) {
+export function ActionsPanel({ className, actions, loading, filter, onFilterChange, onComplete }: ActionsPanelProps) {
+  // Ligne dont la confirmation est ouverte ; actions en cours de clôture ;
+  // actions terminées ici, affichées cochées jusqu'à la relecture du serveur.
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [completing, setCompleting] = useState<Set<string>>(new Set());
+  const [completed, setCompleted] = useState<Set<string>>(new Set());
+  const complete = async (action: CompactAction) => {
+    if (!onComplete) return;
+    setConfirming(null);
+    setCompleting((s) => new Set(s).add(action.id));
+    try {
+      await onComplete(action);
+      setCompleted((s) => new Set(s).add(action.id));
+    } catch {
+      // Le message vient de l'appelant (toast) ; la ligne reste à faire.
+    } finally {
+      setCompleting((s) => {
+        const next = new Set(s);
+        next.delete(action.id);
+        return next;
+      });
+    }
+  };
   const t = useT("modules/compact");
   const { currentLocale } = useLocalization();
   const counts = useMemo(() => countActions(actions), [actions]);
@@ -85,8 +109,22 @@ export function ActionsPanel({ className, actions, loading, filter, onFilterChan
             const fullyPaid = action.credits > 0 && (action.paymentStatus === "payed" || action.paid >= action.credits);
             return (
               <li key={action.id} className="flex gap-2.5 rounded-md border px-2.5 py-1.5">
-                {done ? (
+                {done || completed.has(action.id) ? (
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                ) : completing.has(action.id) ? (
+                  <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-primary motion-reduce:animate-none" aria-label={t("actions.completing")} />
+                ) : onComplete ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(confirming === action.id ? null : action.id)}
+                    aria-expanded={confirming === action.id}
+                    aria-label={t("actions.completeOne", undefined, { name: action.name })}
+                    title={t("actions.complete")}
+                    className="group/check mt-0.5 shrink-0 self-start rounded-full text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <Circle className="size-4 group-hover/check:hidden" aria-hidden />
+                    <CheckCircle2 className="hidden size-4 group-hover/check:block" aria-hidden />
+                  </button>
                 ) : (
                   <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                 )}
@@ -114,6 +152,35 @@ export function ActionsPanel({ className, actions, loading, filter, onFilterChan
                       </span>
                     )}
                   </div>
+                  {confirming === action.id && (
+                    <div
+                      role="group"
+                      aria-label={t("actions.complete")}
+                      onKeyDown={(e) => e.key === "Escape" && setConfirming(null)}
+                      className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-primary/5 px-2 py-1.5 text-xs"
+                    >
+                      <span className="min-w-0 flex-1">
+                        {action.credits > 0
+                          ? t("actions.confirmWithCredits", undefined, { credits: action.credits })
+                          : t("actions.confirm")}
+                      </span>
+                      <button
+                        type="button"
+                        autoFocus
+                        onClick={() => void complete(action)}
+                        className="rounded-md bg-primary px-2.5 py-1 font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        {t("actions.complete")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirming(null)}
+                        className="rounded-md px-2 py-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        {t("actions.cancel")}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </li>
             );

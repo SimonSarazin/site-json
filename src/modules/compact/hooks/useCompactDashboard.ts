@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCocolight } from "@/hooks/useCocolight";
 import { actionsCriteria, isEmptyFocus } from "../lib/compactFocus";
 import { toHoursRows } from "../lib/compactHours";
@@ -132,5 +132,41 @@ export function useCompactNews() {
     },
     enabled,
     staleTime: 2 * 60 * 1000,
+  });
+}
+
+/** Refus d'une écriture compact, avec le `code` renvoyé par le backend (noTime, alreadyDone…). */
+export class CompactWriteError extends Error {
+  constructor(
+    message: string,
+    readonly code: string | null,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * Termine une action (`/costum/compact/done`) : statut, crédits et jalon côté
+ * serveur. Ensuite, tout ce qui dépend des actions est relu — listes, jalons,
+ * heures, fil, pastilles, crédits.
+ */
+export function useCompleteAction() {
+  const { api, contextId, contextType, me } = useCocolight();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (actionId: string) => {
+      const raw = (await api!.endpointApi.compactDone({
+        contextId: contextId!,
+        contextType: contextType as "organizations" | "projects",
+        actionId,
+        pageUrl: window.location.href,
+      })) as { result?: boolean; error?: string; code?: string; credits?: Record<string, number>; myCredits?: number };
+      if (raw?.result !== true) throw new CompactWriteError(raw?.error ?? "Action non terminée", raw?.code ?? null);
+      return { credits: raw.credits ?? {}, myShare: me?.id ? (raw.credits?.[me.id] ?? 0) : 0 };
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["compact"] });
+    },
   });
 }
