@@ -437,7 +437,7 @@ export const PROP_DESCRIPTIONS: Record<string, Record<string, string>> = {
   "section:compactDashboard": {
     "props.defaultActionFilter": "Filtre d'actions à l'ouverture : all, todo (défaut code) ou done.",
     "props.actionEditor": "Création/édition d'actions et de jalons dans les modales cagnotte ; absent = tableau de bord en lecture seule (OFF par défaut).",
-    "props.actionEditor.enabled": "Active les modales : clic sur une action de projet, bouton « Nouvelle action » (projet sélectionné, membres seulement).",
+    "props.actionEditor.enabled": "Active les modales : clic sur une action de projet, bouton « Nouvelle action » (projet sélectionné, membres seulement ; jalon et personne filtrés proposés).",
     "props.actionEditor.milestones": "Panneau Jalons : crayon d'édition et « + » de création (admins du projet) ; projet sans réponse AAP → jalon sans montant.",
     "props.actionEditor.fields": "Champs de la modale d'action (milestone, dates, status, importance, tags, contributors, max, timeSpent, subtasks, candidatures) ; défaut code milestone + dates + contributors.",
   },

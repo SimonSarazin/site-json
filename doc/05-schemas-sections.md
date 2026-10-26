@@ -2826,7 +2826,7 @@ import { CompactDashboardSectionSchema } from "@/modules/compact/schema";
 | Propriété | Type | Description |
 | --------- | ---- | ----------- |
 | `defaultActionFilter` | `"all" \| "todo" \| "done"` | Filtre d'actions à l'ouverture (défaut code `todo`) |
-| `actionEditor.enabled` | `boolean?` | Active les modales d'action du module cagnotte : clic sur une action de projet, « Nouvelle action » pour les membres du projet sélectionné |
+| `actionEditor.enabled` | `boolean?` | Active les modales d'action du module cagnotte : clic sur une action de projet, « Nouvelle action » pour les membres du projet sélectionné, qui propose le jalon et la personne filtrés (la personne avec le champ `contributors`) |
 | `actionEditor.milestones` | `boolean?` | Panneau Jalons : crayon d'édition et « + » de création (admins du projet) |
 | `actionEditor.fields` | `string[]?` | Champs de la modale d'action : `milestone`, `dates`, `status`, `importance`, `tags`, `contributors`, `max`, `timeSpent`, `subtasks`, `candidatures` (défaut code `milestone` + `dates` + `contributors`) ; même vocabulaire que `cagnotteModuleConfig.actionFields` (AAC, sections cagnotte) |
 

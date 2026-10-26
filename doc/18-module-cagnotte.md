@@ -104,8 +104,8 @@ src/modules/cagnotte/
 │       └── parts/
 │           ├── MilestoneCard.tsx              # Rendu d'une carte milestone open
 │           ├── ClosedMilestonesSection.tsx    # Section repliable jalons clôturés
-│           ├── ActionCreateDialog.tsx         # Dialog autonome RHF (sections selon la liste des champs)
-│           ├── ActionEditDialog.tsx           # Dialog autonome RHF (mêmes sections + sous-tâches, candidatures)
+│           ├── ActionCreateDialog.tsx         # Dialog autonome RHF (sections selon la liste des champs, sous-tâches locales)
+│           ├── ActionEditDialog.tsx           # Dialog autonome RHF (mêmes sections ; sous-tâches et candidatures enregistrées aussitôt)
 │           ├── MilestoneEditDialog.tsx        # Dialog autonome RHF
 │           ├── Action{Create,Edit}Dialog.features.test.tsx  # Sections et envoi selon la liste des champs
 │           ├── actionFields/                  # Sections et champs des modales d'action (ActionSection, jalon,
@@ -153,7 +153,7 @@ src/modules/cagnotte/
 │   ├── actionIdResolvers.test.ts       # Tests unitaires resolveActionEntityId / resolveCreatedActionId
 │   ├── actionStatus.ts                 # readVisibleStatus (statut visible : todo/totest/tracking/next/discuter/done), tags d'état
 │   ├── actionStatus.test.ts
-│   ├── actionTasks.ts                  # Sous-tâches : lecture, recherche par taskId, progression, minutes cochées
+│   ├── actionTasks.ts                  # Sous-tâches : lecture, recherche par taskId, progression, gestes sur une liste locale, ajout (`pushTask`)
 │   ├── actionCandidatures.ts           # candidatureState : ouvert / complet / fermé
 │   ├── actionEntityAdapter.ts          # actionEntityToEditingContext (entité Action du SDK → EditingActionContext)
 │   ├── projectMilestoneOptions.ts      # readProjectMilestoneOptions, findMilestoneName (jalons d'un projet)
@@ -656,7 +656,7 @@ l'ancienne modale, `DEFAULT_ACTION_FIELDS` (`contributors`, `tags`, `dates`, `st
 | `contributors` | `SelectMember` : assignation (création ; en édition, admin du projet seulement) | `mentions` à la création ; ensuite `set_contributors` avec les seuls ajouts et retraits du formulaire, appliqués à la liste relue (une candidature arrivée entre-temps reste) ; un refus (maximum) est une erreur |
 | `max` | champ entier dans l'en-tête de la section des personnes, vide = sans limite (`maxReadOnly`) | `max`, ou `$unset` |
 | `timeSpent` | `ActionTimeSpentFields` : minutes (lecture seule si `timeSpentFromSubtasks`, qui affiche alors `subtasksMinutes`) + « Chacun a passé ce temps » | `timeSpent` (int), `timeSharing` |
-| `subtasks` | `ActionSubtasksBlock` (en édition) : progression, cocher, ajouter, renommer, minutes, supprimer ; enregistré aussitôt. En création, un avis « après la création » | `tasks[]` par chemin (voir ci-dessous) |
+| `subtasks` | `ActionSubtasksList` : progression, cocher, ajouter, renommer, minutes, supprimer. En édition (`ActionSubtasksBlock`), chaque geste est enregistré aussitôt ; en création, la liste reste locale et part après la création | `tasks[]` par chemin (voir ci-dessous) |
 | `candidatures` | `ActionCandidaturesBlock` (en édition) : noms, « Candidater · n crédits » / « Se retirer » ; compte `n/max` et badge Ouvert / Complet / Fermé (`CandidatureBadge`) dans l'en-tête | `set_contributors` (`joinContributor` / `leaveContributor`) |
 
 **Sections**, dans l'ordre de la fiche legacy, chacune rendue par `ActionSection` (titre, icône,
@@ -685,6 +685,14 @@ devient `true`, or `0 == "true"` — des minutes nulles ne partent jamais typée
 effacées ensuite) ; `checked` passe toujours par `setType: "boolean"`, sans quoi `"false"` compterait
 comme cochée (`!empty`).
 
+À la **création**, le schéma de création ignore `tasks`. Les sous-tâches saisies
+(`applyTaskOperationLocally`) sont donc ajoutées une à une après `save()`, par le même `$push` qu'en
+édition (`pushTask`). Une sous-tâche cochée porte aussi `checkedAt` et `checkedUserId`. Dès qu'il y a
+une sous-tâche, le temps passé est en lecture seule (le temps saisi à la main est abandonné), et
+`timeSpent` part égal à la somme des cochées. Un refus n'annule pas la création, qui créerait un
+doublon si on la refaisait : il arrête les sous-tâches suivantes. `useCreateAction` renvoie alors
+`subtasksNotSaved`, et un avertissement invite à les ajouter en modifiant l'action.
+
 **Candidatures** : le backend fait respecter `max` (et `min` au retrait) et répond alors
 `{success: false, content}` sans erreur HTTP ; `useCandidateAction` / `useLeaveAction` en font une
 erreur (toast avec le message du backend).
@@ -693,19 +701,21 @@ Autres props : `ActionEditDialog` accepte `readOnly` (consultation : champs fig�
 d'enregistrement), `creditsReadOnly`, `context` (`ActionContextLine` : projet · jalon, auteur, date),
 `onDelete` (bouton « Supprimer », confirmation à la charge de l'hôte), et les données des blocs
 enregistrés aussitôt, hors formulaire : `subtasks` (`{tasksValue, userId, canEdit}`) et `candidatures`
-(`{status, credits, max, contributors, people?, canCandidate, canLeave}`). Échap dans une saisie
-`data-inline-edit` l'annule sans fermer la modale.
+(`{status, credits, max, contributors, people?, canCandidate, canLeave}`).
 `ActionCreateDialog` accepte
-`creditsReadOnly`, `maxReadOnly`, `defaultCredits` (défaut 0), `context` et `closeOnSuccess` (défaut
-`true` ; `false` laisse l'hôte enchaîner). `CreateMilestoneDialog` accepte `projectOnly` (pas de montant
-ni d'`answerId`) et `extraInvalidate` ; `MilestoneEditDialog`, `showTargetAmount` (défaut `true`).
+`creditsReadOnly`, `maxReadOnly`, `defaultCredits` (défaut 0), `context`, `userId` (auteur des
+sous-tâches saisies) et `defaultContributors` (contributeurs proposés, avec le champ `contributors`) ;
+elle se ferme une fois l'action créée. Dans les deux modales, Échap dans une
+saisie `data-inline-edit` l'annule sans fermer la modale.
+`CreateMilestoneDialog` accepte `projectOnly` (pas de montant ni d'`answerId`) et `extraInvalidate` ;
+`MilestoneEditDialog`, `showTargetAmount` (défaut `true`).
 
 ### Éditeurs autonomes (action, jalon)
 
 `components/editors/` — des modales qu'un hôte ouvre avec des **identifiants**, sans câblage :
 
 ```tsx
-<ActionEditorDialog open onOpenChange projectId actionId? defaultMilestoneId? features? extraInvalidate? people? onCreated? onDeleted? />
+<ActionEditorDialog open onOpenChange projectId actionId? defaultMilestoneId? defaultContributors? features? extraInvalidate? people? onCreated? onDeleted? />
 <MilestoneEditorDialog open onOpenChange projectId milestoneId? extraInvalidate? onSaved? />
 ```
 
@@ -716,24 +726,27 @@ ni d'`answerId`) et `extraInvalidate` ; `MilestoneEditDialog`, `showTargetAmount
   sinon `projectOnly`, sans montant.
 - **Instantané du formulaire** : le formulaire n'est monté qu'une fois l'action chargée et fige son
   état initial (`useState(() => …)`) ; un rechargement de l'action pendant la saisie ne l'efface pas.
+  Les contributeurs proposés à la création (`defaultContributors`) sont lus à l'ouverture, de même.
   Les droits, eux, se calculent sur l'action courante.
 - **Droits** : lecture seule si `!canEditAction` ; « Supprimer » si `canDeleteAction` ; récompense et
   maximum modifiables par l'admin (`canEditActionCredits`, `canEditActionMax`) ; sélecteur de
   contributeurs réservé à l'admin en édition (`set_contributors` remplace la liste) ; sous-tâches
   modifiables avec `canEditAction` ; candidatures : `canCandidateAction` / `canLeaveAction` ; jalon :
   `canCreateMilestone` / `canEditMilestone`.
-- **Blocs vivants** : `subtasks` et `candidatures` se rendent en édition seulement (props
-  `subtasks` / `candidatures` de `ActionEditDialog`), sur l'action relue après chaque écriture
-  (`ACTION_ENTITY_PREFIX`).
-- **Création** : jalon facultatif avec `milestone`, sinon `defaultMilestoneId` ; récompense par défaut
-  1 (défaut backend) ; `onCreated({actionId, status})`, puis bascule en édition de l'action créée.
+- **Blocs vivants** : en édition, `subtasks` et `candidatures` (props `subtasks` / `candidatures` de
+  `ActionEditDialog`) se rendent sur l'action relue après chaque écriture (`ACTION_ENTITY_PREFIX`).
+  À la création, les sous-tâches forment une liste locale ; les candidatures n'existent qu'en édition.
+- **Création** : jalon facultatif avec `milestone`, sinon `defaultMilestoneId` ; contributeurs
+  proposés par `defaultContributors` (avec le champ `contributors`) ; récompense par défaut 1 (défaut
+  backend) ; sous-tâches saisies ajoutées après la création, avec `perms.currentUserId` pour auteur ;
+  `onCreated({actionId, status})`, puis la modale se ferme.
 - **Invalidations** : `extraInvalidate` de l'hôte + l'action (`ACTION_ENTITY_PREFIX`) ; pour un jalon,
   + l'entité projet (`PROJECT_ENTITY_PREFIX`) et les dépenses de la réponse liée.
 - **Hôtes** et liste des champs :
 
   | Hôte | Composant | Champs |
   |---|---|---|
-  | compact | `CompactActionDialogs` (activé par `actionEditor`) | `compactDashboard.props.actionEditor.fields`, défaut `milestone` + `dates` + `contributors` |
+  | compact | `CompactActionDialogs` (activé par `actionEditor`) ; la création propose le jalon et la personne filtrés | `compactDashboard.props.actionEditor.fields`, défaut `milestone` + `dates` + `contributors` |
   | AAC (fiche d'un commun) | `CommunActionDialogs` | `cagnotteModuleConfig.actionFields` (`useActionEditorFields`), défaut `DEFAULT_ACTION_FIELDS` |
   | sections `actions` | `ActionsSection` | idem |
 

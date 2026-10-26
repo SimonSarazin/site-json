@@ -607,14 +607,15 @@ D'autres tests CoForm couvrent : `formParser.test.ts` (parsing schéma de form),
 - `actions/mutations/milestone.test.tsx` : création des paliers, mode projet seul
 - `permissions/calculators/cagnotte.test.ts` : droits cagnotte (porteurs, création d'action dans un projet)
 - `schemaForm.test.ts` : schémas des formulaires (statuts visibles, dates FR ou ISO, crédits entiers)
-- `components/editors/ActionEditorDialog.test.tsx`, `MilestoneEditorDialog.test.tsx` : éditeurs autonomes (création → édition, lecture seule, suppression, jalon lié ou projet seul)
+- `components/editors/ActionEditorDialog.test.tsx`, `MilestoneEditorDialog.test.tsx` : éditeurs autonomes (création puis fermeture, lecture seule, suppression, jalon lié ou projet seul)
 - `components/sections/parts/Action{Create,Edit}Dialog.features.test.tsx` : sections selon la liste des champs et ce que la modale envoie (détacher le jalon, dates renvoyées au changement de statut, max vidé, temps passé dérivé, tags d'état)
 - `components/sections/parts/actionFields/ActionSubtasksBlock.test.tsx`, `ActionCandidaturesBlock.test.tsx` : sous-tâches et candidatures enregistrées aussitôt
 
 #### Compact (`src/modules/compact/`)
 
 - `lib/compactActions.test.ts`, `lib/compactHeader.test.ts` : filtres, compteurs et en-tête du tableau de bord
-- `components/CompactDashboard.test.tsx` : modales d'action et de jalon — OFF sans `actionEditor`, ouverture au clic, champs de la config, « Nouvelle action » et édition des jalons du panneau selon les droits
+- `components/CompactDashboard.test.tsx` : modales d'action et de jalon — OFF sans `actionEditor`, ouverture au clic, champs de la config, « Nouvelle action » (jalon et personne filtrés proposés) et édition des jalons du panneau selon les droits
+- `lib/actionEditor.test.ts` : personne filtrée proposée en contributeur de l'action créée (avec un username)
 - `utils/actionDateHelpers.test.ts` : helpers sur les dates d'actions
 - `utils/dataTransform.test.ts` : transformation des données cagnotte
 - `utils/format.test.ts` : formatage montants et affichage
