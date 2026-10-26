@@ -83,30 +83,53 @@ beforeEach(() => {
 });
 
 describe("ActionEditorDialog — création", () => {
-  it("jalon facultatif, récompense 1 en lecture seule pour un membre, sans fermeture automatique", () => {
-    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" features={{ milestone: true }} />);
+  it("jalon facultatif, récompense 1 en lecture seule pour un membre, contributeurs proposés par l'hôte", () => {
+    const contributors = [{ id: "u2", type: "citoyens", name: "Mona", username: "mona" }];
+    render(
+      <ActionEditorDialog
+        open
+        onOpenChange={vi.fn()}
+        projectId="p1"
+        features={{ milestone: true }}
+        defaultContributors={contributors}
+      />,
+    );
 
     expect(mocks.createProps).toHaveBeenCalledWith(
       expect.objectContaining({
         milestoneId: "",
         defaultCredits: 1,
         creditsReadOnly: true,
-        closeOnSuccess: false,
+        defaultContributors: contributors,
         features: { milestone: true },
         context: { projectName: "Open Atlas" },
+        // Auteur des sous-tâches saisies à la création.
+        userId: "u1",
       }),
     );
   });
 
-  it("après création, passe en édition de la nouvelle action", () => {
+  it("contributeurs proposés lus à l'ouverture : une nouvelle liste de l'hôte ne les remplace pas", () => {
+    const atOpen = [{ id: "u2", type: "citoyens", name: "Mona", username: "mona" }];
+    const { rerender } = render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" defaultContributors={atOpen} />);
+
+    rerender(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" defaultContributors={[]} />);
+
+    expect(mocks.createProps.mock.lastCall?.[0].defaultContributors).toBe(atOpen);
+  });
+
+  it("après création : l'hôte est prévenu et la modale se ferme", () => {
     mocks.actions["act-new"] = { id: "act-new", serverData: { name: "Nouvelle", creator: "u1" } };
     const onCreated = vi.fn();
-    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" onCreated={onCreated} />);
+    const onOpenChange = vi.fn();
+    render(<ActionEditorDialog open onOpenChange={onOpenChange} projectId="p1" onCreated={onCreated} />);
 
     fireEvent.click(screen.getByText("created"));
 
     expect(onCreated).toHaveBeenCalledWith({ actionId: "act-new", status: "todo" });
-    expect(lastEditProps().editingAction.actionEntityId).toBe("act-new");
+    expect(mocks.editProps).not.toHaveBeenCalled();
+    // La modale de création se ferme elle-même, avec l'`onOpenChange` de l'hôte.
+    expect(mocks.createProps.mock.lastCall?.[0].onOpenChange).toBe(onOpenChange);
   });
 });
 

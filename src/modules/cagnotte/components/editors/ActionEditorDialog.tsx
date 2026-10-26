@@ -1,6 +1,6 @@
 /**
  * Modale d'action pilotée par identifiants (AAC, cagnotte, compact) : création sans `actionId`,
- * puis édition. Elle résout projet, action, jalons et droits ; l'hôte choisit les champs
+ * édition avec. Elle résout projet, action, jalons et droits ; l'hôte choisit les champs
  * (`features`) et les caches à rafraîchir. Le formulaire fige l'action chargée : un
  * rechargement pendant la saisie ne l'efface pas.
  */
@@ -15,7 +15,10 @@ import {
   useDeleteAction,
   type ActionMutationContext,
 } from "@/modules/cagnotte/actions/mutations";
-import { ActionCreateDialog } from "@/modules/cagnotte/components/sections/parts/ActionCreateDialog";
+import {
+  ActionCreateDialog,
+  type SelectMemberValue,
+} from "@/modules/cagnotte/components/sections/parts/ActionCreateDialog";
 import { ActionEditDialog } from "@/modules/cagnotte/components/sections/parts/ActionEditDialog";
 import type { CandidatePeople } from "@/modules/cagnotte/components/sections/parts/actionFields/ActionCandidaturesBlock";
 import { CAGNOTTE_QUERY_KEYS } from "@/modules/cagnotte/constants/queryKeys";
@@ -45,12 +48,14 @@ export interface ActionEditorDialogProps {
   actionId?: string | null;
   /** Jalon proposé à la création (`""` = sans jalon). */
   defaultMilestoneId?: string;
+  /** Contributeurs proposés à la création (avec le champ `contributors`), lus à l'ouverture. */
+  defaultContributors?: readonly SelectMemberValue[];
   /** Champs de la modale ; défaut `DEFAULT_ACTION_FIELDS`. */
   features?: ActionDialogFeatures;
   /** Caches de l'hôte à rafraîchir après chaque écriture. */
   extraInvalidate?: QueryKey[];
   people?: EditorPeople;
-  /** Après création (statut validé compris) ; la modale passe ensuite en édition de la nouvelle action. */
+  /** Après création (statut validé compris) ; la modale se ferme ensuite. */
   onCreated?: (result: { actionId: string; status: "todo" | "done" }) => void;
   onDeleted?: () => void;
 }
@@ -67,6 +72,7 @@ function ActionEditorSession({
   projectId,
   actionId,
   defaultMilestoneId = "",
+  defaultContributors,
   features = DEFAULT_FEATURES,
   extraInvalidate,
   people,
@@ -75,7 +81,9 @@ function ActionEditorSession({
 }: ActionEditorDialogProps) {
   const t = useT("modules/cagnotte");
   const { api } = useCocolight();
-  const [currentId, setCurrentId] = useState(actionId ?? "");
+  const currentId = actionId ?? "";
+  // Figés à l'ouverture : une nouvelle liste de l'hôte n'efface pas la saisie.
+  const [contributorsAtOpen] = useState(defaultContributors);
   const { project, perms, milestones, isLoading: projectLoading } = useProjectActionPermissions(projectId);
   const actionQuery = useActionEntity(project, currentId);
   const close = () => onOpenChange(false);
@@ -116,13 +124,10 @@ function ActionEditorSession({
         creditsReadOnly={!perms.canEditActionCredits}
         maxReadOnly={!perms.canEditActionMax}
         defaultCredits={1}
-        closeOnSuccess={false}
         context={{ projectName }}
-        onSuccess={(result) => {
-          onCreated?.(result);
-          if (result.actionId) setCurrentId(result.actionId);
-          else close();
-        }}
+        userId={perms.currentUserId}
+        defaultContributors={contributorsAtOpen}
+        onSuccess={onCreated}
       />
     );
   }

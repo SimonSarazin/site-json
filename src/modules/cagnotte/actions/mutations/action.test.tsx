@@ -5,7 +5,14 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Api, Project } from "@communecter/cocolight-api-client";
 import { LocalizationProvider } from "@/contexts/LocalizationProvider";
-import { useCandidateAction, useCreateAction, useEditAction, useLeaveAction } from "./action";
+import {
+  useCandidateAction,
+  useCreateAction,
+  useEditAction,
+  useLeaveAction,
+  type CreateActionParams,
+  type CreateActionResult,
+} from "./action";
 
 vi.mock("@/lib/toastUtils", () => ({ showErrorToast: vi.fn(), showSuccessToast: vi.fn() }));
 
@@ -260,6 +267,70 @@ describe("useCreateAction — jalon facultatif", () => {
       timeSpent: 60,
     });
     expect(draft.updateField).toHaveBeenCalledWith("timeSharing", "each");
+  });
+});
+
+describe("useCreateAction — sous-tâches saisies", () => {
+  const subtasks = [
+    { taskId: "t1", task: "Maquette", checked: true, timeSpent: 30 },
+    { taskId: "t2", task: "Relecture", checked: false, timeSpent: 0 },
+    { taskId: "t3", task: "Impression", checked: false, timeSpent: 10 },
+  ];
+
+  /** Action créée par `save()` ; `refuse` fait échouer l'ajout de cette sous-tâche. */
+  function createdAction(refuse?: string) {
+    const calls: string[] = [];
+    const draft = {
+      id: undefined as string | undefined,
+      save: vi.fn(async () => {
+        calls.push("save");
+        draft.id = "new-act";
+      }),
+      updateField: vi.fn(async (path: string, value: unknown) => {
+        const taskId = (value as { taskId?: string }).taskId;
+        if (taskId && taskId === refuse) throw new Error("refusé");
+        calls.push(path === "tasks" ? `push:${taskId}` : `field:${path}`);
+      }),
+    };
+    const project = { action: vi.fn().mockResolvedValue(draft) } as unknown as Project;
+    return { draft, project, calls };
+  }
+
+  async function create(project: Project, params: Partial<CreateActionParams>) {
+    const { result } = renderHook(() => useCreateAction({ api: {} as Api, projectId: "proj-1", project }), { wrapper });
+    let created: CreateActionResult | undefined;
+    await act(async () => {
+      created = await result.current.mutateAsync({ name: "Atelier", credits: 1, status: "todo", ...params });
+    });
+    return created;
+  }
+
+  it("ajoutées après la création et le partage du temps, dans l'ordre, avec leur auteur", async () => {
+    const { draft, project, calls } = createdAction();
+
+    const created = await create(project, { timeSharing: "each", subtasks, userId: "u1" });
+
+    expect(created).toEqual({ actionId: "new-act" });
+    expect(calls).toEqual(["save", "field:timeSharing", "push:t1", "push:t2", "push:t3"]);
+    expect(draft.updateField.mock.calls[1][1]).toMatchObject({
+      taskId: "t1",
+      userId: "u1",
+      checked: true,
+      checkedUserId: "u1",
+      timeSpent: 30,
+    });
+  });
+
+  it("une sous-tâche refusée : l'action reste créée, les suivantes ne partent pas", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { draft, project, calls } = createdAction("t2");
+
+    const created = await create(project, { subtasks, userId: "u1" });
+    warn.mockRestore();
+
+    expect(created).toEqual({ actionId: "new-act", subtasksNotSaved: 2 });
+    expect(calls).toEqual(["save", "push:t1"]);
+    expect(draft.updateField).toHaveBeenCalledTimes(2);
   });
 });
 

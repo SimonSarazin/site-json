@@ -1,8 +1,13 @@
-/** Mise en page partagée par les champs de la modale d'action. */
+/** Mise en page et saisie en ligne partagées par les modales d'action. */
 import { cn } from "@/lib/utils";
 
 /** Saisie en ligne d'un bloc de la modale : Échap l'annule au lieu de fermer la modale. */
-export const INLINE_EDIT_SELECTOR = "[data-inline-edit]";
+const INLINE_EDIT_SELECTOR = "[data-inline-edit]";
+
+/** `onEscapeKeyDown` des modales : Échap dans une saisie en ligne ne ferme pas la modale. */
+export function preventCloseOnInlineEscape(event: KeyboardEvent): void {
+  if (event.target instanceof Element && event.target.closest(INLINE_EDIT_SELECTOR)) event.preventDefault();
+}
 
 const GRID_COLUMNS = ["", "", "sm:grid-cols-2", "sm:grid-cols-3"] as const;
 

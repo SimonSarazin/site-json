@@ -12,19 +12,17 @@ import type { Action } from "@communecter/cocolight-api-client";
 import {
   findTaskIndex,
   generateTaskId,
+  pushTask,
   readTasks,
   sumCheckedMinutes,
   toMinutes,
-  type ActionTask,
+  withTask,
+  type ActionTaskOperation,
 } from "@/modules/cagnotte/lib/actionTasks";
 import { getServerData } from "@/modules/cagnotte/utils/dataTransform";
 import { ActionContextError, createActionMutation } from "./action";
 
-export type ActionTaskOperation =
-  | { kind: "add"; label: string; minutes?: number }
-  | { kind: "toggle"; taskId: string; checked: boolean }
-  | { kind: "edit"; taskId: string; label?: string; minutes?: number }
-  | { kind: "remove"; taskId: string };
+export type { ActionTaskOperation };
 
 export interface ActionTaskParams {
   actionId: string;
@@ -40,35 +38,16 @@ function writeMinutes(action: Action, path: string, minutes: number) {
     : action.updateField(path, null);
 }
 
-function withTask(tasks: readonly ActionTask[], taskId: string, patch: Partial<ActionTask>): ActionTask[] {
-  return tasks.map((task) => (task.taskId === taskId ? { ...task, ...patch } : task));
-}
-
 async function applyTaskOperation(action: Action, userId: string, operation: ActionTaskOperation) {
   const data = getServerData(action);
   const tasks = readTasks(data.tasks);
   if (tasks === null) throw new ActionContextError("ActionFields.subtasks.unsupported");
 
   if (operation.kind === "add") {
-    const minutes = toMinutes(operation.minutes);
-    await action.updateField(
-      "tasks",
-      {
-        taskId: generateTaskId(),
-        task: operation.label.trim(),
-        createdAt: new Date().toISOString(),
-        userId,
-        checked: false,
-        ...(minutes > 0 ? { timeSpent: minutes } : {}),
-      },
-      {
-        arrayForm: true,
-        setType: [
-          { path: "checked", type: "boolean" },
-          { path: "createdAt", type: "isoDate" },
-          ...(minutes > 0 ? [{ path: "timeSpent", type: "int" as const }] : []),
-        ],
-      },
+    await pushTask(
+      action,
+      { taskId: generateTaskId(), task: operation.label, checked: false, timeSpent: toMinutes(operation.minutes) },
+      userId,
     );
     // Non cochée : le temps de l'action ne bouge pas.
     return;

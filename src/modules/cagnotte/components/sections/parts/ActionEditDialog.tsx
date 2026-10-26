@@ -27,7 +27,7 @@ import { timestampToIso } from "@/modules/cagnotte/utils/actionDateHelpers";
 import { calculateActionDiff } from "@/modules/cagnotte/lib/actionDiffCalculator";
 import { candidatureState } from "@/modules/cagnotte/lib/actionCandidatures";
 import { mergeStatusTags, withoutStatusTags } from "@/modules/cagnotte/lib/actionStatus";
-import { readTasks, tasksProgress } from "@/modules/cagnotte/lib/actionTasks";
+import { readTasks } from "@/modules/cagnotte/lib/actionTasks";
 import { getApiErrorMessage } from "@/modules/cagnotte/lib/milestoneMutationHandlers";
 import { findMilestoneName } from "@/modules/cagnotte/lib/projectMilestoneOptions";
 import type { CagnotteActionStatus } from "@/modules/cagnotte/permissions/types";
@@ -47,8 +47,9 @@ import { ActionMilestoneSelect } from "./actionFields/ActionMilestoneSelect";
 import { ActionSection } from "./actionFields/ActionSection";
 import { ActionStatusSelect } from "./actionFields/ActionStatusSelect";
 import { ActionSubtasksBlock } from "./actionFields/ActionSubtasksBlock";
+import { SubtasksProgress } from "./actionFields/ActionSubtasksList";
 import { ActionTimeSpentFields } from "./actionFields/ActionTimeSpentFields";
-import { INLINE_EDIT_SELECTOR, sectionGridClass } from "./actionFields/layout";
+import { preventCloseOnInlineEscape, sectionGridClass } from "./actionFields/layout";
 
 export type { EditingActionContext };
 
@@ -270,7 +271,6 @@ export function ActionEditDialog({
 
   const trackingCount = [withStatus, withMilestoneSelect, withImportance].filter(Boolean).length;
   const taskList = subtasks ? readTasks(subtasks.tasksValue) : null;
-  const progress = taskList && taskList.length > 0 ? tasksProgress(taskList) : null;
   const candidateCount = candidatures?.contributors.length ?? 0;
 
   const maxField = withMax ? (
@@ -296,10 +296,7 @@ export function ActionEditDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="gap-0 overflow-hidden border bg-card p-0 sm:max-w-2xl"
-        onEscapeKeyDown={(event) => {
-          // Échap dans une saisie en ligne l'annule, sans fermer la modale.
-          if (event.target instanceof Element && event.target.closest(INLINE_EDIT_SELECTOR)) event.preventDefault();
-        }}
+        onEscapeKeyDown={preventCloseOnInlineEscape}
       >
         <ActionDialogHeader title={String(t("ActionsSection.editActionDialog.title"))}>
           {context ? <ActionContextLine context={context} milestoneName={milestoneName} /> : null}
@@ -421,17 +418,7 @@ export function ActionEditDialog({
                 id="edit-action-progress"
                 icon={ListChecks}
                 title={String(t("ActionFields.sections.progress"))}
-                aside={
-                  progress
-                    ? String(
-                        t("ActionFields.progress.summary", undefined, {
-                          done: String(progress.done),
-                          total: String(progress.total),
-                          minutes: String(progress.minutes),
-                        }),
-                      )
-                    : undefined
-                }
+                aside={taskList && taskList.length > 0 ? <SubtasksProgress tasks={taskList} /> : undefined}
               >
                 {subtasks ? (
                   <ActionSubtasksBlock

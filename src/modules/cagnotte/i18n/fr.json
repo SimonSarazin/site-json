@@ -895,8 +895,7 @@
       "contributors": "Contributeurs"
     },
     "progress": {
-      "summary": "{{done}}/{{total}} sous-tâches · {{minutes}} min",
-      "later": "Les sous-tâches s'ajoutent une fois l'action créée."
+      "summary": "{{done}}/{{total}} sous-tâches · {{minutes}} min"
     },
     "credits": {
       "label": "Récompense",
@@ -928,7 +927,9 @@
       "unsupported": "Ces sous-tâches sont enregistrées dans un ancien format : elles ne se modifient pas ici.",
       "toasts": {
         "saved": "Sous-tâche enregistrée",
-        "failed": "Sous-tâche non enregistrée"
+        "failed": "Sous-tâche non enregistrée",
+        "notSaved_one": "L'action est créée, mais {{count}} sous-tâche n'a pas été enregistrée : ajoutez-la en modifiant l'action.",
+        "notSaved_other": "L'action est créée, mais {{count}} sous-tâches n'ont pas été enregistrées : ajoutez-les en modifiant l'action."
       }
     },
     "candidatures": {

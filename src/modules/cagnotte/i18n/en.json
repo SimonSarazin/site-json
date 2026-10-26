@@ -895,8 +895,7 @@
       "contributors": "Contributors"
     },
     "progress": {
-      "summary": "{{done}}/{{total}} subtasks · {{minutes}} min",
-      "later": "Subtasks can be added once the action is created."
+      "summary": "{{done}}/{{total}} subtasks · {{minutes}} min"
     },
     "credits": {
       "label": "Reward",
@@ -928,7 +927,9 @@
       "unsupported": "These subtasks are stored in a legacy format: they cannot be edited here.",
       "toasts": {
         "saved": "Subtask saved",
-        "failed": "Subtask not saved"
+        "failed": "Subtask not saved",
+        "notSaved_one": "The action was created, but {{count}} subtask was not saved: add it by editing the action.",
+        "notSaved_other": "The action was created, but {{count}} subtasks were not saved: add them by editing the action."
       }
     },
     "candidatures": {

@@ -596,7 +596,7 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
         }}
       />
 
-      {/* Création puis édition, ou édition ; connexion vérifiée à l'ouverture. */}
+      {/* Création ou édition ; connexion vérifiée à l'ouverture. */}
       <ActionEditorDialog
         open={isCreateActionOpen || (isEditActionOpen && !!editingAction)}
         onOpenChange={(nextOpen) => {

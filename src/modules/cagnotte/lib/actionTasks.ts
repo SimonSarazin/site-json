@@ -1,8 +1,9 @@
 /**
- * Sous-tâches d'une action (`tasks[]`) : lecture et calculs purs.
- * Une sous-tâche se désigne par son `taskId`, jamais par sa position : l'index `tasks.<i>`
- * se recalcule sur l'action relue juste avant chaque écriture.
+ * Sous-tâches d'une action (`tasks[]`) : lecture, calculs purs, gestes sur une liste locale et
+ * ajout d'une sous-tâche. Une sous-tâche se désigne par son `taskId`, jamais par sa position :
+ * l'index `tasks.<i>` se recalcule sur l'action relue juste avant chaque écriture.
  */
+import type { Action } from "@communecter/cocolight-api-client";
 import { asRecord, toId, toString, toTimestampMs } from "@/modules/cagnotte/utils/dataTransform";
 
 export interface ActionTask {
@@ -19,6 +20,13 @@ export interface ActionTask {
   /** Auteur de la sous-tâche. */
   userId?: string;
 }
+
+/** Geste sur les sous-tâches : enregistré aussitôt (`useActionTasks`) ou appliqué à une liste locale. */
+export type ActionTaskOperation =
+  | { kind: "add"; label: string; minutes?: number }
+  | { kind: "toggle"; taskId: string; checked: boolean }
+  | { kind: "edit"; taskId: string; label?: string; minutes?: number }
+  | { kind: "remove"; taskId: string };
 
 /** Minutes entières positives, comme `toMinutesInt` côté PHP (« 1,5 » → 2). */
 export function toMinutes(value: unknown): number {
@@ -62,6 +70,67 @@ export function readTasks(value: unknown): ActionTask[] | null {
 export function findTaskIndex(value: unknown, taskId: string): number {
   if (!taskId || !Array.isArray(value)) return -1;
   return value.findIndex((entry) => toId(asRecord(entry).taskId) === taskId);
+}
+
+/** La liste, `patch` appliqué à la sous-tâche `taskId`. */
+export function withTask(tasks: readonly ActionTask[], taskId: string, patch: Partial<ActionTask>): ActionTask[] {
+  return tasks.map((task) => (task.taskId === taskId ? { ...task, ...patch } : task));
+}
+
+/** Geste appliqué à une liste pas encore enregistrée (modale de création). */
+export function applyTaskOperationLocally(tasks: readonly ActionTask[], operation: ActionTaskOperation): ActionTask[] {
+  switch (operation.kind) {
+    case "add": {
+      const label = operation.label.trim();
+      if (!label) return [...tasks];
+      return [...tasks, { taskId: generateTaskId(), task: label, checked: false, timeSpent: toMinutes(operation.minutes) }];
+    }
+    case "toggle":
+      return withTask(tasks, operation.taskId, { checked: operation.checked });
+    case "edit": {
+      const label = operation.label?.trim();
+      return withTask(tasks, operation.taskId, {
+        ...(label ? { task: label } : {}),
+        ...(operation.minutes !== undefined ? { timeSpent: toMinutes(operation.minutes) } : {}),
+      });
+    }
+    case "remove":
+      return tasks.filter((task) => task.taskId !== operation.taskId);
+  }
+}
+
+/**
+ * Ajoute une sous-tâche (`$push`) : minutes nulles omises (typé, 0 deviendrait `true` côté PHP) ;
+ * cochée, elle porte la date et l'auteur de la coche.
+ */
+export function pushTask(
+  action: Action,
+  task: Pick<ActionTask, "taskId" | "task" | "checked" | "timeSpent">,
+  userId: string,
+): Promise<unknown> {
+  const now = new Date().toISOString();
+  const minutes = toMinutes(task.timeSpent);
+  return action.updateField(
+    "tasks",
+    {
+      taskId: task.taskId,
+      task: task.task.trim(),
+      createdAt: now,
+      userId,
+      checked: task.checked,
+      ...(task.checked ? { checkedAt: now, checkedUserId: userId } : {}),
+      ...(minutes > 0 ? { timeSpent: minutes } : {}),
+    },
+    {
+      arrayForm: true,
+      setType: [
+        { path: "checked", type: "boolean" },
+        { path: "createdAt", type: "isoDate" },
+        ...(task.checked ? [{ path: "checkedAt", type: "isoDate" }] : []),
+        ...(minutes > 0 ? [{ path: "timeSpent", type: "int" }] : []),
+      ],
+    },
+  );
 }
 
 /** Temps de l'action quand elle a des sous-tâches : la somme des sous-tâches cochées. */

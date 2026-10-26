@@ -12,11 +12,12 @@
 
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ActionStatus, Api, Project } from "@communecter/cocolight-api-client";
+import type { Action, ActionStatus, Api, Project } from "@communecter/cocolight-api-client";
 import { useMutationWithToast } from "@/hooks/useMutationWithToast";
 import { CAGNOTTE_QUERY_KEYS } from "@/modules/cagnotte/constants/queryKeys";
 import { deleteActionById } from "@/modules/cagnotte/lib/actionMilestonePathUpdates";
 import { applyContributorChanges, type ActionUpdateFields } from "@/modules/cagnotte/lib/actionDiffCalculator";
+import { pushTask, type ActionTask } from "@/modules/cagnotte/lib/actionTasks";
 import { toIsoOrNull } from "@/modules/cagnotte/utils/actionDateHelpers";
 import { asRecord, getServerData } from "@/modules/cagnotte/utils/dataTransform";
 import type { ActionTimeSharing } from "@/modules/cagnotte/types";
@@ -385,6 +386,10 @@ export interface CreateActionParams {
   /** Temps passé en minutes. */
   timeSpent?: number;
   timeSharing?: ActionTimeSharing;
+  /** Sous-tâches ajoutées après la création, dans l'ordre. */
+  subtasks?: readonly ActionTask[];
+  /** Utilisateur connecté : auteur des sous-tâches et de leurs coches. */
+  userId?: string;
 }
 
 /**
@@ -395,6 +400,25 @@ export interface CreateActionParams {
  */
 export interface CreateActionResult {
   actionId: string;
+  /** Sous-tâches non enregistrées ; absent si toutes l'ont été. */
+  subtasksNotSaved?: number;
+}
+
+/**
+ * Ajoute les sous-tâches une à une ; un refus arrête les suivantes sans annuler la création.
+ * Renvoie le nombre de sous-tâches non enregistrées.
+ */
+async function pushSubtasks(action: Action, subtasks: readonly ActionTask[], userId: string): Promise<number> {
+  if (!action.id) return subtasks.length;
+  for (const [index, task] of subtasks.entries()) {
+    try {
+      await pushTask(action, task, userId);
+    } catch (error) {
+      console.warn("[useCreateAction] sous-tâche non enregistrée", error);
+      return subtasks.length - index;
+    }
+  }
+  return 0;
 }
 
 /**
@@ -405,8 +429,8 @@ export interface CreateActionResult {
  *  2. `await action.save()` persiste : `parentId` / `parentType` sont injectés automatiquement
  *     depuis l'entité parente, et `action.id` est peuplé via le `content.id` de la réponse
  *     serveur (cf. `Action._add()` SDK).
- *  3. On retourne `action.id` — plus besoin de refetch + parse du cache RQ pour le
- *     résoudre (workaround qui vivait dans `actionIdResolvers.ts`, désormais inutile).
+ *  3. `timeSharing` puis les sous-tâches saisies (`pushSubtasks`) s'écrivent par chemin.
+ *  4. On retourne `action.id`.
  *
  * Toast et invalidation gérés par `createActionMutation` (factory).
  */
@@ -445,7 +469,10 @@ export const useCreateAction = createActionMutation<CreateActionParams, CreateAc
       await action.updateField("timeSharing", params.timeSharing);
     }
 
-    return { actionId: action.id ?? "" };
+    // `tasks` n'est pas dans le schéma de création : ajout par chemin.
+    const subtasksNotSaved = await pushSubtasks(action, params.subtasks ?? [], params.userId ?? "");
+
+    return { actionId: action.id ?? "", ...(subtasksNotSaved > 0 ? { subtasksNotSaved } : {}) };
   },
   i18n: {
     successKey: "ActionsSection.toasts.actionCreated.title",

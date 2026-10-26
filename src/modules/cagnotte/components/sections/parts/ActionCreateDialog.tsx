@@ -1,18 +1,21 @@
 /**
  * Modale de création d'une action (RHF) : mêmes sections que l'édition, selon `features`.
- * Sous-tâches et candidatures se gèrent après la création ; toasts par `useCreateAction`.
+ * Les sous-tâches saisies partent après la création ; les candidatures se gèrent en édition.
+ * Toasts par `useCreateAction`.
  */
 import "@/modules/cagnotte/i18n";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm, type FieldErrors, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, CalendarDays, Flag, Info, ListChecks, Loader2, Plus, Users } from "lucide-react";
+import { AlertCircle, CalendarDays, Flag, ListChecks, Loader2, Plus, Users } from "lucide-react";
+import { toast } from "sonner";
 import type { Project } from "@communecter/cocolight-api-client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { TagsInput } from "@/components/form/TagsInput";
 import { SelectMember, type SelectMemberValue } from "@/components/form/SelectMember";
 import { useT } from "@/hooks/useT";
@@ -30,6 +33,7 @@ import {
   type ActionMilestoneOption,
 } from "@/modules/cagnotte/types";
 import { withoutStatusTags } from "@/modules/cagnotte/lib/actionStatus";
+import { applyTaskOperationLocally, sumCheckedMinutes, type ActionTask } from "@/modules/cagnotte/lib/actionTasks";
 import { findMilestoneName } from "@/modules/cagnotte/lib/projectMilestoneOptions";
 import { getApiErrorMessage } from "@/modules/cagnotte/lib/milestoneMutationHandlers";
 import { normalizeActionStatus } from "@/modules/cagnotte/utils/dataTransform";
@@ -40,8 +44,9 @@ import { ActionImportanceSelect } from "./actionFields/ActionImportanceSelect";
 import { ActionMilestoneSelect } from "./actionFields/ActionMilestoneSelect";
 import { ActionSection } from "./actionFields/ActionSection";
 import { ActionStatusSelect } from "./actionFields/ActionStatusSelect";
+import { ActionSubtasksList, SubtasksProgress } from "./actionFields/ActionSubtasksList";
 import { ActionTimeSpentFields } from "./actionFields/ActionTimeSpentFields";
-import { sectionGridClass } from "./actionFields/layout";
+import { preventCloseOnInlineEscape, sectionGridClass } from "./actionFields/layout";
 
 /** Champ nombre facultatif : vide → `null`. */
 const toNullableNumber = (value: unknown) =>
@@ -59,8 +64,9 @@ export interface ActionCreateDialogProps {
   /** Entité Project parente, pour le sélecteur de contributeurs ; `null` le désactive. */
   projectEntity: Project | null;
   /**
-   * Après création : l'`actionId` (vide si la résolution a échoué) et le statut validé, pour que
-   * l'hôte place sa cible de défilement dans la bonne section (« active » / « done »).
+   * Après création, une fois la modale fermée : l'`actionId` (vide si la résolution a échoué) et
+   * le statut validé, pour que l'hôte place sa cible de défilement dans la bonne section
+   * (« active » / « done »).
    */
   onSuccess?: (result: { actionId: string; status: "todo" | "done" }) => void;
   /** Champs affichés ; défaut `DEFAULT_ACTION_FIELDS`. */
@@ -71,15 +77,21 @@ export interface ActionCreateDialogProps {
   creditsReadOnly?: boolean;
   /** Récompense proposée à l'ouverture (défaut 0). */
   defaultCredits?: number;
-  /** Ferme le dialogue après création (défaut `true`) ; `false` laisse l'hôte enchaîner. */
-  closeOnSuccess?: boolean;
   /** Maximum de contributeurs affiché mais non modifiable. */
   maxReadOnly?: boolean;
   /** Ligne de contexte sous le titre (projet). */
   context?: ActionDialogContext;
+  /** Utilisateur connecté : auteur des sous-tâches saisies. */
+  userId?: string;
+  /**
+   * Contributeurs proposés à l'ouverture (avec le champ `contributors`) ; une nouvelle liste
+   * réinitialise le formulaire.
+   */
+  defaultContributors?: readonly SelectMemberValue[];
 }
 
 const DEFAULT_FEATURES = featuresFromFields(DEFAULT_ACTION_FIELDS);
+const NO_CONTRIBUTORS: readonly SelectMemberValue[] = [];
 
 const DEFAULT_VALUES: ActionCreateFormData = {
   name: "",
@@ -108,9 +120,10 @@ export function ActionCreateDialog({
   milestones = [],
   creditsReadOnly = false,
   defaultCredits = 0,
-  closeOnSuccess = true,
   maxReadOnly = false,
   context,
+  userId = "",
+  defaultContributors = NO_CONTRIBUTORS,
 }: ActionCreateDialogProps) {
   const t = useT("modules/cagnotte");
   const mutation = useCreateAction(actionCtx);
@@ -136,19 +149,29 @@ export function ActionCreateDialog({
     [milestoneOptional],
   );
   const initialValues = useMemo<ActionCreateFormData>(
-    () => ({ ...DEFAULT_VALUES, credits: defaultCredits, milestoneId }),
-    [defaultCredits, milestoneId],
+    () => ({
+      ...DEFAULT_VALUES,
+      credits: defaultCredits,
+      milestoneId,
+      contributors: withContributors ? [...defaultContributors] : [],
+    }),
+    [defaultCredits, milestoneId, withContributors, defaultContributors],
   );
 
   const form = useForm<ActionCreateFormData>({ resolver, defaultValues: initialValues });
+  // Sous-tâches saisies, ajoutées à l'action une fois créée.
+  const [subtasks, setSubtasks] = useState<ActionTask[]>([]);
 
   useEffect(() => {
     if (!open) return;
     form.reset(initialValues);
     form.clearErrors();
+    setSubtasks([]);
   }, [open, initialValues, form]);
 
   const isPending = mutation.isPending;
+  // Avec des sous-tâches, le temps passé est la somme des cochées.
+  const hasSubtasks = withSubtasks && subtasks.length > 0;
 
   const onValid = (data: ActionCreateFormData) => {
     // Le backend résout `mentions: usernames[]` en `links.contributors.{userId}` ; les
@@ -157,6 +180,8 @@ export function ActionCreateDialog({
       .filter((c) => c.type === "citoyens" && typeof c.username === "string")
       .map((c) => c.username as string)
       .filter((u) => u.length > 0);
+    const manualTimeSpent = withTimeSpent ? (data.timeSpent ?? 0) : 0;
+    const timeSpent = hasSubtasks ? sumCheckedMinutes(subtasks) : manualTimeSpent;
 
     form.clearErrors("root");
     mutation.mutate(
@@ -171,12 +196,16 @@ export function ActionCreateDialog({
         endDate: data.endDate,
         ...(withImportance && data.importance ? { importance: data.importance } : {}),
         ...(withMax && typeof data.max === "number" ? { max: data.max } : {}),
-        ...(withTimeSpent && data.timeSpent ? { timeSpent: data.timeSpent } : {}),
+        ...(timeSpent ? { timeSpent } : {}),
         ...(withTimeSpent && data.timeSharing === "each" ? { timeSharing: "each" as const } : {}),
+        ...(hasSubtasks ? { subtasks, userId } : {}),
       },
       {
         onSuccess: (result) => {
-          if (closeOnSuccess) onOpenChange(false);
+          if (result.subtasksNotSaved) {
+            toast.warning(String(t("ActionFields.subtasks.toasts.notSaved", undefined, { count: result.subtasksNotSaved })));
+          }
+          onOpenChange(false);
           onSuccess?.({ actionId: result.actionId, status: normalizeActionStatus(data.status) });
         },
         onError: (error) => {
@@ -214,7 +243,10 @@ export function ActionCreateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 overflow-hidden border bg-card p-0 sm:max-w-2xl">
+      <DialogContent
+        className="gap-0 overflow-hidden border bg-card p-0 sm:max-w-2xl"
+        onEscapeKeyDown={preventCloseOnInlineEscape}
+      >
         <ActionDialogHeader title={String(t("ActionsSection.createActionDialog.title"))}>
           {context ? (
             <ActionContextLine
@@ -329,22 +361,42 @@ export function ActionCreateDialog({
             </ActionSection>
 
             {withTimeSpent || withSubtasks ? (
-              <ActionSection id="new-action-progress" icon={ListChecks} title={String(t("ActionFields.sections.progress"))}>
+              <ActionSection
+                id="new-action-progress"
+                icon={ListChecks}
+                title={String(t("ActionFields.sections.progress"))}
+                aside={hasSubtasks ? <SubtasksProgress tasks={subtasks} /> : undefined}
+              >
+                {withSubtasks ? (
+                  <ActionSubtasksList
+                    tasks={subtasks}
+                    canEdit
+                    pending={isPending}
+                    onOperation={(operation, onDone) => {
+                      // La première sous-tâche efface le temps saisi à la main.
+                      if (subtasks.length === 0) form.resetField("timeSpent");
+                      setSubtasks((current) => applyTaskOperationLocally(current, operation));
+                      onDone?.();
+                    }}
+                  />
+                ) : null}
+                {withSubtasks && withTimeSpent ? <Separator /> : null}
                 {withTimeSpent ? (
                   <ActionTimeSpentFields
+                    // Remonté quand la source change : champ du formulaire ↔ somme en lecture seule.
+                    key={hasSubtasks ? "subtasks" : "manual"}
                     id="new-action-time-spent"
-                    minutesProps={form.register("timeSpent", { setValueAs: (value) => toNullableNumber(value) ?? 0 })}
+                    minutesProps={
+                      hasSubtasks
+                        ? { value: sumCheckedMinutes(subtasks) }
+                        : form.register("timeSpent", { setValueAs: (value) => toNullableNumber(value) ?? 0 })
+                    }
+                    fromSubtasks={hasSubtasks}
                     sharing={timeSharing}
                     onSharingChange={(value) => form.setValue("timeSharing", value)}
                     error={errorText(errors.timeSpent?.message)}
                     disabled={isPending}
                   />
-                ) : null}
-                {withSubtasks ? (
-                  <p className="flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-2 text-xs text-muted-foreground">
-                    <Info className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                    {String(t("ActionFields.progress.later"))}
-                  </p>
                 ) : null}
               </ActionSection>
             ) : null}
