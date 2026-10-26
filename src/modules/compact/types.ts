@@ -105,10 +105,13 @@ export interface CompactMilestone {
 
 export type CompactActionFilter = "all" | "todo" | "done";
 
-/** Modale d'action ou de jalon ouverte sur le tableau de bord. */
+/**
+ * Modale d'action ou de jalon ouverte sur le tableau de bord. À la création : jalon et personne
+ * filtrés au moment du clic.
+ */
 export type CompactModal =
   | { kind: "editAction"; projectId: string; actionId: string }
-  | { kind: "createAction"; projectId: string }
+  | { kind: "createAction"; projectId: string; milestoneId: string | null; personId: string | null }
   | { kind: "editMilestone"; projectId: string; milestoneId: string }
   | { kind: "createMilestone"; projectId: string };
 

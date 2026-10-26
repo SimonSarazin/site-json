@@ -1,11 +1,20 @@
-/** « Nouvelle action » : crée une action dans le projet sélectionné, pour ses membres. */
+/**
+ * « Nouvelle action » : crée une action dans le projet sélectionné, pour ses membres. Le jalon et
+ * la personne filtrés y sont proposés.
+ */
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/useT";
 import { useProjectActionPermissions } from "@/modules/cagnotte/components/editors";
 import { useCompactModal } from "../contexts/CompactModalContext";
 
-export function CreateActionButton({ projectId }: { projectId: string | null }) {
+interface CreateActionButtonProps {
+  projectId: string | null;
+  milestoneId?: string | null;
+  personId?: string | null;
+}
+
+export function CreateActionButton({ projectId, milestoneId = null, personId = null }: CreateActionButtonProps) {
   const t = useT("modules/compact");
   const openModal = useCompactModal();
   const { perms, isLoading } = useProjectActionPermissions(projectId);
@@ -26,7 +35,7 @@ export function CreateActionButton({ projectId }: { projectId: string | null }) 
         variant="outline"
         className="h-7 gap-1 px-2 text-xs"
         disabled={!allowed}
-        onClick={() => projectId && openModal({ kind: "createAction", projectId })}
+        onClick={() => projectId && openModal({ kind: "createAction", projectId, milestoneId, personId })}
       >
         <Plus className="size-3.5" />
         {t("actions.add")}

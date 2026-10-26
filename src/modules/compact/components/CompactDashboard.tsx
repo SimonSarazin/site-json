@@ -269,7 +269,11 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
                 ? (action) => setModal({ kind: "editAction", projectId: action.parentId, actionId: action.id })
                 : undefined
             }
-            footerAction={editorEnabled ? <CreateActionButton projectId={focusedProjectId} /> : null}
+            footerAction={
+              editorEnabled ? (
+                <CreateActionButton projectId={focusedProjectId} milestoneId={focus.milestoneId} personId={focus.personId} />
+              ) : null
+            }
           />
           <CommunityPanel
             className={cn(CELL, AREA_CLASS.community)}

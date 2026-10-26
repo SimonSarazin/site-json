@@ -22,7 +22,13 @@ vi.mock("@/hooks/useT", () => ({ useT: () => (key: string) => key }));
 vi.mock("@/hooks/useLocalization", () => ({ useLocalization: () => ({ currentLocale: "fr" }) }));
 vi.mock("@/hooks/useCocolight", () => ({ useCocolight: () => ({ me: { id: "u1" }, loading: false }) }));
 vi.mock("./DashboardHeader", () => ({ DashboardHeader: () => null }));
-vi.mock("./CommunityPanel", () => ({ CommunityPanel: () => null }));
+vi.mock("./CommunityPanel", () => ({
+  CommunityPanel: ({ onSelectPerson }: { onSelectPerson: (id: string) => void }) => (
+    <button type="button" onClick={() => onSelectPerson("u2")}>
+      select-u2
+    </button>
+  ),
+}));
 vi.mock("./NewsPanel", () => ({ NewsPanel: () => null }));
 vi.mock("./ActivityHoursPanel", () => ({ ActivityHoursPanel: () => null }));
 vi.mock("../hooks/useIsXl", () => ({ useIsXl: () => false }));
@@ -205,7 +211,28 @@ describe("CreateActionButton — projet sélectionné", () => {
     );
 
     fireEvent.click(screen.getByText("actions.add"));
-    expect(open).toHaveBeenCalledWith({ kind: "createAction", projectId: "p1" });
+    expect(open).toHaveBeenCalledWith({ kind: "createAction", projectId: "p1", milestoneId: null, personId: null });
+  });
+
+  it("le jalon et la personne filtrés sont proposés à la création", () => {
+    mocks.access.p1 = MEMBER;
+    mocks.milestones = [milestone({})];
+    (mocks.data as CompactDashboardData).community.members.push({ id: "u2", name: "Mona", image: null, username: "mona" });
+    renderDashboard({ actionEditor: { enabled: true, fields: ["milestone", "contributors"] } });
+    selectProject("Open Atlas");
+    fireEvent.click(screen.getByRole("button", { name: /^Jalon 1/ }));
+    fireEvent.click(screen.getByText("select-u2"));
+
+    fireEvent.click(screen.getByText("actions.add"));
+
+    expect(mocks.actionEditor).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        projectId: "p1",
+        actionId: null,
+        defaultMilestoneId: "m1",
+        defaultContributors: [{ id: "u2", type: "citoyens", name: "Mona", username: "mona" }],
+      }),
+    );
   });
 
   it("un non-membre ne crée pas : bouton désactivé, raison en infobulle", async () => {

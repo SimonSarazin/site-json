@@ -1,4 +1,7 @@
-/** Modales d'action et de jalon du tableau de bord : champs de la config, caches compact rafraîchis après chaque écriture. */
+/**
+ * Modales d'action et de jalon du tableau de bord : champs de la config, caches compact rafraîchis
+ * après chaque écriture ; la création propose le jalon et la personne filtrés.
+ */
 import { useMemo } from "react";
 import type { QueryKey } from "@tanstack/react-query";
 import {
@@ -8,6 +11,7 @@ import {
   type ActionEditorField,
   type EditorPeople,
 } from "@/modules/cagnotte/components/editors";
+import { contributorsFromPerson } from "../lib/actionEditor";
 import type { CompactModal, CompactPerson } from "../types";
 
 /** Tableau de bord, listes d'actions et pastilles d'en-tête (`useCompactDashboard`, `useCompactHeader`). */
@@ -30,6 +34,8 @@ export function CompactActionDialogs({ modal, onClose, fields, people }: Compact
   const onOpenChange = (open: boolean) => {
     if (!open) onClose();
   };
+  const creation = modal?.kind === "createAction" ? modal : null;
+  const filteredPerson = people.find((person) => person.id === creation?.personId) ?? null;
 
   const isAction = modal?.kind === "editAction" || modal?.kind === "createAction";
   const isMilestone = modal?.kind === "editMilestone" || modal?.kind === "createMilestone";
@@ -41,6 +47,8 @@ export function CompactActionDialogs({ modal, onClose, fields, people }: Compact
         onOpenChange={onOpenChange}
         projectId={modal?.projectId ?? ""}
         actionId={modal?.kind === "editAction" ? modal.actionId : null}
+        defaultMilestoneId={creation?.milestoneId ?? ""}
+        defaultContributors={contributorsFromPerson(filteredPerson)}
         features={features}
         extraInvalidate={COMPACT_INVALIDATE}
         people={peopleById}
