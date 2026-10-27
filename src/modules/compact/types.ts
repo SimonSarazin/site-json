@@ -308,3 +308,65 @@ export interface CompactQueueAction {
   subtasksTotal: number;
   subtasksDone: number;
 }
+
+/** Action glissée d'une file de « Ma journée » vers la grille horaire. */
+export interface CompactDropItem {
+  actionId: string;
+  name: string;
+  parentName: string;
+  /** Couleur du bloc posé : `tracking` (En cours) ou `todo` (Next). */
+  status: string;
+}
+
+/** Un versement d'un financeur sur un jalon. */
+export interface CompactFinanceLog {
+  amount: number;
+  /** ISO 8601, ou null sans date. */
+  date: string | null;
+  validated: boolean;
+}
+
+export interface CompactFinancer {
+  id: string;
+  name: string;
+  engaged: number;
+  paid: number;
+  remaining: number;
+  logs: CompactFinanceLog[];
+  /** L'utilisateur connecté peut enregistrer un versement (droit calculé serveur). */
+  canPay: boolean;
+  /** Cible de la promesse dans la réponse AAP, pour enregistrer un versement. */
+  target: { answerId: string; depenseKey: string; finkey: string; finIndex: number | null };
+}
+
+/** Un jalon budgétisé (non clôturé) : budget, promis, reçu, dépensé. */
+export interface CompactFinanceMilestone {
+  id: string;
+  name: string;
+  target: number;
+  raised: number;
+  paid: number;
+  spent: number;
+  reached: boolean;
+  financers: CompactFinancer[];
+  /** Réponse AAP du jalon ; vide : on ne peut pas y promettre. */
+  answerId: string;
+}
+
+/** Modal « Coût & financement » d'un projet (co2/project/getprojectfinance). */
+export interface CompactFinance {
+  name: string;
+  /** Promis (totalFinancement), sur le budget (totalDepense). */
+  financed: number;
+  budget: number;
+  /** Versements validés (totalPaid) et paiements d'actions (totalSpent). */
+  received: number;
+  spent: number;
+  milestones: CompactFinanceMilestone[];
+  /** Jalons clôturés, masqués mais comptés dans les montants du projet. */
+  closedCount: number;
+  /** Une réponse AAP est rattachée : dépenses et promesses possibles. */
+  financeActive: boolean;
+  /** Sous quels noms l'utilisateur connecté peut promettre : lui-même, ses organisations. */
+  identities: { id: string; name: string }[];
+}

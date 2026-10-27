@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { AlertTriangle, CalendarClock, Clock, FlaskConical, HandCoins, Receipt, Wallet } from "lucide-react";
+import { AlertTriangle, CalendarClock, CalendarDays, Clock, FlaskConical, HandCoins, Receipt, Wallet } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
+import { CalendarDialog } from "./CalendarDialog";
 import { CreditsDialog } from "./CreditsDialog";
 import { PayablesDialog } from "./PayablesDialog";
 import { PromisesDialog } from "./PromisesDialog";
@@ -17,6 +18,10 @@ interface DashboardHeaderProps {
   header: CompactHeaderData;
   /** Fil d'Ariane du contexte (cf. ContextBreadcrumb). */
   breadcrumb: ReactNode;
+  /** Coéquipier focalisé : « Aujourd'hui » ouvre sa journée (la pastille reste la sienne). */
+  person?: { id: string; name: string } | null;
+  /** Projets du tableau de bord : périmètre du calendrier de l'équipe. */
+  projectIds: string[];
 }
 
 /**
@@ -25,7 +30,7 @@ interface DashboardHeaderProps {
  * rendez-vous. Comme le legacy, une pastille financière ou la file de test
  * vide n'est pas affichée ; « Aujourd'hui » l'est même à zéro.
  */
-export function DashboardHeader({ credits, header, breadcrumb }: DashboardHeaderProps) {
+export function DashboardHeader({ credits, header, breadcrumb, person = null, projectIds }: DashboardHeaderProps) {
   const t = useT("modules/compact");
   const { currentLocale } = useLocalization();
   const euro = (n: number) =>
@@ -36,6 +41,7 @@ export function DashboardHeader({ credits, header, breadcrumb }: DashboardHeader
   const [payablesOpen, setPayablesOpen] = useState(false);
   const [toTestOpen, setToTestOpen] = useState(false);
   const [todayOpen, setTodayOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const failed = (key: CompactHeaderWidget, label: string) =>
     header.errors[key] ? <ErrorPill key={key} label={label} message={header.errors[key]!} /> : null;
 
@@ -87,7 +93,7 @@ export function DashboardHeader({ credits, header, breadcrumb }: DashboardHeader
               title={t("header.todayTitle", undefined, { actions: today.actionsCount, subtasks: today.subtasksCount })}
               onClick={() => setTodayOpen(true)}
             />
-            <TodayDialog open={todayOpen} onOpenChange={setTodayOpen} />
+            <TodayDialog open={todayOpen} onOpenChange={setTodayOpen} person={person} />
           </>
         )}
 
@@ -112,7 +118,22 @@ export function DashboardHeader({ credits, header, breadcrumb }: DashboardHeader
 
       {breadcrumb}
 
-      <NextRendezVous items={rendezVous} />
+      {/* Le calendrier précède les rendez-vous, comme le legacy : même sujet,
+          du plus large (toute l'équipe) au plus précis (le prochain RV). */}
+      <div className="flex min-w-0 items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setCalendarOpen(true)}
+          aria-haspopup="dialog"
+          aria-label={t("calendar.open")}
+          title={t("calendar.open")}
+          className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <CalendarDays className="size-4" />
+        </button>
+        <CalendarDialog open={calendarOpen} onOpenChange={setCalendarOpen} projectIds={projectIds} />
+        <NextRendezVous items={rendezVous} />
+      </div>
     </div>
   );
 }

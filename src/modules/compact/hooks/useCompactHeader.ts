@@ -1,4 +1,4 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCocolight } from "@/hooks/useCocolight";
 import { toDay } from "../lib/compactDay";
 import { toSlots } from "../lib/dayGrid";
@@ -199,10 +199,14 @@ export function useMyPayments(open: boolean) {
   });
 }
 
-/** Une journée de l'utilisateur connecté (fenêtre « Ma journée ») ; chargée seulement quand elle est ouverte. */
-export function useDay(open: boolean, date: Date) {
+/**
+ * Une journée (fenêtre « Ma journée ») : celle de `personId` quand la
+ * communauté est focalisée sur quelqu'un, sinon celle de l'utilisateur
+ * connecté ; chargée seulement quand la fenêtre est ouverte.
+ */
+export function useDay(open: boolean, date: Date, personId: string | null = null) {
   const { api, loading, me } = useCocolight();
-  const userId = me?.id ?? "";
+  const userId = personId ?? me?.id ?? "";
   const bounds = dayBounds(date);
 
   return useQuery({
@@ -218,16 +222,16 @@ export function useDay(open: boolean, date: Date) {
   });
 }
 
-/** Créneaux de la grille horaire pour un jour (session : la journée de l'utilisateur connecté). */
-export function useDaySlots(open: boolean, date: Date) {
+/** Créneaux de la grille horaire pour un jour, de `personId` ou de l'utilisateur connecté (cf. useDay). */
+export function useDaySlots(open: boolean, date: Date, personId: string | null = null) {
   const { api, loading, me } = useCocolight();
-  const userId = me?.id ?? "";
+  const userId = personId ?? me?.id ?? "";
   const bounds = dayBounds(date);
 
   return useQuery({
     queryKey: ["compact", "header", "slots", userId, bounds.from],
     queryFn: async () => {
-      const raw = await api!.endpointApi.getDaySlots(bounds);
+      const raw = await api!.endpointApi.getDaySlots({ ...bounds, userId });
       const res = okOrNull(raw);
       if (!res) throw new Error((raw as { msg?: string } | null)?.msg ?? "Créneaux indisponibles");
       return toSlots(res.slots);
@@ -238,15 +242,39 @@ export function useDaySlots(open: boolean, date: Date) {
 }
 
 /**
- * Déplace ou redimensionne un créneau. Rafraîchit ensuite tout ce qui lit le
- * temps passé : la grille, le relevé du jour et la pastille « Aujourd'hui ».
+ * Créneaux d'une période (jour, semaine, mois) sur les projets donnés, tous contributeurs confondus :
+ * le calendrier de l'équipe (même endpoint que la grille de « Ma journée »,
+ * périmètre par projets comme le legacy).
+ */
+export function useTeamSlots(open: boolean, bounds: { from: number; to: number }, projectIds: string[]) {
+  const { api, loading, me } = useCocolight();
+
+  return useQuery({
+    queryKey: ["compact", "header", "teamslots", bounds.from, bounds.to, projectIds],
+    queryFn: async () => {
+      const raw = await api!.endpointApi.getDaySlots({ ...bounds, projectIds });
+      const res = okOrNull(raw);
+      if (!res) throw new Error((raw as { msg?: string } | null)?.msg ?? "Créneaux indisponibles");
+      return toSlots(res.slots);
+    },
+    enabled: open && !loading && !!api && !!me && projectIds.length > 0,
+    staleTime: 30_000,
+    // D'une période à l'autre, la grille garde l'ancienne le temps de charger la nouvelle.
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Déplace ou redimensionne un créneau, ou pose sur la grille une action venue
+ * des files (`place`). Rafraîchit ensuite tout ce qui lit le temps passé : la
+ * grille, le relevé du jour, les files et la pastille « Aujourd'hui ».
  */
 export function useMoveSlot() {
   const { api, contextId, contextType } = useCocolight();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ slot, startAt, endAt }: { slot: CompactSlot; startAt: number; endAt: number }) => {
+    mutationFn: async ({ slot, startAt, endAt, place = false }: { slot: Pick<CompactSlot, "actionId" | "taskId">; startAt: number; endAt: number; place?: boolean }) => {
       const raw = await api!.endpointApi.compactSlot({
         contextId: contextId!,
         contextType: contextType as "organizations" | "projects",
@@ -254,6 +282,8 @@ export function useMoveSlot() {
         ...(slot.taskId ? { taskId: slot.taskId } : {}),
         startAt,
         endAt,
+        // Pose depuis une file : les dates seulement, le temps déclaré reste.
+        ...(place ? { place: true } : {}),
       });
       if (!okOrNull(raw)) throw new Error((raw as { error?: string } | null)?.error ?? "Créneau non enregistré");
     },
@@ -264,19 +294,20 @@ export function useMoveSlot() {
 }
 
 /**
- * Files « En cours » et « Next » de « Ma journée » (utilisateur connecté).
- * Elles ne dépendent pas du jour consulté : chargées une fois à l'ouverture.
+ * Files « En cours » et « Next » de « Ma journée », de `personId` ou de
+ * l'utilisateur connecté (cf. useDay). Elles ne dépendent pas du jour
+ * consulté : chargées une fois à l'ouverture.
  */
-export function useDayQueues(open: boolean) {
+export function useDayQueues(open: boolean, personId: string | null = null) {
   const { api, loading, me } = useCocolight();
-  const userId = me?.id ?? "";
+  const userId = personId ?? me?.id ?? "";
   const enabled = open && !loading && !!api && !!userId;
 
   const [tracking, next] = useQueries({
     queries: (["tracking", "next"] as const).map((filter) => ({
       queryKey: ["compact", "header", "queue", userId, filter],
       queryFn: async (): Promise<CompactQueueAction[]> => {
-        const raw = await api!.endpointApi.getMyInProgressActions({ filter });
+        const raw = await api!.endpointApi.getMyInProgressActions({ userId, filter });
         const res = okOrNull(raw);
         if (!res) throw new Error((raw as { msg?: string } | null)?.msg ?? "File indisponible");
         return rows(res.actions).map((a) => ({

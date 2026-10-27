@@ -51,14 +51,29 @@ export const snap = (minutes: number) => Math.round(minutes / SNAP_MIN) * SNAP_M
 
 /** Heures affichées : la plage par défaut, élargie à l'heure près pour couvrir tous les créneaux. */
 export function hourRange(slots: CompactSlot[], day: Date): { start: number; end: number } {
+  return hourSpan(slots.map((s) => ({ start: minutesOfDay(s.startAt, day), end: minutesOfDay(s.endAt, day) })));
+}
+
+/** Même règle, sur des bornes déjà en minutes de leur jour (grille de plusieurs jours). */
+export function hourSpan(bounds: { start: number; end: number }[]): { start: number; end: number } {
   let start = DEFAULT_START_HOUR;
   let end = DEFAULT_END_HOUR;
-  for (const s of slots) {
-    start = Math.min(start, Math.floor(Math.max(0, minutesOfDay(s.startAt, day)) / 60));
-    end = Math.max(end, Math.ceil(Math.min(24 * 60, minutesOfDay(s.endAt, day)) / 60));
+  for (const b of bounds) {
+    start = Math.min(start, Math.floor(Math.max(0, b.start) / 60));
+    end = Math.max(end, Math.ceil(Math.min(24 * 60, b.end) / 60));
   }
   return { start, end };
 }
+
+/** Couleur par statut, comme le legacy (slotStatusColor) : l'état du travail, pas le projet. */
+export const STATUS_CLASS: Record<string, string> = {
+  done: "border-l-primary bg-primary/15",
+  totest: "border-l-chart-3 bg-chart-3/15",
+  tracking: "border-l-primary/60 bg-primary/10",
+  todo: "border-l-muted-foreground bg-muted",
+};
+
+export const statusClass = (s: Pick<CompactSlot, "status" | "isDone">) => STATUS_CLASS[s.status] ?? (s.isDone ? STATUS_CLASS.done : STATUS_CLASS.todo);
 
 export interface Placed<T> {
   item: T;

@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCocolight } from "@/hooks/useCocolight";
 import { actionsCriteria, isEmptyFocus } from "../lib/compactFocus";
+import { toFinance } from "../lib/compactFinance";
 import { toHoursRows } from "../lib/compactHours";
-import type { CompactAction, CompactDashboardData, CompactFocus, CompactMilestone, CompactNewsData } from "../types";
+import type { CompactAction, CompactDashboardData, CompactFinance, CompactFinancer, CompactFocus, CompactMilestone, CompactNewsData } from "../types";
 
 export const COMPACT_QUERY_KEYS = {
   DASHBOARD: (contextId: string | null) => ["compact", "dashboard", contextId] as const,
@@ -60,6 +61,86 @@ export function useCompactActions(focus: CompactFocus, rangeDays: number) {
     },
     enabled,
     staleTime: 30 * 1000,
+  });
+}
+
+/**
+ * Coût et financement d'un projet (modal ouvert depuis son badge), relu frais
+ * à chaque ouverture comme le legacy : les montants bougent avec les
+ * versements et les paiements d'actions.
+ */
+export function useProjectFinance(projectId: string | null) {
+  const { api, loading, me } = useCocolight();
+
+  return useQuery({
+    queryKey: ["compact", "finance", projectId],
+    queryFn: async (): Promise<CompactFinance> => {
+      const raw = (await api!.endpointApi.getProjectFinance({ projectId: projectId! })) as Record<string, unknown> | null;
+      if (!raw || raw.success !== 1) {
+        throw new Error(String(raw?.msg ?? raw?.error ?? "Financement indisponible"));
+      }
+      return toFinance(raw);
+    },
+    enabled: !!projectId && !loading && !!api && !!me,
+    staleTime: 0,
+  });
+}
+
+/** Les opérations AAP répondent `{success: 1, …}` ou `{success: 0, msg}`. */
+function aapOk<T extends Record<string, unknown>>(raw: unknown, fallback: string): T {
+  const res = raw as (T & { success?: unknown; msg?: unknown; error?: unknown }) | null;
+  if (!res || res.success !== 1) throw new Error(String(res?.msg ?? res?.error ?? fallback));
+  return res;
+}
+
+/**
+ * Promettre un financement sur un jalon, en son nom ou au nom d'une
+ * organisation qu'on administre (le serveur revalide ce droit). Le
+ * financement du projet, son badge et « À verser » sont relus ensuite.
+ */
+export function usePledge() {
+  const { api } = useCocolight();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ answerId, milestoneId, financerId, amount }: { answerId: string; milestoneId: string; financerId: string; amount: number }) => {
+      const raw = await api!.endpointApi.coremuAddFinancer({ action: "addFinancer", answer: answerId, milestoneId, financerId, amount });
+      aapOk(raw, "Promesse non enregistrée");
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["compact"] });
+    },
+  });
+}
+
+/**
+ * Enregistrer un versement sur une promesse. Il naît validé quand celui qui
+ * le saisit administre le projet, en attente sinon : on rend la confirmation
+ * pour le dire.
+ */
+export function usePayFinancer() {
+  const { api } = useCocolight();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ financer, amount }: { financer: CompactFinancer; amount: number }) => {
+      const { answerId, depenseKey, finkey, finIndex } = financer.target;
+      const raw = await api!.endpointApi.coremuPayFinancer({
+        action: "payFinancer",
+        answer: answerId,
+        depenseKey,
+        financerId: financer.id,
+        ...(finkey ? { finkey } : {}),
+        ...(finIndex !== null ? { finIndex } : {}),
+        amount,
+        payment_type: "manual",
+      });
+      const res = aapOk<{ confirmation?: string }>(raw, "Versement non enregistré");
+      return { validated: res.confirmation === "validated" };
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["compact"] });
+    },
   });
 }
 

@@ -1,19 +1,26 @@
-import { CirclePlay, ListTodo, SkipForward } from "lucide-react";
+import { CirclePlay, GripVertical, ListTodo, SkipForward } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
 import { useDayQueues } from "../hooks/useCompactHeader";
 import { formatMinutes } from "../lib/compactHeader";
-import type { CompactQueueAction } from "../types";
+import { cn } from "@/lib/utils";
+import type { CompactDropItem, CompactQueueAction } from "../types";
 
 /**
  * Pied de « Ma journée », comme le legacy : les actions en cours et les
- * actions « next » de l'utilisateur (contributeur, ou les ayant lui-même
+ * actions « next » de la personne regardée (`personId`, à défaut
+ * l'utilisateur connecté ; contributeur, ou les ayant elle-même
  * passées dans cet état), avec leur temps posé et l'avancement des
  * sous-tâches. Une file vide n'est pas affichée ; si les deux le sont, rien.
+ *
+ * Avec `onDragItem`, une action se glisse sur la grille horaire pour y poser
+ * un créneau d'un quart d'heure. Comme le legacy, une action à sous-tâches ne
+ * se glisse pas : elle ne possède pas sa durée, ce sont ses sous-tâches qu'on
+ * planifie.
  */
-export function DayQueues() {
+export function DayQueues({ personId = null, onDragItem }: { personId?: string | null; onDragItem?: (item: CompactDropItem | null) => void }) {
   const t = useT("modules/compact");
-  const { tracking, next } = useDayQueues(true);
+  const { tracking, next } = useDayQueues(true, personId);
   const queues = [
     { key: "tracking", title: t("queues.tracking"), icon: <CirclePlay className="size-3.5" />, query: tracking },
     { key: "next", title: t("queues.next"), icon: <SkipForward className="size-3.5" />, query: next },
@@ -41,7 +48,7 @@ export function DayQueues() {
             ) : (
               <ul className="max-h-36 divide-y overflow-y-auto">
                 {q.query.data.map((a) => (
-                  <QueueRow key={a.actionId} action={a} />
+                  <QueueRow key={a.actionId} action={a} status={q.key === "tracking" ? "tracking" : "todo"} onDragItem={onDragItem} />
                 ))}
               </ul>
             )}
@@ -52,10 +59,27 @@ export function DayQueues() {
   );
 }
 
-function QueueRow({ action }: { action: CompactQueueAction }) {
+function QueueRow({ action, status, onDragItem }: { action: CompactQueueAction; status: string; onDragItem?: (item: CompactDropItem | null) => void }) {
   const t = useT("modules/compact");
+  const draggable = !!onDragItem && action.subtasksTotal === 0;
   return (
-    <li className="flex items-center gap-2 px-3 py-1.5">
+    <li
+      draggable={draggable}
+      onDragStart={
+        draggable
+          ? (e) => {
+              // Firefox ne lance pas le glisser sans donnée ; la grille lit l'action par onDragItem.
+              e.dataTransfer.setData("text/plain", action.name);
+              e.dataTransfer.effectAllowed = "move";
+              onDragItem({ actionId: action.actionId, name: action.name, parentName: action.parentName, status });
+            }
+          : undefined
+      }
+      onDragEnd={draggable ? () => onDragItem(null) : undefined}
+      title={draggable ? t("queues.dragHint") : onDragItem && action.subtasksTotal > 0 ? t("queues.noDragSubtasks") : undefined}
+      className={cn("group flex items-center gap-2 px-3 py-1.5", draggable && "cursor-grab hover:bg-muted/60 active:cursor-grabbing")}
+    >
+      {draggable && <GripVertical className="-ml-1.5 size-3.5 shrink-0 text-muted-foreground/50 group-hover:text-muted-foreground" aria-hidden />}
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px]">{action.name}</p>
         <p className="truncate text-[11px] text-muted-foreground">

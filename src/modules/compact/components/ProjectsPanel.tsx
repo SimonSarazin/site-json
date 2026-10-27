@@ -5,6 +5,7 @@ import { initiales } from "@/lib/initiales";
 import { cn } from "@/lib/utils";
 import { formatAmount, visibleProjects } from "../lib/compactActions";
 import type { CompactDashboardData } from "../types";
+import { FinanceDialog } from "./FinanceDialog";
 import { CountChip, Panel, type PanelFold } from "./Panel";
 
 interface ProjectsPanelProps {
@@ -21,11 +22,13 @@ interface ProjectsPanelProps {
 /**
  * Projets actifs sur la période (triés par activité récente côté serveur),
  * favoris et organisation porteuse compris. Filtres : favoris, avancement.
+ * Le badge du financement obtenu ouvre le coût & financement du projet.
  */
 export function ProjectsPanel({ fold, className, active, data, selectedProjectId, onSelectProject }: ProjectsPanelProps) {
   const t = useT("modules/compact");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [avancement, setAvancement] = useState("");
+  const [financeOf, setFinanceOf] = useState<{ id: string; name: string } | null>(null);
 
   const projects = useMemo(
     () => visibleProjects(data.projects, { favoritesOnly, avancement }),
@@ -79,15 +82,17 @@ export function ProjectsPanel({ fold, className, active, data, selectedProjectId
           {projects.map((project) => {
             const selected = selectedProjectId === project.id;
             return (
-              <li key={project.id}>
+              // Deux boutons voisins, pas imbriqués : la carte sélectionne le
+              // projet, le badge ouvre son financement.
+              <li
+                key={project.id}
+                className={cn("flex h-full rounded-md border transition-colors", selected ? "border-primary bg-primary/5" : "hover:bg-muted")}
+              >
                 <button
                   type="button"
                   onClick={() => onSelectProject(project.id)}
                   aria-pressed={selected}
-                  className={cn(
-                    "flex h-full w-full items-center gap-2.5 rounded-md border px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    selected ? "border-primary bg-primary/5" : "hover:bg-muted",
-                  )}
+                  className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-2 pl-2.5 pr-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
                     {initiales(project.name, 1) || "?"}
@@ -104,26 +109,33 @@ export function ProjectsPanel({ fold, className, active, data, selectedProjectId
                       <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{project.progression}%</span>
                     </span>
                   </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1 font-mono text-[11px] tabular-nums">
-                    {project.type === "organizations" ? (
-                      <span className="font-sans text-muted-foreground">{t("projects.organization")}</span>
-                    ) : (
-                      <span title={t("projects.financed")} className="rounded bg-secondary px-1.5 text-secondary-foreground">
-                        {formatAmount(project.financed)}
-                      </span>
-                    )}
-                    {project.toPay > 0 && (
-                      <span title={t("projects.toPay")} className="rounded border border-primary/40 px-1.5 text-primary">
-                        {formatAmount(project.toPay)}
-                      </span>
-                    )}
-                  </span>
                 </button>
+                <span className="flex shrink-0 flex-col items-end justify-center gap-1 py-2 pr-2.5 font-mono text-[11px] tabular-nums">
+                  {project.type === "organizations" ? (
+                    <span className="font-sans text-muted-foreground">{t("projects.organization")}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setFinanceOf({ id: project.id, name: project.name })}
+                      title={t("finance.open")}
+                      aria-label={`${t("finance.open")} — ${project.name} : ${t("projects.financed")} ${formatAmount(project.financed)}`}
+                      className="rounded bg-secondary px-1.5 text-secondary-foreground transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      {formatAmount(project.financed)}
+                    </button>
+                  )}
+                  {project.toPay > 0 && (
+                    <span title={t("projects.toPay")} className="rounded border border-primary/40 px-1.5 text-primary">
+                      {formatAmount(project.toPay)}
+                    </span>
+                  )}
+                </span>
               </li>
             );
           })}
         </ul>
       )}
+      <FinanceDialog project={financeOf} onClose={() => setFinanceOf(null)} rangeDays={data.rangeDays} />
     </Panel>
   );
 }

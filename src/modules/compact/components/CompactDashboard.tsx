@@ -175,6 +175,8 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
     (p, i, all) => all.findIndex((q) => q.id === p.id) === i,
   );
   const selectedProject = data.projects.find((p) => p.id === focus.projectId) ?? null;
+  // Périmètre du calendrier de l'équipe : les projets du tableau de bord (organisation comprise).
+  const projectIds = data.projects.map((p) => p.id);
   const projectName = focus.projectId ? (selectedProject?.name ?? "") : null;
   const milestoneName = focus.milestoneId ? (milestones.data?.find((m) => m.id === focus.milestoneId)?.name ?? "") : null;
   const personName = focus.personId ? (people.find((p) => p.id === focus.personId)?.name ?? "") : null;
@@ -205,6 +207,8 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
         <DashboardHeader
           credits={data.me.credits}
           header={header}
+          projectIds={projectIds}
+          person={focus.personId && focus.personId !== data.me.id ? { id: focus.personId, name: personName || t("crumb.person") } : null}
           breadcrumb={
             <ContextBreadcrumb
               focus={focus}
