@@ -105,6 +105,10 @@ export interface CommentComposerProps {
    * le bouton « Image » ne propose que l'adresse d'une image en ligne.
    */
   readonly onUploadInlineImage?: (file: File) => Promise<string>;
+  /** Libellé du bouton d'envoi, à la place de « Envoyer » / « Enregistrer ». */
+  readonly submitLabel?: string;
+  /** Appelé à chaque changement de l'éditeur, champ vide ou non : l'hôte sait qu'un texte attend. */
+  readonly onEmptyChange?: (empty: boolean) => void;
   readonly className?: string;
 }
 
@@ -140,6 +144,8 @@ export function CommentComposer({
   imagesBusy = false,
   imageRejections,
   onUploadInlineImage,
+  submitLabel,
+  onEmptyChange,
   className,
 }: CommentComposerProps) {
   const t = useT("modules/comment");
@@ -152,7 +158,7 @@ export function CommentComposer({
   const [adresse, setAdresse] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const tactile = useCoarsePointer();
-  const libelleEnvoi = String(t(mode === "edit" ? "composer.save" : "composer.send"));
+  const libelleEnvoi = submitLabel ?? String(t(mode === "edit" ? "composer.save" : "composer.send"));
   // `resolvedTheme` résout aussi le mode « système ». Le type seul est importé : la valeur de
   // l'énumération ferait charger tout le sélecteur avec la page.
   const { resolvedTheme } = useTheme();
@@ -267,7 +273,10 @@ export function CommentComposer({
           onSubmit={submit}
           onCancel={onCancel}
           onAddImages={onAddImages}
-          onStateChange={setEtat}
+          onStateChange={state => {
+            setEtat(state);
+            onEmptyChange?.(state.empty);
+          }}
           handleRef={editeur}
         />
       ) : editeurEnEchec ? (

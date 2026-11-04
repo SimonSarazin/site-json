@@ -278,6 +278,19 @@ describe("CommentComposer — envoi", () => {
     expect(bouton(/envoyer/i).disabled).toBe(true);
   });
 
+  it("`submitLabel` renomme le bouton d'envoi ; `onEmptyChange` suit le champ, vidé à l'envoi", () => {
+    const onEmptyChange = vi.fn();
+    const { field, onSubmit } = mount({ submitLabel: "Ajouter", onEmptyChange });
+    expect(screen.queryByRole("button", { name: /envoyer/i })).toBeNull();
+
+    type(field, "bonjour");
+    expect(onEmptyChange).toHaveBeenLastCalledWith(false);
+    act(() => { fireEvent.click(bouton(/ajouter/i)); });
+
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith("bonjour", []);
+    expect(onEmptyChange).toHaveBeenLastCalledWith(true);
+  });
+
   it("le bouton d'envoi est désactivé tant que rien n'est écrit, et envoie comme Ctrl+Entrée", () => {
     const { field, onSubmit } = mount();
     const send = bouton(/envoyer/i);

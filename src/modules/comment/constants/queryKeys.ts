@@ -76,7 +76,8 @@ export const COMMENT_QUERY_KEYS = {
    * défaut). Rangée sous son AUTEUR : un autre compte connecté ensuite dans le même onglet ne la
    * retrouve pas.
    *
-   * Producteur : `useCommentMutations` (refus d'un envoi, fil démonté)
+   * Producteurs : `useCommentMutations` (refus d'un envoi, fil démonté) et la modale de création
+   * d'action du module cagnotte (commentaires non publiés après la création)
    * Consommateur : `CommentThread`, qui la lit au montage puis l'OBSERVE tant qu'il est ouvert, et
    * la remet à `null` une fois le brouillon repris
    */
