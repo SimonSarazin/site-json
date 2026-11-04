@@ -110,11 +110,13 @@ src/modules/cagnotte/
 │           ├── Action{Create,Edit}Dialog.features.test.tsx  # Sections et envoi selon la liste des champs
 │           ├── actionFields/                  # Sections et champs des modales d'action (ActionSection, jalon,
 │           │                                  #   dates avec heure, statut, priorité, temps passé, sous-tâches,
-│           │                                  #   candidatures, ligne de contexte)
+│           │                                  #   candidatures, ligne de contexte) ; ActionFormSections : titre,
+│           │                                  #   Suivi, Quand et pour combien, max, contributeurs, alertes,
+│           │                                  #   communs à la création et à l'édition
 │           └── badges.tsx                     # MilestoneStatusBadge, ActionStatusBadge, ContributorsAvatars
 │
 ├── constants/
-│   └── queryKeys.ts                    # CAGNOTTE_QUERY_KEYS (12 keys dont 6 préfixes)
+│   └── queryKeys.ts                    # CAGNOTTE_QUERY_KEYS (15 keys dont 7 préfixes)
 │
 ├── contexts/
 │   ├── CagnotteContext.tsx             # Type CagnotteContextValue
@@ -154,6 +156,7 @@ src/modules/cagnotte/
 │   ├── actionStatus.ts                 # readVisibleStatus (statut visible : todo/totest/tracking/next/discuter/done), tags d'état
 │   ├── actionStatus.test.ts
 │   ├── actionTasks.ts                  # Sous-tâches : lecture, recherche par taskId, progression, gestes sur une liste locale, ajout (`pushTask`)
+│   ├── actionCommentDrafts.ts          # Commentaires saisis à la création (type `ActionCommentDraft`), fusion des non publiés (`mergeDrafts`)
 │   ├── actionCandidatures.ts           # candidatureState : ouvert / complet / fermé
 │   ├── actionEntityAdapter.ts          # actionEntityToEditingContext (entité Action du SDK → EditingActionContext)
 │   ├── projectMilestoneOptions.ts      # readProjectMilestoneOptions, findMilestoneName (jalons d'un projet)
@@ -194,7 +197,7 @@ src/modules/cagnotte/
     ├── format.ts                       # formatCurrency (Intl.NumberFormat), formatNumber, roundToCents, formatDate, initials
     ├── format.test.ts                  # Tests unitaires format
     ├── paymentMethods.ts               # availablePaymentChoices — moyens proposés au contributeur
-    ├── actionDateHelpers.ts            # parseFrenchDateToIso, frenchDate↔pickerValue, timestampToFrenchDate
+    ├── actionDateHelpers.ts            # parseActionDate, toIsoOrNull, timestampToIso (ISO 8601 du mode date + heure)
     ├── actionDateHelpers.test.ts       # Tests unitaires actionDateHelpers
     ├── idGeneration.ts                 # generateMilestoneId (24-char hex Mongo-like)
     └── idGeneration.test.ts            # Tests unitaires generateMilestoneId
@@ -544,7 +547,7 @@ Avantages :
 
 **Action** (7) — API **entity-oriented** du SDK (depuis SDK 1.0.130) :
 - `useCreateAction` — via `project.action({ ... })` + `action.save()`. La méthode `project.action()` crée un draft `Action` lié au projet parent. Les contributeurs sont passés via `mentions` (liste de `username`s — le backend résout username → userId). `action.id` est peuplé automatiquement après `save()` depuis `content.id` de la réponse serveur. Retourne `{ actionId: string }`. Le jalon est **facultatif** : `milestone` n'est envoyé que si `milestoneId` est non vide. Accepte aussi `importance`, `max`, `timeSpent` ; `timeSharing`, absent du schéma de création, est écrit après `save()` par `updateField`.
-- `useEditAction` — charge l'entité via `project.action({ id })`, puis : (1) `action.updateStatus()` si le statut change (tous les statuts ; le schéma d'édition du SDK ne connaît que `todo`/`done`) ; (2) assigne les diffs sur `action.data.*` (nom, crédits, tags, dates, `milestone` — `null` détache —, `importance`, `max`) ; (3) `action.save()`, puis `max` vidé (`$unset`) ; (4) contributeurs par `set_contributors`, une fois le maximum enregistré (le backend contrôle la liste contre lui) ; (5) `updateField` pour `timeSpent` (`setType: "int"`) et `timeSharing`. Les dates (DD/MM/YYYY ou ISO du mode date + heure) passent par `toIsoOrNull`.
+- `useEditAction` — charge l'entité via `project.action({ id })`, puis : (1) `action.updateStatus()` si le statut change (tous les statuts ; le schéma d'édition du SDK ne connaît que `todo`/`done`) ; (2) assigne les diffs sur `action.data.*` (nom, crédits, tags, dates, `milestone` — `null` détache —, `importance`, `max`) ; (3) `action.save()`, puis `max` vidé (`$unset`) ; (4) contributeurs par `set_contributors`, une fois le maximum enregistré (le backend contrôle la liste contre lui) ; (5) `writeMinutes` pour `timeSpent` (entier typé, effacé à 0 : typé, un 0 serait stocké `"0"`) et `updateField` pour `timeSharing`. Les dates (ISO du mode date + heure) passent par `toIsoOrNull`.
 - `useMarkActionDone` — charge l'entité via `project.action({ id })`, appelle `action.updateStatus("done")` (endpoint `set_status` dédié — peuple l'historique des transitions + auto-injecte `endDate` côté backend)
 - `useDeleteAction` — charge l'entité via `project.action({ id })`, appelle `action.delete("delete action via cagnotte")` (guard `isAuthorOrAdmin({ checkHierarchy: true })`)
 - `useCandidateAction` — charge l'entité via `project.action({ id })`, appelle `action.joinContributor()` (le userId courant est résolu côté serveur)
@@ -586,8 +589,7 @@ Tous les dialogs de saisie utilisent **React Hook Form** + **`@hookform/resolver
 Validation cross-field via `.superRefine` (ex. `startDate ≤ endDate`).
 
 Règles des schémas d'action : `status` parmi les six statuts visibles (`ACTION_VISIBLE_STATUSES`,
-`types.ts`) ; dates en FR `DD/MM/YYYY` **ou** ISO 8601 (mode date + heure), lues par
-`parseActionDate` ; `credits` entier (le SDK refuse les décimaux) ; `max` entier ≥ 1 ou `null` (sans
+`types.ts`) ; dates en ISO 8601 (mode date + heure), lues par `parseActionDate` ; `credits` entier (le SDK refuse les décimaux) ; `max` entier ≥ 1 ou `null` (sans
 limite) ; `timeSpent` entier ≥ 0. Les champs facultatifs ne sont présents que si l'hôte affiche le
 bloc correspondant.
 
@@ -639,7 +641,7 @@ interface MilestoneEditDialogProps {
 - `CreateMilestoneDialog` (`components/sections/`)
 - `MilestoneEditDialog` (`parts/`)
 - `ActionCreateDialog` (`parts/`) — utilise `useCreateAction`, renvoie `{ actionId, status }` (statut ramené à `todo` / `done`) en callback `onSuccess` pour orchestrer le scroll target côté parent
-- `ActionEditDialog` (`parts/`) — calcule le diff via `calculateActionDiff` avant la mutation ; si delta vide (`Object.keys(diff).length === 0`), affiche toast `"noModification"` et ferme sans appel API
+- `ActionEditDialog` (`parts/`) — calcule le diff via `calculateActionDiff` avant la mutation ; si delta vide (`Object.keys(diff).length === 0`), affiche toast `"noModification"` et ferme sans appel API ; « Action modifiée » si une sous-tâche ou une capture a été enregistrée entre-temps
 
 **Une seule modale d'action** pour l'AAC, les sections cagnotte et compact. Seule la **liste des
 champs** (`features?: ActionDialogFeatures`, construite par `featuresFromFields`, `types.ts`) change
@@ -652,12 +654,14 @@ l'ancienne modale, `DEFAULT_ACTION_FIELDS` (`contributors`, `tags`, `dates`, `st
 | `dates` | `ActionDateTimeFields` (`DateTimePicker`, date et heure, ISO) ; dates renvoyées quand le statut change (`keepDatesOnStatusChange`) | `set_date` |
 | `status` | `ActionStatusSelect` : les six statuts visibles | `set_status` |
 | `importance` | `ActionImportanceSelect` : aucune / basse / moyenne / urgente | `importance` |
-| `tags` | `TagsInput` (10 au plus) | `tags` |
+| `tags` | `TagsInput` (30 au plus, comme le legacy ; figé en lecture seule) ; avec le tag `off`, l'avis « Masque l'action des relevés, des files et de la grille horaire. » | `tags` |
 | `contributors` | `SelectMember` : assignation (création ; en édition, admin du projet seulement) | `mentions` à la création ; ensuite `set_contributors` avec les seuls ajouts et retraits du formulaire, appliqués à la liste relue (une candidature arrivée entre-temps reste) ; un refus (maximum) est une erreur |
 | `max` | champ entier dans l'en-tête de la section des personnes, vide = sans limite (`maxReadOnly`) | `max`, ou `$unset` |
 | `timeSpent` | `ActionTimeSpentFields` : minutes (lecture seule si `timeSpentFromSubtasks`, qui affiche alors `subtasksMinutes`) + « Chacun a passé ce temps » | `timeSpent` (int), `timeSharing` |
-| `subtasks` | `ActionSubtasksList` : progression, cocher, ajouter, renommer, minutes, supprimer. En édition (`ActionSubtasksBlock`), chaque geste est enregistré aussitôt ; en création, la liste reste locale et part après la création | `tasks[]` par chemin (voir ci-dessous) |
+| `subtasks` | `ActionSubtasksList` : progression, cocher, ajouter, renommer, minutes, supprimer. En édition (`ActionSubtasksBlock`), chaque geste est enregistré aussitôt, et une action terminée n'accepte plus d'ajout (« Impossible d'ajouter des sous-tâches sur une action terminée. ») ; en création, la liste reste locale et part après la création | `tasks[]` par chemin (voir ci-dessous) |
 | `candidatures` | `ActionCandidaturesBlock` (en édition) : noms, « Candidater · n crédits » / « Se retirer » ; compte `n/max` et badge Ouvert / Complet / Fermé (`CandidatureBadge`) dans l'en-tête | `set_contributors` (`joinContributor` / `leaveContributor`) |
+| `captures` | `ActionCapturesSection` (en édition) : vignettes, collage (Ctrl+V) dans la modale, dépôt, sélection, retrait confirmé ; à la création, une ligne d'aide | `add_image_media` / `media` / `delete_media` (costum), par `action.addCaptures` / `getCaptures` / `deleteCapture` du SDK |
+| `comments` | `ActionCommentsSection` (en édition) : le fil de l'action du module comment (`CommentThread`), chargé en différé. À la création, `ActionCommentDraftsSection` : le composer du fil range chaque message (texte, mentions, images téléversées sous l'auteur) dans une liste « à publier », chaque brouillon se retire ; un texte tapé mais pas ajouté bloque la création | `/co2/comment/*` (module comment, doc/38). À la création, après `save()` et les sous-tâches, un par un dans l'ordre (`action.comment(buildCommentPayload(…)).save()`) ; un refus arrête les suivants sans annuler la création : avertissement, et les restants, fusionnés (`mergeDrafts`), sont garés sous `REFUSED_DRAFT` pour le fil de l'action |
 
 **Sections**, dans l'ordre de la fiche legacy, chacune rendue par `ActionSection` (titre, icône,
 contenu à droite de l'en-tête, corps) et seulement si l'un de ses champs est actif :
@@ -666,7 +670,72 @@ contenu à droite de l'en-tête, corps) et seulement si l'un de ses champs est a
 3. **Quand et pour combien** : début, échéance, récompense (« Récompense » seule sans `dates`) ;
 4. **Avancement** : sous-tâches puis temps passé ;
 5. **Candidatures** en édition (`n/max`, champ « max » et badge dans l'en-tête ; liste et bouton ;
-   assignation pour l'admin), **Contributeurs** en création (maximum et assignation).
+   assignation pour l'admin), **Contributeurs** en création (maximum et assignation) ;
+6. **Captures** puis **Commentaires** en édition ; **Commentaires** à publier en création. Toujours
+   hors du `<form>` (voir ci-dessous).
+
+**Captures** (`captures`, opt-in), comme la fiche compact legacy. Images rattachées à l'action
+(`actions.media.images` et `documents`), lues par `action.getCaptures()` (clé `ACTION_CAPTURES`) ;
+le serveur rend des chemins relatifs à lui (`/upload/…`), lus contre `VITE_BASE_URL_BACKEND`
+(`captureUrl`, `useActionCaptures`).
+Ajout : coller (Ctrl+V) n'importe où dans la modale, déposer ou choisir des fichiers png, jpeg, webp
+ou gif. Une image dépassant 1920 px de large ou 1,5 Mo, ou au format gif, est réduite et réencodée en
+WebP 0,9 (repli JPEG sur fond blanc, sans quoi la transparence vire au noir) : `lib/imageCapture.ts`.
+Dans un dépôt mêlé, les autres fichiers sont écartés et signalés. L'envoi se fait image par image
+(`useAddActionCapture`). Retrait : « × » puis confirmation (`useDeleteActionCapture`). Seules les
+captures sont relues, pas les caches de l'hôte. Droits : `canEdit` (auteur, contributeur, admin du
+projet), comme le backend, qui les contrôle depuis le 26/10 (`actionForMediaWrite`, costum
+`ActionAction.php` : utilisateur de la session seul, document de CETTE action pour le retrait, type
+lu dans le contenu, 10 Mo au plus). La lecture (`media`) est réservée aux personnes de l'action et à
+qui voit son parent (public, ou élément privé visible : `canSeeActionMedia`) ; sinon, listes vides.
+Un collage déjà pris par l'éditeur du fil (`defaultPrevented`)
+ou fait dans sa zone (`[data-action-comments]`) n'est pas une capture.
+
+**Commentaires** (`comments`, opt-in). La section monte `CommentThread` sur l'entité `Action`
+déjà chargée par la modale (`entity`), avec le projet pour la recherche des mentions (`scopeEntity` :
+`searchMembers` refuse les actions). Écrire suit `perms.canCreateActionInProject` (admin ou
+contributeur du projet), l'équivalent du `canParticipate` du legacy : un membre commente même quand la
+modale est en lecture seule ; les autres lisent. Trois règles d'hôte :
+- le fil est **hors du `<form>`** des champs (« Enregistrer » le vise par l'attribut `form`) : ses
+  boutons sans `type`, et ses formulaires dont le submit traverse les portails React, n'enregistrent
+  pas l'action ;
+- **Échap** dans l'éditeur ou une mention (`[data-comment-escape]`) ne ferme pas la modale
+  (`preventCloseOnInlineEscape`, `actionFields/layout.ts`) ;
+- **chargement différé** : `actionCommentThreadChunk.ts` (`lazy` de `vite-preload`) charge
+  `ActionCommentThread.tsx`, qui importe `@/modules/comment` (comme `ActionCommentDrafts.tsx` à la
+  création ; ailleurs, le module s'importe en différé) ; un test de graphe
+  (`ActionEditorDialog.chargement.test.ts`) garde la modale sans import statique du module.
+Limites : « Copier le lien » d'un message ne rouvre pas la modale ; pas de temps réel (fil relu après
+30 s, et après chaque écriture).
+
+À la **création** (`ActionCommentDraftsSection`), l'action n'existe pas encore : le composer du fil
+(mise en forme, mentions cherchées dans le projet, images) range chaque message dans une liste « à
+publier », dont chaque brouillon se retire. Les images se téléversent au choix, sous l'auteur, comme
+dans le fil ; `Comment::insert` les range ensuite dans le message. Un texte tapé mais pas ajouté
+bloque « Créer » (« Un commentaire est en cours de saisie : ajoutez-le ou effacez-le. »). Mêmes
+règles d'hôte qu'en édition : hors du `<form>` (« Créer » le vise par `form`), Échap gardé, et
+chargement différé par `actionCommentDraftsChunk.ts`, qui charge `ActionCommentDrafts.tsx`. La
+création les publie ensuite (voir « À la création » plus bas).
+
+**Garde de clôture** (`closingGuard`, désactivée par défaut ; compact : `actionEditor.closingGuard`,
+AAC et sections : `cagnotteModuleConfig.actionClosingGuard`). Comme la fiche compact legacy, un statut
+qui **devient** « À tester » ou « Terminé » (ou choisi tel à la création) exige une échéance et du
+temps déclaré (somme des sous-tâches cochées, sinon temps saisi) : « Renseignez la date de fin avant
+de terminer cette tâche : elle datera la clôture. » / « Renseignez le temps passé avant de terminer
+cette tâche. », sur leurs champs (en erreur générale sans champ de temps affiché). Règle pure
+`lib/actionClosingGuard.ts` : une exigence ne vaut que si la modale affiche de quoi la remplir.
+
+**Clôture par l'hôte** (`completeAction`). Un hôte peut remplacer `set_status` « done » par sa propre
+clôture : `useEditAction` l'appelle en dernier, après les champs et le temps passé. À la création,
+`useCreateAction` crée l'action « à faire » puis l'appelle en dernier, après les sous-tâches et les
+commentaires. Un refus n'annule pas la création : avertissement « L'action est créée, mais n'a pas pu
+être terminée » avec le motif (`notCompleted`), et `onCreated` reçoit « à faire ». Compact y branche
+`/costum/compact/done` (`useCompleteAction`) : crédits répartis et versés au portefeuille du contexte,
+notification du jalon, refus `noTime` / `alreadyDone` / `forbidden` affiché dans la modale (message de
+`actions.error_<code>`), « +N crédits » en toast — comme « Terminer » sur une ligne. Les autres
+statuts passent toujours par `set_status`. En retour, « Terminer » refusé faute de temps
+(`noTime`) ouvre la modale de l'action sur « Avancement » (`initialSection`, défilement et focus sur
+le temps).
 
 **Tags d'état.** Le backend range `totest`, `next` et `discuter` dans les tags (`set_status`). Quand
 `status` et `tags` sont actifs tous les deux, le champ Tags ne montre que les tags libres
@@ -692,6 +761,17 @@ une sous-tâche, le temps passé est en lecture seule (le temps saisi à la main
 `timeSpent` part égal à la somme des cochées. Un refus n'annule pas la création, qui créerait un
 doublon si on la refaisait : il arrête les sous-tâches suivantes. `useCreateAction` renvoie alors
 `subtasksNotSaved`, et un avertissement invite à les ajouter en modifiant l'action.
+
+Les **commentaires** saisis partent ensuite, un par un et dans l'ordre :
+`action.comment(buildCommentPayload(…))` puis `save()`. `buildCommentPayload` et la clé du brouillon
+viennent du module comment, importés en différé par leur fichier (`lib/commentPayload.ts`,
+`constants/queryKeys.ts`) : importer en différé l'entrée complète ôterait sa façade à la modale de
+l'espace (`SpaceModal`, preflight `lazy-entry-facades`). Comme pour les
+sous-tâches, un refus arrête les suivants sans annuler la création : `useCreateAction` renvoie
+`commentsNotPosted`, et un avertissement s'affiche. Ces commentaires sont fusionnés en un seul
+brouillon (`mergeDrafts`, `lib/actionCommentDrafts.ts`), garé sous `REFUSED_DRAFT` (doc/38) : le fil
+de l'action le remet dans son composer à l'ouverture, tant que le cache le garde (5 min, perdu au
+rechargement).
 
 **Candidatures** : le backend fait respecter `max` (et `min` au retrait) et répond alors
 `{success: false, content}` sans erreur HTTP ; `useCandidateAction` / `useLeaveAction` en font une
@@ -1009,7 +1089,7 @@ n'écrit plus rien.
 
 ## React Query
 
-14 clés (dont 7 préfixes pour invalidations) dans `constants/queryKeys.ts` :
+15 clés (dont 7 préfixes pour invalidations) dans `constants/queryKeys.ts` :
 
 | Key | Forme |
 |---|---|
@@ -1027,6 +1107,7 @@ n'écrit plus rien.
 | `PROJECT_ENTITY_PREFIX(projectId)` | `["cagnotte-project-entity", projectId]` |
 | `ACTION_ENTITY(actionId, userId)` | `["cagnotte-action-entity", actionId, userId]` — `useActionEntity` |
 | `ACTION_ENTITY_PREFIX(actionId)` | `["cagnotte-action-entity", actionId]` |
+| `ACTION_CAPTURES(actionId)` | `["cagnotte-action-captures", actionId]` — `useActionCaptures`, invalidée par les mutations de captures seules |
 
 **`COMMUN_RAW_DEPENSES`** est le `answers.<step>.depense` d'une réponse **tel que le document le
 porte** — la seconde entrée de cache (staleTime 60 s) par laquelle la fiche commun et

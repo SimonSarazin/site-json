@@ -2828,7 +2828,8 @@ import { CompactDashboardSectionSchema } from "@/modules/compact/schema";
 | `defaultActionFilter` | `"all" \| "todo" \| "done"` | Filtre d'actions à l'ouverture (défaut code `todo`) |
 | `actionEditor.enabled` | `boolean?` | Active les modales d'action du module cagnotte : clic sur une action de projet, « Nouvelle action » pour les membres du projet sélectionné, qui propose le jalon et la personne filtrés (la personne avec le champ `contributors`) |
 | `actionEditor.milestones` | `boolean?` | Panneau Jalons : crayon d'édition et « + » de création (admins du projet) |
-| `actionEditor.fields` | `string[]?` | Champs de la modale d'action : `milestone`, `dates`, `status`, `importance`, `tags`, `contributors`, `max`, `timeSpent`, `subtasks`, `candidatures` (défaut code `milestone` + `dates` + `contributors`) ; même vocabulaire que `cagnotteModuleConfig.actionFields` (AAC, sections cagnotte) |
+| `actionEditor.fields` | `string[]?` | Champs de la modale d'action : `milestone`, `dates`, `status`, `importance`, `tags`, `contributors`, `max`, `timeSpent`, `subtasks`, `candidatures`, `captures` (images rattachées à l'action, en édition), `comments` (fil de commentaires de l'action ; à la création, commentaires publiés avec l'action) (défaut code `milestone` + `dates` + `contributors`) ; même vocabulaire que `cagnotteModuleConfig.actionFields` (AAC, sections cagnotte) |
+| `actionEditor.closingGuard` | `boolean?` | Garde de clôture : passer à « À tester » ou « Terminé » exige une échéance et du temps déclaré, comme la fiche legacy (défaut non) |
 
 Les modales sont `ActionEditorDialog` / `MilestoneEditorDialog` (cf. [Module Cagnotte](18-module-cagnotte.md#éditeurs-autonomes-action-jalon)).
 

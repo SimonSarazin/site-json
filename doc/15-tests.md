@@ -603,19 +603,26 @@ D'autres tests CoForm couvrent : `formParser.test.ts` (parsing schéma de form),
 - `hooks/useProjectEntity.test.tsx` : cache de l'entité projet (un échec est relu au montage suivant, un succès est gardé)
 - `lib/actionEntityAdapter.test.ts` : entité `Action` du SDK → contexte d'édition (jalon absent ou introuvable, `max` legacy)
 - `lib/milestoneMutationHandlers.test.ts` : orchestration des paliers, dont `editProjectMilestone` (mode projet seul)
-- `actions/mutations/action.test.tsx` : ordre des écritures de `useEditAction`, création sans jalon, `extraInvalidate`
+- `actions/mutations/action.test.tsx` : ordre des écritures de `useEditAction` (temps passé ramené à 0 : effacé), création sans jalon, « Terminé » à la création clos par l'hôte en dernier (refus rendu, action gardée), `extraInvalidate`
 - `actions/mutations/milestone.test.tsx` : création des paliers, mode projet seul
 - `permissions/calculators/cagnotte.test.ts` : droits cagnotte (porteurs, création d'action dans un projet)
-- `schemaForm.test.ts` : schémas des formulaires (statuts visibles, dates FR ou ISO, crédits entiers)
-- `components/editors/ActionEditorDialog.test.tsx`, `MilestoneEditorDialog.test.tsx` : éditeurs autonomes (création puis fermeture, lecture seule, suppression, jalon lié ou projet seul)
-- `components/sections/parts/Action{Create,Edit}Dialog.features.test.tsx` : sections selon la liste des champs et ce que la modale envoie (détacher le jalon, dates renvoyées au changement de statut, max vidé, temps passé dérivé, tags d'état)
-- `components/sections/parts/actionFields/ActionSubtasksBlock.test.tsx`, `ActionCandidaturesBlock.test.tsx` : sous-tâches et candidatures enregistrées aussitôt
+- `schemaForm.test.ts` : schémas des formulaires (statuts visibles, dates ISO, crédits entiers)
+- `components/editors/ActionEditorDialog.test.tsx`, `MilestoneEditorDialog.test.tsx` : éditeurs autonomes (création puis fermeture, lecture seule, suppression, jalon lié ou projet seul, garde et clôture d'hôte transmises)
+- `components/sections/parts/Action{Create,Edit}Dialog.features.test.tsx` : sections selon la liste des champs et ce que la modale envoie (détacher le jalon, dates renvoyées au changement de statut, max vidé, temps passé dérivé, tags d'état, clôture d'hôte refusée à la création, « Action modifiée » après une sous-tâche ou une capture) ; fil de commentaires hors du formulaire (ses boutons n'enregistrent pas, Échap gardé par l'éditeur)
+- `components/sections/parts/actionFields/ActionSubtasksBlock.test.tsx`, `ActionCandidaturesBlock.test.tsx` : sous-tâches et candidatures enregistrées aussitôt (geste enregistré signalé à la modale)
+- `lib/imageCapture.test.ts` : formats des captures, réduction à 1920 px, réencodage au-delà de 1,5 Mo ou d'un gif, extension du nom, adresse lue contre le serveur, repli JPEG sur fond blanc
+- `hooks/useActionCaptures.test.tsx` : captures rendues avec une adresse absolue (chemin relatif du serveur)
+- `components/sections/parts/actionFields/ActionCapturesSection.test.tsx` : vignettes, lecture seule, retrait confirmé, collage dans la modale (pas dans le fil ni déjà pris en charge), formats refusés, dépôt mêlé signalé
+- `components/sections/parts/actionFields/ActionCommentsSection.test.tsx` : fil de l'action chargé en différé (`entity`, `scopeEntity` projet, `enabled`)
+- `lib/actionClosingGuard.test.ts` : garde de clôture (statut qui devient « À tester » ou « Terminé », exigences selon les champs affichés)
+- `components/editors/ActionEditorDialog.chargement.test.ts` : graphe des imports statiques de la modale, sans le module comment (le fil n'arrive que par l'import différé)
 
 #### Compact (`src/modules/compact/`)
 
 - `lib/compactActions.test.ts`, `lib/compactHeader.test.ts` : filtres, compteurs et en-tête du tableau de bord
-- `components/CompactDashboard.test.tsx` : modales d'action et de jalon — OFF sans `actionEditor`, ouverture au clic, champs de la config, « Nouvelle action » (jalon et personne filtrés proposés) et édition des jalons du panneau selon les droits
+- `components/CompactDashboard.test.tsx` : modales d'action et de jalon — OFF sans `actionEditor`, ouverture au clic, champs de la config, « Nouvelle action » (jalon et personne filtrés proposés), « Terminer » refusé faute de temps qui ouvre la modale sur « Avancement », et édition des jalons du panneau selon les droits
 - `lib/actionEditor.test.ts` : personne filtrée proposée en contributeur de l'action créée (avec un username)
+- `components/CompactActionDialogs.test.tsx` : avatars en URL absolue, jalon et personne proposés à la création, garde et section visée, « Terminé » par `/costum/compact/done` (crédits, refus traduit)
 - `utils/actionDateHelpers.test.ts` : helpers sur les dates d'actions
 - `utils/dataTransform.test.ts` : transformation des données cagnotte
 - `utils/format.test.ts` : formatage montants et affichage
