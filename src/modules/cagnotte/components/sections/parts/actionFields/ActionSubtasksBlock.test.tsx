@@ -31,7 +31,7 @@ const tasks = [
   { taskId: "b", task: "Relecture", checked: false, timeSpent: 0 },
 ];
 
-function renderBlock(props: { tasksValue?: unknown; canEdit?: boolean } = {}) {
+function renderBlock(props: { tasksValue?: unknown; canEdit?: boolean; actionDone?: boolean; onChanged?: () => void } = {}) {
   return render(
     <ActionSubtasksBlock
       actionCtx={ctx}
@@ -39,6 +39,8 @@ function renderBlock(props: { tasksValue?: unknown; canEdit?: boolean } = {}) {
       tasksValue={"tasksValue" in props ? props.tasksValue : tasks}
       userId="u1"
       canEdit={props.canEdit ?? true}
+      actionDone={props.actionDone}
+      onChanged={props.onChanged}
     />,
   );
 }
@@ -48,6 +50,16 @@ const lastOperation = () => mocks.mutate.mock.lastCall?.[0];
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.pending = false;
+});
+
+describe("ActionSubtasksBlock — action terminée", () => {
+  it("plus d'ajout, comme le legacy ; cocher reste possible", () => {
+    renderBlock({ actionDone: true });
+
+    expect(screen.getByText("ActionFields.subtasks.doneLocked")).toBeTruthy();
+    expect(screen.queryByLabelText("ActionFields.subtasks.addPlaceholder")).toBeNull();
+    expect(screen.getAllByRole("checkbox").every((box) => !box.hasAttribute("disabled"))).toBe(true);
+  });
 });
 
 describe("ActionSubtasksBlock — lecture", () => {
@@ -127,6 +139,16 @@ describe("ActionSubtasksBlock — gestes", () => {
     fireEvent.click(screen.getByLabelText('ActionFields.subtasks.remove {"name":"Relecture"}'));
 
     expect(lastOperation().operation).toEqual({ kind: "remove", taskId: "b" });
+  });
+
+  it("geste enregistré : signalé à la modale ; en attente, non", () => {
+    const onChanged = vi.fn();
+    renderBlock({ onChanged });
+
+    fireEvent.click(screen.getByLabelText('ActionFields.subtasks.remove {"name":"Relecture"}'));
+    expect(onChanged).not.toHaveBeenCalled();
+    act(() => mocks.mutate.mock.lastCall?.[1].onSuccess());
+    expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
   it("pendant une écriture, tout est figé", () => {

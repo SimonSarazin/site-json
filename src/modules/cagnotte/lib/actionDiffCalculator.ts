@@ -27,9 +27,9 @@ export type DiffActionPrevious = {
   status: ActionStatus;
   tags: string[];
   contributors: Array<{ id: string; name?: string }>;
-  /** Timestamp ms, formaté par `formatTimestampToFrenchDate` pour la comparaison. */
+  /** Timestamp ms, formaté par `formatTimestamp` pour la comparaison. */
   date_start?: number;
-  /** Timestamp ms, formaté par `formatTimestampToFrenchDate` pour la comparaison. */
+  /** Timestamp ms, formaté par `formatTimestamp` pour la comparaison. */
   date_end?: number;
   /** `""` = sans jalon. */
   milestoneId?: string;
@@ -70,7 +70,7 @@ export interface CalculateActionDiffParams {
   previous: DiffActionPrevious;
   next: DiffActionNext;
   /** Timestamp → valeur d'un champ date du formulaire ; injecté pour rester sans date-fns. */
-  formatTimestampToFrenchDate: (ts?: number) => string;
+  formatTimestamp: (ts?: number) => string;
   /**
    * Renvoie les dates non vides quand le statut change : `set_status` les efface sur
    * todo / next / discuter, elles sont réécrites juste après.
@@ -119,7 +119,7 @@ export function applyContributorChanges(
 }
 
 export function calculateActionDiff(params: CalculateActionDiffParams): ActionUpdateFields {
-  const { previous, next, formatTimestampToFrenchDate, keepDatesOnStatusChange = false } = params;
+  const { previous, next, formatTimestamp, keepDatesOnStatusChange = false } = params;
   const updates: ActionUpdateFields = {};
 
   if (next.name !== previous.name) updates.name = next.name;
@@ -159,8 +159,8 @@ export function calculateActionDiff(params: CalculateActionDiffParams): ActionUp
     );
   }
 
-  const previousStartDate = formatTimestampToFrenchDate(previous.date_start);
-  const previousEndDate = formatTimestampToFrenchDate(previous.date_end);
+  const previousStartDate = formatTimestamp(previous.date_start);
+  const previousEndDate = formatTimestamp(previous.date_end);
   const nextStartDate = next.startDate.trim();
   const nextEndDate = next.endDate.trim();
   if (nextStartDate !== previousStartDate) {

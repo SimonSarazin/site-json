@@ -1,14 +1,23 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { Project } from "@communecter/cocolight-api-client";
 import type { ActionMutationContext } from "@/modules/cagnotte/actions/mutations";
+import { COMMENT_QUERY_KEYS } from "@/modules/comment";
 
 /**
  * La modale de création : mêmes sections que l'édition selon la liste des champs, et ce
- * qu'elle envoie. Les sélecteurs Radix sont remplacés par des `<select>` natifs.
+ * qu'elle envoie. Les sélecteurs Radix sont remplacés par des `<select>` natifs, la section
+ * des commentaires à publier par un témoin.
  */
 
-const mocks = vi.hoisted(() => ({ mutate: vi.fn(), newTag: "neuf", toastWarning: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  mutate: vi.fn(),
+  newTag: "neuf",
+  toastWarning: vi.fn(),
+  draft: { text: "Penser au devis", mentions: [], images: [] },
+}));
 
 // jsdom ne fournit pas ResizeObserver, dont la case à cocher Radix a besoin.
 class ResizeObserverStub {
@@ -70,21 +79,39 @@ vi.mock("./actionFields/ActionStatusSelect", () => ({
   ),
 }));
 
+interface DraftsWitnessProps {
+  drafts: { drafts: unknown[]; onDraftsChange: (drafts: unknown[]) => void; onPendingChange: (pending: boolean) => void };
+}
+
+vi.mock("./actionFields/ActionCommentsSection", () => ({
+  ActionCommentDraftsSection: ({ drafts }: DraftsWitnessProps) => (
+    <section aria-label="comment-drafts">
+      {/* Sans `type`, comme les boutons du module comment : dans le <form>, il créerait l'action. */}
+      <button onClick={() => drafts.onDraftsChange([...drafts.drafts, mocks.draft])}>ajouter-commentaire</button>
+      <button onClick={() => drafts.onPendingChange(true)}>saisie-en-cours</button>
+    </section>
+  ),
+}));
+
 const { ActionCreateDialog } = await import("./ActionCreateDialog");
 
 const ctx = {} as ActionMutationContext;
+const project = { id: "p1" } as unknown as Project;
+let queryClient: QueryClient;
 
 function renderDialog(props: Partial<Parameters<typeof ActionCreateDialog>[0]> = {}) {
   return render(
-    <ActionCreateDialog
-      open
-      onOpenChange={vi.fn()}
-      actionCtx={ctx}
-      milestoneId="m1"
-      milestoneTitle="Jalon 1"
-      projectEntity={null}
-      {...props}
-    />,
+    <QueryClientProvider client={queryClient}>
+      <ActionCreateDialog
+        open
+        onOpenChange={vi.fn()}
+        actionCtx={ctx}
+        milestoneId="m1"
+        milestoneTitle="Jalon 1"
+        projectEntity={null}
+        {...props}
+      />
+    </QueryClientProvider>,
   );
 }
 
@@ -97,6 +124,7 @@ const sent = () => mocks.mutate.mock.lastCall?.[0];
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.newTag = "neuf";
+  queryClient = new QueryClient();
 });
 
 describe("ActionCreateDialog — liste des champs", () => {
@@ -240,6 +268,45 @@ describe("ActionCreateDialog — envoi", () => {
   });
 });
 
+describe("ActionCreateDialog — garde de clôture", () => {
+  const setStatus = (value: string) => fireEvent.change(screen.getByLabelText("status"), { target: { value } });
+
+  it("créer « Terminé » sans temps déclaré est refusé ; sans garde, accepté", async () => {
+    renderDialog({ features: { status: true, timeSpent: true }, closingGuard: true });
+    typeName("Atelier");
+    setStatus("done");
+    submit();
+    expect(await screen.findByText("ActionFields.closingGuard.timeSpent")).toBeTruthy();
+    expect(mocks.mutate).not.toHaveBeenCalled();
+  });
+
+  it("sans garde : la création part telle quelle", async () => {
+    renderDialog({ features: { status: true, timeSpent: true } });
+    typeName("Atelier");
+    setStatus("done");
+    submit();
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("ActionCreateDialog — clôture de l'hôte", () => {
+  it("transmise à la création ; refusée : avertissement, « à faire » rendu à l'hôte", async () => {
+    const completeAction = vi.fn();
+    const onSuccess = vi.fn();
+    renderDialog({ features: { status: true }, completeAction, onSuccess });
+    typeName("Atelier");
+    fireEvent.change(screen.getByLabelText("status"), { target: { value: "done" } });
+    submit();
+
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
+    expect(sent()).toMatchObject({ status: "done", complete: completeAction });
+    act(() => mocks.mutate.mock.lastCall?.[1].onSuccess({ actionId: "act-new", notCompleted: "Aucun temps" }));
+
+    expect(mocks.toastWarning).toHaveBeenCalledWith("ActionFields.status.notCompleted", { description: "Aucun temps" });
+    expect(onSuccess).toHaveBeenCalledWith({ actionId: "act-new", status: "todo" });
+  });
+});
+
 describe("ActionCreateDialog — sous-tâches", () => {
   const labelInput = () => screen.getByLabelText("ActionFields.subtasks.addPlaceholder");
   const addSubtask = (label: string, minutes = "") => {
@@ -351,6 +418,69 @@ describe("ActionCreateDialog — sous-tâches", () => {
     expect(screen.getByText("Maquette")).toBeTruthy();
 
     fireEvent.keyDown(screen.getByLabelText("ActionFields.name.label"), { key: "Escape" });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});
+
+describe("ActionCreateDialog — commentaires à publier", () => {
+  it("sans projet ou sans le champ : pas de section ; l'avis ne parle plus que des captures", () => {
+    const { unmount } = renderDialog({ features: { comments: true, captures: true } });
+    expect(screen.queryByLabelText("comment-drafts")).toBeNull();
+    expect(screen.getByText("ActionFields.afterCreate.captures")).toBeTruthy();
+    unmount();
+
+    renderDialog({ features: {}, projectEntity: project });
+    expect(screen.queryByLabelText("comment-drafts")).toBeNull();
+    expect(screen.queryByText("ActionFields.afterCreate.captures")).toBeNull();
+  });
+
+  it("hors du formulaire : ses boutons ne créent pas l'action ; les brouillons partent avec la création", async () => {
+    const { container } = renderDialog({ features: { comments: true }, projectEntity: project });
+    const section = screen.getByLabelText("comment-drafts");
+    expect(container.ownerDocument.querySelector("form")?.contains(section)).toBe(false);
+
+    typeName("Atelier");
+    fireEvent.click(screen.getByText("ajouter-commentaire"));
+    expect(mocks.mutate).not.toHaveBeenCalled();
+
+    submit();
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
+    expect(sent()).toMatchObject({ name: "Atelier", comments: [mocks.draft] });
+  });
+
+  it("sans brouillon : rien à publier", async () => {
+    renderDialog({ features: { comments: true }, projectEntity: project });
+    typeName("Atelier");
+    submit();
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
+    expect(sent()).not.toHaveProperty("comments");
+  });
+
+  it("un commentaire en cours de saisie bloque la création, et le dit", async () => {
+    renderDialog({ features: { comments: true }, projectEntity: project });
+    typeName("Atelier");
+    fireEvent.click(screen.getByText("saisie-en-cours"));
+    submit();
+
+    expect(await screen.findByText("ActionFields.comments.drafts.pending")).toBeTruthy();
+    expect(mocks.mutate).not.toHaveBeenCalled();
+  });
+
+  it("commentaires non publiés : avertissement, et brouillon gardé pour le fil de l'action", async () => {
+    const onOpenChange = vi.fn();
+    renderDialog({ features: { comments: true }, projectEntity: project, userId: "u1", onOpenChange });
+    typeName("Atelier");
+    fireEvent.click(screen.getByText("ajouter-commentaire"));
+    submit();
+
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
+    act(() => mocks.mutate.mock.lastCall?.[1].onSuccess({ actionId: "act-new", commentsNotPosted: [mocks.draft] }));
+
+    expect(mocks.toastWarning).toHaveBeenCalledWith('ActionFields.comments.toasts.notPosted {"count":1}');
+    const key = COMMENT_QUERY_KEYS.REFUSED_DRAFT({ type: "actions", id: "act-new", path: null }, "u1");
+    await waitFor(() =>
+      expect(queryClient.getQueryData(key)).toEqual({ text: "Penser au devis", mentions: [], parentId: null, images: [] }),
+    );
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

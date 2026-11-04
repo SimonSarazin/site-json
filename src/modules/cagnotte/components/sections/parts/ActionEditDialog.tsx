@@ -5,26 +5,23 @@
  * différence avec l'action ouverte (`calculateActionDiff`), sans appel si rien ne change.
  */
 import "@/modules/cagnotte/i18n";
-import { useEffect, useMemo } from "react";
-import { useForm, type FieldErrors } from "react-hook-form";
+import { useEffect, useId, useMemo, useState } from "react";
+import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, CalendarDays, Check, Flag, ListChecks, Loader2, Lock, Trash2, Users } from "lucide-react";
+import { Check, ListChecks, Loader2, Lock, Trash2, Users } from "lucide-react";
 import type { Project } from "@communecter/cocolight-api-client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { TagsInput } from "@/components/form/TagsInput";
-import { SelectMember, type SelectMemberValue } from "@/components/form/SelectMember";
+import type { SelectMemberValue } from "@/components/form/SelectMember";
 import { useT } from "@/hooks/useT";
 import { showSuccessToast } from "@/lib/toastUtils";
-import { cn } from "@/lib/utils";
 import { useEditAction, type ActionMutationContext } from "@/modules/cagnotte/actions/mutations";
 import { actionEditFormSchema, type ActionEditFormData } from "@/modules/cagnotte/schemaForm";
 import { timestampToIso } from "@/modules/cagnotte/utils/actionDateHelpers";
 import { calculateActionDiff } from "@/modules/cagnotte/lib/actionDiffCalculator";
+import { closingGuardIssues, type ClosingGuardIssue } from "@/modules/cagnotte/lib/actionClosingGuard";
 import { candidatureState } from "@/modules/cagnotte/lib/actionCandidatures";
 import { mergeStatusTags, withoutStatusTags } from "@/modules/cagnotte/lib/actionStatus";
 import { readTasks } from "@/modules/cagnotte/lib/actionTasks";
@@ -32,30 +29,32 @@ import { getApiErrorMessage } from "@/modules/cagnotte/lib/milestoneMutationHand
 import { findMilestoneName } from "@/modules/cagnotte/lib/projectMilestoneOptions";
 import type { CagnotteActionStatus } from "@/modules/cagnotte/permissions/types";
 import {
-  DEFAULT_ACTION_FIELDS,
-  featuresFromFields,
+  DEFAULT_ACTION_FEATURES,
   type ActionDialogFeatures,
   type ActionMilestoneOption,
   type EditingActionContext,
 } from "@/modules/cagnotte/types";
+import { toNullableNumber } from "@/modules/cagnotte/utils/coerce";
 import { ActionCandidaturesBlock, CandidatureBadge, type CandidatePeople } from "./actionFields/ActionCandidaturesBlock";
+import { ActionCapturesSection, type ActionCapturesLive } from "./actionFields/ActionCapturesSection";
+import { ActionCommentsSection, type ActionCommentsLive } from "./actionFields/ActionCommentsSection";
 import { ActionContextLine, type ActionDialogContext } from "./actionFields/ActionContextLine";
-import { ActionDateTimeFields } from "./actionFields/ActionDateTimeFields";
 import { ActionDialogHeader } from "./actionFields/ActionDialogHeader";
-import { ActionImportanceSelect } from "./actionFields/ActionImportanceSelect";
-import { ActionMilestoneSelect } from "./actionFields/ActionMilestoneSelect";
+import {
+  ActionContributorsField,
+  ActionFormAlerts,
+  ActionMaxField,
+  ActionScheduleSection,
+  ActionTitleField,
+  ActionTrackingSection,
+} from "./actionFields/ActionFormSections";
 import { ActionSection } from "./actionFields/ActionSection";
-import { ActionStatusSelect } from "./actionFields/ActionStatusSelect";
 import { ActionSubtasksBlock } from "./actionFields/ActionSubtasksBlock";
 import { SubtasksProgress } from "./actionFields/ActionSubtasksList";
 import { ActionTimeSpentFields } from "./actionFields/ActionTimeSpentFields";
-import { preventCloseOnInlineEscape, sectionGridClass } from "./actionFields/layout";
+import { preventCloseOnInlineEscape } from "./actionFields/layout";
 
 export type { EditingActionContext };
-
-/** Champ nombre facultatif : vide → `null`. */
-const toNullableNumber = (value: unknown) =>
-  value === "" || value === null || value === undefined ? null : Number(value);
 
 /** Sous-tâches de l'action relue après chaque écriture. */
 export interface ActionSubtasksLive {
@@ -63,6 +62,8 @@ export interface ActionSubtasksLive {
   /** Utilisateur connecté : auteur des sous-tâches ajoutées et des coches. */
   userId: string;
   canEdit: boolean;
+  /** Action terminée : plus d'ajout de sous-tâche. */
+  actionDone?: boolean;
 }
 
 /** Candidatures de l'action relue après chaque écriture. */
@@ -107,9 +108,17 @@ export interface ActionEditDialogProps {
   subtasks?: ActionSubtasksLive;
   /** Candidatures de la section « Candidatures » (avec `features.candidatures`). */
   candidatures?: ActionCandidaturesLive;
+  /** Images de la section « Captures » (avec `features.captures`), hors du formulaire. */
+  captures?: ActionCapturesLive;
+  /** Fil de la section « Commentaires » (avec `features.comments`), hors du formulaire. */
+  comments?: ActionCommentsLive;
+  /** Passer à « À tester » ou « Terminé » exige échéance et temps déclaré (`closingGuardIssues`). */
+  closingGuard?: boolean;
+  /** Clôture propre à l'hôte, à la place de `set_status` « done » (cf. `useEditAction`). */
+  completeAction?: (actionId: string) => Promise<void>;
+  /** Section visée à l'ouverture : « Avancement », pour déclarer le temps. */
+  initialSection?: "progress";
 }
-
-const DEFAULT_FEATURES = featuresFromFields(DEFAULT_ACTION_FIELDS);
 
 export function ActionEditDialog({
   open,
@@ -119,7 +128,7 @@ export function ActionEditDialog({
   milestoneTitle,
   projectEntity,
   onSuccess,
-  features = DEFAULT_FEATURES,
+  features = DEFAULT_ACTION_FEATURES,
   milestones = [],
   readOnly = false,
   creditsReadOnly = false,
@@ -130,9 +139,17 @@ export function ActionEditDialog({
   onDelete,
   subtasks,
   candidatures,
+  captures,
+  comments,
+  closingGuard = false,
+  completeAction,
+  initialSection,
 }: ActionEditDialogProps) {
   const t = useT("modules/cagnotte");
+  const formId = useId();
   const mutation = useEditAction(actionCtx);
+  // Sous-tâches et captures s'enregistrent hors du formulaire : « Enregistrer » doit le savoir.
+  const [savedOutsideForm, setSavedOutsideForm] = useState(false);
   const withMilestoneSelect = !!features.milestone;
   const withDates = !!features.dates;
   const withStatus = !!features.status;
@@ -190,6 +207,19 @@ export function ActionEditDialog({
 
   const onValid = (data: ActionEditFormData) => {
     if (readOnly) return;
+    const closingIssues = closingGuard
+      ? closingGuardIssues({
+          previousStatus: editingAction.action.status,
+          status: data.status,
+          endDate: data.endDate,
+          minutes: timeSpentFromSubtasks ? subtasksMinutes : (data.timeSpent ?? 0),
+          features,
+        })
+      : [];
+    if (closingIssues.length > 0) {
+      showClosingIssues(closingIssues);
+      return;
+    }
     const updates = calculateActionDiff({
       previous: { ...editingAction.action, milestoneId: editingAction.milestoneId },
       next: {
@@ -208,14 +238,18 @@ export function ActionEditDialog({
         ...(withTimeSpent && !timeSpentFromSubtasks ? { timeSpent: data.timeSpent ?? 0 } : {}),
         ...(withTimeSpent ? { timeSharing: data.timeSharing ?? "split" } : {}),
       },
-      formatTimestampToFrenchDate: timestampToIso,
+      formatTimestamp: timestampToIso,
       // `set_status` peut effacer les dates : renvoyées même quand le champ est masqué.
       keepDatesOnStatusChange: true,
     });
 
     if (Object.keys(updates).length === 0) {
-      // Rien de modifié : pas d'appel, on informe et on ferme.
-      showSuccessToast("ActionsSection.toasts.noModification.title", t);
+      // Formulaire inchangé : pas d'appel, on informe et on ferme. Une sous-tâche ou une capture
+      // enregistrée a déjà modifié l'action.
+      showSuccessToast(
+        savedOutsideForm ? "ActionsSection.toasts.actionUpdated.title" : "ActionsSection.toasts.noModification.title",
+        t,
+      );
       onOpenChange(false);
       return;
     }
@@ -227,6 +261,7 @@ export function ActionEditDialog({
         updates,
         name: data.name,
         contributorIdsBefore: editingAction.action.contributors.map((contributor) => contributor.id),
+        complete: completeAction,
       },
       {
         onSuccess: () => {
@@ -241,6 +276,16 @@ export function ActionEditDialog({
     );
   };
 
+  /** Messages de la garde sur leurs champs ; sans champ de temps affiché, en erreur générale. */
+  const showClosingIssues = (issues: readonly ClosingGuardIssue[]) => {
+    for (const issue of issues) {
+      const message = `ActionFields.closingGuard.${issue}`;
+      if (issue === "endDate") form.setError("endDate", { type: "closing", message });
+      else if (withTimeSpent) form.setError("timeSpent", { type: "closing", message });
+      else form.setError("root", { type: "closing", message: String(t(message)) });
+    }
+  };
+
   const onInvalid = (errors: FieldErrors<ActionEditFormData>) => {
     const hasVisibleError = (
       ["name", "credits", "startDate", "endDate", "milestoneId", "max", "timeSpent"] as const
@@ -253,14 +298,11 @@ export function ActionEditDialog({
     }
   };
 
-  const status = form.watch("status");
-  const tags = form.watch("tags");
-  const contributors = form.watch("contributors");
-  const startDate = form.watch("startDate");
-  const endDate = form.watch("endDate");
-  const selectedMilestoneId = form.watch("milestoneId") ?? "";
-  const importance = form.watch("importance") ?? "";
-  const timeSharing = form.watch("timeSharing") ?? "split";
+  const [status, tags, contributors, startDate, endDate, watchedMilestoneId, importance, timeSharing] = useWatch({
+    control: form.control,
+    name: ["status", "tags", "contributors", "startDate", "endDate", "milestoneId", "importance", "timeSharing"],
+  });
+  const selectedMilestoneId = watchedMilestoneId ?? "";
 
   const errorText = (message?: string) => (message ? String(t(message)) : undefined);
   const { errors } = form.formState;
@@ -269,41 +311,43 @@ export function ActionEditDialog({
       (selectedMilestoneId ? String(t("ActionFields.milestone.missing")) : undefined)
     : milestoneTitle || undefined;
 
-  const trackingCount = [withStatus, withMilestoneSelect, withImportance].filter(Boolean).length;
   const taskList = subtasks ? readTasks(subtasks.tasksValue) : null;
   const candidateCount = candidatures?.contributors.length ?? 0;
 
   const maxField = withMax ? (
-    <label htmlFor="edit-action-max" className="flex items-center gap-1.5">
-      {String(t("ActionFields.max.inline"))}
-      <Input
-        id="edit-action-max"
-        type="number"
-        min={1}
-        step="1"
-        placeholder="—"
-        aria-label={String(t("ActionFields.max.label"))}
-        {...form.register("max", { setValueAs: toNullableNumber })}
-        disabled={locked}
-        readOnly={maxReadOnly}
-        aria-invalid={!!errors.max}
-        className="h-8 w-16"
-      />
-    </label>
+    <ActionMaxField
+      idPrefix="edit-action"
+      registration={form.register("max", { setValueAs: toNullableNumber })}
+      invalid={!!errors.max}
+      readOnly={maxReadOnly}
+      disabled={locked}
+    />
   ) : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="gap-0 overflow-hidden border bg-card p-0 sm:max-w-2xl"
+        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden border bg-card p-0 sm:max-h-[min(calc(100dvh-2rem),max(calc(100dvh-5rem),30rem))] sm:max-w-2xl"
         onEscapeKeyDown={preventCloseOnInlineEscape}
+        onOpenAutoFocus={(event) => {
+          if (initialSection !== "progress") return;
+          // Ouverte pour déclarer le temps : la section « Avancement », et le champ du temps s'il se saisit.
+          const time = document.getElementById("edit-action-time-spent");
+          const target = time ?? document.getElementById("edit-action-progress");
+          if (!target) return;
+          event.preventDefault();
+          target.scrollIntoView?.({ block: "center" });
+          if (time instanceof HTMLInputElement && !time.readOnly && !time.disabled) time.focus();
+        }}
       >
         <ActionDialogHeader title={String(t("ActionsSection.editActionDialog.title"))}>
           {context ? <ActionContextLine context={context} milestoneName={milestoneName} /> : null}
         </ActionDialogHeader>
 
-        <form onSubmit={form.handleSubmit(onValid, onInvalid)} className="contents">
-          <div className="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-5">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+          {/* Le formulaire n'enveloppe que les champs : captures et fil de commentaires, hors du
+              <form>, ne peuvent pas enregistrer l'action ; « Enregistrer » le vise par `form`. */}
+          <form id={formId} onSubmit={form.handleSubmit(onValid, onInvalid)} className="space-y-4">
             {readOnly ? (
               <Alert aria-live="polite">
                 <Lock className="h-4 w-4" />
@@ -311,107 +355,42 @@ export function ActionEditDialog({
               </Alert>
             ) : null}
 
-            <div className="space-y-2">
-              <Label htmlFor="edit-action-name">{String(t("ActionFields.name.label"))}</Label>
-              <Input
-                id="edit-action-name"
-                {...form.register("name")}
-                placeholder={String(t("ActionFields.name.placeholder"))}
-                disabled={locked}
-                aria-invalid={!!errors.name}
-                className="h-12 text-base font-semibold"
-              />
-              {errors.name ? <p className="text-xs text-destructive">{errorText(errors.name.message)}</p> : null}
-            </div>
+            <ActionTitleField
+              idPrefix="edit-action"
+              registration={form.register("name")}
+              error={errorText(errors.name?.message)}
+              disabled={locked}
+            />
 
-            {trackingCount > 0 || withTags ? (
-              <ActionSection id="edit-action-tracking" icon={Flag} title={String(t("ActionFields.sections.tracking"))}>
-                {trackingCount > 0 ? (
-                  <div className={sectionGridClass(trackingCount)}>
-                    {withStatus ? (
-                      <ActionStatusSelect
-                        id="edit-action-status"
-                        value={status}
-                        onChange={(value) => form.setValue("status", value)}
-                        disabled={locked}
-                      />
-                    ) : null}
-                    {withMilestoneSelect ? (
-                      <ActionMilestoneSelect
-                        id="edit-action-milestone"
-                        value={selectedMilestoneId}
-                        onChange={(value) => form.setValue("milestoneId", value)}
-                        milestones={milestones}
-                        disabled={locked}
-                      />
-                    ) : null}
-                    {withImportance ? (
-                      <ActionImportanceSelect
-                        id="edit-action-importance"
-                        value={importance}
-                        onChange={(value) => form.setValue("importance", value)}
-                        disabled={locked}
-                      />
-                    ) : null}
-                  </div>
-                ) : null}
-                {withTags ? (
-                  <div className="space-y-2">
-                    <Label>{String(t("ActionFields.tags.label"))}</Label>
-                    <TagsInput
-                      tags={tags}
-                      onTagsChange={(value) => form.setValue("tags", statusOwnsTags ? withoutStatusTags(value) : value)}
-                      maxTags={10}
-                      texts={{
-                        placeholder: String(t("ActionFields.tags.placeholder")),
-                        maxReached: String(t("ActionFields.tags.maxReached")),
-                      }}
-                    />
-                  </div>
-                ) : null}
-              </ActionSection>
-            ) : null}
+            <ActionTrackingSection
+              idPrefix="edit-action"
+              features={features}
+              status={status}
+              onStatusChange={(value) => form.setValue("status", value)}
+              milestoneId={selectedMilestoneId}
+              onMilestoneChange={(value) => form.setValue("milestoneId", value)}
+              milestones={milestones}
+              importance={importance ?? ""}
+              onImportanceChange={(value) => form.setValue("importance", value)}
+              tags={tags}
+              onTagsChange={(value) => form.setValue("tags", value)}
+              disabled={locked}
+            />
 
-            <ActionSection
-              id="edit-action-schedule"
-              icon={CalendarDays}
-              title={String(t(withDates ? "ActionFields.sections.schedule" : "ActionFields.sections.reward"))}
-            >
-              <div className={cn("grid grid-cols-1 gap-3", withDates && "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8.5rem]")}>
-                {withDates ? (
-                  <ActionDateTimeFields
-                    idPrefix="edit-action"
-                    startDate={startDate}
-                    endDate={endDate}
-                    onStartDateChange={(value) => form.setValue("startDate", value)}
-                    onEndDateChange={(value) => form.setValue("endDate", value)}
-                    startError={errorText(errors.startDate?.message)}
-                    endError={errorText(errors.endDate?.message)}
-                    disabled={locked}
-                  />
-                ) : null}
-                <div className="min-w-0 space-y-2">
-                  <Label htmlFor="edit-action-credits">{String(t("ActionFields.credits.label"))}</Label>
-                  <div className="relative">
-                    <Input
-                      id="edit-action-credits"
-                      type="number"
-                      min={0}
-                      step="1"
-                      {...form.register("credits", { valueAsNumber: true })}
-                      disabled={locked}
-                      readOnly={creditsReadOnly}
-                      aria-invalid={!!errors.credits}
-                      className={cn("pr-16", withDates ? "" : "sm:w-44")}
-                    />
-                    <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
-                      {String(t("ActionFields.credits.unit"))}
-                    </span>
-                  </div>
-                  {errors.credits ? <p className="text-xs text-destructive">{errorText(errors.credits.message)}</p> : null}
-                </div>
-              </div>
-            </ActionSection>
+            <ActionScheduleSection
+              idPrefix="edit-action"
+              withDates={withDates}
+              startDate={startDate}
+              endDate={endDate}
+              onStartDateChange={(value) => form.setValue("startDate", value)}
+              onEndDateChange={(value) => form.setValue("endDate", value)}
+              startError={errorText(errors.startDate?.message)}
+              endError={errorText(errors.endDate?.message)}
+              creditsRegistration={form.register("credits", { valueAsNumber: true })}
+              creditsError={errorText(errors.credits?.message)}
+              creditsReadOnly={creditsReadOnly}
+              disabled={locked}
+            />
 
             {subtasks || withTimeSpent ? (
               <ActionSection
@@ -427,6 +406,8 @@ export function ActionEditDialog({
                     tasksValue={subtasks.tasksValue}
                     userId={subtasks.userId}
                     canEdit={subtasks.canEdit}
+                    actionDone={subtasks.actionDone}
+                    onChanged={() => setSavedOutsideForm(true)}
                   />
                 ) : null}
                 {subtasks && withTimeSpent ? <Separator /> : null}
@@ -441,7 +422,7 @@ export function ActionEditDialog({
                         : form.register("timeSpent", { setValueAs: (value) => toNullableNumber(value) ?? 0 })
                     }
                     fromSubtasks={timeSpentFromSubtasks}
-                    sharing={timeSharing}
+                    sharing={timeSharing ?? "split"}
                     onSharingChange={(value) => form.setValue("timeSharing", value)}
                     error={errorText(errors.timeSpent?.message)}
                     disabled={locked}
@@ -488,68 +469,59 @@ export function ActionEditDialog({
                   />
                 ) : null}
                 {withContributors ? (
-                  <div className="space-y-2" role="group" aria-labelledby="edit-action-assign-label">
-                    <Label id="edit-action-assign-label">{String(t("ActionFields.contributors.label"))}</Label>
-                    <SelectMember
-                      entity={projectEntity}
-                      value={contributors}
-                      onChange={(next) => form.setValue("contributors", Array.isArray(next) ? next : next ? [next] : [])}
-                      multiple
-                      searchType="citoyens"
-                      disabled={locked}
-                      placeholder={String(t("ActionFields.contributors.placeholder"))}
-                      searchPlaceholder={String(t("ActionFields.contributors.placeholder"))}
-                    />
-                  </div>
+                  <ActionContributorsField
+                    idPrefix="edit-action"
+                    project={projectEntity}
+                    value={contributors}
+                    onChange={(next) => form.setValue("contributors", next)}
+                    disabled={locked}
+                  />
                 ) : null}
               </ActionSection>
             ) : null}
+          </form>
 
-            {errors.root?.message ? (
-              <Alert variant="destructive" aria-live="polite">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>{errors.root.message}</AlertDescription>
-              </Alert>
-            ) : null}
+          {captures ? (
+            <ActionCapturesSection
+              idPrefix="edit-action"
+              captures={captures}
+              onChanged={() => setSavedOutsideForm(true)}
+            />
+          ) : null}
 
-            {isPending ? (
-              <Alert aria-live="polite" className="border-primary/20 bg-primary/5 text-primary">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <AlertDescription className="text-primary">
-                  {String(t("ActionsSection.editActionDialog.updatingState"))}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-          </div>
+          {comments ? <ActionCommentsSection idPrefix="edit-action" comments={comments} /> : null}
 
-          <DialogFooter className={cn("border-t border-primary/25 bg-accent/40 px-6 py-4", onDelete && "sm:justify-between")}>
-            {onDelete ? (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={onDelete}
-                disabled={isPending}
-                className="text-destructive hover:text-destructive"
-              >
-                <Trash2 className="h-4 w-4" />
-                {String(t("ActionsSection.actionsButtons.delete"))}
-              </Button>
-            ) : null}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
-                {String(t("ActionsSection.editActionDialog.cancel"))}
-              </Button>
-              {readOnly ? null : (
-                <Button type="submit" disabled={isPending}>
-                  {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                  {isPending
-                    ? String(t("ActionsSection.editActionDialog.submitting"))
-                    : String(t("ActionsSection.editActionDialog.submit"))}
-                </Button>
-              )}
-            </div>
-          </DialogFooter>
-        </form>
+          <ActionFormAlerts
+            error={errors.root?.message}
+            pending={isPending ? String(t("ActionsSection.editActionDialog.updatingState")) : undefined}
+          />
+        </div>
+
+        <DialogFooter className="flex-row items-center justify-end gap-2 border-t border-primary/25 bg-accent/40 px-4 py-3 sm:px-6 sm:py-4">
+          {onDelete ? (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={onDelete}
+              disabled={isPending}
+              className="mr-auto px-2.5 text-destructive hover:text-destructive sm:px-3"
+            >
+              <Trash2 className="h-4 w-4" />
+              <span className="max-sm:sr-only">{String(t("ActionsSection.actionsButtons.delete"))}</span>
+            </Button>
+          ) : null}
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
+            {String(t("ActionsSection.editActionDialog.cancel"))}
+          </Button>
+          {readOnly ? null : (
+            <Button type="submit" form={formId} disabled={isPending}>
+              {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+              {isPending
+                ? String(t("ActionsSection.editActionDialog.submitting"))
+                : String(t("ActionsSection.editActionDialog.submit"))}
+            </Button>
+          )}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

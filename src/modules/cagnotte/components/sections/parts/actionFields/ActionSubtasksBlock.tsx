@@ -17,9 +17,21 @@ interface ActionSubtasksBlockProps {
   userId: string;
   /** Droit de modifier l'action (`canEditAction`). */
   canEdit: boolean;
+  /** Action terminée : plus d'ajout, comme le legacy ; cocher et modifier restent possibles. */
+  actionDone?: boolean;
+  /** Après chaque geste enregistré. */
+  onChanged?: () => void;
 }
 
-export function ActionSubtasksBlock({ actionCtx, actionId, tasksValue, userId, canEdit }: ActionSubtasksBlockProps) {
+export function ActionSubtasksBlock({
+  actionCtx,
+  actionId,
+  tasksValue,
+  userId,
+  canEdit,
+  actionDone = false,
+  onChanged,
+}: ActionSubtasksBlockProps) {
   const t = useT("modules/cagnotte");
   const mutation = useActionTasks(actionCtx);
   const tasks = readTasks(tasksValue);
@@ -33,7 +45,18 @@ export function ActionSubtasksBlock({ actionCtx, actionId, tasksValue, userId, c
       tasks={tasks}
       canEdit={canEdit}
       pending={mutation.isPending}
-      onOperation={(operation, onDone) => mutation.mutate({ actionId, userId, operation }, { onSuccess: onDone })}
+      addDisabledReason={actionDone ? String(t("ActionFields.subtasks.doneLocked")) : undefined}
+      onOperation={(operation, onDone) =>
+        mutation.mutate(
+          { actionId, userId, operation },
+          {
+            onSuccess: () => {
+              onDone?.();
+              onChanged?.();
+            },
+          },
+        )
+      }
     />
   );
 }

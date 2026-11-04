@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { Action, Project } from "@communecter/cocolight-api-client";
 import type { ActionMutationContext } from "@/modules/cagnotte/actions/mutations";
 import type { EditingActionContext } from "@/modules/cagnotte/types";
 
@@ -10,7 +11,14 @@ import type { EditingActionContext } from "@/modules/cagnotte/types";
  * vivants (sous-tâches, candidatures) par des témoins.
  */
 
-const mocks = vi.hoisted(() => ({ mutate: vi.fn(), subtasks: vi.fn(), candidatures: vi.fn(), newTag: "neuf" }));
+const mocks = vi.hoisted(() => ({
+  mutate: vi.fn(),
+  subtasks: vi.fn(),
+  candidatures: vi.fn(),
+  comments: vi.fn(),
+  successToast: vi.fn(),
+  newTag: "neuf",
+}));
 
 // jsdom ne fournit pas ResizeObserver, dont la case à cocher Radix a besoin.
 class ResizeObserverStub {
@@ -24,7 +32,7 @@ vi.mock("@/hooks/useT", () => ({
   useT: () => (key: string, _ns?: unknown, params?: Record<string, string>) =>
     params ? `${key} ${JSON.stringify(params)}` : key,
 }));
-vi.mock("@/lib/toastUtils", () => ({ showSuccessToast: vi.fn(), showErrorToast: vi.fn() }));
+vi.mock("@/lib/toastUtils", () => ({ showSuccessToast: mocks.successToast, showErrorToast: vi.fn() }));
 vi.mock("@/modules/cagnotte/actions/mutations", () => ({
   useEditAction: () => ({ mutate: mocks.mutate, isPending: false }),
 }));
@@ -36,7 +44,9 @@ vi.mock("@/components/form/TagsInput", () => ({
     </button>
   ),
 }));
-vi.mock("./actionFields/ActionDateTimeFields", () => ({ ActionDateTimeFields: () => <span>datetime</span> }));
+vi.mock("./actionFields/ActionDateTimeFields", () => ({
+  ActionDateTimeFields: ({ endError }: { endError?: string }) => <span>datetime {endError}</span>,
+}));
 vi.mock("./actionFields/ActionMilestoneSelect", () => ({
   ActionMilestoneSelect: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
     <select aria-label="milestone" value={value} onChange={(event) => onChange(event.target.value)}>
@@ -69,6 +79,30 @@ vi.mock("./actionFields/ActionCandidaturesBlock", () => ({
     return <span>candidatures</span>;
   },
   CandidatureBadge: ({ state }: { state: string }) => <span>badge:{state}</span>,
+}));
+
+// Témoin du fil : un bouton sans `type` (comme ceux du module comment) et un éditeur qui garde Échap.
+vi.mock("./actionFields/ActionCommentsSection", () => ({
+  ActionCommentsSection: (props: unknown) => {
+    mocks.comments(props);
+    return (
+      <section aria-label="comments">
+        {/* Sans `type`, comme les boutons du fil : dans le <form>, il l'enverrait. */}
+        <button>répondre</button>
+        <div aria-label="comment-editor" data-comment-escape="" tabIndex={0} />
+      </section>
+    );
+  },
+}));
+
+vi.mock("./actionFields/ActionCapturesSection", () => ({
+  ActionCapturesSection: ({ onChanged }: { onChanged?: () => void }) => (
+    <section aria-label="captures">
+      <button type="button" onClick={onChanged}>
+        capture-ajoutée
+      </button>
+    </section>
+  ),
 }));
 
 const { ActionEditDialog } = await import("./ActionEditDialog");
@@ -286,6 +320,113 @@ describe("ActionEditDialog — tags d'état", () => {
 
     await waitFor(() => expect(mocks.mutate).toHaveBeenCalled());
     expect(mocks.mutate.mock.calls[0][0].updates).toMatchObject({ status: "discuter", tags: ["urgent", "discuter"] });
+  });
+});
+
+describe("ActionEditDialog — commentaires", () => {
+  const comments = { action: {} as Action, project: {} as Project, canComment: true };
+
+  it("sans `comments` : pas de fil", () => {
+    renderDialog({ features: ALL });
+    expect(mocks.comments).not.toHaveBeenCalled();
+  });
+
+  it("le fil se place hors du formulaire : ses boutons n'enregistrent pas l'action, « Enregistrer » si", async () => {
+    const { container } = renderDialog({ features: ALL, comments });
+    expect(container.ownerDocument.querySelector("form")?.contains(screen.getByLabelText("comments"))).toBe(false);
+    expect(mocks.comments).toHaveBeenLastCalledWith({ idPrefix: "edit-action", comments });
+
+    rename("Atelier renommé");
+    fireEvent.click(screen.getByText("répondre"));
+    expect(mocks.mutate).not.toHaveBeenCalled();
+
+    submit();
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
+  });
+
+  it("les captures aussi se placent hors du formulaire, avant le fil", () => {
+    const { container } = renderDialog({ features: ALL, comments, captures: { action: {} as Action, canEdit: true } });
+    const form = container.ownerDocument.querySelector("form");
+    const captures = screen.getByLabelText("captures");
+    expect(form?.contains(captures)).toBe(false);
+    expect(captures.compareDocumentPosition(screen.getByLabelText("comments")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("formulaire inchangé : « Aucune modification », sauf si une capture a changé", async () => {
+    const onOpenChange = vi.fn();
+    renderDialog({ features: ALL, onOpenChange, captures: { action: {} as Action, canEdit: true } });
+    submit();
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(mocks.successToast).toHaveBeenLastCalledWith("ActionsSection.toasts.noModification.title", expect.anything());
+
+    fireEvent.click(screen.getByText("capture-ajoutée"));
+    submit();
+    await waitFor(() => expect(mocks.successToast).toHaveBeenCalledTimes(2));
+    expect(mocks.successToast).toHaveBeenLastCalledWith("ActionsSection.toasts.actionUpdated.title", expect.anything());
+    expect(mocks.mutate).not.toHaveBeenCalled();
+  });
+
+  it("formulaire inchangé après une sous-tâche enregistrée : « Action modifiée »", async () => {
+    renderDialog({ features: ALL, subtasks: { tasksValue: [], userId: "u1", canEdit: true } });
+    act(() => mocks.subtasks.mock.lastCall?.[0].onChanged());
+    submit();
+    await waitFor(() => expect(mocks.successToast).toHaveBeenCalledTimes(1));
+    expect(mocks.successToast).toHaveBeenLastCalledWith("ActionsSection.toasts.actionUpdated.title", expect.anything());
+  });
+
+  it("Échap dans l'éditeur du fil ne ferme pas la modale", () => {
+    const onOpenChange = vi.fn();
+    renderDialog({ features: ALL, comments, onOpenChange });
+
+    fireEvent.keyDown(screen.getByLabelText("comment-editor"), { key: "Escape" });
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("ActionEditDialog — clôture", () => {
+  const CLOSING = { status: true, dates: true, timeSpent: true };
+  const setStatus = (value: string) => fireEvent.change(screen.getByLabelText("status"), { target: { value } });
+
+  it("garde : « Terminé » sans échéance ni temps n'enregistre rien et le dit sur les champs", async () => {
+    renderDialog({ features: CLOSING, closingGuard: true, editingAction: editingAction({ timeSpent: 0 }) });
+    setStatus("done");
+    submit();
+
+    expect(await screen.findByText(/ActionFields\.closingGuard\.endDate/)).toBeTruthy();
+    expect(screen.getByText("ActionFields.closingGuard.timeSpent")).toBeTruthy();
+    expect(mocks.mutate).not.toHaveBeenCalled();
+  });
+
+  it("garde : avec échéance et temps, ou sans garde, l'action se termine", async () => {
+    renderDialog({ features: CLOSING, closingGuard: true, editingAction: editingAction({ date_end: START, timeSpent: 20 }) });
+    setStatus("done");
+    submit();
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
+  });
+
+  it("sans champ de temps affiché, le manque de temps s'affiche en erreur générale", async () => {
+    renderDialog({ features: { status: true, subtasks: true }, closingGuard: true, editingAction: editingAction({ timeSpent: 0 }) });
+    setStatus("totest");
+    submit();
+    expect(await screen.findByText("ActionFields.closingGuard.timeSpent")).toBeTruthy();
+    expect(mocks.mutate).not.toHaveBeenCalled();
+  });
+
+  it("la clôture de l'hôte part avec l'enregistrement", async () => {
+    const completeAction = vi.fn();
+    renderDialog({ features: { status: true }, completeAction });
+    setStatus("done");
+    submit();
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledWith(expect.objectContaining({ complete: completeAction }), expect.anything()));
+  });
+
+  it("ouverte sur « Avancement » : la section défile et le temps prend le focus", () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderDialog({ features: { timeSpent: true }, initialSection: "progress" });
+
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(document.activeElement?.id).toBe("edit-action-time-spent");
   });
 });
 

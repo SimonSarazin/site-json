@@ -6,7 +6,7 @@
     "action": {
       "nameRequired": "Le nom de l'action est requis",
       "idRequired": "Identifiant d'action manquant",
-      "tagsMax": "Au maximum 10 tags",
+      "tagsMax": "Au maximum 30 tags",
       "dateRange": "La date de fin doit être postérieure à la date de début",
       "maxInvalid": "Le maximum doit être un nombre entier supérieur ou égal à 1",
       "timeSpentInvalid": "Le temps passé doit être un nombre entier de minutes"
@@ -17,7 +17,7 @@
       "integer": "Le montant doit être un nombre entier"
     },
     "date": {
-      "frenchFormat": "Format attendu : JJ/MM/AAAA"
+      "invalid": "Date invalide."
     },
     "id": {
       "format": "Identifiant invalide"
@@ -339,7 +339,6 @@
       "actionFormInvalid": "Le formulaire n'a pas pu être soumis. Vérifie les champs, ou recharge la page si le problème persiste.",
       "actionNameRequired": "Le nom de l'action est obligatoire.",
       "invalidCredits": "Le montant des crédits doit être supérieur ou égal à 0.",
-      "invalidDates": "Les dates doivent être au format dd/MM/aaaa et la date de fin doit être supérieure ou égale à la date de début.",
       "projectNotFoundForEdit": "Projet introuvable pour la mise à jour de l'action.",
       "noActionSelected": "Aucune action sélectionnée.",
       "actionEditNameRequired": "Le nom de l'action est obligatoire.",
@@ -858,7 +857,8 @@
       "tracking": "En cours",
       "next": "Prochaine",
       "discuter": "À discuter",
-      "done": "Terminée"
+      "done": "Terminée",
+      "notCompleted": "L'action est créée, mais n'a pas pu être terminée : terminez-la en la modifiant."
     },
     "importance": {
       "label": "Priorité",
@@ -892,7 +892,55 @@
       "schedule": "Quand et pour combien",
       "reward": "Récompense",
       "progress": "Avancement",
-      "contributors": "Contributeurs"
+      "contributors": "Contributeurs",
+      "captures": "Captures",
+      "comments": "Commentaires"
+    },
+    "captures": {
+      "loading": "Chargement des captures…",
+      "empty": "Aucune capture.",
+      "drop": "Collez une capture (Ctrl+V), déposez une image ou choisissez un fichier",
+      "open": "Ouvrir la capture « {{name}} »",
+      "remove": "Retirer cette capture",
+      "uploading": "Envoi de la capture…",
+      "unsupported": "Seules les images PNG, JPEG, WebP ou GIF sont acceptées.",
+      "unreadable": "Image illisible : {{name}}",
+      "skipped_one": "{{count}} fichier ignoré : seules les images PNG, JPEG, WebP ou GIF sont acceptées.",
+      "skipped_other": "{{count}} fichiers ignorés : seules les images PNG, JPEG, WebP ou GIF sont acceptées.",
+      "removeConfirm": {
+        "title": "Retirer cette capture ?",
+        "description": "L'image est supprimée de l'action.",
+        "confirm": "Retirer",
+        "cancel": "Annuler"
+      },
+      "toasts": {
+        "added_one": "Capture ajoutée",
+        "added_other": "{{count}} captures ajoutées",
+        "addFailed": "Capture non ajoutée",
+        "removed": "Capture retirée",
+        "removeFailed": "Capture non retirée"
+      }
+    },
+    "comments": {
+      "loading": "Chargement des commentaires…",
+      "drafts": {
+        "list": "Commentaires à publier",
+        "hint": "Publiés à la création de l'action, dans cet ordre.",
+        "add": "Ajouter",
+        "remove": "Retirer ce commentaire",
+        "pending": "Un commentaire est en cours de saisie : ajoutez-le ou effacez-le."
+      },
+      "toasts": {
+        "notPosted_one": "L'action est créée, mais {{count}} commentaire n'a pas été publié : rouvrez l'action pour le reprendre dans le fil.",
+        "notPosted_other": "L'action est créée, mais {{count}} commentaires n'ont pas été publiés : rouvrez l'action pour les reprendre dans le fil."
+      }
+    },
+    "closingGuard": {
+      "endDate": "Renseignez la date de fin avant de terminer cette tâche : elle datera la clôture.",
+      "timeSpent": "Renseignez le temps passé avant de terminer cette tâche."
+    },
+    "afterCreate": {
+      "captures": "Les captures s'ajoutent une fois l'action créée."
     },
     "progress": {
       "summary": "{{done}}/{{total}} sous-tâches · {{minutes}} min"
@@ -904,7 +952,8 @@
     "tags": {
       "label": "Tags",
       "placeholder": "Ajouter des tags",
-      "maxReached": "Maximum {{max}} tags autorisés"
+      "maxReached": "Maximum {{max}} tags autorisés",
+      "offWarning": "Masque l'action des relevés, des files et de la grille horaire."
     },
     "contributors": {
       "label": "Assigner des contributeurs",
@@ -925,6 +974,7 @@
       "save": "Enregistrer la sous-tâche",
       "cancel": "Annuler la modification",
       "unsupported": "Ces sous-tâches sont enregistrées dans un ancien format : elles ne se modifient pas ici.",
+      "doneLocked": "Impossible d'ajouter des sous-tâches sur une action terminée.",
       "toasts": {
         "saved": "Sous-tâche enregistrée",
         "failed": "Sous-tâche non enregistrée",

@@ -17,6 +17,7 @@ import {
   sumCheckedMinutes,
   toMinutes,
   withTask,
+  writeMinutes,
   type ActionTaskOperation,
 } from "@/modules/cagnotte/lib/actionTasks";
 import { getServerData } from "@/modules/cagnotte/utils/dataTransform";
@@ -29,13 +30,6 @@ export interface ActionTaskParams {
   /** Utilisateur connecté : auteur de la sous-tâche ajoutée, ou qui la coche. */
   userId: string;
   operation: ActionTaskOperation;
-}
-
-/** Minutes d'un chemin : entier typé, ou effacement pour zéro (l'absence vaut 0 partout). */
-function writeMinutes(action: Action, path: string, minutes: number) {
-  return minutes > 0
-    ? action.updateField(path, minutes, { setType: "int" })
-    : action.updateField(path, null);
 }
 
 async function applyTaskOperation(action: Action, userId: string, operation: ActionTaskOperation) {

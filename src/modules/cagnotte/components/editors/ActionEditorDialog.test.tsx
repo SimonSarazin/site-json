@@ -64,8 +64,12 @@ const project = {
   serverData: { name: "Open Atlas" },
 };
 
-function setAccess(roles: { admin?: boolean } = {}) {
-  const entity = { ...project, isAdmin: () => roles.admin ?? false } as unknown as EntityTypes;
+function setAccess(roles: { admin?: boolean; member?: boolean } = {}) {
+  const entity = {
+    ...project,
+    isAdmin: () => roles.admin ?? false,
+    isContributor: () => roles.member ?? true,
+  } as unknown as EntityTypes;
   mocks.access.current = {
     project: entity,
     perms: calculateCagnottePermissions(entity, { id: "u1", isConnected: true } as unknown as User),
@@ -275,5 +279,78 @@ describe("ActionEditorDialog — sous-tâches et candidatures", () => {
     setAccess({ admin: true });
     render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ contributors: true }} />);
     expect(lastEditProps().features.contributors).toBe(true);
+  });
+});
+
+describe("ActionEditorDialog — clôture", () => {
+  it("garde, clôture d'hôte et section visée vont aux modales ; action terminée : plus d'ajout de sous-tâche", () => {
+    const completeAction = vi.fn();
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "done", creator: "u1" } };
+    render(
+      <ActionEditorDialog
+        open
+        onOpenChange={vi.fn()}
+        projectId="p1"
+        actionId="a1"
+        features={{ subtasks: true }}
+        closingGuard
+        completeAction={completeAction}
+        initialSection="progress"
+      />,
+    );
+
+    expect(lastEditProps()).toMatchObject({ closingGuard: true, completeAction, initialSection: "progress" });
+    expect(lastEditProps().subtasks.actionDone).toBe(true);
+  });
+
+  it("la création reçoit aussi la garde et la clôture d'hôte", () => {
+    const completeAction = vi.fn();
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" closingGuard completeAction={completeAction} />);
+    expect(mocks.createProps.mock.lastCall?.[0]).toMatchObject({ closingGuard: true, completeAction });
+  });
+});
+
+describe("ActionEditorDialog — captures", () => {
+  it("rien sans le champ `captures` ; avec lui, l'action et les droits d'édition", () => {
+    const action = { id: "a1", serverData: { name: "X", status: "todo", creator: "u1" } };
+    mocks.actions.a1 = action;
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" />);
+    expect(lastEditProps().captures).toBeUndefined();
+
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ captures: true }} />);
+    expect(lastEditProps().captures).toEqual({ action, canEdit: true });
+  });
+
+  it("un membre qui n'est ni auteur ni contributeur voit les captures sans en ajouter", () => {
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u2" } };
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ captures: true }} />);
+    expect(lastEditProps().captures.canEdit).toBe(false);
+  });
+});
+
+describe("ActionEditorDialog — commentaires", () => {
+  it("rien sans le champ `comments`", () => {
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u1" } };
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" />);
+    expect(lastEditProps().comments).toBeUndefined();
+  });
+
+  it("le fil de l'action, mentions dans le projet : un membre y écrit même sans modifier l'action", () => {
+    const action = { id: "a1", serverData: { name: "X", status: "todo", creator: "u2" } };
+    mocks.actions.a1 = action;
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ comments: true }} />);
+
+    const props = lastEditProps();
+    expect(props.readOnly).toBe(true);
+    expect(props.comments.action).toBe(action);
+    expect(props.comments.project).toBe((mocks.access.current as { project: unknown }).project);
+    expect(props.comments.canComment).toBe(true);
+  });
+
+  it("hors du projet : le fil se lit seulement", () => {
+    setAccess({ member: false });
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u2" } };
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ comments: true }} />);
+    expect(lastEditProps().comments.canComment).toBe(false);
   });
 });

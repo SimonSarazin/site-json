@@ -93,6 +93,47 @@ describe("useEditAction — ordre des écritures", () => {
     expect(action.updateField).toHaveBeenCalledWith("timeSpent", 45, { setType: "int" });
   });
 
+  it("« done » avec la clôture de l'hôte : pas de set_status, la clôture en dernier", async () => {
+    const { action, calls } = actionMock();
+    const complete = vi.fn(async () => {
+      calls.push("complete");
+    });
+    const { result } = renderHook(() => useEditAction(ctxFor(action)), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ actionId: "act-1", updates: { status: "done", timeSpent: 30 }, complete });
+    });
+
+    expect(calls).toEqual(["save", "field:timeSpent", "complete"]);
+    expect(action.updateStatus).not.toHaveBeenCalled();
+    expect(complete).toHaveBeenCalledWith("act-1");
+  });
+
+  it("les autres statuts passent par set_status, même avec une clôture d'hôte", async () => {
+    const { action, calls } = actionMock();
+    const complete = vi.fn();
+    const { result } = renderHook(() => useEditAction(ctxFor(action)), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ actionId: "act-1", updates: { status: "totest" }, complete });
+    });
+
+    expect(calls).toEqual(["status:totest", "save"]);
+    expect(complete).not.toHaveBeenCalled();
+  });
+
+  it("un temps passé ramené à 0 efface le champ au lieu de l'écrire typé", async () => {
+    const { action, calls } = actionMock();
+    const { result } = renderHook(() => useEditAction(ctxFor(action)), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ actionId: "act-1", updates: { timeSpent: 0 } });
+    });
+
+    expect(calls).toEqual(["save", "field:timeSpent"]);
+    expect(action.updateField).toHaveBeenCalledWith("timeSpent", null);
+  });
+
   it("rattache à un jalon et fixe un maximum via save()", async () => {
     const { action, calls } = actionMock();
     const { result } = renderHook(() => useEditAction(ctxFor(action)), { wrapper });
@@ -110,12 +151,15 @@ describe("useEditAction — ordre des écritures", () => {
     const { result } = renderHook(() => useEditAction(ctxFor(action)), { wrapper });
 
     await act(async () => {
-      await result.current.mutateAsync({ actionId: "act-1", updates: { name: "Nouveau", startDate: "01/01/2025" } });
+      await result.current.mutateAsync({
+        actionId: "act-1",
+        updates: { name: "Nouveau", startDate: "2025-01-01T09:30:00+03:00" },
+      });
     });
 
     expect(calls).toEqual(["save"]);
     expect(action.data.name).toBe("Nouveau");
-    expect(new Date(action.data.startDate as string).getDate()).toBe(1);
+    expect(action.data.startDate).toBe("2025-01-01T06:30:00.000Z");
   });
 
   it("contributeurs : les ajouts et retraits du formulaire s'appliquent à la liste relue", async () => {
@@ -331,6 +375,148 @@ describe("useCreateAction — sous-tâches saisies", () => {
     expect(created).toEqual({ actionId: "new-act", subtasksNotSaved: 2 });
     expect(calls).toEqual(["save", "push:t1"]);
     expect(draft.updateField).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("useCreateAction — commentaires saisis", () => {
+  const marie = { id: "u2", name: "Marie", slug: "marie" };
+  const comments = [
+    { text: "Penser au devis @marie", mentions: [marie], images: [] },
+    { text: "", mentions: [], images: [{ id: "doc-1", url: "blob:1", thumbUrl: "blob:1", name: "plan.png" }] },
+    { text: "Dernier mot", mentions: [], images: [] },
+  ];
+
+  /** Action créée par `save()` ; le commentaire d'indice `refuse` est refusé. */
+  function createdAction(refuse?: number) {
+    const calls: string[] = [];
+    const payloads: Record<string, unknown>[] = [];
+    const draft = {
+      id: undefined as string | undefined,
+      save: vi.fn(async () => {
+        calls.push("save");
+        draft.id = "new-act";
+      }),
+      updateField: vi.fn(async (_path: string, value: unknown) => {
+        calls.push(`push:${(value as { taskId: string }).taskId}`);
+      }),
+      comment: vi.fn(async (payload: Record<string, unknown>) => {
+        const index = payloads.push(payload) - 1;
+        return {
+          save: vi.fn(async () => {
+            if (index === refuse) throw new Error("refusé");
+            calls.push(`comment:${index}`);
+          }),
+        };
+      }),
+    };
+    const project = { action: vi.fn().mockResolvedValue(draft) } as unknown as Project;
+    return { project, calls, payloads };
+  }
+
+  async function create(project: Project, params: Partial<CreateActionParams>) {
+    const { result } = renderHook(() => useCreateAction({ api: {} as Api, projectId: "proj-1", project }), { wrapper });
+    let created: CreateActionResult | undefined;
+    await act(async () => {
+      created = await result.current.mutateAsync({ name: "Atelier", credits: 1, status: "todo", ...params });
+    });
+    return created;
+  }
+
+  it("publiés après les sous-tâches, dans l'ordre, en markdown avec leurs mentions et images", async () => {
+    const { project, calls, payloads } = createdAction();
+    const subtasks = [{ taskId: "t1", task: "Maquette", checked: false, timeSpent: 0 }];
+
+    const created = await create(project, { subtasks, userId: "u1", comments });
+
+    expect(created).toEqual({ actionId: "new-act" });
+    expect(calls).toEqual(["save", "push:t1", "comment:0", "comment:1", "comment:2"]);
+    expect(payloads[0]).toEqual({
+      text: "Penser au devis @marie",
+      markdownActive: true,
+      mentions: [{ id: "u2", name: "Marie", slug: "marie", type: "citoyens", value: "Marie", count: 1 }],
+    });
+    expect(payloads[1]).toEqual({ text: "", markdownActive: true, mediaImg: { countImages: 1, images: ["doc-1"] } });
+    expect(payloads[2]).toEqual({ text: "Dernier mot", markdownActive: true });
+  });
+
+  it("un commentaire refusé : l'action reste créée, lui et les suivants sont rendus", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { project, calls } = createdAction(1);
+
+    const created = await create(project, { comments });
+    warn.mockRestore();
+
+    expect(created).toEqual({ actionId: "new-act", commentsNotPosted: comments.slice(1) });
+    expect(calls).toEqual(["save", "comment:0"]);
+  });
+});
+
+describe("useCreateAction — clôture de l'hôte", () => {
+  /** Action créée par `save()` ; journalise ses écritures. */
+  function createdAction() {
+    const calls: string[] = [];
+    const draft = {
+      id: undefined as string | undefined,
+      save: vi.fn(async () => {
+        calls.push("save");
+        draft.id = "new-act";
+      }),
+      updateField: vi.fn(async (path: string, value: unknown) => {
+        calls.push(path === "tasks" ? `push:${(value as { taskId: string }).taskId}` : `field:${path}`);
+      }),
+    };
+    const project = { action: vi.fn().mockResolvedValue(draft) } as unknown as Project;
+    return { project, calls };
+  }
+
+  async function create(project: Project, params: Partial<CreateActionParams>) {
+    const { result } = renderHook(() => useCreateAction({ api: {} as Api, projectId: "proj-1", project }), { wrapper });
+    let created: CreateActionResult | undefined;
+    await act(async () => {
+      created = await result.current.mutateAsync({ name: "Atelier", credits: 1, status: "todo", ...params });
+    });
+    return created;
+  }
+
+  it("« done » : créée à faire, close par l'hôte après les sous-tâches", async () => {
+    const { project, calls } = createdAction();
+    const complete = vi.fn(async () => {
+      calls.push("complete");
+    });
+
+    const created = await create(project, {
+      status: "done",
+      complete,
+      subtasks: [{ taskId: "t1", task: "Maquette", checked: true, timeSpent: 30 }],
+      userId: "u1",
+    });
+
+    expect(vi.mocked(project.action).mock.calls[0][0]).toMatchObject({ status: "todo" });
+    expect(calls).toEqual(["save", "push:t1", "complete"]);
+    expect(complete).toHaveBeenCalledWith("new-act");
+    expect(created).toEqual({ actionId: "new-act" });
+  });
+
+  it("clôture refusée : l'action reste créée, le refus est rendu", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { project } = createdAction();
+    const complete = vi.fn().mockRejectedValue(new Error("Aucun temps passé n'est déclaré"));
+
+    const created = await create(project, { status: "done", complete });
+    warn.mockRestore();
+
+    expect(created).toEqual({ actionId: "new-act", notCompleted: "Aucun temps passé n'est déclaré" });
+  });
+
+  it("sans clôture d'hôte, « done » part dans la création ; un autre statut n'appelle pas la clôture", async () => {
+    const first = createdAction();
+    await create(first.project, { status: "done" });
+    expect(vi.mocked(first.project.action).mock.calls[0][0]).toMatchObject({ status: "done" });
+
+    const complete = vi.fn();
+    const second = createdAction();
+    await create(second.project, { status: "todo", complete });
+    expect(complete).not.toHaveBeenCalled();
   });
 });
 

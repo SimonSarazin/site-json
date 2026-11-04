@@ -28,7 +28,7 @@ import { fr } from 'date-fns/locale';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { MilestoneEditDialog } from './parts/MilestoneEditDialog';
 import { ActionEditorDialog } from '@/modules/cagnotte/components/editors';
-import { useActionEditorFields } from '@/modules/cagnotte/hooks/useActionEditorFields';
+import { useActionClosingGuard, useActionEditorFields } from '@/modules/cagnotte/hooks/useActionEditorFields';
 import { MilestoneCard } from './parts/MilestoneCard';
 import { ClosedMilestonesSection } from './parts/ClosedMilestonesSection';
 import { getSelectedProjectIdByProfileSlug } from '@/lib/fundingProjectUtils';
@@ -111,6 +111,7 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
   });
   const cagnotteCtx = useCagnotteContext();
   const actionFields = useActionEditorFields();
+  const actionClosingGuard = useActionClosingGuard();
   const isConnected = cagnottePerms.isConnected;
   const currentUserId = cagnottePerms.currentUserId;
   // `currentUserName` n'est plus nécessaire depuis la migration `useCandidateAction` vers
@@ -608,6 +609,7 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
         actionId={isEditActionOpen ? (editingAction?.actionEntityId ?? null) : null}
         defaultMilestoneId={selectedMilestoneId}
         features={actionFields}
+        closingGuard={actionClosingGuard}
         onCreated={({ actionId, status }) => {
           // Cible de défilement : la nouvelle action, une fois la liste relue.
           if (actionId) {

@@ -2410,6 +2410,8 @@ export const CAGNOTTE_ACTION_FIELD_VALUES = [
     "timeSpent",
     "subtasks",
     "candidatures",
+    "captures",
+    "comments",
 ] as const satisfies readonly ActionEditorField[];
 
 const CagnotteModuleConfig = z.object({
@@ -2418,6 +2420,8 @@ const CagnotteModuleConfig = z.object({
     context: z.string().optional(),
     /** Champs de la modale d'action de l'AAC et des sections cagnotte ; défaut : contributeurs, tags, dates, statut. */
     actionFields: z.array(z.enum(CAGNOTTE_ACTION_FIELD_VALUES)).optional(),
+    /** Garde de clôture de cette modale : « À tester » et « Terminé » exigent échéance et temps déclaré. */
+    actionClosingGuard: z.boolean().optional(),
 });
 
 export type CagnotteModuleConfig = z.infer<typeof CagnotteModuleConfig>;

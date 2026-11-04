@@ -15,9 +15,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { Action, ActionStatus, Api, Project } from "@communecter/cocolight-api-client";
 import { useMutationWithToast } from "@/hooks/useMutationWithToast";
 import { CAGNOTTE_QUERY_KEYS } from "@/modules/cagnotte/constants/queryKeys";
+import type { ActionCommentDraft } from "@/modules/cagnotte/lib/actionCommentDrafts";
 import { deleteActionById } from "@/modules/cagnotte/lib/actionMilestonePathUpdates";
 import { applyContributorChanges, type ActionUpdateFields } from "@/modules/cagnotte/lib/actionDiffCalculator";
-import { pushTask, type ActionTask } from "@/modules/cagnotte/lib/actionTasks";
+import { pushTask, writeMinutes, type ActionTask } from "@/modules/cagnotte/lib/actionTasks";
 import { toIsoOrNull } from "@/modules/cagnotte/utils/actionDateHelpers";
 import { asRecord, getServerData } from "@/modules/cagnotte/utils/dataTransform";
 import type { ActionTimeSharing } from "@/modules/cagnotte/types";
@@ -256,6 +257,11 @@ export interface EditActionParams {
   name?: string;
   /** Contributeurs à l'ouverture du formulaire : seuls ses ajouts et retraits s'appliquent à la liste relue. */
   contributorIdsBefore?: string[];
+  /**
+   * Clôture propre à l'hôte (compact : `/costum/compact/done`, crédits et jalon) : remplace
+   * `set_status` « done », appelée en dernier, une fois le temps passé enregistré.
+   */
+  complete?: (actionId: string) => Promise<void>;
 }
 
 /**
@@ -263,7 +269,8 @@ export interface EditActionParams {
  *
  * Flow :
  *  1. `ctx.project.action({ id })` charge l'entité Action existante.
- *  2. Statut via `action.updateStatus()` (endpoint `set_status`, tous les statuts).
+ *  2. Statut via `action.updateStatus()` (endpoint `set_status`, tous les statuts), sauf
+ *     « done » quand l'hôte fournit `complete`.
  *  3. On assigne les diffs sur `action.data.*` (proxy du SDK qui track les changements).
  *  4. `action.save()` envoie uniquement les champs modifiés au backend (diff fait
  *     par le SDK via `_extractChangedFields`), puis `max` vidé par `action.updateField()`.
@@ -271,6 +278,7 @@ export interface EditActionParams {
  *     maximum enregistré : les ajouts et retraits du formulaire, appliqués à la liste relue.
  *  6. `timeSpent` et `timeSharing`, hors du schéma d'édition du SDK, passent par
  *     `action.updateField()`.
+ *  7. « done » avec `complete` : la clôture de l'hôte, en dernier.
  *
  * Conversions et garanties SDK :
  *  - **Dates** : le SDK exige ISO 8601 et throw sinon ; `toIsoOrNull` normalise ici.
@@ -295,7 +303,8 @@ export const useEditAction = createActionMutation<EditActionParams>({
 
     // Statut d'abord, par l'endpoint dédié : le schéma d'édition du SDK ne connaît que
     // todo | done, et `set_status` peut effacer les dates, réécrites ensuite par `save()`.
-    if (updates.status !== undefined) await action.updateStatus(updates.status);
+    const completeByHost = updates.status === "done" ? params.complete : undefined;
+    if (updates.status !== undefined && !completeByHost) await action.updateStatus(updates.status);
 
     if (updates.name !== undefined) action.data.name = updates.name;
     if (updates.credits !== undefined) action.data.credits = updates.credits;
@@ -329,10 +338,11 @@ export const useEditAction = createActionMutation<EditActionParams>({
       }
     }
 
-    if (updates.timeSpent !== undefined) {
-      await action.updateField("timeSpent", updates.timeSpent, { setType: "int" });
-    }
+    // Zéro efface le champ : typé, un 0 serait stocké en chaîne "0".
+    if (updates.timeSpent !== undefined) await writeMinutes(action, "timeSpent", updates.timeSpent);
     if (updates.timeSharing !== undefined) await action.updateField("timeSharing", updates.timeSharing);
+
+    if (completeByHost) await completeByHost(params.actionId);
   },
   i18n: {
     successKey: "ActionsSection.toasts.actionUpdated.title",
@@ -376,9 +386,9 @@ export interface CreateActionParams {
    * juste l'auteur courant). Voir `CostumProjectActionRequestNewData.mentions` côté SDK.
    */
   contributorUsernames?: string[];
-  /** ISO 8601 (ou `DD/MM/YYYY`) ; `""` = sans date. */
+  /** ISO 8601 ; `""` = sans date. */
   startDate?: string;
-  /** ISO 8601 (ou `DD/MM/YYYY`) ; `""` = sans date. */
+  /** ISO 8601 ; `""` = sans date. */
   endDate?: string;
   importance?: string;
   /** Nombre maximum de contributeurs. */
@@ -390,6 +400,13 @@ export interface CreateActionParams {
   subtasks?: readonly ActionTask[];
   /** Utilisateur connecté : auteur des sous-tâches et de leurs coches. */
   userId?: string;
+  /** Commentaires publiés après la création, dans l'ordre. */
+  comments?: readonly ActionCommentDraft[];
+  /**
+   * Clôture propre à l'hôte (compact : `/costum/compact/done`) : avec « done », l'action est créée
+   * à faire puis close en dernier.
+   */
+  complete?: (actionId: string) => Promise<void>;
 }
 
 /**
@@ -402,6 +419,10 @@ export interface CreateActionResult {
   actionId: string;
   /** Sous-tâches non enregistrées ; absent si toutes l'ont été. */
   subtasksNotSaved?: number;
+  /** Commentaires non publiés ; absent si tous l'ont été. */
+  commentsNotPosted?: readonly ActionCommentDraft[];
+  /** Refus de la clôture de l'hôte (message) ; l'action reste créée, à faire. */
+  notCompleted?: string;
 }
 
 /**
@@ -422,6 +443,44 @@ async function pushSubtasks(action: Action, subtasks: readonly ActionTask[], use
 }
 
 /**
+ * Publie les commentaires un à un, comme les sous-tâches : un refus arrête les suivants sans
+ * annuler la création. Renvoie les commentaires non publiés.
+ */
+async function postComments(
+  action: Action,
+  comments: readonly ActionCommentDraft[],
+): Promise<readonly ActionCommentDraft[]> {
+  if (!action.id || comments.length === 0) return comments;
+  // Import différé, par son fichier : la modale d'action ne tire pas le module comment en statique,
+  // et l'entrée complète importée en différé ôterait sa façade à la modale de l'espace.
+  const { buildCommentPayload } = await import("@/modules/comment/lib/commentPayload");
+  for (const [index, comment] of comments.entries()) {
+    try {
+      const imageDocIds = comment.images.map((image) => image.id);
+      const draft = await action.comment(buildCommentPayload({ text: comment.text, mentions: comment.mentions, imageDocIds }, null));
+      await draft.save();
+    } catch (error) {
+      console.warn("[useCreateAction] commentaire non publié", error);
+      return comments.slice(index);
+    }
+  }
+  return [];
+}
+
+/** Clôture de l'hôte après la création : un refus ne l'annule pas. Renvoie le message du refus. */
+async function completeCreated(action: Action, complete: (actionId: string) => Promise<void>): Promise<string | null> {
+  const fallback = "Action non terminée";
+  if (!action.id) return fallback;
+  try {
+    await complete(action.id);
+    return null;
+  } catch (error) {
+    console.warn("[useCreateAction] action non terminée", error);
+    return error instanceof Error && error.message ? error.message : fallback;
+  }
+}
+
+/**
  * Hook : crée une action via l'API entity-oriented du SDK Cocolight.
  *
  * Flow :
@@ -430,7 +489,9 @@ async function pushSubtasks(action: Action, subtasks: readonly ActionTask[], use
  *     depuis l'entité parente, et `action.id` est peuplé via le `content.id` de la réponse
  *     serveur (cf. `Action._add()` SDK).
  *  3. `timeSharing` puis les sous-tâches saisies (`pushSubtasks`) s'écrivent par chemin.
- *  4. On retourne `action.id`.
+ *  4. Les commentaires saisis sont publiés sur l'action (`postComments`).
+ *  5. « done » avec `complete` : créée à faire, close par l'hôte en dernier (`completeCreated`).
+ *  6. On retourne `action.id`.
  *
  * Toast et invalidation gérés par `createActionMutation` (factory).
  */
@@ -448,10 +509,11 @@ export const useCreateAction = createActionMutation<CreateActionParams, CreateAc
       .map((u) => u.trim())
       .filter((u): u is string => u.length > 0);
     const cleanedTags = (params.tags ?? []).filter((tag) => tag && tag.length > 0);
+    const completeByHost = params.status === "done" ? params.complete : undefined;
 
     const action = await ctx.project.action({
       name: params.name,
-      status: params.status,
+      status: completeByHost ? "todo" : params.status,
       credits: params.credits,
       ...(milestoneId ? { milestone: { milestoneId } } : {}),
       ...(startDateIso ? { startDate: startDateIso } : {}),
@@ -471,8 +533,16 @@ export const useCreateAction = createActionMutation<CreateActionParams, CreateAc
 
     // `tasks` n'est pas dans le schéma de création : ajout par chemin.
     const subtasksNotSaved = await pushSubtasks(action, params.subtasks ?? [], params.userId ?? "");
+    const commentsNotPosted = await postComments(action, params.comments ?? []);
+    // En dernier : la clôture de l'hôte lit le temps déclaré, sous-tâches cochées comprises.
+    const notCompleted = completeByHost ? await completeCreated(action, completeByHost) : null;
 
-    return { actionId: action.id ?? "", ...(subtasksNotSaved > 0 ? { subtasksNotSaved } : {}) };
+    return {
+      actionId: action.id ?? "",
+      ...(subtasksNotSaved > 0 ? { subtasksNotSaved } : {}),
+      ...(commentsNotPosted.length > 0 ? { commentsNotPosted } : {}),
+      ...(notCompleted ? { notCompleted } : {}),
+    };
   },
   i18n: {
     successKey: "ActionsSection.toasts.actionCreated.title",

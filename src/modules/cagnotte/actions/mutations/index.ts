@@ -45,3 +45,5 @@ export type {
 
 export { useActionTasks } from "./actionTasks";
 export type { ActionTaskOperation, ActionTaskParams } from "./actionTasks";
+
+export { useAddActionCapture, useDeleteActionCapture } from "./actionCaptures";
