@@ -58,3 +58,12 @@ export function visibleProjects(
     return true;
   });
 }
+
+/** Codes d'échec de `/costum/compact/done` qui ont leur message (`actions.error_<code>`). */
+const COMPLETE_ERRORS = ["noTime", "alreadyDone", "forbidden"];
+
+/** Code d'un échec de « Terminer » qui a son message traduit ; sinon `null`. */
+export function completeErrorCode(error: unknown): string | null {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === "string" && COMPLETE_ERRORS.includes(code) ? code : null;
+}

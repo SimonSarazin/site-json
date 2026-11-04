@@ -13,6 +13,8 @@ export const ACTION_EDITOR_FIELD_VALUES = [
   "timeSpent",
   "subtasks",
   "candidatures",
+  "captures",
+  "comments",
 ] as const satisfies readonly ActionEditorField[];
 
 /**
@@ -39,6 +41,8 @@ export const CompactDashboardSectionSchema = z.object({
           milestones: z.boolean().optional(),
           /** Champs de la fiche d'action ; défaut `["milestone", "dates", "contributors"]`. */
           fields: z.array(z.enum(ACTION_EDITOR_FIELD_VALUES)).optional(),
+          /** « À tester » et « Terminé » exigent échéance et temps déclaré (fiche legacy) ; défaut non. */
+          closingGuard: z.boolean().optional(),
         })
         .optional(),
       className: z.string().optional(),

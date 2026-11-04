@@ -110,7 +110,7 @@ export type CompactActionFilter = "all" | "todo" | "done";
  * filtrés au moment du clic.
  */
 export type CompactModal =
-  | { kind: "editAction"; projectId: string; actionId: string }
+  | { kind: "editAction"; projectId: string; actionId: string; section?: "progress" }
   | { kind: "createAction"; projectId: string; milestoneId: string | null; personId: string | null }
   | { kind: "editMilestone"; projectId: string; milestoneId: string }
   | { kind: "createMilestone"; projectId: string };
