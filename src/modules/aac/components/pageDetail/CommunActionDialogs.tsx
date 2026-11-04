@@ -2,7 +2,7 @@ import { useT } from "@/hooks/useT";
 import { useLoadNamespace } from "@/hooks/useLoadNamespace";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { ActionEditorDialog } from "@/modules/cagnotte/components/editors";
-import { useActionEditorFields } from "@/modules/cagnotte/hooks/useActionEditorFields";
+import { useActionClosingGuard, useActionEditorFields } from "@/modules/cagnotte/hooks/useActionEditorFields";
 import { resolveAacActionEntityId } from "@/modules/aac/lib/objectiveHelpers";
 import type { CommunObjectivesController } from "./CommunMilestoneDialogs";
 
@@ -14,6 +14,7 @@ export function CommunActionDialogs({ ctrl }: { ctrl: CommunObjectivesController
     useLoadNamespace("modules/aac");
     const t = useT("modules/aac");
     const features = useActionEditorFields();
+    const closingGuard = useActionClosingGuard();
 
     if (!ctrl.canManageActions) return null;
 
@@ -56,6 +57,7 @@ export function CommunActionDialogs({ ctrl }: { ctrl: CommunObjectivesController
                 actionId={editingActionId || null}
                 defaultMilestoneId={ctrl.selectedMilestoneId}
                 features={features}
+                closingGuard={closingGuard}
                 onCreated={refreshEnvelope}
                 onDeleted={refreshEnvelope}
             />

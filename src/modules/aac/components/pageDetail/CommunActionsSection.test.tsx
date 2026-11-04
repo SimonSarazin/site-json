@@ -19,7 +19,7 @@ import type { CommunObjectivesController } from "./CommunMilestoneDialogs";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const mocks = vi.hoisted(() => ({ editor: vi.fn(), features: { status: true, tags: true } }));
+const mocks = vi.hoisted(() => ({ editor: vi.fn(), features: { status: true, tags: true }, closingGuard: false }));
 
 // La modale (pilotée par identifiants, chargée par elle-même) est un stub qui expose ses props.
 vi.mock("@/modules/cagnotte/components/editors", () => ({
@@ -30,6 +30,7 @@ vi.mock("@/modules/cagnotte/components/editors", () => ({
 }));
 vi.mock("@/modules/cagnotte/hooks/useActionEditorFields", () => ({
   useActionEditorFields: () => mocks.features,
+  useActionClosingGuard: () => mocks.closingGuard,
 }));
 
 const { CommunActionsSection } = await import("./CommunActionsSection");
@@ -100,7 +101,6 @@ function controleur(over: Record<string, unknown> = {}): CommunObjectivesControl
     isEditActionOpen: false,
     setIsEditActionOpen: vi.fn(),
     selectedMilestoneId: "",
-    selectedMilestoneTitle: "",
     selectedAction: null,
     pendingDeleteAction: null,
     cancelDeleteAction: vi.fn(),
@@ -167,6 +167,13 @@ describe("CommunActionDialogs — modale d'action unique", () => {
     poserDialogues(controleur());
 
     expect(props()).toMatchObject({ open: false, actionId: null, projectId: "p1", features: mocks.features });
+  });
+
+  it("transmet la garde de clôture de la config", () => {
+    mocks.closingGuard = true;
+    poserDialogues(controleur());
+    expect(props()).toMatchObject({ closingGuard: true });
+    mocks.closingGuard = false;
   });
 
   it("édition : l'action sélectionnée, dans le projet résolu, avec son palier", () => {
