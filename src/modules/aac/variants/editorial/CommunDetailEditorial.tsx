@@ -19,6 +19,7 @@ import { CommunContributorsSection } from "../../components/pageDetail/CommunCon
 import { CommunNewsSection } from "../../components/pageDetail/CommunNewsSection.tsx";
 import { CommunAgendaSection } from "../../components/pageDetail/CommunAgendaSection.tsx";
 import { CommunCofinancersTable } from "../../components/pageDetail/CommunCofinancersTable.tsx";
+import { CommunImpactList } from "../../components/pageDetail/CommunImpactList.tsx";
 import { CommunProse } from "../../components/pageDetail/CommunProse.tsx";
 import { GallerySection } from "../../components/pageDetail/CommunContentSections.tsx";
 import { SectionBodySkeleton } from "../../components/pageDetail/CommunSkeletons.tsx";
@@ -30,7 +31,6 @@ import {
   DemoCallsBlock,
   DemoCooperationsTab,
   DemoFeedbackBlock,
-  DemoImpactBlock,
   DemoMaturationTab,
   DemoSupportsBlock,
 } from "./demo/DemoBlocks";
@@ -215,12 +215,12 @@ export default function CommunDetailEditorial({ vm }: CommunDetailViewProps) {
                   </EditorialSection>
                 )}
               </div>
-              {vm.demoBlocks && (
-                <aside className="min-w-0 space-y-6">
-                  <DemoImpactBlock />
-                  <DemoCallsBlock />
-                </aside>
-              )}
+              <aside className="min-w-0 space-y-6">
+                <EditorialSection id="impact" title={String(t("editorial.detail.impact"))}>
+                  <CommunImpactList {...vm.impact} />
+                </EditorialSection>
+                {vm.demoBlocks && <DemoCallsBlock />}
+              </aside>
             </TabsContent>
 
             {/* Jalons à gauche, actions à droite. */}

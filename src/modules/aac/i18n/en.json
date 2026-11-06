@@ -409,6 +409,12 @@
       "hideDoneActions": "Hide completed ({{count}})",
       "allActionsDone": "All tasks are done.",
       "impact": "Impact indicators",
+      "impactIndicators": {
+        "structures": "Organisations using it",
+        "people": "People involved",
+        "volunteers": "Volunteers",
+        "empty": "Indicators being defined."
+      },
       "calls": {
         "title": "Calls for projects companion",
         "intro": "Which open calls fit this project, and what should be prepared?",

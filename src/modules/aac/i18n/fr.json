@@ -409,6 +409,12 @@
       "hideDoneActions": "Masquer les terminées ({{count}})",
       "allActionsDone": "Toutes les tâches sont terminées.",
       "impact": "Indicateurs d'impact",
+      "impactIndicators": {
+        "structures": "Structures utilisatrices",
+        "people": "Personnes impliquées",
+        "volunteers": "Bénévoles",
+        "empty": "Indicateurs en cours de définition."
+      },
       "calls": {
         "title": "Compagnon appels à projets",
         "intro": "Quels appels ouverts correspondent à ce projet, et que faut-il préparer ?",

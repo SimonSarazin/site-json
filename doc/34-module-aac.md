@@ -574,13 +574,36 @@ démonstration sans `demoBlocks` ; `directory.conformance.test.tsx` — lien ver
 suppression par item, et **un contrôle marqué `data-aac-filter="<nom>"` par filtre activé**.
 
 **Contenu de démonstration** (`variants/editorial/demo/`). Ce que la maquette montre et que l'AAC
-ne sait pas faire (maturation, coopérations, avis, soutiens, indicateurs d'impact, appels à
-projets) est rendu avec des données **figées, identiques sur tous les communs**, chaque bloc
+ne sait pas faire (maturation, coopérations, avis, soutiens, appels à projets) est rendu avec
+des données **figées, identiques sur tous les communs**, chaque bloc
 portant le bandeau « Exemple » et ses commandes désactivées. Quand une fonctionnalité arrive, son
 bloc lit le view-model et `demoContent.ts` rétrécit — il disparaît quand il est vide. Ces blocs ne
 sont rendus que si **`config.aac.detail.demoBlocks: true`** (faux par défaut, `vm.demoBlocks`) ;
 coupés, les onglets Maturation et Coopérations disparaissent aussi. **À couper avant la mise en
 ligne d'un site réel** : un visiteur y lirait des dons et des chiffres qui n'existent pas.
+
+**Indicateurs d'impact** (aside de « La fiche », interface `editorial`). Un indicateur d'impact
+**compte la mobilisation réelle autour du commun** : les structures qui l'utilisent et les personnes
+qui s'y impliquent. Il est calculé à partir des liens de la réponse et du projet lié, sans requête
+supplémentaire (`lib/communImpact.ts`, `vm.impact`). Cinq règles :
+
+- calculé, jamais déclaré : ni saisie du porteur, ni question de formulaire ;
+- identique pour tous : un visiteur anonyme voit le même chiffre qu'un membre connecté ;
+- sans doublon : on compte des identifiants distincts ;
+- non nul : un indicateur à 0 est masqué. S'il n'en reste aucun, le bloc affiche « Indicateurs en
+  cours de définition. » ;
+- vérifiable : quand la liste existe sur la fiche, le chiffre y mène.
+
+| indicateur | ensemble compté |
+|---|---|
+| Structures utilisatrices | clés de `links.tls` de la réponse (« J'utilise ») — le même compte que « Utilisateur·rices » dans l'en-tête |
+| Personnes impliquées | union des bénévoles, des intéressé·es (clés de `vote`), des structures utilisatrices et des porteur·euses (déposant et co-éditeurs, `links.canEdit` ∪ la question « Référent du commun ») |
+| Bénévoles | union de `links.contributors` de la réponse (« Je contribue ») et des contributeurs **validés** du projet lié (`links.contributors` du projet, sans `toBeValidated` ni `isInviting`). Avec un projet lié, le chiffre mène à l'onglet Communauté. |
+
+Le bloc est rendu sur toute fiche `editorial`, `demoBlocks` ou non. L'interface `default` ne le rend
+pas : elle montre déjà ces comptes dans les réactions. Une réaction réussie relit la réponse, pour
+que l'en-tête et le bloc restent d'accord. Écartés par décision du 05/11 : événements, financement
+et cofinanceurs, ainsi que les actions réalisées, chargées seulement en session.
 
 **Jalons et actions** (onglet « Passage à l'action » de l'interface `editorial`). Deux colonnes à
 partir de `lg`, sur le même contrôleur et les mêmes droits que `CommunActionsSection` (interface par

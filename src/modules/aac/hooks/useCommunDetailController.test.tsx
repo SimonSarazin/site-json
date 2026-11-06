@@ -146,3 +146,33 @@ describe("useCommunDetailController — lectures de la réponse mémoïsées", (
     expect(readyVM(result.current).summary.card).not.toBe(first.summary.card);
   });
 });
+
+describe("useCommunDetailController — indicateurs d'impact", () => {
+  const COEDITEUR = "c0ed17000000000000000001";
+
+  it("se calculent sur la réponse : structures, personnes impliquées sans doublon, bénévoles", () => {
+    answerQ = ok({
+      _id: { $id: "a1" },
+      form: "f1",
+      user: "auteur",
+      answers: {},
+      documents: [],
+      // Co-éditeur : un identifiant Mongo, seule forme que lit le finder.
+      links: { tls: { org1: {} }, contributors: { u1: {} }, canEdit: { [COEDITEUR]: { name: "Co" } } },
+      vote: { u1: { status: "love" }, u2: { status: "love" } },
+    });
+    const { result } = renderHook(() => useCommunDetailController());
+    const vm = result.current;
+    if (vm.status !== "ready") throw new Error(`fiche non prête : ${vm.status}`);
+
+    // org1, u1, u2, auteur, coediteur — sans projet lié, aucune section.
+    expect(vm.impact).toEqual({
+      items: [
+        { id: "structures", value: 1 },
+        { id: "people", value: 5 },
+        { id: "volunteers", value: 1 },
+      ],
+      isLoading: false,
+    });
+  });
+});

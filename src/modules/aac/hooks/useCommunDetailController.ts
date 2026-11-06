@@ -23,7 +23,9 @@ import { useCommunFundingHost } from "./useCommunFundingHost";
 import { useCommunFundingContext } from "./useCommunFundingContext";
 import { useAacDemoBlocks, useAacDetailSections, useAacGallerySubKey } from "./useAacDetailSections";
 import { useAacFormMeta, useAacFormParams } from "./useAacFormMeta";
-import { editorIdsOf, resolveEditorsQuestion } from "../lib/communEditors";
+import { useCommunProjectEntityQuery } from "./useCommunProjectEntity";
+import { editorIdsOf, readCommunEditors, resolveEditorsQuestion } from "../lib/communEditors";
+import { buildCommunImpact, type CommunImpactItem } from "../lib/communImpact";
 import { resolveCommunSeo } from "../lib/communSeo";
 import { extractGalleryImages, proseOf } from "../lib/communDetailContent";
 import { communPath } from "../lib/communPath";
@@ -118,6 +120,11 @@ export interface CommunDetailReadyVM extends CommunDetailBaseVM {
     gallery: { images: GalleryImage[] } | null;
     /** Blocs de démonstration de l'interface (`config.aac.detail.demoBlocks`), faux par défaut. */
     demoBlocks: boolean;
+    /**
+     * Indicateurs d'impact (`lib/communImpact.ts`), non nuls, dans l'ordre d'affichage ; lus par les
+     * interfaces qui les affichent (`editorial`). `isLoading` : phase ou projet lié en résolution.
+     */
+    impact: { items: CommunImpactItem[]; isLoading: boolean };
     /** Props de la barre d'actions (`CommunActionBar`), un gate par action. */
     actions: CommunActionBarProps;
     /**
@@ -240,6 +247,29 @@ export function useCommunDetailController(): CommunDetailVM {
         () => resolveEditorsQuestion(formMeta, formParams),
         [formMeta, formParams]
     );
+
+    // Projet lié, pour ses contributeurs : même entrée de cache que le reste de la fiche.
+    const { project: linkedProject, isUnresolved: isLinkedProjectUnresolved } = useCommunProjectEntityQuery(
+        isProjectPhase ? targetResource?.projectId : null
+    );
+    // Indicateurs d'impact : liens de la réponse et du projet lié, sans requête de plus.
+    const impactItems = useMemo<CommunImpactItem[]>(() => {
+        const answer = answerQuery.data;
+        if (!answer) return [];
+        const authorId = resolveAnswerAuthorId(answer);
+        const ownerIds = [
+            ...(authorId ? [authorId] : []),
+            ...Object.keys(readCommunEditors(answer, editorsQuestion)),
+        ];
+        const projectLinks = linkedProject?.serverData?.links as { contributors?: unknown } | undefined;
+        return buildCommunImpact({
+            answer,
+            ownerIds,
+            project: isProjectPhase && linkedProject ? { contributors: projectLinks?.contributors } : null,
+        });
+    }, [answerQuery.data, editorsQuestion, isProjectPhase, linkedProject]);
+    const isImpactLoading =
+        isPhaseUnresolved || (isProjectPhase && !linkedProject && !isLinkedProjectUnresolved);
 
     // Mémoïsé : le sommaire en dérive ses ancres observées.
     const prose = useMemo<CommunProseBlock[]>(
@@ -448,6 +478,7 @@ export function useCommunDetailController(): CommunDetailVM {
         isProseLoading: isDetailSectionsLoading,
         gallery: gallerySubKey ? { images: galleryImages } : null,
         demoBlocks,
+        impact: { items: impactItems, isLoading: isImpactLoading },
         actions: {
             api,
             answerId: answerId ?? null,
