@@ -1,4 +1,4 @@
-import { CalendarDays, Flag, Milestone, Pencil, Plus } from "lucide-react";
+import { CalendarDays, Flag, ListPlus, Milestone, Pencil, Plus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
@@ -7,12 +7,14 @@ import { milestoneProgress, milestoneState, type MilestoneState } from "../lib/c
 import type { CompactMilestone } from "../types";
 import { CountChip, Panel, type PanelFold } from "./Panel";
 
-/** Création et édition des jalons du projet sélectionné (modales cagnotte). */
+/** Création et édition des jalons du projet sélectionné (modales cagnotte), et ajout d'actions en lot. */
 export interface MilestoneEditor {
   canCreate: boolean;
   canEdit: (milestoneId: string) => boolean;
   create: () => void;
   edit: (milestoneId: string) => void;
+  canBatch: (milestoneId: string) => boolean;
+  batch: (milestoneId: string, name: string) => void;
 }
 
 interface MilestonesPanelProps {
@@ -91,6 +93,8 @@ export function MilestonesPanel({
                 ? t("milestones.reached")
                 : t("milestones.progress", undefined, { done: m.counts.done, total: m.counts.total });
           const editable = milestoneEditor?.canEdit(m.id) ?? false;
+          const batchable = milestoneEditor?.canBatch(m.id) ?? false;
+          const tools = Number(editable) + Number(batchable);
           return (
             <li key={m.id} className="relative">
               <button
@@ -101,7 +105,8 @@ export function MilestonesPanel({
                   "w-full rounded-md border border-l-4 px-2.5 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   STATE_CLASSES[state].border,
                   selected ? "bg-primary/10 ring-1 ring-primary" : "hover:bg-muted",
-                  editable && "pr-8",
+                  tools === 1 && "pr-8",
+                  tools === 2 && "pr-14",
                 )}
               >
                 <span className="block text-[13px] font-medium leading-snug">{m.name}</span>
@@ -128,16 +133,31 @@ export function MilestonesPanel({
                   <span className="shrink-0 text-xs text-muted-foreground">{label}</span>
                 </span>
               </button>
-              {editable && (
-                <button
-                  type="button"
-                  onClick={() => milestoneEditor?.edit(m.id)}
-                  aria-label={t("milestones.edit", undefined, { name: m.name })}
-                  title={t("milestones.edit", undefined, { name: m.name })}
-                  className="absolute right-1 top-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  <Pencil className="size-3.5" aria-hidden />
-                </button>
+              {tools > 0 && (
+                <span className="absolute right-1 top-1 flex">
+                  {batchable && (
+                    <button
+                      type="button"
+                      onClick={() => milestoneEditor?.batch(m.id, m.name)}
+                      aria-label={t("batch.open", undefined, { name: m.name })}
+                      title={t("batch.open", undefined, { name: m.name })}
+                      className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <ListPlus className="size-3.5" aria-hidden />
+                    </button>
+                  )}
+                  {editable && (
+                    <button
+                      type="button"
+                      onClick={() => milestoneEditor?.edit(m.id)}
+                      aria-label={t("milestones.edit", undefined, { name: m.name })}
+                      title={t("milestones.edit", undefined, { name: m.name })}
+                      className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <Pencil className="size-3.5" aria-hidden />
+                    </button>
+                  )}
+                </span>
               )}
             </li>
           );

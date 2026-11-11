@@ -4,9 +4,11 @@ import { Check, Clock, FlaskConical, Hourglass, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
+import { useCompactModal, useCurrentCompactModal } from "../contexts/CompactModalContext";
 import { CompactWriteError, useCompleteAction } from "../hooks/useCompactDashboard";
 import { formatMinutes } from "../lib/compactHeader";
 import { toTestProjects, waitedDays } from "../lib/compactToTest";
+import { DOCKED_LIST } from "../lib/dockedDialogs";
 import type { CompactHeaderData } from "../types";
 
 interface ToTestDialogProps {
@@ -19,13 +21,23 @@ interface ToTestDialogProps {
  * Fenêtre « À tester », ouverte par la pastille du même nom (comme le
  * legacy) : la file des tâches rendues qui attendent d'être testées, de la
  * plus ancienne à la plus récente, filtrable par projet. « Terminer » valide
- * une tâche d'un clic (statut, crédits, jalon : /costum/compact/done).
+ * une tâche d'un clic (statut, crédits, jalon : /costum/compact/done). Une
+ * tâche cliquée s'ouvre en édition à côté, comme dans « À payer ».
  */
 export function ToTestDialog({ open, onOpenChange, toTest }: ToTestDialogProps) {
   const t = useT("modules/compact");
+  const current = useCurrentCompactModal();
+  const editingId = current?.kind === "editAction" && current.dock === "list" ? current.actionId : null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85dvh] w-[min(42rem,calc(100vw-2rem))] max-w-none flex-col gap-4 sm:max-w-none">
+      <DialogContent
+        className={cn(
+          "flex max-h-[85dvh] w-[min(42rem,calc(100vw-2rem))] max-w-none flex-col gap-4 sm:max-w-none xl:transition-[left,width] xl:duration-200 motion-reduce:transition-none",
+          editingId && DOCKED_LIST,
+        )}
+        // Radix désactive les clics sur une fenêtre recouverte par une autre : ici, elle reste à côté.
+        style={editingId ? { pointerEvents: "auto" } : undefined}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FlaskConical className="size-5 text-primary" />
@@ -35,15 +47,16 @@ export function ToTestDialog({ open, onOpenChange, toTest }: ToTestDialogProps) 
           <DialogDescription>{t("totest.description", undefined, { days: toTest.days })}</DialogDescription>
         </DialogHeader>
 
-        <ToTestQueue toTest={toTest} />
+        <ToTestQueue toTest={toTest} editingId={editingId} />
       </DialogContent>
     </Dialog>
   );
 }
 
 /** File filtrable, rendue DANS la fenêtre : le filtre repart de zéro à chaque ouverture. */
-function ToTestQueue({ toTest }: { toTest: ToTestDialogProps["toTest"] }) {
+function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"]; editingId: string | null }) {
   const t = useT("modules/compact");
+  const openModal = useCompactModal();
   const [projectId, setProjectId] = useState<string | null>(null);
   const projects = toTestProjects(toTest.items);
   // Le projet filtré a pu se vider entre deux rafraîchissements : on retombe sur tout.
@@ -131,9 +144,33 @@ function ToTestQueue({ toTest }: { toTest: ToTestDialogProps["toTest"] }) {
             {shown.map((a) => {
               const since = waited(a.waitingSince);
               return (
-                <li key={a.actionId} className="flex items-start gap-3 px-3 py-2.5">
+                <li
+                  key={a.actionId}
+                  className={cn(
+                    "relative flex items-start gap-3 px-3 py-2.5 transition-colors",
+                    openModal && a.projectId && "hover:bg-muted/40",
+                    a.actionId === editingId && "bg-primary/5",
+                  )}
+                >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{a.name || t("totest.task")}</p>
+                    {openModal && a.projectId ? (
+                      // Toute la ligne est cliquable (`after:` couvre le <li>) ; « Terminer » passe au-dessus.
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-current={a.actionId === editingId ? "true" : undefined}
+                        title={t("totest.edit")}
+                        onClick={() => openModal({ kind: "editAction", projectId: a.projectId, actionId: a.actionId, dock: "list" })}
+                        className={cn(
+                          "block w-full truncate text-left text-sm font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring",
+                          a.actionId === editingId && "text-primary",
+                        )}
+                      >
+                        {a.name || t("totest.task")}
+                      </button>
+                    ) : (
+                      <p className="truncate text-sm font-medium">{a.name || t("totest.task")}</p>
+                    )}
                     <p className="truncate text-xs text-muted-foreground">
                       {[
                         a.projectName || t("pledges.project"),
@@ -166,7 +203,7 @@ function ToTestQueue({ toTest }: { toTest: ToTestDialogProps["toTest"] }) {
                   ) : a.minutes <= 0 ? (
                     // Sans temps déclaré, le serveur refuse la clôture (noTime) :
                     // pas de bouton, mais on dit pourquoi.
-                    <span className="flex shrink-0 items-center gap-1 self-center px-2.5 py-1 text-xs text-muted-foreground" title={t("actions.error_noTime")}>
+                    <span className="relative z-10 flex shrink-0 items-center gap-1 self-center px-2.5 py-1 text-xs text-muted-foreground" title={t("actions.error_noTime")}>
                       <Clock className="size-3.5" aria-hidden />
                       {t("totest.noTime")}
                     </span>
@@ -177,7 +214,7 @@ function ToTestQueue({ toTest }: { toTest: ToTestDialogProps["toTest"] }) {
                       disabled={busy.has(a.actionId)}
                       aria-label={t("totest.validateOne", undefined, { name: a.name })}
                       title={t("totest.validateTitle")}
-                      className="flex shrink-0 items-center gap-1 self-center rounded-md border border-primary/40 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-60 disabled:hover:bg-transparent disabled:hover:text-primary"
+                      className="relative z-10 flex shrink-0 items-center gap-1 self-center rounded-md border border-primary/40 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-60 disabled:hover:bg-transparent disabled:hover:text-primary"
                     >
                       {busy.has(a.actionId) ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> : <Check className="size-3.5" aria-hidden />}
                       {t("totest.validate")}

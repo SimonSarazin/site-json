@@ -19,6 +19,7 @@ export function toSlots(raw: unknown): CompactSlot[] {
       kind: s.kind === "task" ? ("task" as const) : ("action" as const),
       name: str(s.name) || str(s.actionName),
       actionName: str(s.actionName),
+      projectId: str(s.projectId),
       projectName: str(s.projectName),
       milestoneName: str(s.milestoneName),
       startAt: num(s.startAt),
@@ -48,6 +49,13 @@ export function secondsAt(minutes: number, day: Date): number {
 }
 
 export const snap = (minutes: number) => Math.round(minutes / SNAP_MIN) * SNAP_MIN;
+
+/** Plafond d'un bloc déposé (compact/slot refuse au-delà de 12 h). */
+const DROP_MAX_MIN = 8 * 60;
+
+/** Durée d'un bloc déposé : celle de l'élément, au quart d'heure supérieur ; un quart d'heure au moins. */
+export const dropMinutes = (minutes = 0) =>
+  Math.min(Math.max(Math.ceil(minutes / SNAP_MIN) * SNAP_MIN, SNAP_MIN), DROP_MAX_MIN);
 
 /** Heures affichées : la plage par défaut, élargie à l'heure près pour couvrir tous les créneaux. */
 export function hourRange(slots: CompactSlot[], day: Date): { start: number; end: number } {

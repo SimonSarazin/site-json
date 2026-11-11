@@ -71,7 +71,7 @@ function QueueRow({ action, status, onDragItem }: { action: CompactQueueAction; 
               // Firefox ne lance pas le glisser sans donnée ; la grille lit l'action par onDragItem.
               e.dataTransfer.setData("text/plain", action.name);
               e.dataTransfer.effectAllowed = "move";
-              onDragItem({ actionId: action.actionId, name: action.name, parentName: action.parentName, status });
+              onDragItem({ actionId: action.actionId, name: action.name, parentName: action.parentName, status, kind: "queue" });
             }
           : undefined
       }

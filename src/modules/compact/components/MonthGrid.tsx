@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from "react";
+import { useState, type DragEvent, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
@@ -19,7 +19,11 @@ interface MonthGridProps {
   /** Ouvre un jour en vue jour (clic sur une case ou sur « +N »). */
   onPickDay: (day: Date) => void;
   /** Change le jour d'un créneau en gardant son heure ; absent : lecture seule. */
-  onMove?: (slot: CompactSlot, startAt: number, endAt: number) => Promise<void>;
+  onMove?: (slot: CompactSlot, startAt: number, endAt: number) => Promise<unknown>;
+  /** Clic (ou Entrée) sur un créneau : ouvre son action. */
+  onOpen?: (slot: CompactSlot) => void;
+  /** Action ouverte à côté : ses créneaux sont surlignés. */
+  activeActionId?: string | null;
 }
 
 /**
@@ -27,9 +31,9 @@ interface MonthGridProps {
  * créneaux (heure, titre, couleur du statut comme sur la grille horaire), et
  * de quoi ouvrir le jour. Un créneau glissé sur une autre case change de jour
  * et garde son heure, comme dans le legacy. Le mois n'a pas d'heures : pour
- * recaler un horaire, on ouvre le jour.
+ * recaler un horaire, on ouvre le jour. Un clic sur un créneau ouvre son action.
  */
-export function MonthGrid({ month, days, slots, onPickDay, onMove }: MonthGridProps) {
+export function MonthGrid({ month, days, slots, onPickDay, onMove, onOpen, activeActionId = null }: MonthGridProps) {
   const t = useT("modules/compact");
   const { currentLocale } = useLocalization();
   // Jour d'arrivée affiché en attendant la relecture (même règle que la grille horaire).
@@ -111,11 +115,25 @@ export function MonthGrid({ month, days, slots, onPickDay, onMove }: MonthGridPr
                     e.dataTransfer.setData("text/plain", slotKey(s));
                     e.dataTransfer.effectAllowed = "move";
                   }}
+                  {...(onOpen
+                    ? {
+                        role: "button",
+                        tabIndex: 0,
+                        onClick: () => onOpen(s),
+                        onKeyDown: (e: KeyboardEvent) => {
+                          if (e.key !== "Enter" && e.key !== " ") return;
+                          e.preventDefault();
+                          onOpen(s);
+                        },
+                      }
+                    : {})}
                   title={`${time(s)} ${s.name}${s.projectName ? ` · ${s.projectName}` : ""}`}
                   className={cn(
-                    "truncate rounded border-l-[3px] px-1 text-[11px] leading-5",
+                    "truncate rounded border-l-[3px] px-1 text-[11px] leading-5 focus-visible:outline-2 focus-visible:outline-ring",
                     statusClass(s),
-                    onMove && "cursor-grab active:cursor-grabbing",
+                    onMove ? "cursor-grab active:cursor-grabbing" : onOpen && "cursor-pointer",
+                    onOpen && "hover:brightness-95",
+                    s.actionId === activeActionId && "ring-2 ring-inset ring-primary",
                     pending[slotKey(s)]?.base === slots && "opacity-60",
                   )}
                 >

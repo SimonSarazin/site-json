@@ -5,17 +5,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
+import { useCalendarDock, useCompactModal, useOpenSlotAction } from "../contexts/CompactModalContext";
 import { useMoveSlot, useTeamSlots } from "../hooks/useCompactHeader";
 import { periodBounds, periodDays, type CalendarView } from "../lib/calendarRange";
+import { DOCKED_CALENDAR } from "../lib/dockedDialogs";
 import { DayGrid } from "./DayGrid";
 import { DayNav } from "./DayNav";
 import { MonthGrid } from "./MonthGrid";
+import { SlotRangeMenu } from "./SlotRangeMenu";
 
 interface CalendarDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Projets du tableau de bord : le périmètre de l'équipe. */
   projectIds: string[];
+  /** Projets où créer une action depuis une plage tracée (vues jour et semaine). */
+  projects?: readonly { id: string; name: string }[];
 }
 
 const VIEWS: { value: CalendarView; key: string }[] = [
@@ -30,22 +35,41 @@ const VIEWS: { value: CalendarView; key: string }[] = [
  * semaine (la même grille horaire que « Ma journée », une colonne par jour)
  * ou au mois. On y navigue vers l'avant aussi, pour planifier ; déplacer ou
  * étirer un créneau passe par le même enregistrement, que le serveur
- * n'accepte que de qui a le droit.
+ * n'accepte que de qui a le droit. Un clic sur un créneau ouvre son action,
+ * à droite du calendrier ; une plage tracée (jour, semaine) en crée une, datée
+ * de la plage, au même endroit.
  */
-export function CalendarDialog({ open, onOpenChange, projectIds }: CalendarDialogProps) {
+export function CalendarDialog({ open, onOpenChange, projectIds, projects = [] }: CalendarDialogProps) {
   const t = useT("modules/compact");
+  const { docked, actionId: editingId } = useCalendarDock("calendar");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[90dvh] w-[min(80rem,calc(100vw-2rem))] max-w-none flex-col gap-4 sm:max-w-none">
+      <DialogContent
+        className={cn(
+          "flex h-[90dvh] w-[min(80rem,calc(100vw-2rem))] max-w-none flex-col gap-4 sm:max-w-none xl:transition-[left,width] xl:duration-200 motion-reduce:transition-none",
+          docked && DOCKED_CALENDAR,
+        )}
+        // Radix désactive une fenêtre recouverte par une autre : l'éditeur est à côté, le
+        // calendrier reste actif (ouvrir un autre créneau, en déplacer un).
+        style={docked ? { pointerEvents: "auto" } : undefined}
+      >
         {/* Rendu DANS la fenêtre : vue et période repartent de la semaine en cours à chaque ouverture. */}
-        <CalendarView projectIds={projectIds} />
+        <CalendarView projectIds={projectIds} projects={projects} editingId={editingId} />
         <DialogDescription className="sr-only">{t("calendar.description")}</DialogDescription>
       </DialogContent>
     </Dialog>
   );
 }
 
-function CalendarView({ projectIds }: { projectIds: string[] }) {
+function CalendarView({
+  projectIds,
+  projects,
+  editingId,
+}: {
+  projectIds: string[];
+  projects: readonly { id: string; name: string }[];
+  editingId: string | null;
+}) {
   const t = useT("modules/compact");
   const { currentLocale } = useLocalization();
   const [view, setView] = useState<CalendarView>("week");
@@ -53,6 +77,8 @@ function CalendarView({ projectIds }: { projectIds: string[] }) {
   const days = periodDays(view, date);
   const slots = useTeamSlots(true, periodBounds(view, date), projectIds);
   const move = useMoveSlot();
+  const openSlot = useOpenSlotAction("calendar");
+  const openModal = useCompactModal();
   const onMove = (slot: Parameters<typeof move.mutateAsync>[0]["slot"], startAt: number, endAt: number) => move.mutateAsync({ slot, startAt, endAt });
   const openDay = (day: Date) => {
     setDate(day);
@@ -112,9 +138,18 @@ function CalendarView({ projectIds }: { projectIds: string[] }) {
         ) : !slots.data ? (
           <Skeleton className="h-full w-full" />
         ) : view === "month" ? (
-          <MonthGrid month={date} days={days} slots={slots.data} onPickDay={openDay} onMove={onMove} />
+          <MonthGrid month={date} days={days} slots={slots.data} onPickDay={openDay} onMove={onMove} onOpen={openSlot} activeActionId={editingId} />
         ) : (
-          <DayGrid days={days} slots={slots.data} onMove={onMove} />
+          <DayGrid
+            days={days}
+            slots={slots.data}
+            onMove={onMove}
+            onOpen={openSlot}
+            activeActionId={editingId}
+            renderSelection={
+              openModal ? (range, close) => <SlotRangeMenu {...range} projects={projects} dock="calendar" onClose={close} /> : undefined
+            }
+          />
         )}
       </section>
     </>

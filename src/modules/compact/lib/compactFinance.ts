@@ -39,9 +39,14 @@ function toFinancer(f: Raw): CompactFinancer {
       answerId: str(f.answerId),
       depenseKey: str(f.depenseKey),
       finkey: str(f.finkey),
-      finIndex: f.finIndex == null || f.finIndex === "" || !Number.isFinite(Number(f.finIndex)) ? null : Number(f.finIndex),
+      finIndex: toFinIndex(f.finIndex),
     },
   };
+}
+
+/** Rang de la promesse dans la dépense : un entier, ou null s'il manque. */
+export function toFinIndex(v: unknown): number | null {
+  return v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
 }
 
 /** Promesse proposée par défaut sur un jalon : ce qui manque pour couvrir son budget (legacy). */

@@ -1,9 +1,11 @@
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCocolight } from "@/hooks/useCocolight";
 import { toDay } from "../lib/compactDay";
+import { toFinIndex } from "../lib/compactFinance";
+import { toPayoutSheet, type PayoutSheet } from "../lib/compactPayables";
 import { toSlots } from "../lib/dayGrid";
 import { dayBounds, toRendezVous } from "../lib/compactHeader";
-import type { CompactDayProject, CompactHeaderData, CompactHeaderWidget, CompactMyPayments, CompactPayable, CompactPromise, CompactQueueAction, CompactSlot, CompactToTest } from "../types";
+import type { CompactDayProject, CompactHeaderData, CompactHeaderWidget, CompactMyPayment, CompactMyPayments, CompactPayable, CompactPickerAction, CompactPromise, CompactQueueAction, CompactSlot, CompactToTest } from "../types";
 
 /** Fenêtre des pastilles « À payer » et « À tester » (défaut legacy : 120 jours). */
 const WINDOW_DAYS = 120;
@@ -42,6 +44,13 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
             totalPaid: num(res.totalPaid),
             items: rows(res.promises).map((p) => ({
               answerId: String(p.answerId ?? ""),
+              financerId: String(p.financerId ?? ""),
+              target: {
+                answerId: String(p.answerId ?? ""),
+                depenseKey: String(p.depenseKey ?? ""),
+                finkey: String(p.finkey ?? ""),
+                finIndex: toFinIndex(p.finIndex),
+              },
               projectId: String(p.projectId ?? ""),
               projectName: String(p.projectName ?? ""),
               financerName: String(p.financerName ?? ""),
@@ -189,6 +198,7 @@ export function useMyPayments(open: boolean) {
           financerName: String(p.financerName ?? ""),
           amount: num(p.amount),
           type: String(p.type ?? ""),
+          invoiceId: String(p.invoiceId ?? ""),
           day: String(p.dateFormatted ?? "").slice(0, 10),
           pending: p.confirmation === "pending",
         })),
@@ -196,6 +206,29 @@ export function useMyPayments(open: boolean) {
     },
     enabled: open && !loading && !!api && !!userId,
     staleTime: 30_000,
+  });
+}
+
+/**
+ * Le bénéficiaire reconnaît avoir reçu un paiement en attente : le backend le
+ * passe à « validated » et déduit les crédits gagnés du portefeuille de ce
+ * contexte (la clé sous laquelle `compact/done` les avait ajoutés).
+ * Rafraîchit la liste et la pastille « Mes crédits ».
+ */
+export function useValidateMyPayment() {
+  const { api, contextId } = useCocolight();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ actionId, invoiceId }: Pick<CompactMyPayment, "actionId" | "invoiceId">) => {
+      const raw = await api!.endpointApi.validateMyPayment({ actionId, invoiceId, ...(contextId ? { costumId: contextId } : {}) });
+      const res = okOrNull(raw);
+      if (!res) throw new Error((raw as { msg?: string } | null)?.msg ?? "Validation impossible");
+      return { creditsDeducted: num(res.creditsDeducted) };
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["compact"] });
+    },
   });
 }
 
@@ -266,15 +299,29 @@ export function useTeamSlots(open: boolean, bounds: { from: number; to: number }
 
 /**
  * Déplace ou redimensionne un créneau, ou pose sur la grille une action venue
- * des files (`place`). Rafraîchit ensuite tout ce qui lit le temps passé : la
- * grille, le relevé du jour, les files et la pastille « Aujourd'hui ».
+ * des files (`place`). `declare` : une sous-tâche posée depuis « Ajouter à ma
+ * journée » sur un créneau écoulé se coche (le serveur vérifie l'heure).
+ * Rafraîchit ensuite tout ce qui lit le temps passé : la grille, le relevé du
+ * jour, les files, le sélecteur et la pastille « Aujourd'hui ».
  */
 export function useMoveSlot() {
   const { api, contextId, contextType } = useCocolight();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ slot, startAt, endAt, place = false }: { slot: Pick<CompactSlot, "actionId" | "taskId">; startAt: number; endAt: number; place?: boolean }) => {
+    mutationFn: async ({
+      slot,
+      startAt,
+      endAt,
+      place = false,
+      declare = false,
+    }: {
+      slot: Pick<CompactSlot, "actionId" | "taskId">;
+      startAt: number;
+      endAt: number;
+      place?: boolean;
+      declare?: boolean;
+    }) => {
       const raw = await api!.endpointApi.compactSlot({
         contextId: contextId!,
         contextType: contextType as "organizations" | "projects",
@@ -284,8 +331,11 @@ export function useMoveSlot() {
         endAt,
         // Pose depuis une file : les dates seulement, le temps déclaré reste.
         ...(place ? { place: true } : {}),
+        ...(declare ? { declare: true } : {}),
       });
-      if (!okOrNull(raw)) throw new Error((raw as { error?: string } | null)?.error ?? "Créneau non enregistré");
+      const res = okOrNull(raw);
+      if (!res) throw new Error((raw as { error?: string } | null)?.error ?? "Créneau non enregistré");
+      return { declared: res.declared === true };
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["compact", "header"] });
@@ -325,4 +375,96 @@ export function useDayQueues(open: boolean, personId: string | null = null) {
     })),
   });
   return { tracking, next };
+}
+
+/**
+ * « Ajouter à ma journée » : toutes les actions ouvertes de l'utilisateur
+ * connecté (contributeur, auteur ou créateur — celles que compact/slot accepte
+ * de poser), avec leurs sous-tâches, restreintes aux projets du tableau de
+ * bord (`scopeIds`) : le serveur refuse une action hors contexte.
+ */
+export function useMyOpenActions(open: boolean, scopeIds: readonly string[]) {
+  const { api, loading, me } = useCocolight();
+  const userId = me?.id ?? "";
+
+  const query = useQuery({
+    queryKey: ["compact", "header", "queue", userId, "all"],
+    queryFn: async (): Promise<CompactPickerAction[]> => {
+      const raw = await api!.endpointApi.getMyInProgressActions({ userId, filter: "all" });
+      const res = okOrNull(raw);
+      if (!res) throw new Error((raw as { msg?: string } | null)?.msg ?? "Actions indisponibles");
+      return rows(res.actions).map((a) => ({
+        actionId: String(a.actionId ?? ""),
+        name: String(a.name ?? ""),
+        parentId: String(a.parentId ?? ""),
+        parentName: String(a.parentName ?? ""),
+        milestoneName: String(a.milestoneName ?? ""),
+        minutes: num(a.minutes),
+        tasks: rows(a.tasks).map((task) => ({
+          taskId: String(task.taskId ?? ""),
+          name: String(task.task ?? ""),
+          checked: task.checked === true,
+          minutes: num(task.minutes),
+        })),
+      }));
+    },
+    enabled: open && !loading && !!api && !!userId,
+    staleTime: 30_000,
+  });
+  const scope = new Set(scopeIds);
+  return { ...query, data: query.data?.filter((a) => scope.has(a.parentId)) };
+}
+
+/**
+ * Feuille de virement d'un jalon (« Payer le jalon » dans « À payer ») :
+ * qui payer, combien, sur quelles coordonnées. Les IBAN ne restent pas en
+ * cache une fois la feuille fermée.
+ */
+export function useMilestonePayout(target: { projectId: string; milestoneId: string } | null) {
+  const { api, loading, me } = useCocolight();
+
+  return useQuery({
+    queryKey: ["compact", "payout", target?.projectId, target?.milestoneId],
+    queryFn: async (): Promise<PayoutSheet> => {
+      const raw = (await api!.endpointApi.getMilestonePayout({ project: target!.projectId, milestoneId: target!.milestoneId })) as Record<string, unknown> | null;
+      if (!raw || raw.success !== 1) throw new Error(String(raw?.msg ?? raw?.error ?? "Feuille de virement indisponible"));
+      return toPayoutSheet(raw);
+    },
+    enabled: !!target && !loading && !!api && !!me,
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+export type PayMilestoneResult =
+  | { status: "paid"; sheet: PayoutSheet; msg: string }
+  | { status: "needsForce"; available: number; requested: number };
+
+/**
+ * Paie un jalon : un versement par contributeur restant à payer. Sans
+ * `force`, le serveur refuse quand le jalon a reçu moins que le total — on le
+ * rend pour faire confirmer. Les virements, eux, restent à faire : la feuille
+ * renvoyée garde montants et coordonnées.
+ */
+export function usePayMilestone() {
+  const { api } = useCocolight();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ projectId, milestoneId, force = false }: { projectId: string; milestoneId: string; force?: boolean }): Promise<PayMilestoneResult> => {
+      const raw = (await api!.endpointApi.payMilestone({
+        project: projectId,
+        milestoneId,
+        payment_type: "manual",
+        ...(force ? { force: 1 } : {}),
+      })) as Record<string, unknown> | null;
+      if (raw?.needsForce === 1) return { status: "needsForce", available: Number(raw.available) || 0, requested: Number(raw.requested) || 0 };
+      if (!raw || raw.success !== 1) throw new Error(String(raw?.msg ?? raw?.error ?? "Paiement du jalon échoué"));
+      return { status: "paid", sheet: toPayoutSheet(raw), msg: String(raw.msg ?? "") };
+    },
+    onSettled: () => {
+      // « À payer », les actions (payé / crédits), les jalons, le financement : tout bouge.
+      void queryClient.invalidateQueries({ queryKey: ["compact"], predicate: (q) => q.queryKey[1] !== "payout" });
+    },
+  });
 }

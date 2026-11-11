@@ -107,6 +107,13 @@ export interface ActionEditDialogProps {
   subtasks?: ActionSubtasksLive;
   /** Candidatures de la section « Candidatures » (avec `features.candidatures`). */
   candidatures?: ActionCandidaturesLive;
+  /** Classes ajoutées à la fenêtre (position, hauteur, choisies par l'hôte). */
+  contentClassName?: string;
+  /**
+   * Posée à côté d'une autre fenêtre : en-tête et pied sobres, et la fenêtre prend la hauteur
+   * que lui donne `contentClassName` (le corps défile, le pied reste en bas).
+   */
+  docked?: boolean;
 }
 
 const DEFAULT_FEATURES = featuresFromFields(DEFAULT_ACTION_FIELDS);
@@ -130,6 +137,8 @@ export function ActionEditDialog({
   onDelete,
   subtasks,
   candidatures,
+  contentClassName,
+  docked = false,
 }: ActionEditDialogProps) {
   const t = useT("modules/cagnotte");
   const mutation = useEditAction(actionCtx);
@@ -295,15 +304,19 @@ export function ActionEditDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="gap-0 overflow-hidden border bg-card p-0 sm:max-w-2xl"
+        className={cn(
+          "gap-0 overflow-hidden border bg-card p-0 sm:max-w-2xl",
+          docked && "flex flex-col bg-background",
+          contentClassName,
+        )}
         onEscapeKeyDown={preventCloseOnInlineEscape}
       >
-        <ActionDialogHeader title={String(t("ActionsSection.editActionDialog.title"))}>
+        <ActionDialogHeader title={String(t("ActionsSection.editActionDialog.title"))} plain={docked}>
           {context ? <ActionContextLine context={context} milestoneName={milestoneName} /> : null}
         </ActionDialogHeader>
 
         <form onSubmit={form.handleSubmit(onValid, onInvalid)} className="contents">
-          <div className="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-5">
+          <div className={cn("space-y-4 overflow-y-auto px-6", docked ? "min-h-0 flex-1 pb-5 pt-1" : "max-h-[70vh] py-5")}>
             {readOnly ? (
               <Alert aria-live="polite">
                 <Lock className="h-4 w-4" />
@@ -377,7 +390,14 @@ export function ActionEditDialog({
               icon={CalendarDays}
               title={String(t(withDates ? "ActionFields.sections.schedule" : "ActionFields.sections.reward"))}
             >
-              <div className={cn("grid grid-cols-1 gap-3", withDates && "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8.5rem]")}>
+              <div
+                className={cn(
+                  "grid grid-cols-1 gap-3",
+                  // Selon la place de la fenêtre, pas de l'écran : posée à côté d'une autre, elle est
+                  // étroite — les deux dates d'abord côte à côte, la récompense dessous.
+                  withDates && "@md:grid-cols-2 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8.5rem]",
+                )}
+              >
                 {withDates ? (
                   <ActionDateTimeFields
                     idPrefix="edit-action"
@@ -522,7 +542,13 @@ export function ActionEditDialog({
             ) : null}
           </div>
 
-          <DialogFooter className={cn("border-t border-primary/25 bg-accent/40 px-6 py-4", onDelete && "sm:justify-between")}>
+          <DialogFooter
+            className={cn(
+              "border-t px-6",
+              docked ? "py-3" : "border-primary/25 bg-accent/40 py-4",
+              onDelete && "sm:justify-between",
+            )}
+          >
             {onDelete ? (
               <Button
                 type="button"

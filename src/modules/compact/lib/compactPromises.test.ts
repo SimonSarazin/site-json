@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { CompactPromise } from "../types";
-import { groupPromises, paidPercent, promiseState } from "./compactPromises";
+import { groupPromises, outstanding, paidPercent, promiseState } from "./compactPromises";
 
 const promise = (over: Partial<CompactPromise>): CompactPromise => ({
-  answerId: "a", projectId: "p1", projectName: "Projet 1", financerName: "Moi", poste: "Dév",
+  answerId: "a", financerId: "u1", target: { answerId: "a", depenseKey: "0", finkey: "", finIndex: 0 },
+  projectId: "p1", projectName: "Projet 1", financerName: "Moi", poste: "Dév",
   engaged: 1000, paid: 0, pending: 0, remaining: 1000, ...over,
 });
 
@@ -28,5 +29,12 @@ describe("paidPercent / promiseState", () => {
     expect(promiseState({ remaining: 0, pending: 0 })).toBe("settled");
     expect(promiseState({ remaining: 300, pending: 300 })).toBe("awaiting");
     expect(promiseState({ remaining: 300, pending: 100 })).toBe("due");
+  });
+});
+
+describe("outstanding", () => {
+  it("déduit du reste les versements déjà en attente, jamais sous zéro", () => {
+    expect(outstanding({ remaining: 500, pending: 200 })).toBe(300);
+    expect(outstanding({ remaining: 100, pending: 150 })).toBe(0);
   });
 });

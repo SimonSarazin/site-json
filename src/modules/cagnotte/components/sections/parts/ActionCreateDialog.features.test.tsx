@@ -218,6 +218,27 @@ describe("ActionCreateDialog — envoi", () => {
     expect(sent().contributorUsernames).toEqual([]);
   });
 
+  it("plage proposée par l'hôte (compact) : dates, statut et temps passé envoyés sans leurs champs", async () => {
+    renderDialog({
+      features: { dates: true },
+      milestoneId: "",
+      defaultStartDate: "2026-11-11T08:00:00.000Z",
+      defaultEndDate: "2026-11-11T09:30:00.000Z",
+      defaultStatus: "totest",
+      defaultTimeSpent: 90,
+    });
+    typeName("Atelier");
+    submit();
+
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
+    expect(sent()).toMatchObject({
+      status: "totest",
+      timeSpent: 90,
+      startDate: "2026-11-11T08:00:00.000Z",
+      endDate: "2026-11-11T09:30:00.000Z",
+    });
+  });
+
   it("ni sélecteur ni jalon imposé par l'hôte (compact) : création sans jalon", async () => {
     renderDialog({ features: { dates: true }, milestoneId: "" });
     typeName("Atelier");

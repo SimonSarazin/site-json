@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { ChevronsLeft } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { ChevronRight, ChevronsLeft } from "lucide-react";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
 
@@ -38,10 +38,16 @@ interface PanelProps {
  * elle, ne défile pas), pied optionnel. `min-h-0` partout : sans lui, un
  * enfant de grille ou de flex refuse de rétrécir sous son contenu et pousse
  * la page.
+ *
+ * Mobile (sous `md`) : accordéon replié par défaut — l'en-tête déplie le
+ * panneau vers le bas ; replié, il rappelle la sélection qu'il porte.
+ * Au-delà, le panneau est toujours ouvert (l'état est ignoré par le CSS).
  */
 export function Panel({ title, icon, tools, footer, active, fold, className, children }: PanelProps) {
   const t = useT("modules/compact");
   const collapsed = !!fold?.collapsed;
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
 
   return (
     <section
@@ -90,17 +96,38 @@ export function Panel({ title, icon, tools, footer, active, fold, className, chi
           collapsed ? "opacity-0 duration-100" : "opacity-100 duration-200 delay-[220ms]",
         )}
       >
-        <header className="flex min-h-10 flex-wrap items-center gap-2 px-3 pb-1.5 pt-2.5">
+        <header className={cn("flex min-h-10 flex-wrap items-center gap-2 px-3 pb-1.5 pt-2.5", !open && "max-md:pb-2.5")}>
           <h2
             className={cn(
-              "flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]",
+              "flex min-w-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]",
               active ? "text-primary" : "text-muted-foreground",
+              !open && "max-md:flex-1",
             )}
           >
-            {icon}
-            {title}
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              aria-controls={bodyId}
+              className="-mx-1 -my-1.5 flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-1.5 text-left uppercase focus-visible:outline-2 focus-visible:outline-ring md:hidden"
+            >
+              <ChevronRight
+                aria-hidden
+                className={cn("size-3.5 shrink-0 transition-transform motion-reduce:transition-none", open && "rotate-90")}
+              />
+              <span className="shrink-0">{icon}</span>
+              <span className="shrink-0">{title}</span>
+              {!open && fold?.context && (
+                <span className="min-w-0 truncate text-xs font-medium normal-case tracking-normal text-primary">· {fold.context}</span>
+              )}
+            </button>
+            <span className="hidden items-center gap-1.5 md:flex">
+              {icon}
+              {title}
+            </span>
           </h2>
-          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          {/* Replié sur mobile : les outils (filtres, compteurs) n'agiraient sur rien de visible. */}
+          <div className={cn("ml-auto flex flex-wrap items-center gap-1.5", !open && "max-md:hidden")}>
             {tools}
             {fold && (
               <button
@@ -115,8 +142,10 @@ export function Panel({ title, icon, tools, footer, active, fold, className, chi
             )}
           </div>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">{children}</div>
-        {footer && <footer className="border-t px-3 py-1.5 text-xs text-muted-foreground">{footer}</footer>}
+        <div id={bodyId} className={cn("min-h-0 flex-1 flex-col", open ? "flex" : "hidden md:flex")}>
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">{children}</div>
+          {footer && <footer className="border-t px-3 py-1.5 text-xs text-muted-foreground">{footer}</footer>}
+        </div>
       </div>
     </section>
   );

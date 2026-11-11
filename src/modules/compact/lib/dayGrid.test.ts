@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyGesture, canResize, hourRange, minutesOfDay, packColumns, secondsAt, toSlots } from "./dayGrid";
+import { applyGesture, canResize, dropMinutes, hourRange, minutesOfDay, packColumns, secondsAt, toSlots } from "./dayGrid";
 
 const day = new Date(2026, 9, 15);
 const at = (h: number, m = 0) => secondsAt(h * 60 + m, day);
@@ -44,5 +44,15 @@ describe("applyGesture", () => {
     expect(applyGesture("end", 540, 600, -200)).toEqual({ start: 540, end: 555 });
     expect(applyGesture("start", 540, 600, -1000)).toEqual({ start: 0, end: 600 });
     expect(applyGesture("move", 1380, 1440, 120)).toEqual({ start: 1380, end: 1440 });
+  });
+});
+
+describe("dropMinutes", () => {
+  it("prend la durée de l'élément, au quart d'heure supérieur, un quart d'heure au moins, 8 h au plus", () => {
+    expect(dropMinutes()).toBe(15);
+    expect(dropMinutes(0)).toBe(15);
+    expect(dropMinutes(20)).toBe(30);
+    expect(dropMinutes(60)).toBe(60);
+    expect(dropMinutes(20 * 60)).toBe(8 * 60);
   });
 });

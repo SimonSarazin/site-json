@@ -1,16 +1,23 @@
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { toast } from "sonner";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
 import { dayIndexOf } from "../lib/calendarRange";
-import { applyGesture, canResize, hourSpan, minutesOfDay, packColumns, secondsAt, slotKey, SNAP_MIN, statusClass } from "../lib/dayGrid";
+import { applyGesture, canResize, dropMinutes, hourSpan, minutesOfDay, packColumns, secondsAt, slotKey, SNAP_MIN, statusClass } from "../lib/dayGrid";
 import type { CompactDropItem, CompactSlot } from "../types";
 
 /** Hauteur d'une heure, en px : un quart d'heure = 12 px, assez pour viser. */
 const HOUR_H = 48;
+/** En deçà (px), un appui relâché est un clic : il ouvre l'action au lieu de la déplacer. */
+const CLICK_SLOP = 4;
 /** Délai avant d'enregistrer une suite d'appuis clavier. */
 const KEY_COMMIT_MS = 600;
+/** Plage tracée la plus longue (comme un créneau, côté serveur). */
+const MAX_RANGE_MIN = 12 * 60;
+/** Attribut des blocs : un appui dessus ne trace pas de plage. */
+const SLOT_ATTR = "data-day-slot";
 
 type Mode = "move" | "start" | "end";
 /** Bornes en minutes de leur jour, et l'index de ce jour dans `days`. */
@@ -24,11 +31,20 @@ interface DayGridProps {
    * Enregistre de nouvelles bornes (secondes) ; rejette en cas de refus.
    * Absent : grille en lecture seule (la journée d'un coéquipier).
    */
-  onMove?: (slot: CompactSlot, startAt: number, endAt: number) => Promise<void>;
-  /** Action en cours de glisser depuis une file (« En cours », « Next »). */
+  onMove?: (slot: CompactSlot, startAt: number, endAt: number) => Promise<unknown>;
+  /** Action en cours de glisser depuis une file (« En cours », « Next ») ou « Ajouter à ma journée ». */
   incoming?: CompactDropItem | null;
-  /** Pose l'action glissée sur un créneau d'un quart d'heure ; rejette en cas de refus. */
+  /** Pose l'élément glissé sur un créneau de sa durée (un quart d'heure par défaut) ; rejette en cas de refus. */
   onPlace?: (item: CompactDropItem, startAt: number, endAt: number) => Promise<void>;
+  /** Clic (ou Entrée) sur un créneau : ouvre son action. Un glisser n'ouvre rien. */
+  onOpen?: (slot: CompactSlot) => void;
+  /** Action ouverte à côté : ses créneaux sont surlignés. */
+  activeActionId?: string | null;
+  /**
+   * Contenu du menu d'une plage tracée sur le vide de la grille (secondes) ; `close` la
+   * relâche. Absent : on ne trace pas de plage.
+   */
+  renderSelection?: (range: { startAt: number; endAt: number }, close: () => void) => ReactNode;
 }
 
 /**
@@ -39,9 +55,12 @@ interface DayGridProps {
  * regarder. Au clavier : haut / bas = déplacer, Maj + haut / bas = changer la
  * durée, gauche / droite = changer de jour. L'affichage suit le geste tout de
  * suite et revient en arrière si l'enregistrement échoue. Une action glissée
- * depuis les files s'y pose sur un quart d'heure, à l'endroit du dépôt.
+ * depuis les files s'y pose sur un quart d'heure, à l'endroit du dépôt. Un
+ * clic sur un créneau (sans le déplacer) ouvre son action, comme le legacy.
+ * Avec `renderSelection`, tracer une plage sur le vide d'un jour (à la
+ * souris) ouvre son menu, ancré à la plage.
  */
-export function DayGrid({ days, slots, onMove, incoming = null, onPlace }: DayGridProps) {
+export function DayGrid({ days, slots, onMove, incoming = null, onPlace, onOpen, activeActionId = null, renderSelection }: DayGridProps) {
   const t = useT("modules/compact");
   const { currentLocale } = useLocalization();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -57,8 +76,11 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace }: DayGr
   // Glisser depuis une file : le quart d'heure survolé, puis les poses en
   // attente de relecture (même règle que `pending`).
   const [hover, setHover] = useState<{ day: number; start: number } | null>(null);
-  const [placing, setPlacing] = useState<{ item: CompactDropItem; day: number; start: number; base: CompactSlot[] }[]>([]);
+  const [placing, setPlacing] = useState<{ item: CompactDropItem; day: number; start: number; end: number; base: CompactSlot[] }[]>([]);
   const placingNow = placing.filter((p) => p.base === slots);
+  // Plage tracée : en cours (`originY` : un simple clic ne trace rien), puis arrêtée, menu ouvert.
+  const [tracing, setTracing] = useState<{ day: number; anchor: number; current: number; originY: number } | null>(null);
+  const [picked, setPicked] = useState<{ day: number; start: number; end: number } | null>(null);
 
   // Un créneau appartient au jour où il commence ; hors période, il n'est pas affiché.
   const original = (s: CompactSlot): Bounds | null => {
@@ -75,7 +97,8 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace }: DayGr
     return original(s)!;
   };
 
-  const range = hourSpan([...shown.map(boundsOf), ...placingNow.map((p) => ({ start: p.start, end: p.start + SNAP_MIN }))]);
+  const range = hourSpan([...shown.map(boundsOf), ...placingNow]);
+  const incomingMin = dropMinutes(incoming?.minutes);
   const height = (range.end - range.start) * HOUR_H;
   const toY = (minutes: number) => ((minutes - range.start * 60) / 60) * HOUR_H;
   const now = new Date();
@@ -127,14 +150,24 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace }: DayGr
     setDrag({ ...drag, to: { ...next, day } });
   };
 
-  const endDrag = (slot: CompactSlot) => {
+  const endDrag = (e: PointerEvent<HTMLElement>, slot: CompactSlot) => {
     if (!drag) return;
-    const { from, to } = drag;
+    const { from, to, mode, originX, originY } = drag;
     setDrag(null);
+    // Appui relâché sans avoir bougé : c'est un clic, pas un déplacement.
+    if (onOpen && mode === "move" && Math.abs(e.clientX - originX) < CLICK_SLOP && Math.abs(e.clientY - originY) < CLICK_SLOP) {
+      onOpen(slot);
+      return;
+    }
     commit(slot, to, from);
   };
 
   const onKey = (e: KeyboardEvent<HTMLElement>, slot: CompactSlot) => {
+    if (onOpen && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      onOpen(slot);
+      return;
+    }
     const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
     const horizontal = multi && (e.key === "ArrowLeft" || e.key === "ArrowRight");
     if (!vertical && !horizontal) return;
@@ -161,7 +194,8 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace }: DayGr
     const rect = e.currentTarget.getBoundingClientRect();
     const day = Math.min(Math.max(Math.floor(((e.clientX - rect.left) / rect.width) * days.length), 0), days.length - 1);
     const minute = range.start * 60 + ((e.clientY - rect.top) / HOUR_H) * 60;
-    const start = Math.min(Math.max(Math.floor(minute / SNAP_MIN) * SNAP_MIN, 0), 24 * 60 - SNAP_MIN);
+    // Le bloc entier tient dans la journée.
+    const start = Math.min(Math.max(Math.floor(minute / SNAP_MIN) * SNAP_MIN, 0), 24 * 60 - incomingMin);
     return { day, start };
   };
   const accepting = !!onPlace && !!incoming;
@@ -181,15 +215,58 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace }: DayGr
           setHover(null);
           const item = incoming!;
           const at = dropPoint(e);
-          const entry = { item, ...at, base: slots };
+          const entry = { item, ...at, end: at.start + incomingMin, base: slots };
           setPlacing((p) => [...p, entry]);
-          onPlace!(item, secondsAt(at.start, days[at.day]), secondsAt(at.start + SNAP_MIN, days[at.day])).catch((error: Error) => {
+          onPlace!(item, secondsAt(at.start, days[at.day]), secondsAt(entry.end, days[at.day])).catch((error: Error) => {
             toast.error(t("grid.placeFailed"), { description: error.message });
             setPlacing((p) => p.filter((x) => x !== entry));
           });
         },
       }
     : {};
+
+  // Minute (aimantée) sous le pointeur ; `up` arrondit au quart d'heure suivant.
+  const minuteAt = (clientY: number, up = false) => {
+    const rect = colsRef.current!.getBoundingClientRect();
+    const raw = range.start * 60 + ((clientY - rect.top) / HOUR_H) * 60;
+    const snapped = (up ? Math.ceil(raw / SNAP_MIN) : Math.floor(raw / SNAP_MIN)) * SNAP_MIN;
+    return Math.min(Math.max(snapped, 0), 24 * 60);
+  };
+  const traced = (s: { anchor: number; current: number }) => {
+    const down = s.current >= s.anchor;
+    const start = down ? s.anchor : s.current;
+    const end = Math.max(down ? s.current : s.anchor + SNAP_MIN, start + SNAP_MIN);
+    return { start, end: Math.min(end, start + MAX_RANGE_MIN) };
+  };
+  const traceHandlers = renderSelection
+    ? {
+        onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+          // Au doigt, glisser fait défiler la grille ; sur un bloc, on le déplace.
+          if (e.button !== 0 || e.pointerType === "touch" || (e.target as Element).closest(`[${SLOT_ATTR}]`)) return;
+          // Pas jusqu'au document : un éditeur ouvert à côté ne se ferme pas sous le geste.
+          e.stopPropagation();
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const rect = e.currentTarget.getBoundingClientRect();
+          const day = Math.min(Math.max(Math.floor(((e.clientX - rect.left) / rect.width) * days.length), 0), days.length - 1);
+          const anchor = minuteAt(e.clientY);
+          setPicked(null);
+          setTracing({ day, anchor, current: anchor, originY: e.clientY });
+        },
+        onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
+          if (!tracing) return;
+          const current = e.clientY >= tracing.originY ? minuteAt(e.clientY, true) : minuteAt(e.clientY);
+          if (current !== tracing.current) setTracing({ ...tracing, current });
+        },
+        onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
+          if (!tracing) return;
+          setTracing(null);
+          if (Math.abs(e.clientY - tracing.originY) < CLICK_SLOP) return;
+          setPicked({ day: tracing.day, ...traced(tracing) });
+        },
+        onPointerCancel: () => setTracing(null),
+      }
+    : {};
+  const selection = tracing ? { day: tracing.day, ...traced(tracing) } : picked;
 
   const hhmm = (minutes: number) => {
     const d = new Date(2000, 0, 1, 0, minutes);
@@ -236,7 +313,12 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace }: DayGr
           ))}
         </div>
 
-        <div ref={colsRef} {...dropHandlers} className={cn("relative flex flex-1", accepting && "bg-primary/[0.02]")}>
+        <div
+          ref={colsRef}
+          {...dropHandlers}
+          {...traceHandlers}
+          className={cn("relative flex flex-1", accepting && "bg-primary/[0.02]", renderSelection && "cursor-crosshair select-none")}
+        >
           {/* Colonnes : heures pleines et demi-heures */}
           {days.map((_, day) => (
             <div key={day} className={cn("relative flex-1 border-l first:border-l-0", day === todayIndex && multi && "bg-primary/[0.03]")}>
@@ -271,18 +353,50 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace }: DayGr
               key={`placing-${i}`}
               aria-hidden
               className={cn("pointer-events-none absolute z-10 overflow-hidden rounded-md border-l-[3px] px-1.5 text-[11px] leading-tight opacity-60 shadow-sm", statusClass({ status: p.item.status, isDone: false }))}
-              style={{ top: toY(p.start), height: Math.max(toY(p.start + SNAP_MIN) - toY(p.start), 14), left: `calc(${p.day * colPct}% + 2px)`, width: `calc(${colPct}% - 4px)` }}
+              style={{ top: toY(p.start), height: Math.max(toY(p.end) - toY(p.start), 14), left: `calc(${p.day * colPct}% + 2px)`, width: `calc(${colPct}% - 4px)` }}
             >
               <span className="block truncate font-medium text-foreground">{p.item.name}</span>
             </div>
           ))}
+
+          {/* Plage tracée, et son menu une fois relâchée. */}
+          {selection && (
+            <Popover open={!!picked} onOpenChange={(open) => !open && setPicked(null)}>
+              <PopoverAnchor asChild>
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute z-40 overflow-hidden rounded-md border-2 border-dashed border-primary bg-primary/10 px-1.5 py-0.5 text-[11px] leading-tight text-primary"
+                  style={{ top: toY(selection.start), height: Math.max(toY(selection.end) - toY(selection.start), 14), left: `calc(${selection.day * colPct}% + 2px)`, width: `calc(${colPct}% - 4px)` }}
+                >
+                  <span className="font-mono font-semibold tabular-nums">
+                    {hhmm(selection.start)}–{hhmm(selection.end)}
+                  </span>
+                </div>
+              </PopoverAnchor>
+              {picked && renderSelection && (
+                <PopoverContent
+                  side="right"
+                  align="start"
+                  collisionPadding={16}
+                  // Au-dessus d'une fenêtre posée à côté d'une autre (z-[51]).
+                  className="z-[60] w-72"
+                  onPointerDown={(e) => e.stopPropagation()}
+                >
+                  {renderSelection(
+                    { startAt: secondsAt(picked.start, days[picked.day]), endAt: secondsAt(picked.end, days[picked.day]) },
+                    () => setPicked(null),
+                  )}
+                </PopoverContent>
+              )}
+            </Popover>
+          )}
 
           {/* Aperçu du quart d'heure visé pendant le glisser. */}
           {hover && incoming && (
             <div
               aria-hidden
               className="pointer-events-none absolute z-40 flex items-center gap-1 overflow-hidden rounded-md border-2 border-dashed border-primary bg-primary/10 px-1.5 text-[11px] leading-none text-primary"
-              style={{ top: toY(hover.start), height: Math.max(toY(hover.start + SNAP_MIN) - toY(hover.start), 14), left: `calc(${hover.day * colPct}% + 2px)`, width: `calc(${colPct}% - 4px)` }}
+              style={{ top: toY(hover.start), height: Math.max(toY(hover.start + incomingMin) - toY(hover.start), 14), left: `calc(${hover.day * colPct}% + 2px)`, width: `calc(${colPct}% - 4px)` }}
             >
               <span className="font-mono font-semibold tabular-nums">{hhmm(hover.start)}</span>
               <span className="truncate">{incoming.name}</span>
@@ -305,23 +419,38 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace }: DayGr
                   "aria-describedby": "day-grid-help",
                   onPointerDown: (e: PointerEvent<HTMLElement>) => startDrag(e, slot, "move"),
                   onPointerMove: moveDrag,
-                  onPointerUp: () => endDrag(slot),
+                  onPointerUp: (e: PointerEvent<HTMLElement>) => endDrag(e, slot),
                   onPointerCancel: () => setDrag(null),
                   onKeyDown: (e: KeyboardEvent<HTMLElement>) => onKey(e, slot),
                 }
-              : {};
+              : onOpen
+                ? {
+                    // Lecture seule (journée d'un coéquipier) : on ouvre, on ne déplace pas.
+                    role: "button",
+                    tabIndex: 0,
+                    onClick: () => onOpen(slot),
+                    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+                      if (e.key !== "Enter" && e.key !== " ") return;
+                      e.preventDefault();
+                      onOpen(slot);
+                    },
+                  }
+                : {};
             return (
               <div
                 key={key}
+                {...{ [SLOT_ATTR]: "" }}
                 aria-label={label}
                 title={label}
                 {...editable}
                 className={cn(
                   "group absolute touch-none select-none overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-sm transition-[box-shadow,opacity] focus-visible:outline-2 focus-visible:outline-ring",
-                  !onMove ? "z-10" : dragging ? "z-30 cursor-grabbing shadow-lg" : "z-10 cursor-grab hover:shadow-md",
+                  !onMove ? cn("z-10", onOpen && "cursor-pointer hover:shadow-md") : dragging ? "z-30 cursor-grabbing shadow-lg" : "z-10 cursor-grab hover:shadow-md",
                   saving && "opacity-60",
                   statusClass(slot),
+                  slot.actionId === activeActionId && "ring-2 ring-primary ring-offset-1 ring-offset-background",
                 )}
+                aria-current={slot.actionId === activeActionId ? "true" : undefined}
                 style={{ top, height: blockH, left: `calc(${day * colPct + col * width}% + 2px)`, width: `calc(${width}% - 4px)` }}
               >
                 {resizable && <Handle edge="top" onPointerDown={(e) => startDrag(e, slot, "start")} />}

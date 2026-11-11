@@ -102,9 +102,18 @@ function action(overrides: Partial<CompactAction>): CompactAction {
   };
 }
 
-const MEMBER = { perms: { canCreateActionInProject: true, canCreateMilestone: false, canEditMilestone: () => false }, milestones: [], isLoading: false };
+const MEMBER = {
+  perms: { canCreateActionInProject: true, canCreateMilestone: false, canEditMilestone: () => false, canCreateAction: () => false },
+  milestones: [],
+  isLoading: false,
+};
 const ADMIN = {
-  perms: { canCreateActionInProject: true, canCreateMilestone: true, canEditMilestone: (m?: { status?: string }) => !!m && m.status !== "close" },
+  perms: {
+    canCreateActionInProject: true,
+    canCreateMilestone: true,
+    canEditMilestone: (m?: { status?: string }) => !!m && m.status !== "close",
+    canCreateAction: (m?: { status?: string }) => !!m && m.status !== "close",
+  },
   milestones: [
     { milestoneId: "m1", name: "Jalon 1", status: "open" },
     { milestoneId: "m2", name: "Jalon clos", status: "close" },
@@ -267,6 +276,9 @@ describe("Panneau Jalons — édition et création", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "milestones.add" }));
     expect(mocks.milestoneEditor).toHaveBeenLastCalledWith(expect.objectContaining({ projectId: "p1", milestoneId: null }));
+
+    // Ajout en lot : même droit que la création à l'unité, donc pas sur m3 non plus.
+    expect(screen.getAllByRole("button", { name: "batch.open" })).toHaveLength(1);
   });
 
   it("un membre sans droits sur les jalons : lecture seule", () => {
@@ -278,6 +290,7 @@ describe("Panneau Jalons — édition et création", () => {
     expect(screen.getByText("Jalon 1")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "milestones.edit" })).toBeNull();
     expect(screen.queryByRole("button", { name: "milestones.add" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "batch.open" })).toBeNull();
   });
 
   it("sans actionEditor.milestones : pas d'édition des jalons", () => {

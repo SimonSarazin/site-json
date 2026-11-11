@@ -32,6 +32,11 @@ const SEARCH_THRESHOLD = 7;
  * et se retire par sa croix. Un segment vide (pointillé) permet de poser ce
  * filtre sans passer par son panneau, même replié. Les segments posés sont
  * reliés par le fil rouge.
+ *
+ * Mobile (sous `sm`) : les pastilles en ligne se cassaient sur plusieurs
+ * rangs. Le fil devient vertical — un niveau par ligne, étiqueté
+ * (Projet / Jalon / Personne), sur toute la largeur — et les nœuds sont
+ * reliés par le même fil rouge, en pointillé vers un niveau vide.
  */
 export function ContextBreadcrumb({ focus, projects, people, milestones, onFocusChange }: ContextBreadcrumbProps) {
   const t = useT("modules/compact");
@@ -68,18 +73,42 @@ export function ContextBreadcrumb({ focus, projects, people, milestones, onFocus
 
   return (
     <nav aria-label={t("header.breadcrumb")} className="flex min-w-0 flex-1 items-center justify-center">
-      <ol className="flex min-w-0 flex-wrap items-center justify-center gap-y-1">
-        {segments.map((seg, i) => (
-          <li key={seg.level} className="flex min-w-0 items-center">
-            {i > 0 && (
+      <ol className="flex min-w-0 flex-wrap items-center justify-center gap-y-1 max-sm:w-full max-sm:flex-col max-sm:flex-nowrap max-sm:items-stretch max-sm:gap-y-0">
+        {segments.map((seg, i) => {
+          const linked = !!seg.current && !!segments[i - 1]?.current;
+          const last = seg === lastFilled;
+          return (
+            <li key={seg.level} className="relative flex min-w-0 items-center max-sm:h-9 max-sm:pl-5">
+              {i > 0 && (
+                <>
+                  {/* Fil horizontal entre pastilles. */}
+                  <span
+                    aria-hidden
+                    className={cn("w-4 shrink-0 max-sm:hidden", linked ? "h-0.5 bg-primary" : "border-t border-dashed border-muted-foreground/50")}
+                  />
+                  {/* Mobile : fil vertical, du nœud précédent à celui-ci. */}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "absolute bottom-1/2 left-[7px] h-full sm:hidden",
+                      linked ? "w-0.5 bg-primary" : "border-l border-dashed border-muted-foreground/50",
+                    )}
+                  />
+                </>
+              )}
               <span
                 aria-hidden
-                className={cn("w-4 shrink-0", seg.current && segments[i - 1].current ? "h-0.5 bg-primary" : "border-t border-dashed border-muted-foreground/50")}
+                className={cn(
+                  "absolute left-1 top-1/2 z-10 size-2 -translate-y-1/2 rounded-full sm:hidden",
+                  seg.current
+                    ? cn("bg-primary", last && "ring-4 ring-primary/15")
+                    : "border border-dashed border-muted-foreground/70 bg-card",
+                )}
               />
-            )}
-            <Segment level={seg.level} current={seg.current} options={seg.options} onPick={seg.pick} onRemove={seg.remove} last={seg === lastFilled} />
-          </li>
-        ))}
+              <Segment level={seg.level} current={seg.current} options={seg.options} onPick={seg.pick} onRemove={seg.remove} last={last} />
+            </li>
+          );
+        })}
       </ol>
     </nav>
   );
@@ -110,11 +139,11 @@ function Segment({
   return (
     <span
       className={cn(
-        "flex min-w-0 items-center rounded-full border text-sm transition-colors",
+        "flex min-w-0 items-center rounded-full border text-sm transition-colors max-sm:flex-1 max-sm:rounded-md max-sm:border-0",
         current
           ? last
             ? "border-primary text-primary"
-            : "border-primary/40 text-muted-foreground"
+            : "border-primary/40 text-muted-foreground max-sm:text-foreground"
           : "border-dashed border-muted-foreground/50 text-muted-foreground",
       )}
     >
@@ -126,13 +155,24 @@ function Segment({
             aria-haspopup="listbox"
             aria-label={current ? `${t("crumb.change", undefined, { level: label.toLowerCase() })} : ${current.name}` : t(`crumb.choose_${level}`)}
             title={current ? t("crumb.change", undefined, { level: label.toLowerCase() }) : t(`crumb.choose_${level}`)}
-            className="flex min-w-0 items-center gap-1.5 rounded-full py-1 pl-2.5 pr-2 hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:hover:bg-transparent"
+            className="flex min-w-0 items-center gap-1.5 rounded-full py-1 pl-2.5 pr-2 text-left hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:hover:bg-transparent max-sm:flex-1 max-sm:rounded-md max-sm:py-1.5 max-sm:pl-2"
           >
-            {/* Pas d'étiquette « Projet / Personne » : un segment posé se lit à son
-                nom ; vide, une icône dit ce qu'il attend (le nom complet est
-                dans l'aria-label et l'infobulle). */}
-            {!current && <LevelIcon level={level} />}
-            {current && <span className={cn("max-w-[14rem] truncate", last && "font-medium")}>{current.name}</span>}
+            {/* Pastille : pas d'étiquette, un segment posé se lit à son nom ;
+                vide, une icône dit ce qu'il attend (le nom complet est dans
+                l'aria-label et l'infobulle). Mobile : une ligne par niveau,
+                l'étiquette en colonne aligne les noms. */}
+            <span className="w-[4.5rem] shrink-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground sm:hidden">
+              {label}
+            </span>
+            {!current && (
+              <>
+                <span className="max-sm:hidden">
+                  <LevelIcon level={level} />
+                </span>
+                <span className="min-w-0 flex-1 truncate sm:hidden">{t(`crumb.choose_${level}`)}</span>
+              </>
+            )}
+            {current && <span className={cn("max-w-[14rem] truncate max-sm:max-w-none max-sm:flex-1", last && "font-medium")}>{current.name}</span>}
             {canOpen && <ChevronDown className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-180")} />}
           </button>
         </PopoverTrigger>
@@ -167,7 +207,7 @@ function Segment({
           onClick={onRemove}
           aria-label={t("crumb.remove", undefined, { level: label.toLowerCase() })}
           title={t("crumb.remove", undefined, { level: label.toLowerCase() })}
-          className="mr-1 shrink-0 rounded-full p-0.5 opacity-70 hover:bg-muted hover:opacity-100 focus-visible:outline-2 focus-visible:outline-ring"
+          className="mr-1 shrink-0 rounded-full p-0.5 opacity-70 hover:bg-muted hover:opacity-100 focus-visible:outline-2 focus-visible:outline-ring max-sm:mr-0 max-sm:p-1.5"
         >
           <X className="size-3.5" />
         </button>

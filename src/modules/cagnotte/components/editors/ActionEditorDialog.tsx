@@ -33,6 +33,7 @@ import {
   featuresFromFields,
   type ActionDialogFeatures,
   type ActionMilestoneOption,
+  type ActionVisibleStatus,
 } from "@/modules/cagnotte/types";
 import { getServerData, normalizeActionStatus } from "@/modules/cagnotte/utils/dataTransform";
 import { EditorStatusDialog } from "./EditorStatusDialog";
@@ -50,6 +51,12 @@ export interface ActionEditorDialogProps {
   defaultMilestoneId?: string;
   /** Contributeurs proposés à la création (avec le champ `contributors`), lus à l'ouverture. */
   defaultContributors?: readonly SelectMemberValue[];
+  /** Dates (ISO 8601) et temps passé (minutes) proposés à la création. */
+  defaultStartDate?: string;
+  defaultEndDate?: string;
+  defaultTimeSpent?: number;
+  /** Statut proposé à la création (défaut « À faire »). */
+  defaultStatus?: ActionVisibleStatus;
   /** Champs de la modale ; défaut `DEFAULT_ACTION_FIELDS`. */
   features?: ActionDialogFeatures;
   /** Caches de l'hôte à rafraîchir après chaque écriture. */
@@ -58,6 +65,10 @@ export interface ActionEditorDialogProps {
   /** Après création (statut validé compris) ; la modale se ferme ensuite. */
   onCreated?: (result: { actionId: string; status: "todo" | "done" }) => void;
   onDeleted?: () => void;
+  /** Classes ajoutées à la fenêtre d'édition (position, hauteur, choisies par l'hôte). */
+  contentClassName?: string;
+  /** Édition posée à côté d'une autre fenêtre (cf. `ActionEditDialog.docked`). */
+  docked?: boolean;
 }
 
 const DEFAULT_FEATURES = featuresFromFields(DEFAULT_ACTION_FIELDS);
@@ -73,11 +84,17 @@ function ActionEditorSession({
   actionId,
   defaultMilestoneId = "",
   defaultContributors,
+  defaultStartDate,
+  defaultEndDate,
+  defaultTimeSpent,
+  defaultStatus,
   features = DEFAULT_FEATURES,
   extraInvalidate,
   people,
   onCreated,
   onDeleted,
+  contentClassName,
+  docked,
 }: ActionEditorDialogProps) {
   const t = useT("modules/cagnotte");
   const { api } = useCocolight();
@@ -103,10 +120,10 @@ function ActionEditorSession({
     t(currentId ? "ActionsSection.editActionDialog.title" : "ActionsSection.createActionDialog.title"),
   );
   if (projectLoading || (currentId && actionQuery.isLoading)) {
-    return <EditorStatusDialog title={title} onClose={close} />;
+    return <EditorStatusDialog title={title} onClose={close} className={contentClassName} />;
   }
   if (!project) {
-    return <EditorStatusDialog title={title} message={String(t("ActionEditor.projectMissing"))} onClose={close} />;
+    return <EditorStatusDialog title={title} message={String(t("ActionEditor.projectMissing"))} onClose={close} className={contentClassName} />;
   }
   const projectName = String(getServerData(project).name ?? "");
 
@@ -127,13 +144,19 @@ function ActionEditorSession({
         context={{ projectName }}
         userId={perms.currentUserId}
         defaultContributors={contributorsAtOpen}
+        defaultStartDate={defaultStartDate}
+        defaultEndDate={defaultEndDate}
+        defaultTimeSpent={defaultTimeSpent}
+        defaultStatus={defaultStatus}
         onSuccess={onCreated}
+        contentClassName={contentClassName}
+        docked={docked}
       />
     );
   }
 
   if (!actionQuery.data) {
-    return <EditorStatusDialog title={title} message={String(t("ActionEditor.actionMissing"))} onClose={close} />;
+    return <EditorStatusDialog title={title} message={String(t("ActionEditor.actionMissing"))} onClose={close} className={contentClassName} />;
   }
 
   return (
@@ -150,6 +173,8 @@ function ActionEditorSession({
       people={people}
       onOpenChange={onOpenChange}
       onDeleted={onDeleted}
+      contentClassName={contentClassName}
+      docked={docked}
     />
   );
 }
@@ -167,6 +192,8 @@ interface ActionEditSessionProps {
   people?: EditorPeople;
   onOpenChange: (open: boolean) => void;
   onDeleted?: () => void;
+  contentClassName?: string;
+  docked?: boolean;
 }
 
 function ActionEditSession({
@@ -181,6 +208,8 @@ function ActionEditSession({
   people,
   onOpenChange,
   onDeleted,
+  contentClassName,
+  docked,
 }: ActionEditSessionProps) {
   const t = useT("modules/cagnotte");
   const [editingAction] = useState(() => actionEntityToEditingContext(action));
@@ -204,6 +233,8 @@ function ActionEditSession({
       <ActionEditDialog
         open
         onOpenChange={onOpenChange}
+        contentClassName={contentClassName}
+        docked={docked}
         actionCtx={actionCtx}
         editingAction={editingAction}
         milestoneTitle={findMilestoneName(milestones, editingAction.milestoneId) ?? ""}

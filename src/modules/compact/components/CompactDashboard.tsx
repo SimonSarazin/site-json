@@ -9,7 +9,7 @@ import { useCocolight } from "@/hooks/useCocolight";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
 import { useProjectActionPermissions } from "@/modules/cagnotte/components/editors";
-import { CompactModalContext } from "../contexts/CompactModalContext";
+import { CompactCurrentModalContext, CompactModalContext } from "../contexts/CompactModalContext";
 import { CompactWriteError, useCompactActions, useCompactDashboard, useCompactHours, useCompactMilestones, useCompactNews, useCompleteAction } from "../hooks/useCompactDashboard";
 import { useCompactFold } from "../hooks/useCompactFold";
 import { useIsXl } from "../hooks/useIsXl";
@@ -50,7 +50,11 @@ const GRID = cn(
   "xl:transition-[grid-template-columns] xl:duration-[400ms] xl:ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
   "xl:[grid-template-areas:'news_projects_milestones_actions'_'news_community_hours_actions']",
 );
-const CELL = "h-[24rem] md:h-[26rem] xl:h-auto";
+/**
+ * Mobile : hauteur du contenu, plafonnée (un panneau vide ne réserve plus 24rem) ;
+ * à partir de `md`, hauteur fixe pour aligner les deux colonnes ; en `xl`, la grille décide.
+ */
+const CELL = "max-h-[26rem] md:h-[26rem] md:max-h-none xl:h-auto";
 /** Refus de clôture qui ont un message dédié (sinon : message du serveur). */
 const COMPLETE_ERRORS = ["noTime", "alreadyDone", "forbidden"];
 /** Largeur d'un rail replié. */
@@ -177,6 +181,12 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
   const selectedProject = data.projects.find((p) => p.id === focus.projectId) ?? null;
   // Périmètre du calendrier de l'équipe : les projets du tableau de bord (organisation comprise).
   const projectIds = data.projects.map((p) => p.id);
+  // Où créer une action depuis une plage tracée sur un calendrier : les projets (pas
+  // l'organisation porteuse), le projet sélectionné d'abord.
+  const creatable = data.projects
+    .filter((p) => p.type === "projects")
+    .sort((a, b) => Number(b.id === focusedProjectId) - Number(a.id === focusedProjectId))
+    .map((p) => ({ id: p.id, name: p.name }));
   const projectName = focus.projectId ? (selectedProject?.name ?? "") : null;
   const milestoneName = focus.milestoneId ? (milestones.data?.find((m) => m.id === focus.milestoneId)?.name ?? "") : null;
   const personName = focus.personId ? (people.find((p) => p.id === focus.personId)?.name ?? "") : null;
@@ -198,120 +208,127 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
           canEdit: (id) => milestoneRights.perms.canEditMilestone(milestoneRights.milestones.find((m) => m.milestoneId === id)),
           create: () => setModal({ kind: "createMilestone", projectId: focusedProjectId }),
           edit: (id) => setModal({ kind: "editMilestone", projectId: focusedProjectId, milestoneId: id }),
+          // Même droit que la création à l'unité : admin, sur un jalon encore modifiable.
+          canBatch: (id) => milestoneRights.perms.canCreateAction(milestoneRights.milestones.find((m) => m.milestoneId === id)),
+          batch: (id, name) => setModal({ kind: "batchActions", projectId: focusedProjectId, milestoneId: id, milestoneName: name }),
         }
       : undefined;
 
   return (
     <CompactModalContext.Provider value={editorEnabled ? setModal : null}>
-      <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <DashboardHeader
-          credits={data.me.credits}
-          header={header}
-          projectIds={projectIds}
-          person={focus.personId && focus.personId !== data.me.id ? { id: focus.personId, name: personName || t("crumb.person") } : null}
-          breadcrumb={
-            <ContextBreadcrumb
-              focus={focus}
-              projects={data.projects}
-              people={people}
-              milestones={selectedProjectId ? milestones.data : undefined}
-              onFocusChange={(next) => changeFocus(next)}
+      <CompactCurrentModalContext.Provider value={modal}>
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <DashboardHeader
+            credits={data.me.credits}
+            header={header}
+            projectIds={projectIds}
+            projects={creatable}
+            person={focus.personId && focus.personId !== data.me.id ? { id: focus.personId, name: personName || t("crumb.person") } : null}
+            breadcrumb={
+              <ContextBreadcrumb
+                focus={focus}
+                projects={data.projects}
+                people={people}
+                milestones={selectedProjectId ? milestones.data : undefined}
+                onFocusChange={(next) => changeFocus(next)}
+              />
+            }
+          />
+          <div className={GRID} style={gridVars}>
+            <NewsPanel
+              // Mobile : Projets, Jalons, Communauté, Actions, Heures, puis le fil.
+              className={cn(CELL, AREA_CLASS.news, "order-last md:order-none")}
+              fold={{ collapsed: fold.news, onToggle: () => toggleFold("news"), name: t("news.title") }}
+              news={news.data}
+              loading={news.isPending}
+              error={news.error}
+              project={selectedProject}
             />
-          }
-        />
-        <div className={GRID} style={gridVars}>
-          <NewsPanel
-            className={cn(CELL, AREA_CLASS.news)}
-            fold={{ collapsed: fold.news, onToggle: () => toggleFold("news"), name: t("news.title") }}
-            news={news.data}
-            loading={news.isPending}
-            error={news.error}
-            project={selectedProject}
-          />
-          <ProjectsPanel
-            className={cn(CELL, AREA_CLASS.projects)}
-            fold={sideFold(projectName)}
-            active={!!focus.projectId}
-            data={data}
-            selectedProjectId={focus.projectId}
-            onSelectProject={(id) => changeFocus(toggleProject(focus, id), "side")}
-          />
-          <MilestonesPanel
-            className={cn(CELL, AREA_CLASS.milestones)}
-            fold={midFold(milestoneName)}
-            active={!!focus.milestoneId}
-            projectId={selectedProjectId}
-            milestones={milestones.data}
-            loading={milestones.isPending}
-            error={milestones.error}
-            selectedMilestoneId={focus.milestoneId}
-            onSelectMilestone={(id) => changeFocus(toggleMilestone(focus, id), "mid")}
-            milestoneEditor={milestoneEditor}
-          />
-          <ActionsPanel
-            className={cn(CELL, AREA_CLASS.actions)}
-            actions={isEmptyFocus(focus) ? data.actions : (focused.data ?? [])}
-            loading={!isEmptyFocus(focus) && focused.isPending}
-            filter={filter}
-            onFilterChange={setFilter}
-            onComplete={async (action) => {
-              try {
-                const { myShare } = await completeAction.mutateAsync(action.id);
-                toast.success(t("actions.doneToast", undefined, { name: action.name }), {
-                  description: myShare > 0 ? t("actions.creditsReceived", undefined, { credits: myShare }) : undefined,
-                });
-              } catch (error) {
-                const code = error instanceof CompactWriteError ? error.code : null;
-                toast.error(t("actions.completeFailed"), {
-                  description: code && COMPLETE_ERRORS.includes(code) ? t(`actions.error_${code}`) : (error as Error).message,
-                });
-                throw error;
+            <ProjectsPanel
+              className={cn(CELL, AREA_CLASS.projects)}
+              fold={sideFold(projectName)}
+              active={!!focus.projectId}
+              data={data}
+              selectedProjectId={focus.projectId}
+              onSelectProject={(id) => changeFocus(toggleProject(focus, id), "side")}
+            />
+            <MilestonesPanel
+              className={cn(CELL, AREA_CLASS.milestones)}
+              fold={midFold(milestoneName)}
+              active={!!focus.milestoneId}
+              projectId={selectedProjectId}
+              milestones={milestones.data}
+              loading={milestones.isPending}
+              error={milestones.error}
+              selectedMilestoneId={focus.milestoneId}
+              onSelectMilestone={(id) => changeFocus(toggleMilestone(focus, id), "mid")}
+              milestoneEditor={milestoneEditor}
+            />
+            <ActionsPanel
+              className={cn(CELL, AREA_CLASS.actions, "max-md:order-1")}
+              actions={isEmptyFocus(focus) ? data.actions : (focused.data ?? [])}
+              loading={!isEmptyFocus(focus) && focused.isPending}
+              filter={filter}
+              onFilterChange={setFilter}
+              onComplete={async (action) => {
+                try {
+                  const { myShare } = await completeAction.mutateAsync(action.id);
+                  toast.success(t("actions.doneToast", undefined, { name: action.name }), {
+                    description: myShare > 0 ? t("actions.creditsReceived", undefined, { credits: myShare }) : undefined,
+                  });
+                } catch (error) {
+                  const code = error instanceof CompactWriteError ? error.code : null;
+                  toast.error(t("actions.completeFailed"), {
+                    description: code && COMPLETE_ERRORS.includes(code) ? t(`actions.error_${code}`) : (error as Error).message,
+                  });
+                  throw error;
+                }
+              }}
+              onOpenAction={
+                editorEnabled
+                  ? (action) => setModal({ kind: "editAction", projectId: action.parentId, actionId: action.id })
+                  : undefined
               }
-            }}
-            onOpenAction={
-              editorEnabled
-                ? (action) => setModal({ kind: "editAction", projectId: action.parentId, actionId: action.id })
-                : undefined
-            }
-            footerAction={
-              editorEnabled ? (
-                <CreateActionButton projectId={focusedProjectId} milestoneId={focus.milestoneId} personId={focus.personId} />
-              ) : null
-            }
-          />
-          <CommunityPanel
-            className={cn(CELL, AREA_CLASS.community)}
-            fold={sideFold(personName)}
-            active={!!focus.personId}
-            community={data.community}
-            actions={data.actions}
-            rangeDays={data.rangeDays}
-            selectedPersonId={focus.personId}
-            onSelectPerson={(id) => changeFocus(togglePerson(focus, id), "side")}
-          />
-          <ActivityHoursPanel
-            className={cn(CELL, AREA_CLASS.hours)}
-            fold={midFold(null)}
-            mode={focus.personId ? "person" : focus.projectId ? "project" : null}
-            scopeLabel={
-              personName !== null
-                ? [t("hours.personScope", undefined, { name: personName }), projectScope].filter(Boolean).join(" • ")
-                : projectScope
-            }
-            rows={hours.data}
-            loading={hours.isPending}
-            error={hours.error}
-          />
+              footerAction={
+                editorEnabled ? (
+                  <CreateActionButton projectId={focusedProjectId} milestoneId={focus.milestoneId} personId={focus.personId} />
+                ) : null
+              }
+            />
+            <CommunityPanel
+              className={cn(CELL, AREA_CLASS.community)}
+              fold={sideFold(personName)}
+              active={!!focus.personId}
+              community={data.community}
+              actions={data.actions}
+              rangeDays={data.rangeDays}
+              selectedPersonId={focus.personId}
+              onSelectPerson={(id) => changeFocus(togglePerson(focus, id), "side")}
+            />
+            <ActivityHoursPanel
+              className={cn(CELL, AREA_CLASS.hours, "max-md:order-2")}
+              fold={midFold(null)}
+              mode={focus.personId ? "person" : focus.projectId ? "project" : null}
+              scopeLabel={
+                personName !== null
+                  ? [t("hours.personScope", undefined, { name: personName }), projectScope].filter(Boolean).join(" • ")
+                  : projectScope
+              }
+              rows={hours.data}
+              loading={hours.isPending}
+              error={hours.error}
+            />
+          </div>
+          {editorEnabled ? (
+            <CompactActionDialogs
+              modal={modal}
+              onClose={() => setModal(null)}
+              fields={editor?.fields ?? DEFAULT_ACTION_EDITOR_FIELDS}
+              people={people}
+            />
+          ) : null}
         </div>
-        {editorEnabled ? (
-          <CompactActionDialogs
-            modal={modal}
-            onClose={() => setModal(null)}
-            fields={editor?.fields ?? DEFAULT_ACTION_EDITOR_FIELDS}
-            people={people}
-          />
-        ) : null}
-      </div>
+      </CompactCurrentModalContext.Provider>
     </CompactModalContext.Provider>
   );
 }

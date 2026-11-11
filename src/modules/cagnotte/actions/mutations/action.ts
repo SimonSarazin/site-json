@@ -439,40 +439,7 @@ export const useCreateAction = createActionMutation<CreateActionParams, CreateAc
     if (!ctx.project) {
       throw new ActionContextError("milestone.errors.projectMissing");
     }
-
-    const startDateIso = toIsoOrNull(params.startDate);
-    const endDateIso = toIsoOrNull(params.endDate);
-    const milestoneId = params.milestoneId?.trim() ?? "";
-    const importance = params.importance?.trim() ?? "";
-    const cleanedUsernames = (params.contributorUsernames ?? [])
-      .map((u) => u.trim())
-      .filter((u): u is string => u.length > 0);
-    const cleanedTags = (params.tags ?? []).filter((tag) => tag && tag.length > 0);
-
-    const action = await ctx.project.action({
-      name: params.name,
-      status: params.status,
-      credits: params.credits,
-      ...(milestoneId ? { milestone: { milestoneId } } : {}),
-      ...(startDateIso ? { startDate: startDateIso } : {}),
-      ...(endDateIso ? { endDate: endDateIso } : {}),
-      ...(cleanedTags.length > 0 ? { tags: cleanedTags } : {}),
-      ...(cleanedUsernames.length > 0 ? { mentions: cleanedUsernames } : {}),
-      ...(importance ? { importance } : {}),
-      ...(typeof params.max === "number" ? { max: params.max } : {}),
-      ...(typeof params.timeSpent === "number" ? { timeSpent: params.timeSpent } : {}),
-    });
-    await action.save();
-
-    // `timeSharing` n'est pas dans le schéma de création : écrit après, par chemin.
-    if (params.timeSharing && action.id) {
-      await action.updateField("timeSharing", params.timeSharing);
-    }
-
-    // `tasks` n'est pas dans le schéma de création : ajout par chemin.
-    const subtasksNotSaved = await pushSubtasks(action, params.subtasks ?? [], params.userId ?? "");
-
-    return { actionId: action.id ?? "", ...(subtasksNotSaved > 0 ? { subtasksNotSaved } : {}) };
+    return createProjectAction(ctx.project, params);
   },
   i18n: {
     successKey: "ActionsSection.toasts.actionCreated.title",
@@ -480,5 +447,46 @@ export const useCreateAction = createActionMutation<CreateActionParams, CreateAc
   },
   getSuccessParams: (params) => ({ name: params.name }),
 });
+
+/**
+ * La création elle-même, sans toast ni invalidation : `useCreateAction` l'enveloppe, et un
+ * appelant qui crée en série (ajout en lot sur un jalon, compact) l'enchaîne et rend compte
+ * une seule fois.
+ */
+export async function createProjectAction(project: Project, params: CreateActionParams): Promise<CreateActionResult> {
+  const startDateIso = toIsoOrNull(params.startDate);
+  const endDateIso = toIsoOrNull(params.endDate);
+  const milestoneId = params.milestoneId?.trim() ?? "";
+  const importance = params.importance?.trim() ?? "";
+  const cleanedUsernames = (params.contributorUsernames ?? [])
+    .map((u) => u.trim())
+    .filter((u): u is string => u.length > 0);
+  const cleanedTags = (params.tags ?? []).filter((tag) => tag && tag.length > 0);
+
+  const action = await project.action({
+    name: params.name,
+    status: params.status,
+    credits: params.credits,
+    ...(milestoneId ? { milestone: { milestoneId } } : {}),
+    ...(startDateIso ? { startDate: startDateIso } : {}),
+    ...(endDateIso ? { endDate: endDateIso } : {}),
+    ...(cleanedTags.length > 0 ? { tags: cleanedTags } : {}),
+    ...(cleanedUsernames.length > 0 ? { mentions: cleanedUsernames } : {}),
+    ...(importance ? { importance } : {}),
+    ...(typeof params.max === "number" ? { max: params.max } : {}),
+    ...(typeof params.timeSpent === "number" ? { timeSpent: params.timeSpent } : {}),
+  });
+  await action.save();
+
+  // `timeSharing` n'est pas dans le schéma de création : écrit après, par chemin.
+  if (params.timeSharing && action.id) {
+    await action.updateField("timeSharing", params.timeSharing);
+  }
+
+  // `tasks` n'est pas dans le schéma de création : ajout par chemin.
+  const subtasksNotSaved = await pushSubtasks(action, params.subtasks ?? [], params.userId ?? "");
+
+  return { actionId: action.id ?? "", ...(subtasksNotSaved > 0 ? { subtasksNotSaved } : {}) };
+}
 
 export { ActionContextError };

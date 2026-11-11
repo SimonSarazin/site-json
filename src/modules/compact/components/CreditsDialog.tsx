@@ -1,10 +1,13 @@
-import { Wallet } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Check, Loader2, Wallet, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
-import { useMyPayments } from "../hooks/useCompactHeader";
+import { useMyPayments, useValidateMyPayment } from "../hooks/useCompactHeader";
+import type { CompactMyPayment } from "../types";
 
 interface CreditsDialogProps {
   open: boolean;
@@ -15,8 +18,10 @@ interface CreditsDialogProps {
 /**
  * Fenêtre « Mes paiements », ouverte par la pastille « Mes crédits » (comme le
  * legacy) : solde de crédits, totaux reçus, puis chaque paiement — action,
- * financeur, montant, type, jour, statut. Lecture seule : la validation d'un
- * paiement en attente n'est pas portée.
+ * financeur, montant, type, jour, statut. Un paiement en attente se valide
+ * (« je l'ai bien reçu ») : ses crédits sont alors déduits du solde. Colonnes
+ * à largeur fixe : la confirmation ne fait pas déborder la ligne, l'action
+ * prend le reste et se tronque.
  */
 export function CreditsDialog({ open, onOpenChange, credits }: CreditsDialogProps) {
   const t = useT("modules/compact");
@@ -66,34 +71,41 @@ export function CreditsDialog({ open, onOpenChange, credits }: CreditsDialogProp
           ) : data.payments.length === 0 ? (
             <p className="p-6 text-center text-sm text-muted-foreground">{t("credits.empty")}</p>
           ) : (
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[46rem] table-fixed text-sm">
               <thead className="sticky top-0 bg-muted/80 text-left text-[11px] uppercase tracking-[0.06em] text-muted-foreground backdrop-blur">
                 <tr>
                   <th className="px-3 py-2 font-semibold">{t("credits.colAction")}</th>
-                  <th className="px-3 py-2 font-semibold">{t("credits.colFinancer")}</th>
-                  <th className="px-3 py-2 text-right font-semibold">{t("credits.colAmount")}</th>
-                  <th className="px-3 py-2 font-semibold">{t("credits.colType")}</th>
-                  <th className="px-3 py-2 font-semibold">{t("credits.colDate")}</th>
-                  <th className="px-3 py-2 font-semibold">{t("credits.colStatus")}</th>
+                  <th className="w-32 px-3 py-2 font-semibold">{t("credits.colFinancer")}</th>
+                  <th className="w-24 px-3 py-2 text-right font-semibold">{t("credits.colAmount")}</th>
+                  <th className="w-20 px-3 py-2 font-semibold">{t("credits.colType")}</th>
+                  <th className="w-24 px-3 py-2 font-semibold">{t("credits.colDate")}</th>
+                  <th className="w-28 px-3 py-2 font-semibold">{t("credits.colStatus")}</th>
+                  <th className="w-36 px-2 py-2">
+                    <span className="sr-only">{t("credits.colValidate")}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {data.payments.map((p, i) => (
                   <tr key={`${p.actionId}-${i}`} className="hover:bg-muted/40">
-                    <td className="max-w-[16rem] truncate px-3 py-2" title={p.actionName}>{p.actionName || "—"}</td>
-                    <td className="max-w-[12rem] truncate px-3 py-2 text-muted-foreground">{p.financerName || "—"}</td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums">{euro(p.amount)}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{p.type || "—"}</td>
+                    <td className="truncate px-3 py-2" title={p.actionName}>{p.actionName || "—"}</td>
+                    <td className="truncate px-3 py-2 text-muted-foreground" title={p.financerName}>{p.financerName || "—"}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-right font-mono tabular-nums">{euro(p.amount)}</td>
+                    <td className="truncate px-3 py-2 text-muted-foreground">{p.type || "—"}</td>
                     <td className="whitespace-nowrap px-3 py-2 font-mono text-xs tabular-nums text-muted-foreground">{p.day || "—"}</td>
                     <td className="px-3 py-2">
                       <span
                         className={cn(
-                          "rounded-full px-2 py-0.5 text-[11px] font-medium",
+                          "whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium",
                           p.pending ? "border border-primary/40 text-primary" : "bg-primary text-primary-foreground",
                         )}
                       >
                         {t(p.pending ? "credits.statusPending" : "credits.statusConfirmed")}
                       </span>
+                    </td>
+                    <td className="whitespace-nowrap px-2 py-2 text-right">
+                      {/* Sans référence de facture, le legacy ne propose pas non plus la validation. */}
+                      {p.pending && p.invoiceId && <ValidatePayment payment={p} amount={euro(p.amount)} />}
                     </td>
                   </tr>
                 ))}
@@ -103,5 +115,66 @@ export function CreditsDialog({ open, onOpenChange, credits }: CreditsDialogProp
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * « Valider » en deux temps : valider déduit les crédits gagnés, sans retour
+ * possible ; on demande donc de confirmer avant d'appeler le backend.
+ */
+function ValidatePayment({ payment, amount }: { payment: CompactMyPayment; amount: string }) {
+  const t = useT("modules/compact");
+  const validate = useValidateMyPayment();
+  const [confirming, setConfirming] = useState(false);
+  const busy = validate.isPending;
+
+  if (!confirming) {
+    return (
+      <button
+        type="button"
+        onClick={() => setConfirming(true)}
+        aria-label={t("credits.validateLabel", undefined, { action: payment.actionName || "—", amount })}
+        className="rounded-md border border-primary/40 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
+      >
+        {t("credits.validate")}
+      </button>
+    );
+  }
+
+  const run = async () => {
+    try {
+      const { creditsDeducted } = await validate.mutateAsync(payment);
+      toast.success(
+        creditsDeducted > 0 ? t("credits.validatedDeducted", undefined, { credits: creditsDeducted }) : t("credits.validated"),
+      );
+    } catch (error) {
+      toast.error(t("credits.validateFailed"), { description: (error as Error).message });
+      setConfirming(false);
+    }
+  };
+
+  return (
+    <span role="group" aria-label={t("credits.confirmTitle", undefined, { amount })} className="inline-flex items-center gap-1">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void run()}
+        title={t("credits.confirmTitle", undefined, { amount })}
+        className="inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+      >
+        {busy ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Check className="size-3" aria-hidden />}
+        {t("credits.confirm")}
+      </button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => setConfirming(false)}
+        aria-label={t("credits.cancel")}
+        title={t("credits.cancel")}
+        className="grid size-6 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
+      >
+        <X className="size-3.5" aria-hidden />
+      </button>
+    </span>
   );
 }

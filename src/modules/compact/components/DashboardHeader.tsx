@@ -22,6 +22,8 @@ interface DashboardHeaderProps {
   person?: { id: string; name: string } | null;
   /** Projets du tableau de bord : périmètre du calendrier de l'équipe. */
   projectIds: string[];
+  /** Projets où créer une action depuis une plage tracée sur un calendrier. */
+  projects?: readonly { id: string; name: string }[];
 }
 
 /**
@@ -30,7 +32,7 @@ interface DashboardHeaderProps {
  * rendez-vous. Comme le legacy, une pastille financière ou la file de test
  * vide n'est pas affichée ; « Aujourd'hui » l'est même à zéro.
  */
-export function DashboardHeader({ credits, header, breadcrumb, person = null, projectIds }: DashboardHeaderProps) {
+export function DashboardHeader({ credits, header, breadcrumb, person = null, projectIds, projects = [] }: DashboardHeaderProps) {
   const t = useT("modules/compact");
   const { currentLocale } = useLocalization();
   const euro = (n: number) =>
@@ -47,7 +49,8 @@ export function DashboardHeader({ credits, header, breadcrumb, person = null, pr
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-md border bg-card px-3 py-2">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Mobile : grille de pastilles de même largeur, au lieu de lignes inégales. */}
+      <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
         <Pill
           icon={<Wallet className="size-4" />}
           label={t("header.credits")}
@@ -93,7 +96,7 @@ export function DashboardHeader({ credits, header, breadcrumb, person = null, pr
               title={t("header.todayTitle", undefined, { actions: today.actionsCount, subtasks: today.subtasksCount })}
               onClick={() => setTodayOpen(true)}
             />
-            <TodayDialog open={todayOpen} onOpenChange={setTodayOpen} person={person} />
+            <TodayDialog open={todayOpen} onOpenChange={setTodayOpen} person={person} projectIds={projectIds} projects={projects} />
           </>
         )}
 
@@ -116,11 +119,12 @@ export function DashboardHeader({ credits, header, breadcrumb, person = null, pr
         {failed("rendezVous", t("header.next"))}
       </div>
 
-      {breadcrumb}
+      {/* Mobile : la sélection passe sous le calendrier et le prochain rendez-vous. */}
+      <div className="order-last flex w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">{breadcrumb}</div>
 
       {/* Le calendrier précède les rendez-vous, comme le legacy : même sujet,
           du plus large (toute l'équipe) au plus précis (le prochain RV). */}
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
         <button
           type="button"
           onClick={() => setCalendarOpen(true)}
@@ -131,7 +135,7 @@ export function DashboardHeader({ credits, header, breadcrumb, person = null, pr
         >
           <CalendarDays className="size-4" />
         </button>
-        <CalendarDialog open={calendarOpen} onOpenChange={setCalendarOpen} projectIds={projectIds} />
+        <CalendarDialog open={calendarOpen} onOpenChange={setCalendarOpen} projectIds={projectIds} projects={projects} />
         <NextRendezVous items={rendezVous} />
       </div>
     </div>
@@ -172,16 +176,21 @@ function Pill({
   /** Ouvre la fenêtre de détail (ex. « Mes paiements »). */
   onClick?: () => void;
 }) {
+  const tone = muted ? "text-muted-foreground" : "text-primary";
+  // Mobile : l'icône passe en petit devant le libellé, pour laisser au montant toute la largeur.
   const body = (
     <>
-      <span className={cn(muted ? "text-muted-foreground" : "text-primary")}>{icon}</span>
-      <span className="flex flex-col items-start leading-tight">
-        <span className="text-[11px] text-muted-foreground">{label}</span>
-        <span className={cn("font-mono text-sm font-semibold tabular-nums", muted && "text-muted-foreground")}>{value}</span>
+      <span className={cn("hidden sm:inline", tone)}>{icon}</span>
+      <span className="flex min-w-0 flex-col items-start leading-tight">
+        <span className="flex max-w-full items-center gap-1 text-[11px] text-muted-foreground">
+          <span className={cn("shrink-0 sm:hidden [&>svg]:size-3", tone)}>{icon}</span>
+          <span className="truncate">{label}</span>
+        </span>
+        <span className={cn("max-w-full truncate font-mono text-sm font-semibold tabular-nums", muted && "text-muted-foreground")}>{value}</span>
       </span>
     </>
   );
-  const className = "flex items-center gap-2 rounded-md border bg-background px-2.5 py-1 focus-visible:outline-2 focus-visible:outline-ring";
+  const className = "flex min-w-0 items-center gap-2 rounded-md border bg-background px-2.5 py-1 focus-visible:outline-2 focus-visible:outline-ring";
   if (onClick) {
     return (
       <button type="button" onClick={onClick} aria-haspopup="dialog" title={title} className={cn(className, "transition-colors hover:bg-muted")}>
@@ -227,7 +236,7 @@ function NextRendezVous({ items }: { items: CompactRendezVous[] | null }) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex min-w-0 max-w-xs items-center gap-2 rounded-md border bg-background px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-md border bg-background px-3 py-1.5 text-sm transition-colors hover:bg-muted sm:max-w-xs sm:flex-none"
           aria-haspopup="dialog"
         >
           <CalendarClock className={cn("size-4 shrink-0", next ? "text-primary" : "text-muted-foreground")} />

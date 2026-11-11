@@ -3,7 +3,7 @@ import { useCocolight } from "@/hooks/useCocolight";
 import { actionsCriteria, isEmptyFocus } from "../lib/compactFocus";
 import { toFinance } from "../lib/compactFinance";
 import { toHoursRows } from "../lib/compactHours";
-import type { CompactAction, CompactDashboardData, CompactFinance, CompactFinancer, CompactFocus, CompactMilestone, CompactNewsData } from "../types";
+import type { CompactAction, CompactDashboardData, CompactFinance, CompactFocus, CompactMilestone, CompactNewsData, FinancerTarget } from "../types";
 
 export const COMPACT_QUERY_KEYS = {
   DASHBOARD: (contextId: string | null) => ["compact", "dashboard", contextId] as const,
@@ -114,22 +114,22 @@ export function usePledge() {
 }
 
 /**
- * Enregistrer un versement sur une promesse. Il naît validé quand celui qui
- * le saisit administre le projet, en attente sinon : on rend la confirmation
- * pour le dire.
+ * Enregistrer un versement sur une promesse (fenêtre de financement, « À
+ * verser »). Il naît validé quand celui qui le saisit administre le projet,
+ * en attente sinon : on rend la confirmation pour le dire.
  */
 export function usePayFinancer() {
   const { api } = useCocolight();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ financer, amount }: { financer: CompactFinancer; amount: number }) => {
-      const { answerId, depenseKey, finkey, finIndex } = financer.target;
+    mutationFn: async ({ target, financerId, amount }: { target: FinancerTarget; financerId: string; amount: number }) => {
+      const { answerId, depenseKey, finkey, finIndex } = target;
       const raw = await api!.endpointApi.coremuPayFinancer({
         action: "payFinancer",
         answer: answerId,
         depenseKey,
-        financerId: financer.id,
+        financerId,
         ...(finkey ? { finkey } : {}),
         ...(finIndex !== null ? { finIndex } : {}),
         amount,

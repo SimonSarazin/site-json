@@ -1,6 +1,7 @@
 /**
  * Dates de début et d'échéance avec heure (`DateTimePicker`) : deux cellules, à placer dans la
  * grille de la section. Les valeurs sont des chaînes ISO 8601, `""` quand le champ est vidé.
+ * Mois abrégé (« 11 nov. 2026 09:45 ») : trois champs tiennent sur une ligne.
  */
 import { DateTimePicker } from "@/components/ui/datetime-picker";
 import { Label } from "@/components/ui/label";
@@ -17,6 +18,8 @@ interface ActionDateTimeFieldsProps {
   endError?: string;
   disabled?: boolean;
 }
+
+const DISPLAY_FORMAT = { hour24: "PP HH:mm" };
 
 function toDate(iso: string): Date | undefined {
   if (!iso) return undefined;
@@ -45,6 +48,7 @@ export function ActionDateTimeFields({
           value={start}
           onChange={(date) => onStartDateChange(date ? date.toISOString() : "")}
           granularity="minute"
+          displayFormat={DISPLAY_FORMAT}
           clearable
           disabled={disabled}
           placeholder={String(t("ActionFields.dates.placeholder"))}
@@ -59,6 +63,7 @@ export function ActionDateTimeFields({
           onChange={(date) => onEndDateChange(date ? date.toISOString() : "")}
           min={start}
           granularity="minute"
+          displayFormat={DISPLAY_FORMAT}
           clearable
           disabled={disabled}
           placeholder={String(t("ActionFields.dates.placeholder"))}

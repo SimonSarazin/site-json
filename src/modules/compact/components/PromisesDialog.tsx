@@ -1,12 +1,14 @@
-import { Check, HandCoins, Hourglass } from "lucide-react";
+import { toast } from "sonner";
+import { Check, Coins, HandCoins, Hourglass } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
-import { groupPromises, paidPercent, promiseState } from "../lib/compactPromises";
-import type { CompactHeaderData } from "../types";
+import { usePayFinancer } from "../hooks/useCompactDashboard";
+import { groupPromises, outstanding, paidPercent, promiseState } from "../lib/compactPromises";
+import type { CompactHeaderData, CompactPromise } from "../types";
 import { useOpenGroups } from "../hooks/useOpenGroups";
-import { Fig, ProgressBar, ProjectGroup, SummaryTiles } from "./FinanceParts";
+import { AmountForm, Fig, ProgressBar, ProjectGroup, SummaryTiles } from "./FinanceParts";
 
 interface PromisesDialogProps {
   open: boolean;
@@ -17,7 +19,8 @@ interface PromisesDialogProps {
 /**
  * Fenêtre « Mes promesses de financement », ouverte par la pastille « À
  * verser » (comme le legacy) : totaux, puis les engagements groupés par
- * projet. Lecture seule : le versement (« Verser ») n'est pas porté.
+ * projet. « Verser » enregistre un versement sur une promesse, au plus ce
+ * qui reste une fois déduits les versements déjà en attente.
  */
 export function PromisesDialog({ open, onOpenChange, promises }: PromisesDialogProps) {
   const t = useT("modules/compact");
@@ -94,6 +97,7 @@ function PromisesGroups({ groups, euro }: { groups: ReturnType<typeof groupPromi
                           <Fig label={t("pledges.left")} value={euro(p.remaining)} accent />
                         </p>
                         <ProgressBar percent={paidPercent(p)} />
+                        {state === "due" && <PayPromise promise={p} euro={euro} />}
                       </div>
                       <span
                         className={cn(
@@ -115,6 +119,38 @@ function PromisesGroups({ groups, euro }: { groups: ReturnType<typeof groupPromi
           );
         })
       )}
+    </div>
+  );
+}
+
+/** « Verser » sur une promesse : par défaut, tout ce qui reste à verser maintenant. */
+function PayPromise({ promise: p, euro }: { promise: CompactPromise; euro: (n: number) => string }) {
+  const t = useT("modules/compact");
+  const pay = usePayFinancer();
+  const max = outstanding(p);
+  // Sans sa ligne dans la réponse AAP, le serveur ne saurait pas où écrire.
+  if (!p.target.answerId || !p.target.depenseKey || !p.financerId) return null;
+
+  return (
+    <div className="mt-2">
+      <AmountForm
+        openLabel={t("pledges.pay")}
+        icon={<Coins className="size-4" />}
+        amountLabel={t("pledges.payAmount", undefined, { poste: p.poste || t("pledges.expense") })}
+        confirmLabel={t("pledges.pay")}
+        initial={max}
+        max={max}
+        tooHigh={t("pledges.tooHigh", undefined, { max: euro(max) })}
+        onSubmit={async (amount) => {
+          try {
+            const { validated } = await pay.mutateAsync({ target: p.target, financerId: p.financerId, amount });
+            toast.success(validated ? t("finance.paidValidated") : t("finance.paidPending"));
+          } catch (error) {
+            toast.error(t("finance.payFailed"), { description: (error as Error).message });
+            throw error;
+          }
+        }}
+      />
     </div>
   );
 }

@@ -31,6 +31,7 @@ import {
   featuresFromFields,
   type ActionDialogFeatures,
   type ActionMilestoneOption,
+  type ActionVisibleStatus,
 } from "@/modules/cagnotte/types";
 import { withoutStatusTags } from "@/modules/cagnotte/lib/actionStatus";
 import { applyTaskOperationLocally, sumCheckedMinutes, type ActionTask } from "@/modules/cagnotte/lib/actionTasks";
@@ -88,6 +89,20 @@ export interface ActionCreateDialogProps {
    * réinitialise le formulaire.
    */
   defaultContributors?: readonly SelectMemberValue[];
+  /** Dates proposées à l'ouverture (ISO 8601), par exemple une plage tracée sur un calendrier. */
+  defaultStartDate?: string;
+  defaultEndDate?: string;
+  /**
+   * Temps passé proposé (minutes) : prérempli avec le champ `timeSpent`, envoyé tel quel
+   * sans lui (le travail d'une plage écoulée est déjà fait).
+   */
+  defaultTimeSpent?: number;
+  /** Statut proposé à l'ouverture, envoyé tel quel sans le champ `status` (défaut « À faire »). */
+  defaultStatus?: ActionVisibleStatus;
+  /** Classes ajoutées à la fenêtre (position, hauteur, choisies par l'hôte). */
+  contentClassName?: string;
+  /** Posée à côté d'une autre fenêtre (cf. `ActionEditDialog.docked`). */
+  docked?: boolean;
 }
 
 const DEFAULT_FEATURES = featuresFromFields(DEFAULT_ACTION_FIELDS);
@@ -124,6 +139,12 @@ export function ActionCreateDialog({
   context,
   userId = "",
   defaultContributors = NO_CONTRIBUTORS,
+  defaultStartDate = "",
+  defaultEndDate = "",
+  defaultTimeSpent = 0,
+  defaultStatus = "todo",
+  contentClassName,
+  docked = false,
 }: ActionCreateDialogProps) {
   const t = useT("modules/cagnotte");
   const mutation = useCreateAction(actionCtx);
@@ -154,8 +175,12 @@ export function ActionCreateDialog({
       credits: defaultCredits,
       milestoneId,
       contributors: withContributors ? [...defaultContributors] : [],
+      startDate: defaultStartDate,
+      endDate: defaultEndDate,
+      timeSpent: defaultTimeSpent,
+      status: defaultStatus,
     }),
-    [defaultCredits, milestoneId, withContributors, defaultContributors],
+    [defaultCredits, milestoneId, withContributors, defaultContributors, defaultStartDate, defaultEndDate, defaultTimeSpent, defaultStatus],
   );
 
   const form = useForm<ActionCreateFormData>({ resolver, defaultValues: initialValues });
@@ -180,7 +205,7 @@ export function ActionCreateDialog({
       .filter((c) => c.type === "citoyens" && typeof c.username === "string")
       .map((c) => c.username as string)
       .filter((u) => u.length > 0);
-    const manualTimeSpent = withTimeSpent ? (data.timeSpent ?? 0) : 0;
+    const manualTimeSpent = withTimeSpent ? (data.timeSpent ?? 0) : defaultTimeSpent;
     const timeSpent = hasSubtasks ? sumCheckedMinutes(subtasks) : manualTimeSpent;
 
     form.clearErrors("root");
@@ -244,10 +269,14 @@ export function ActionCreateDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="gap-0 overflow-hidden border bg-card p-0 sm:max-w-2xl"
+        className={cn(
+          "gap-0 overflow-hidden border bg-card p-0 sm:max-w-2xl",
+          docked && "flex flex-col bg-background",
+          contentClassName,
+        )}
         onEscapeKeyDown={preventCloseOnInlineEscape}
       >
-        <ActionDialogHeader title={String(t("ActionsSection.createActionDialog.title"))}>
+        <ActionDialogHeader title={String(t("ActionsSection.createActionDialog.title"))} plain={docked}>
           {context ? (
             <ActionContextLine
               context={context}
@@ -257,7 +286,7 @@ export function ActionCreateDialog({
         </ActionDialogHeader>
 
         <form onSubmit={form.handleSubmit(onValid, onInvalid)} className="contents">
-          <div className="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-5">
+          <div className={cn("space-y-4 overflow-y-auto px-6", docked ? "min-h-0 flex-1 pb-5 pt-1" : "max-h-[70vh] py-5")}>
             <div className="space-y-2">
               <Label htmlFor="new-action-name">{String(t("ActionFields.name.label"))}</Label>
               <Input
@@ -324,7 +353,14 @@ export function ActionCreateDialog({
               icon={CalendarDays}
               title={String(t(withDates ? "ActionFields.sections.schedule" : "ActionFields.sections.reward"))}
             >
-              <div className={cn("grid grid-cols-1 gap-3", withDates && "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8.5rem]")}>
+              <div
+                className={cn(
+                  "grid grid-cols-1 gap-3",
+                  // Selon la place de la fenêtre, pas de l'écran : posée à côté d'une autre, elle est
+                  // étroite — les deux dates d'abord côte à côte, la récompense dessous.
+                  withDates && "@md:grid-cols-2 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8.5rem]",
+                )}
+              >
                 {withDates ? (
                   <ActionDateTimeFields
                     idPrefix="new-action"
@@ -464,7 +500,7 @@ export function ActionCreateDialog({
             ) : null}
           </div>
 
-          <DialogFooter className="border-t border-primary/25 bg-accent/40 px-6 py-4">
+          <DialogFooter className={cn("border-t px-6", docked ? "py-3" : "border-primary/25 bg-accent/40 py-4")}>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
               {String(t("ActionsSection.createActionDialog.cancel"))}
             </Button>

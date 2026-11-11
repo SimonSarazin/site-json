@@ -1,15 +1,17 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowRight, Check, ChevronRight, Coins, HandCoins, Hourglass, Info, ListTodo, Loader2, Plus, X } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Check, ChevronRight, Coins, HandCoins, Hourglass, Info, ListTodo, X } from "lucide-react";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
+import { useCompactModal, useCurrentCompactModal } from "../contexts/CompactModalContext";
 import { useCompactActions, usePayFinancer, usePledge, useProjectFinance } from "../hooks/useCompactDashboard";
 import { actionStage, milestoneFunding, pledgeGap, percent } from "../lib/compactFinance";
+import { DOCKED_FINANCE } from "../lib/dockedDialogs";
 import type { CompactFinanceMilestone, CompactFinancer } from "../types";
-import { SummaryTiles } from "./FinanceParts";
+import { AmountForm, SummaryTiles } from "./FinanceParts";
 
 interface FinanceDialogProps {
   /** Projet dont on montre le financement ; null : fenêtre fermée. */
@@ -22,36 +24,75 @@ interface FinanceDialogProps {
  * Fenêtre « Coût & financement » d'un projet, ouverte par son badge de
  * financement (comme le legacy) : jauge promis / reçu / dépensé sur le budget,
  * puis les jalons budgétisés avec leurs financeurs et leurs versements. Un
- * jalon cliqué liste ses actions à côté. On y promet un financement (pour soi
- * ou une organisation qu'on administre) et on enregistre un versement sur une
- * promesse qu'on peut payer ; le serveur revalide ces droits. Valider un
- * versement, retirer une promesse et activer le financement ne sont pas portés.
+ * jalon cliqué s'ouvre, et ses actions s'affichent dans une carte à droite ;
+ * une action cliquée s'ouvre en édition encore à droite. On y promet un
+ * financement (pour soi ou une organisation qu'on administre) et on enregistre
+ * un versement sur une promesse qu'on peut payer ; le serveur revalide ces
+ * droits. Valider un versement, retirer une promesse et activer le financement
+ * ne sont pas portés.
  */
 export function FinanceDialog({ project, onClose, rangeDays }: FinanceDialogProps) {
   const t = useT("modules/compact");
+  // Jalon dont les actions s'affichent à droite ; vidé à la fermeture.
+  const [milestone, setMilestone] = useState<CompactFinanceMilestone | null>(null);
+  const current = useCurrentCompactModal();
+  const editingId = milestone && current?.kind === "editAction" && current.dock === "finance" ? current.actionId : null;
+  const close = () => {
+    setMilestone(null);
+    onClose();
+  };
   return (
-    <Dialog open={!!project} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={!!project} onOpenChange={(open) => !open && close()}>
       <DialogContent
-        className="flex max-h-[88dvh] w-[min(64rem,calc(100vw-2rem))] max-w-none flex-col gap-4 sm:max-w-none"
-        // Échap dans un formulaire de montant ne referme que ce formulaire.
+        showCloseButton={false}
+        className={cn(
+          // Une fenêtre sans fond : ses cartes (le financement, les actions du jalon) font la forme.
+          "flex max-h-[88dvh] w-[min(64rem,calc(100vw-2rem))] max-w-none gap-4 rounded-none border-0 bg-transparent p-0 shadow-none sm:max-w-none lg:transition-[left,width] lg:duration-200 motion-reduce:transition-none",
+          milestone && "lg:w-[min(89rem,calc(100vw-2rem))]",
+          editingId && DOCKED_FINANCE,
+        )}
+        // Radix désactive une fenêtre recouverte par une autre : l'éditeur est à côté, on
+        // passe d'une action du jalon à l'autre.
+        style={editingId ? { pointerEvents: "auto" } : undefined}
+        // Échap dans un formulaire de montant ne referme que ce formulaire ; sinon il
+        // ferme d'abord les actions du jalon.
         onEscapeKeyDown={(e) => {
           if (e.target instanceof Element && e.target.closest("[data-amount-form]")) e.preventDefault();
+          else if (milestone) {
+            e.preventDefault();
+            setMilestone(null);
+          }
         }}
       >
-        {/* Rendu DANS la fenêtre : le jalon ouvert repart de zéro à chaque ouverture. */}
-        {project && <FinanceView project={project} rangeDays={rangeDays} />}
+        {/* Rendu DANS la fenêtre : les jalons dépliés repartent de zéro à chaque ouverture. */}
+        {project && (
+          <FinanceView project={project} rangeDays={rangeDays} milestone={milestone} onMilestone={setMilestone} editingId={editingId} />
+        )}
         <DialogDescription className="sr-only">{t("finance.description")}</DialogDescription>
       </DialogContent>
     </Dialog>
   );
 }
 
-function FinanceView({ project, rangeDays }: { project: { id: string; name: string }; rangeDays: number }) {
+const CARD = "flex min-h-0 flex-col rounded-lg border bg-background shadow-lg";
+
+function FinanceView({
+  project,
+  rangeDays,
+  milestone,
+  onMilestone,
+  editingId,
+}: {
+  project: { id: string; name: string };
+  rangeDays: number;
+  milestone: CompactFinanceMilestone | null;
+  onMilestone: (milestone: CompactFinanceMilestone | null) => void;
+  editingId: string | null;
+}) {
   const t = useT("modules/compact");
   const { currentLocale } = useLocalization();
   const finance = useProjectFinance(project.id);
-  // Jalon dont les actions s'affichent à côté ; jalons dépliés (un seul jalon : déplié d'office).
-  const [milestone, setMilestone] = useState<CompactFinanceMilestone | null>(null);
+  // Jalons dépliés (un seul jalon : déplié d'office).
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const euro = (n: number) =>
     new Intl.NumberFormat(currentLocale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
@@ -151,15 +192,18 @@ function FinanceView({ project, rangeDays }: { project: { id: string; name: stri
                     identities={data.identities}
                     euro={euro}
                     expanded={data.milestones.length === 1 || expanded.has(m.id)}
-                    onToggle={() =>
+                    showingActions={milestone?.id === m.id}
+                    // Ouvrir un jalon le déplie et montre ses actions à droite ; recliquer le referme.
+                    onToggle={() => {
+                      const showing = milestone?.id === m.id;
                       setExpanded((prev) => {
                         const next = new Set(prev);
-                        if (!next.delete(m.id)) next.add(m.id);
+                        if (showing) next.delete(m.id);
+                        else next.add(m.id);
                         return next;
-                      })
-                    }
-                    showingActions={milestone?.id === m.id}
-                    onShowActions={() => setMilestone(milestone?.id === m.id ? null : m)}
+                      });
+                      onMilestone(showing ? null : m);
+                    }}
                   />
                 ))}
               </ul>
@@ -175,25 +219,33 @@ function FinanceView({ project, rangeDays }: { project: { id: string; name: stri
 
   return (
     <>
-      <DialogHeader className="text-left">
-        <DialogTitle className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pr-6">
-          <Coins className="size-5 text-primary" />
-          {t("finance.title")}
-          <span className="min-w-0 basis-full truncate text-sm font-normal text-muted-foreground sm:basis-auto">{data?.name || project.name}</span>
-        </DialogTitle>
-      </DialogHeader>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto pr-1">{body}</div>
-        {milestone && (
-          <MilestoneActions
-            projectId={project.id}
-            milestone={milestone}
-            rangeDays={rangeDays}
-            euro={euro}
-            onClose={() => setMilestone(null)}
-          />
-        )}
+      {/* Sur un petit écran, les actions du jalon prennent la place du financement. */}
+      <div className={cn(CARD, "relative min-w-0 flex-1 gap-4 p-6", milestone && "max-lg:hidden")}>
+        <DialogHeader className="text-left">
+          <DialogTitle className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pr-6">
+            <Coins className="size-5 text-primary" />
+            {t("finance.title")}
+            <span className="min-w-0 basis-full truncate text-sm font-normal text-muted-foreground sm:basis-auto">{data?.name || project.name}</span>
+          </DialogTitle>
+        </DialogHeader>
+        <DialogClose
+          aria-label={t("finance.close")}
+          className="absolute right-4 top-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X className="size-4" />
+        </DialogClose>
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1">{body}</div>
       </div>
+      {milestone && (
+        <MilestoneActions
+          projectId={project.id}
+          milestone={milestone}
+          rangeDays={rangeDays}
+          euro={euro}
+          editingId={editingId}
+          onClose={() => onMilestone(null)}
+        />
+      )}
     </>
   );
 }
@@ -242,8 +294,8 @@ function Notice({ title, text }: { title: string; text: string }) {
 /**
  * Un jalon : replié, une ligne qui dit l'essentiel (ce qu'il manque, ou
  * qu'il est couvert) ; déplié, ses promesses et versements, puis de quoi
- * promettre et voir ses actions. Un jalon sans budget ni promesse reste une
- * ligne discrète, sans barre ni zéros.
+ * promettre. Un jalon sans budget ni promesse reste une ligne discrète, sans
+ * barre ni zéros.
  */
 function MilestoneRow({
   milestone: m,
@@ -252,7 +304,6 @@ function MilestoneRow({
   expanded,
   onToggle,
   showingActions,
-  onShowActions,
 }: {
   milestone: CompactFinanceMilestone;
   identities: { id: string; name: string }[];
@@ -260,7 +311,6 @@ function MilestoneRow({
   expanded: boolean;
   onToggle: () => void;
   showingActions: boolean;
-  onShowActions: () => void;
 }) {
   const t = useT("modules/compact");
   const funding = milestoneFunding(m);
@@ -283,6 +333,8 @@ function MilestoneRow({
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
+        aria-current={showingActions ? "true" : undefined}
+        title={t("finance.showActions")}
         className="group flex w-full items-start gap-2 px-3 py-2.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         <ChevronRight
@@ -322,22 +374,7 @@ function MilestoneRow({
           ) : (
             <p className="text-xs text-muted-foreground">{t("finance.noPledgeYet")}</p>
           )}
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            {canPledge ? <PledgeForm milestone={m} identities={identities} /> : <span />}
-            <button
-              type="button"
-              onClick={onShowActions}
-              aria-pressed={showingActions}
-              className={cn(
-                "flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                showingActions ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-            >
-              <ListTodo className="size-3.5" aria-hidden />
-              {t("finance.showActions")}
-              <ArrowRight className="size-3.5" aria-hidden />
-            </button>
-          </div>
+          {canPledge && <PledgeForm milestone={m} identities={identities} />}
         </div>
       )}
     </li>
@@ -412,121 +449,6 @@ function FinancerCard({ financer: f, euro }: { financer: CompactFinancer; euro: 
   );
 }
 
-/**
- * Bouton qui déplie un petit formulaire de montant, comme le legacy : un clic
- * pour l'ouvrir, Entrée pour valider, Échap ou « Annuler » pour le refermer.
- * Le formulaire reste ouvert si l'enregistrement échoue.
- */
-function AmountForm({
-  openLabel,
-  icon,
-  amountLabel,
-  confirmLabel,
-  initial,
-  max,
-  tooHigh,
-  extra,
-  variant = "outline",
-  onSubmit,
-}: {
-  openLabel: string;
-  icon: ReactNode;
-  amountLabel: string;
-  confirmLabel: string;
-  initial: number;
-  max?: number;
-  tooHigh?: string;
-  extra?: ReactNode;
-  /** `outline` : action principale de la zone ; `ghost` : action secondaire, discrète. */
-  variant?: "outline" | "ghost";
-  onSubmit: (amount: number) => Promise<void>;
-}) {
-  const t = useT("modules/compact");
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState(initial > 0 ? String(initial) : "");
-  const [busy, setBusy] = useState(false);
-  const amount = Math.round(Number(value));
-  const error = value === "" ? null : !Number.isFinite(amount) || amount <= 0 ? t("finance.amountInvalid") : max !== undefined && amount > max ? (tooHigh ?? null) : null;
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={cn(
-          "flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-          variant === "outline" ? "border border-primary/40 text-primary hover:bg-primary hover:text-primary-foreground" : "-ml-2 text-primary hover:bg-primary/10",
-        )}
-      >
-        <Plus className="size-3.5" aria-hidden />
-        {openLabel}
-      </button>
-    );
-  }
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (error || value === "" || busy) return;
-    setBusy(true);
-    try {
-      await onSubmit(amount);
-      setOpen(false);
-    } catch {
-      // Le message vient de l'appelant (toast) ; on garde la saisie.
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form data-amount-form onSubmit={submit} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} className="space-y-1">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-primary" aria-hidden>
-          {icon}
-        </span>
-        {extra}
-        <span className="relative">
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={max}
-            step={1}
-            autoFocus
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder={t("finance.amountPlaceholder")}
-            aria-label={amountLabel}
-            aria-invalid={!!error}
-            className="h-7 w-28 rounded-md border bg-background pl-2 pr-6 font-mono text-xs tabular-nums aria-invalid:border-destructive"
-          />
-          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">€</span>
-        </span>
-        <button
-          type="submit"
-          disabled={busy || !!error || value === ""}
-          className="flex h-7 items-center gap-1 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
-        >
-          {busy && <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden />}
-          {confirmLabel}
-        </button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="h-7 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          {t("finance.cancel")}
-        </button>
-      </div>
-      {error && (
-        <p role="alert" className="text-[11px] text-destructive">
-          {error}
-        </p>
-      )}
-    </form>
-  );
-}
-
 /** Promettre sur un jalon : pour soi ou une organisation administrée ; par défaut, ce qui manque au budget. */
 function PledgeForm({ milestone, identities }: { milestone: CompactFinanceMilestone; identities: { id: string; name: string }[] }) {
   const t = useT("modules/compact");
@@ -591,7 +513,7 @@ function PayForm({ financer, euro }: { financer: CompactFinancer; euro: (n: numb
         tooHigh={t("finance.amountTooHigh", undefined, { max: euro(financer.remaining) })}
         onSubmit={async (amount) => {
           try {
-            const { validated } = await pay.mutateAsync({ financer, amount });
+            const { validated } = await pay.mutateAsync({ target: financer.target, financerId: financer.id, amount });
             toast.success(validated ? t("finance.paidValidated") : t("finance.paidPending"));
           } catch (error) {
             toast.error(t("finance.payFailed"), { description: (error as Error).message });
@@ -603,21 +525,28 @@ function PayForm({ financer, euro }: { financer: CompactFinancer; euro: (n: numb
   );
 }
 
-/** Panneau latéral du jalon cliqué : ses actions, leur statut et ce qui en est payé (comme le legacy). */
+/**
+ * Carte du jalon ouvert, à droite du financement (comme le legacy) : ses
+ * actions, la part terminée, ce qui en est payé. Une action cliquée s'ouvre
+ * en édition à droite ; la carte reste active pour passer à une autre.
+ */
 function MilestoneActions({
   projectId,
   milestone,
   rangeDays,
   euro,
+  editingId,
   onClose,
 }: {
   projectId: string;
   milestone: CompactFinanceMilestone;
   rangeDays: number;
   euro: (n: number) => string;
+  editingId: string | null;
   onClose: () => void;
 }) {
   const t = useT("modules/compact");
+  const openModal = useCompactModal();
   const actions = useCompactActions({ projectId, milestoneId: milestone.id, personId: null }, rangeDays);
   const list = actions.data ?? [];
   const done = list.filter((a) => a.status === "done").length;
@@ -625,52 +554,78 @@ function MilestoneActions({
   const paid = list.reduce((s, a) => s + a.paid, 0);
 
   return (
-    <section aria-label={t("finance.jalonActions")} className="flex min-h-[16rem] flex-col rounded-md border lg:w-80 lg:shrink-0">
-      <header className="flex items-start gap-2 border-b px-3 py-2">
+    <section
+      aria-label={t("finance.jalonActions")}
+      className={cn(
+        CARD,
+        "relative flex-1 overflow-hidden animate-in fade-in-0 slide-in-from-right-4 duration-200 motion-reduce:animate-none lg:w-[24rem] lg:flex-none",
+      )}
+    >
+      {/* Le liseré du jalon sélectionné, comme la ligne surlignée à gauche. */}
+      <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-primary" />
+      <header className="flex items-start gap-2 border-b px-4 pb-3 pt-4">
         <ListTodo className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{t("finance.jalonActions")}</span>
-          <span className="block truncate text-sm font-medium" title={milestone.name}>
-            {milestone.name}
-          </span>
+          <span className="block text-base font-semibold leading-snug [overflow-wrap:anywhere]">{milestone.name}</span>
         </span>
         <button
           type="button"
           onClick={onClose}
           aria-label={t("finance.closePanel")}
           title={t("finance.closePanel")}
-          className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="-mr-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
           <X className="size-4" />
         </button>
       </header>
       {actions.error ? (
-        <p className="p-3 text-xs text-destructive">{actions.error.message}</p>
+        <p className="p-4 text-xs text-destructive">{actions.error.message}</p>
       ) : !actions.data ? (
-        <div className="space-y-1.5 p-3">
-          <Skeleton className="h-8 w-full" />
+        <div className="space-y-1.5 p-4">
+          <Skeleton className="h-16 w-full" />
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-8 w-full" />
         </div>
       ) : list.length === 0 ? (
-        <div className="px-4 py-8 text-center">
+        <div className="px-4 py-10 text-center">
+          <ListTodo className="mx-auto mb-2 size-8 text-muted-foreground/50" aria-hidden />
           <p className="text-sm font-medium">{t("finance.noActionsTitle")}</p>
           <p className="text-xs text-muted-foreground">{t("finance.noActionsText")}</p>
         </div>
       ) : (
         <>
-          <div className="space-y-1.5 border-b px-3 py-2 text-xs text-muted-foreground">
-            <p>{t("finance.actionsSummary", undefined, { count: list.length, done })}</p>
-            <span className="block h-1.5 overflow-hidden rounded-full bg-muted">
-              <span className="block h-full bg-primary" style={{ width: `${percent(done, list.length)}%` }} />
-            </span>
-            {due > 0 && <p>{t("finance.actionsPaid", undefined, { paid: euro(paid), due: euro(due) })}</p>}
+          <div className="space-y-3 border-b px-4 py-3">
+            <Gauge
+              label={t("finance.actionsDone")}
+              value={`${done}/${list.length}`}
+              percent={percent(done, list.length)}
+              legend={[t("finance.doneCount", undefined, { count: done }), t("finance.notDoneCount", undefined, { count: list.length - done })]}
+            />
+            {due > 0 && (
+              <Gauge
+                label={t("finance.amounts")}
+                value={euro(due)}
+                percent={percent(paid, due)}
+                legend={[t("finance.paidAmount", undefined, { amount: euro(paid) }), t("finance.unpaidAmount", undefined, { amount: euro(Math.max(due - paid, 0)) })]}
+              />
+            )}
           </div>
-          <ul className="min-h-0 flex-1 divide-y overflow-y-auto">
+          <ul
+            className="min-h-0 flex-1 divide-y overflow-y-auto"
+            // Un clic ici ne ferme pas l'éditeur ouvert à droite (Radix l'écoute sur le
+            // document) : il passe directement à l'action cliquée, sans que les cartes bougent.
+            onPointerDown={(e) => e.stopPropagation()}
+          >
             {list.map((a) => {
               const stage = actionStage(a);
+              const active = a.id === editingId;
+              const name = a.name || t("finance.untitled");
               return (
-                <li key={a.id} className="flex items-center gap-2 px-3 py-1.5">
+                <li
+                  key={a.id}
+                  className={cn("relative flex items-center gap-2 px-4 py-2 transition-colors", openModal && "hover:bg-muted/40", active && "bg-primary/5")}
+                >
                   <span
                     className={cn(
                       "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium",
@@ -679,9 +634,25 @@ function MilestoneActions({
                   >
                     {t(`news.status.${stage}`)}
                   </span>
-                  <span className={cn("min-w-0 flex-1 truncate text-[13px]", stage === "done" && "text-muted-foreground")}>
-                    {a.name || t("finance.untitled")}
-                  </span>
+                  {openModal ? (
+                    // Toute la ligne est cliquable (`after:` couvre le <li>).
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      aria-current={active ? "true" : undefined}
+                      title={t("finance.editAction")}
+                      onClick={() => openModal({ kind: "editAction", projectId, actionId: a.id, dock: "finance" })}
+                      className={cn(
+                        "min-w-0 flex-1 truncate text-left text-[13px] after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring",
+                        stage === "done" && "text-muted-foreground",
+                        active && "font-medium text-primary",
+                      )}
+                    >
+                      {name}
+                    </button>
+                  ) : (
+                    <span className={cn("min-w-0 flex-1 truncate text-[13px]", stage === "done" && "text-muted-foreground")}>{name}</span>
+                  )}
                   {a.credits > 0 && (
                     <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
                       <b className="font-semibold text-primary">{euro(a.paid)}</b> / {euro(a.credits)}
@@ -694,5 +665,30 @@ function MilestoneActions({
         </>
       )}
     </section>
+  );
+}
+
+/** Une jauge du jalon : titre, total, barre, et sa légende chiffrée (la couleur ne dit rien seule). */
+function Gauge({ label, value, percent: pct, legend }: { label: string; value: string; percent: number; legend: [string, string] }) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label}</span>
+        <span className="font-mono text-sm font-semibold tabular-nums">{value}</span>
+      </div>
+      <span role="img" aria-label={legend.join(" · ")} className="block h-2 overflow-hidden rounded-full bg-muted">
+        <span className="block h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+      </span>
+      <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="size-2 rounded-full bg-primary" />
+          {legend[0]}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="size-2 rounded-full bg-muted-foreground/30" />
+          {legend[1]}
+        </span>
+      </div>
+    </div>
   );
 }

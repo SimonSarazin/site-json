@@ -5,6 +5,8 @@
 export { ActionEditorDialog, type ActionEditorDialogProps, type EditorPeople } from "./ActionEditorDialog";
 export { MilestoneEditorDialog, type MilestoneEditorDialogProps } from "./MilestoneEditorDialog";
 export { useProjectActionPermissions } from "@/modules/cagnotte/hooks/useProjectActionPermissions";
+export { createProjectAction, type CreateActionParams } from "@/modules/cagnotte/actions/mutations/action";
+export { generateTaskId } from "@/modules/cagnotte/lib/actionTasks";
 export {
   ACTION_EDITOR_FIELDS,
   featuresFromFields,

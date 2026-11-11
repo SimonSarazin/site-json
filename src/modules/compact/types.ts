@@ -110,16 +110,45 @@ export type CompactActionFilter = "all" | "todo" | "done";
  * filtrés au moment du clic.
  */
 export type CompactModal =
-  | { kind: "editAction"; projectId: string; actionId: string }
-  | { kind: "createAction"; projectId: string; milestoneId: string | null; personId: string | null }
+  // `dock` : éditeur à droite de la fenêtre qui l'ouvre — une liste (« À payer »), « Ma
+  // journée », le calendrier de l'équipe ou les actions d'un jalon dans « Coûts et
+  // financement » — au lieu de par-dessus (cf. lib/dockedDialogs).
+  | { kind: "editAction"; projectId: string; actionId: string; dock?: "list" | "day" | "calendar" | "finance" }
+  // Création depuis une plage tracée sur un calendrier : dates proposées (secondes), temps
+  // passé (minutes, plage écoulée de « Ma journée »), et la fenêtre s'ouvre à droite de ce
+  // calendrier, comme l'édition d'un de ses créneaux.
+  | {
+      kind: "createAction";
+      projectId: string;
+      milestoneId: string | null;
+      personId: string | null;
+      startAt?: number;
+      endAt?: number;
+      timeSpent?: number;
+      /** Statut proposé : « À tester », « En cours » ou « Next » selon la plage. */
+      status?: "totest" | "tracking" | "next";
+      dock?: "day" | "calendar";
+    }
   | { kind: "editMilestone"; projectId: string; milestoneId: string }
-  | { kind: "createMilestone"; projectId: string };
+  | { kind: "createMilestone"; projectId: string }
+  | { kind: "batchActions"; projectId: string; milestoneId: string; milestoneName: string };
 
 // ── En-tête : pastilles et rendez-vous (endpoints legacy co2/action/*) ──────
 
 /** Promesse de financement à verser (getmypromises). */
+/** Où écrire un versement sur une promesse : sa ligne dans la réponse AAP (payFinancer). */
+export interface FinancerTarget {
+  answerId: string;
+  depenseKey: string;
+  finkey: string;
+  finIndex: number | null;
+}
+
 export interface CompactPromise {
   answerId: string;
+  /** Qui s'est engagé : soi, ou une organisation administrée. */
+  financerId: string;
+  target: FinancerTarget;
   projectId: string;
   projectName: string;
   financerName: string;
@@ -247,6 +276,8 @@ export interface CompactMyPayment {
   financerName: string;
   amount: number;
   type: string;
+  /** Référence du log de paiement : sans elle, pas de validation possible (comme le legacy). */
+  invoiceId: string;
   /** « dd/mm/YYYY » : le backend formate l'heure dans SON fuseau, on ne garde que le jour. */
   day: string;
   pending: boolean;
@@ -288,6 +319,8 @@ export interface CompactSlot {
   kind: "action" | "task";
   name: string;
   actionName: string;
+  /** Projet de l'action : de quoi l'ouvrir en édition. */
+  projectId: string;
   projectName: string;
   milestoneName: string;
   startAt: number;
@@ -309,13 +342,45 @@ export interface CompactQueueAction {
   subtasksDone: number;
 }
 
-/** Action glissée d'une file de « Ma journée » vers la grille horaire. */
+/** Action (ou sous-tâche) glissée vers la grille horaire de « Ma journée ». */
 export interface CompactDropItem {
   actionId: string;
   name: string;
   parentName: string;
   /** Couleur du bloc posé : `tracking` (En cours) ou `todo` (Next). */
   status: string;
+  /**
+   * `queue` (files En cours / Next) : un quart d'heure, dates seules — on dit
+   * QUAND on y travaille. `picker` (« Ajouter à ma journée ») : la durée de
+   * l'élément, temps déclaré compris, et une sous-tâche posée sur une heure
+   * passée se coche (legacy).
+   */
+  kind: "queue" | "picker";
+  /** Sous-tâche glissée (`picker`). */
+  taskId?: string;
+  /** Durée du bloc posé, en minutes (défaut : un quart d'heure). */
+  minutes?: number;
+  /** Sous-tâche déjà cochée : la reposer ne la redéclare pas. */
+  checked?: boolean;
+}
+
+/** Sous-tâche proposée par « Ajouter à ma journée ». */
+export interface CompactPickerTask {
+  taskId: string;
+  name: string;
+  checked: boolean;
+  minutes: number;
+}
+
+/** Action ouverte de l'utilisateur, proposée par « Ajouter à ma journée ». */
+export interface CompactPickerAction {
+  actionId: string;
+  name: string;
+  parentId: string;
+  parentName: string;
+  milestoneName: string;
+  minutes: number;
+  tasks: CompactPickerTask[];
 }
 
 /** Un versement d'un financeur sur un jalon. */
@@ -336,7 +401,7 @@ export interface CompactFinancer {
   /** L'utilisateur connecté peut enregistrer un versement (droit calculé serveur). */
   canPay: boolean;
   /** Cible de la promesse dans la réponse AAP, pour enregistrer un versement. */
-  target: { answerId: string; depenseKey: string; finkey: string; finIndex: number | null };
+  target: FinancerTarget;
 }
 
 /** Un jalon budgétisé (non clôturé) : budget, promis, reçu, dépensé. */

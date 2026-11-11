@@ -31,5 +31,10 @@ export function paidPercent(p: Pick<CompactPromise, "engaged" | "paid">): number
  */
 export function promiseState(p: Pick<CompactPromise, "remaining" | "pending">): "settled" | "awaiting" | "due" {
   if (p.remaining <= 0) return "settled";
-  return Math.max(p.remaining - p.pending, 0) <= 0 ? "awaiting" : "due";
+  return outstanding(p) <= 0 ? "awaiting" : "due";
+}
+
+/** Ce qu'on peut encore verser maintenant : le reste, moins les versements déjà en attente (legacy). */
+export function outstanding(p: Pick<CompactPromise, "remaining" | "pending">): number {
+  return Math.max(p.remaining - p.pending, 0);
 }
