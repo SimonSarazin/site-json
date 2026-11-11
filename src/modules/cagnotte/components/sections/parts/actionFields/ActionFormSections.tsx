@@ -151,10 +151,12 @@ interface ActionScheduleSectionProps {
   creditsRegistration: UseFormRegisterReturn;
   creditsError?: string;
   creditsReadOnly: boolean;
+  /** Récompense affichée (défaut) ; masquée dans la vue « Avancement ». */
+  withCredits?: boolean;
   disabled: boolean;
 }
 
-/** Section « Quand et pour combien » : dates (champ `dates`) et récompense, toujours affichée. */
+/** Section « Quand et pour combien » : dates (champ `dates`) et récompense. */
 export function ActionScheduleSection({
   idPrefix,
   withDates,
@@ -167,9 +169,11 @@ export function ActionScheduleSection({
   creditsRegistration,
   creditsError,
   creditsReadOnly,
+  withCredits = true,
   disabled,
 }: ActionScheduleSectionProps) {
   const t = useT("modules/cagnotte");
+  if (!withDates && !withCredits) return null;
   return (
     <ActionSection
       id={`${idPrefix}-schedule`}
@@ -189,26 +193,28 @@ export function ActionScheduleSection({
             disabled={disabled}
           />
         ) : null}
-        <div className="min-w-0 space-y-2">
-          <Label htmlFor={`${idPrefix}-credits`}>{String(t("ActionFields.credits.label"))}</Label>
-          <div className="relative">
-            <Input
-              id={`${idPrefix}-credits`}
-              type="number"
-              min={0}
-              step="1"
-              {...creditsRegistration}
-              disabled={disabled}
-              readOnly={creditsReadOnly}
-              aria-invalid={!!creditsError}
-              className={cn("pr-16", withDates ? "" : "sm:w-44")}
-            />
-            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
-              {String(t("ActionFields.credits.unit"))}
-            </span>
+        {withCredits ? (
+          <div className="min-w-0 space-y-2">
+            <Label htmlFor={`${idPrefix}-credits`}>{String(t("ActionFields.credits.label"))}</Label>
+            <div className="relative">
+              <Input
+                id={`${idPrefix}-credits`}
+                type="number"
+                min={0}
+                step="1"
+                {...creditsRegistration}
+                disabled={disabled}
+                readOnly={creditsReadOnly}
+                aria-invalid={!!creditsError}
+                className={cn("pr-16", withDates ? "" : "sm:w-44")}
+              />
+              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
+                {String(t("ActionFields.credits.unit"))}
+              </span>
+            </div>
+            <FieldError message={creditsError} />
           </div>
-          <FieldError message={creditsError} />
-        </div>
+        ) : null}
       </div>
     </ActionSection>
   );

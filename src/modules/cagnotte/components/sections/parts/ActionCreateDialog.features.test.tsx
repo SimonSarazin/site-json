@@ -312,7 +312,9 @@ describe("ActionCreateDialog — sous-tâches", () => {
   const addSubtask = (label: string, minutes = "") => {
     fireEvent.change(labelInput(), { target: { value: label } });
     fireEvent.change(screen.getByLabelText("ActionFields.subtasks.minutesInput"), { target: { value: minutes } });
+    // Entrée dans le libellé passe aux minutes ; Entrée dans les minutes ajoute.
     fireEvent.keyDown(labelInput(), { key: "Enter" });
+    fireEvent.keyDown(screen.getByLabelText("ActionFields.subtasks.minutesInput"), { key: "Enter" });
   };
   const timeSpentInput = () => screen.getByLabelText("ActionFields.timeSpent.label") as HTMLInputElement;
 

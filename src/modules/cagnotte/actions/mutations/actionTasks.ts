@@ -54,9 +54,18 @@ async function applyTaskOperation(action: Action, userId: string, operation: Act
   const storedMinutes = toMinutes(data.timeSpent);
 
   if (operation.kind === "toggle") {
-    await action.updateField(`${path}.checked`, operation.checked, { setType: "boolean" });
-    await action.updateField(`${path}.checkedAt`, operation.checked ? new Date() : null);
-    await action.updateField(`${path}.checkedUserId`, operation.checked ? userId : null);
+    // Déjà dans cet état : rien n'est réécrit (la première coche garde son auteur et sa date).
+    if (tasks.find((task) => task.taskId === operation.taskId)?.checked === operation.checked) return;
+    // `checked` vrai en dernier, faux en premier : un échec ne laisse jamais une coche sans date.
+    if (operation.checked) {
+      await action.updateField(`${path}.checkedAt`, new Date());
+      await action.updateField(`${path}.checkedUserId`, userId);
+      await action.updateField(`${path}.checked`, true, { setType: "boolean" });
+    } else {
+      await action.updateField(`${path}.checked`, false, { setType: "boolean" });
+      await action.updateField(`${path}.checkedAt`, null);
+      await action.updateField(`${path}.checkedUserId`, null);
+    }
     const total = sumCheckedMinutes(withTask(tasks, operation.taskId, { checked: operation.checked }));
     if (total !== storedMinutes) await writeMinutes(action, "timeSpent", total);
     return;

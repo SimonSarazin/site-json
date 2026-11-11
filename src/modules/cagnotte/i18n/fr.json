@@ -303,6 +303,7 @@
     },
     "editActionDialog": {
       "title": "Modifier l'action",
+      "progressTitle": "Avancement de la tâche",
       "updatingState": "Mise à jour...",
       "cancel": "Annuler",
       "submit": "Enregistrer",
@@ -975,6 +976,8 @@
       "cancel": "Annuler la modification",
       "unsupported": "Ces sous-tâches sont enregistrées dans un ancien format : elles ne se modifient pas ici.",
       "doneLocked": "Impossible d'ajouter des sous-tâches sur une action terminée.",
+      "join": "Participer",
+      "joinHint": "Participez à l'action pour cocher et ajouter ses sous-tâches.",
       "toasts": {
         "saved": "Sous-tâche enregistrée",
         "failed": "Sous-tâche non enregistrée",
@@ -995,7 +998,8 @@
       "empty": "Personne ne s'est encore proposé.",
       "unknown": "Contributeur"
     },
-    "readOnly": "Vous pouvez consulter cette action, pas la modifier."
+    "readOnly": "Vous pouvez consulter cette action, pas la modifier.",
+    "fullView": "Fiche complète"
   },
   "ActionEditor": {
     "loading": "Chargement…",

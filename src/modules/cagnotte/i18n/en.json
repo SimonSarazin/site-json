@@ -303,6 +303,7 @@
     },
     "editActionDialog": {
       "title": "Edit action",
+      "progressTitle": "Task progress",
       "updatingState": "Updating...",
       "cancel": "Cancel",
       "submit": "Save",
@@ -975,6 +976,8 @@
       "cancel": "Cancel the change",
       "unsupported": "These subtasks are stored in a legacy format: they cannot be edited here.",
       "doneLocked": "Subtasks cannot be added to a finished action.",
+      "join": "Join",
+      "joinHint": "Join the action to check and add its subtasks.",
       "toasts": {
         "saved": "Subtask saved",
         "failed": "Subtask not saved",
@@ -995,7 +998,8 @@
       "empty": "Nobody has applied yet.",
       "unknown": "Contributor"
     },
-    "readOnly": "You can view this action but not edit it."
+    "readOnly": "You can view this action but not edit it.",
+    "fullView": "Full details"
   },
   "ActionEditor": {
     "loading": "Loading…",

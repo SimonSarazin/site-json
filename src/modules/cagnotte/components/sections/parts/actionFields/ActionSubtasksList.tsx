@@ -3,7 +3,7 @@
  * supprimer. L'hôte applique chaque geste (`onOperation`) : écrit aussitôt en édition, gardé
  * dans une liste locale à la création.
  */
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { Check, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -49,6 +49,7 @@ export function ActionSubtasksList({ tasks, canEdit, pending, addDisabledReason,
   const [draft, setDraft] = useState<Draft | null>(null);
   const [newLabel, setNewLabel] = useState("");
   const [newMinutes, setNewMinutes] = useState("");
+  const minutesRef = useRef<HTMLInputElement>(null);
 
   const add = () => {
     const label = newLabel.trim();
@@ -90,11 +91,18 @@ export function ActionSubtasksList({ tasks, canEdit, pending, addDisabledReason,
       setDraft(null);
     }
   };
-  const onAddKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      add();
-    }
+  // Entrée enchaîne libellé → minutes → ajout : une sous-tâche sans durée compte pour zéro.
+  const onLabelKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    if (!newLabel.trim()) return;
+    minutesRef.current?.focus();
+    minutesRef.current?.select();
+  };
+  const onMinutesKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    add();
   };
 
   const { done, total } = tasksProgress(tasks);
@@ -219,7 +227,7 @@ export function ActionSubtasksList({ tasks, canEdit, pending, addDisabledReason,
           <Input
             value={newLabel}
             onChange={(event) => setNewLabel(event.target.value)}
-            onKeyDown={onAddKeyDown}
+            onKeyDown={onLabelKeyDown}
             placeholder={String(t("ActionFields.subtasks.addPlaceholder"))}
             aria-label={String(t("ActionFields.subtasks.addPlaceholder"))}
             disabled={pending}
@@ -230,8 +238,9 @@ export function ActionSubtasksList({ tasks, canEdit, pending, addDisabledReason,
             min={0}
             step="1"
             value={newMinutes}
+            ref={minutesRef}
             onChange={(event) => setNewMinutes(event.target.value)}
-            onKeyDown={onAddKeyDown}
+            onKeyDown={onMinutesKeyDown}
             placeholder={String(t("ActionFields.subtasks.minutesPlaceholder"))}
             aria-label={String(t("ActionFields.subtasks.minutesInput"))}
             disabled={pending}

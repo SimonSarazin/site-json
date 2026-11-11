@@ -41,6 +41,7 @@ export type {
   EditActionParams,
   CreateActionParams,
   CreateActionResult,
+  HostCompleteAction,
 } from "./action";
 
 export { useActionTasks } from "./actionTasks";

@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
+import { useOpenProgress } from "../contexts/CompactModalContext";
 import { useMoveSlot, useTeamSlots } from "../hooks/useCompactHeader";
 import { periodBounds, periodDays, type CalendarView } from "../lib/calendarRange";
 import { DayGrid } from "./DayGrid";
@@ -53,6 +54,7 @@ function CalendarView({ projectIds }: { projectIds: string[] }) {
   const days = periodDays(view, date);
   const slots = useTeamSlots(true, periodBounds(view, date), projectIds);
   const move = useMoveSlot();
+  const openProgress = useOpenProgress();
   const onMove = (slot: Parameters<typeof move.mutateAsync>[0]["slot"], startAt: number, endAt: number) => move.mutateAsync({ slot, startAt, endAt });
   const openDay = (day: Date) => {
     setDate(day);
@@ -114,7 +116,12 @@ function CalendarView({ projectIds }: { projectIds: string[] }) {
         ) : view === "month" ? (
           <MonthGrid month={date} days={days} slots={slots.data} onPickDay={openDay} onMove={onMove} />
         ) : (
-          <DayGrid days={days} slots={slots.data} onMove={onMove} />
+          <DayGrid
+            days={days}
+            slots={slots.data}
+            onMove={onMove}
+            onOpenSlot={openProgress ? (slot) => openProgress(slot) : undefined}
+          />
         )}
       </section>
     </>

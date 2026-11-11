@@ -18,6 +18,8 @@ interface ActionsPanelProps {
   onComplete?: (action: CompactAction) => Promise<void>;
   /** Ouvre une action de projet ; absent = lignes en lecture seule. */
   onOpenAction?: (action: CompactAction) => void;
+  /** Vue « Avancement » d'une action de projet : temps de la ligne, et case sans temps déclaré. */
+  onOpenProgress?: (action: CompactAction) => void;
   /** À droite du pied (création d'action). */
   footerAction?: ReactNode;
 }
@@ -36,6 +38,7 @@ export function ActionsPanel({
   onFilterChange,
   onComplete,
   onOpenAction,
+  onOpenProgress,
   footerAction,
 }: ActionsPanelProps) {
   // Ligne dont la confirmation est ouverte ; actions en cours de clôture ;
@@ -123,6 +126,7 @@ export function ActionsPanel({
             const fullyPaid = action.credits > 0 && (action.paymentStatus === "payed" || action.paid >= action.credits);
             // Seules les actions de projet s'ouvrent : le SDK ne charge pas celles d'une organisation.
             const openable = !!onOpenAction && action.parentType === "projects";
+            const progressOpenable = !!onOpenProgress && action.parentType === "projects";
             return (
               <li
                 key={action.id}
@@ -138,7 +142,15 @@ export function ActionsPanel({
                 ) : onComplete ? (
                   <button
                     type="button"
-                    onClick={() => setConfirming(confirming === action.id ? null : action.id)}
+                    onClick={() => {
+                      // Sans temps déclaré : la vue « Avancement » au lieu de la confirmation.
+                      if (progressOpenable && action.timeSpentMinutes <= 0) {
+                        setConfirming(null);
+                        onOpenProgress?.(action);
+                        return;
+                      }
+                      setConfirming(confirming === action.id ? null : action.id);
+                    }}
                     aria-expanded={confirming === action.id}
                     aria-label={t("actions.completeOne", undefined, { name: action.name })}
                     title={t("actions.complete")}
@@ -160,10 +172,23 @@ export function ActionsPanel({
                     <span>
                       {formatDate(action.startDate)} | {formatDate(action.endDate)}
                     </span>
-                    <span className="flex items-center gap-1">
-                      <Clock className="size-3" />
-                      {t("actions.minutes", undefined, { count: action.timeSpentMinutes })}
-                    </span>
+                    {progressOpenable ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenProgress?.(action)}
+                        aria-label={t("actions.openProgress", undefined, { name: action.name })}
+                        title={t("actions.openProgressTitle")}
+                        className="relative z-10 flex items-center gap-1 rounded-sm hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        <Clock className="size-3" />
+                        {t("actions.minutes", undefined, { count: action.timeSpentMinutes })}
+                      </button>
+                    ) : (
+                      <span className="flex items-center gap-1">
+                        <Clock className="size-3" />
+                        {t("actions.minutes", undefined, { count: action.timeSpentMinutes })}
+                      </span>
+                    )}
                     {action.credits > 0 && (
                       <span
                         className={cn("flex items-center gap-1 tabular-nums", fullyPaid && "text-primary")}

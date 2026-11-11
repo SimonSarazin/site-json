@@ -186,18 +186,53 @@ describe("CompactDashboard — actionEditor actif", () => {
     );
   });
 
-  it("« Terminer » refusé faute de temps déclaré : la modale s'ouvre sur « Avancement »", async () => {
+  it("« Terminer » refusé faute de temps déclaré : la vue « Avancement » s'ouvre", async () => {
     mocks.completeAction.mockRejectedValue(Object.assign(new Error("No time declared"), { code: "noTime" }));
+    (mocks.data as CompactDashboardData).actions = [action({ timeSpentMinutes: 20 })];
     renderDashboard({ actionEditor: { ...EDITOR.actionEditor, closingGuard: true } });
 
-    fireEvent.click(screen.getAllByRole("button", { name: "actions.completeOne" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "actions.completeOne" }));
     fireEvent.click(screen.getByRole("button", { name: "actions.complete" }));
 
     await waitFor(() =>
       expect(mocks.actionEditor).toHaveBeenLastCalledWith(
-        expect.objectContaining({ actionId: "a1", initialSection: "progress", closingGuard: true }),
+        expect.objectContaining({ actionId: "a1", initialView: "progress", closingGuard: true }),
       ),
     );
+  });
+
+  it("« Terminer » une action à échéance passée : la clôture est datée sur l'échéance", async () => {
+    mocks.completeAction.mockResolvedValue({ credits: {}, myShare: 0 });
+    const yesterday = Math.floor(Date.now() / 1000) - 86400;
+    (mocks.data as CompactDashboardData).actions = [
+      action({ timeSpentMinutes: 20, endDate: new Date(yesterday * 1000).toISOString() }),
+    ];
+    renderDashboard(EDITOR);
+
+    fireEvent.click(screen.getByRole("button", { name: "actions.completeOne" }));
+    fireEvent.click(screen.getByRole("button", { name: "actions.complete" }));
+
+    await waitFor(() => expect(mocks.completeAction).toHaveBeenCalledWith({ actionId: "a1", at: yesterday }));
+  });
+
+  it("case d'une action sans temps : la vue « Avancement » s'ouvre, sans appel au serveur", () => {
+    renderDashboard(EDITOR);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "actions.completeOne" })[0]);
+
+    expect(mocks.completeAction).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "actions.complete" })).toBeNull();
+    expect(mocks.actionEditor).toHaveBeenLastCalledWith(expect.objectContaining({ actionId: "a1", initialView: "progress" }));
+  });
+
+  it("le temps d'une ligne ouvre sa vue « Avancement » ; pas pour une action d'organisation", () => {
+    renderDashboard(EDITOR);
+    const progressButtons = screen.getAllByRole("button", { name: "actions.openProgress" });
+    expect(progressButtons).toHaveLength(1);
+
+    fireEvent.click(progressButtons[0]);
+
+    expect(mocks.actionEditor).toHaveBeenLastCalledWith(expect.objectContaining({ projectId: "p1", actionId: "a1", initialView: "progress" }));
   });
 
   it("« Nouvelle action » désactivée tant qu'aucun projet n'est sélectionné", () => {

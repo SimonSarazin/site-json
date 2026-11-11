@@ -6,8 +6,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
-import { useDay, useDaySlots, useMoveSlot } from "../hooks/useCompactHeader";
+import { useOpenProgress } from "../contexts/CompactModalContext";
+import { useDay, useDaySlots, useMoveSlot, useRemoveSlot } from "../hooks/useCompactHeader";
 import { dayItemTime, isSameDay, scopedStats } from "../lib/compactDay";
+import { dropRequest } from "../lib/dayGrid";
 import { formatMinutes } from "../lib/compactHeader";
 import type { CompactDropItem } from "../types";
 import { DayGrid } from "./DayGrid";
@@ -56,6 +58,8 @@ function DayView({ person }: { person: TodayDialogProps["person"] }) {
   const day = useDay(true, date, viewed?.id ?? null);
   const slots = useDaySlots(true, date, viewed?.id ?? null);
   const move = useMoveSlot();
+  const removeSlot = useRemoveSlot();
+  const openProgress = useOpenProgress();
   // Action glissée depuis une file vers la grille (sa journée seulement).
   const [incoming, setIncoming] = useState<CompactDropItem | null>(null);
   const [showGrid, setShowGrid] = useState(true);
@@ -241,12 +245,22 @@ function DayView({ person }: { person: TodayDialogProps["person"] }) {
                 // Les créneaux d'un coéquipier se regardent, ils ne se déplacent pas.
                 onMove={viewed ? undefined : (slot, startAt, endAt) => move.mutateAsync({ slot, startAt, endAt })}
                 incoming={incoming}
+                onOpenSlot={openProgress ? (slot) => openProgress(slot) : undefined}
+                onRemove={
+                  viewed
+                    ? undefined
+                    : async (slot) => {
+                        await removeSlot.mutateAsync(slot);
+                        toast.success(t("grid.removed", undefined, { name: slot.name }));
+                      }
+                }
                 onPlace={
                   viewed
                     ? undefined
                     : async (item, startAt, endAt) => {
-                        await move.mutateAsync({ slot: { actionId: item.actionId, taskId: "" }, startAt, endAt, place: true });
-                        toast.success(t("grid.placed", undefined, { name: item.name }));
+                        const request = dropRequest(item, startAt, endAt, Math.floor(Date.now() / 1000));
+                        await move.mutateAsync(request);
+                        toast.success(t(request.markDone ? "grid.placedDone" : "grid.placed", undefined, { name: item.name }));
                       }
                 }
               />

@@ -8,7 +8,7 @@ import "@/modules/cagnotte/i18n";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, ListChecks, Loader2, Lock, Trash2, Users } from "lucide-react";
+import { Check, ListChecks, Loader2, Lock, Maximize2, Trash2, Users } from "lucide-react";
 import type { Project } from "@communecter/cocolight-api-client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -17,11 +17,11 @@ import { Separator } from "@/components/ui/separator";
 import type { SelectMemberValue } from "@/components/form/SelectMember";
 import { useT } from "@/hooks/useT";
 import { showSuccessToast } from "@/lib/toastUtils";
-import { useEditAction, type ActionMutationContext } from "@/modules/cagnotte/actions/mutations";
+import { useEditAction, type ActionMutationContext, type HostCompleteAction } from "@/modules/cagnotte/actions/mutations";
 import { actionEditFormSchema, type ActionEditFormData } from "@/modules/cagnotte/schemaForm";
-import { timestampToIso } from "@/modules/cagnotte/utils/actionDateHelpers";
+import { timeFromDates, timestampToIso, type DateRange } from "@/modules/cagnotte/utils/actionDateHelpers";
 import { calculateActionDiff } from "@/modules/cagnotte/lib/actionDiffCalculator";
-import { closingGuardIssues, type ClosingGuardIssue } from "@/modules/cagnotte/lib/actionClosingGuard";
+import { closingDeclarationAt, closingGuardIssues, type ClosingGuardIssue } from "@/modules/cagnotte/lib/actionClosingGuard";
 import { candidatureState } from "@/modules/cagnotte/lib/actionCandidatures";
 import { mergeStatusTags, withoutStatusTags } from "@/modules/cagnotte/lib/actionStatus";
 import { readTasks } from "@/modules/cagnotte/lib/actionTasks";
@@ -62,6 +62,8 @@ export interface ActionSubtasksLive {
   /** Utilisateur connecté : auteur des sous-tâches ajoutées et des coches. */
   userId: string;
   canEdit: boolean;
+  /** Sans droit de modifier : participer à l'action le donne (`canCandidateAction`). */
+  canJoin?: boolean;
   /** Action terminée : plus d'ajout de sous-tâche. */
   actionDone?: boolean;
 }
@@ -115,9 +117,9 @@ export interface ActionEditDialogProps {
   /** Passer à « À tester » ou « Terminé » exige échéance et temps déclaré (`closingGuardIssues`). */
   closingGuard?: boolean;
   /** Clôture propre à l'hôte, à la place de `set_status` « done » (cf. `useEditAction`). */
-  completeAction?: (actionId: string) => Promise<void>;
-  /** Section visée à l'ouverture : « Avancement », pour déclarer le temps. */
-  initialSection?: "progress";
+  completeAction?: HostCompleteAction;
+  /** Ouvre la vue « Avancement » (statut, dates, sous-tâches, temps) ; sans section Avancement, la fiche complète. */
+  initialView?: "progress";
 }
 
 export function ActionEditDialog({
@@ -143,7 +145,7 @@ export function ActionEditDialog({
   comments,
   closingGuard = false,
   completeAction,
-  initialSection,
+  initialView,
 }: ActionEditDialogProps) {
   const t = useT("modules/cagnotte");
   const formId = useId();
@@ -158,6 +160,12 @@ export function ActionEditDialog({
   const withContributors = !!features.contributors;
   const withMax = !!features.max;
   const withTimeSpent = !!features.timeSpent;
+  const withProgressSection = !!subtasks || withTimeSpent;
+  // Vue réduite : les champs masqués restent dans le formulaire, « Fiche complète » les montre.
+  const [view, setView] = useState<"full" | "progress">(
+    initialView === "progress" && withProgressSection ? "progress" : "full",
+  );
+  const progressView = view === "progress";
   // Les tags d'état (totest, next, discuter) appartiennent au sélecteur de statut.
   const statusOwnsTags = withStatus && withTags;
 
@@ -205,8 +213,25 @@ export function ActionEditDialog({
   const isPending = mutation.isPending;
   const locked = isPending || readOnly;
 
-  const onValid = (data: ActionEditFormData) => {
+  // Temps tiré des dates (`timeFromDates`), sans sous-tâche.
+  const fillTimeFromDates = (previous: DateRange, next: DateRange): number | null => {
+    if (!withTimeSpent || timeSpentFromSubtasks || readOnly) return null;
+    const minutes = timeFromDates(form.getValues("timeSpent") ?? 0, previous, next);
+    if (minutes !== null) form.setValue("timeSpent", minutes);
+    return minutes;
+  };
+  const changeDate = (field: "startDate" | "endDate", value: string) => {
+    const previous = { start: form.getValues("startDate"), end: form.getValues("endDate") };
+    form.setValue(field, value);
+    fillTimeFromDates(previous, field === "startDate" ? { ...previous, start: value } : { ...previous, end: value });
+  };
+
+  const onValid = (submitted: ActionEditFormData) => {
     if (readOnly) return;
+    // Clôture sans temps saisi : la durée des dates en tient lieu.
+    const closing = (submitted.status === "totest" || submitted.status === "done") && submitted.status !== editingAction.action.status;
+    const derived = closing ? fillTimeFromDates({ start: "", end: "" }, { start: submitted.startDate, end: submitted.endDate }) : null;
+    const data = derived ? { ...submitted, timeSpent: derived } : submitted;
     const closingIssues = closingGuard
       ? closingGuardIssues({
           previousStatus: editingAction.action.status,
@@ -262,6 +287,8 @@ export function ActionEditDialog({
         name: data.name,
         contributorIdsBefore: editingAction.action.contributors.map((contributor) => contributor.id),
         complete: completeAction,
+        // Date de la clôture (hôte compact) : l'échéance passée.
+        statusAt: closing && actionCtx.statusSource === "compact" ? closingDeclarationAt(data.endDate) : undefined,
       },
       {
         onSuccess: () => {
@@ -287,6 +314,10 @@ export function ActionEditDialog({
   };
 
   const onInvalid = (errors: FieldErrors<ActionEditFormData>) => {
+    // Erreur sur un champ masqué : retour à la fiche complète.
+    if (progressView && (["name", "credits", "milestoneId", "max"] as const).some((field) => errors[field])) {
+      setView("full");
+    }
     const hasVisibleError = (
       ["name", "credits", "startDate", "endDate", "milestoneId", "max", "timeSpent"] as const
     ).some((field) => errors[field]);
@@ -313,6 +344,8 @@ export function ActionEditDialog({
 
   const taskList = subtasks ? readTasks(subtasks.tasksValue) : null;
   const candidateCount = candidatures?.contributors.length ?? 0;
+  // Liste éditée (admin), sinon contributeurs relus.
+  const contributorsCount = withContributors ? (contributors ?? []).length : (candidatures?.contributors.length ?? (contributors ?? []).length);
 
   const maxField = withMax ? (
     <ActionMaxField
@@ -330,7 +363,7 @@ export function ActionEditDialog({
         className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden border bg-card p-0 sm:max-h-[min(calc(100dvh-2rem),max(calc(100dvh-5rem),30rem))] sm:max-w-2xl"
         onEscapeKeyDown={preventCloseOnInlineEscape}
         onOpenAutoFocus={(event) => {
-          if (initialSection !== "progress") return;
+          if (!progressView) return;
           // Ouverte pour déclarer le temps : la section « Avancement », et le champ du temps s'il se saisit.
           const time = document.getElementById("edit-action-time-spent");
           const target = time ?? document.getElementById("edit-action-progress");
@@ -340,7 +373,23 @@ export function ActionEditDialog({
           if (time instanceof HTMLInputElement && !time.readOnly && !time.disabled) time.focus();
         }}
       >
-        <ActionDialogHeader title={String(t("ActionsSection.editActionDialog.title"))}>
+        <ActionDialogHeader
+          // Vue « Avancement » : le titre est l'action, le champ du titre étant masqué.
+          title={
+            progressView && editingAction.action.name
+              ? editingAction.action.name
+              : String(t("ActionsSection.editActionDialog.title"))
+          }
+          overline={progressView ? String(t("ActionsSection.editActionDialog.progressTitle")) : undefined}
+          action={
+            progressView ? (
+              <Button type="button" variant="outline" size="sm" onClick={() => setView("full")} className="bg-card">
+                <Maximize2 className="h-3.5 w-3.5" />
+                {String(t("ActionFields.fullView"))}
+              </Button>
+            ) : undefined
+          }
+        >
           {context ? <ActionContextLine context={context} milestoneName={milestoneName} /> : null}
         </ActionDialogHeader>
 
@@ -355,16 +404,18 @@ export function ActionEditDialog({
               </Alert>
             ) : null}
 
-            <ActionTitleField
-              idPrefix="edit-action"
-              registration={form.register("name")}
-              error={errorText(errors.name?.message)}
-              disabled={locked}
-            />
+            {progressView ? null : (
+              <ActionTitleField
+                idPrefix="edit-action"
+                registration={form.register("name")}
+                error={errorText(errors.name?.message)}
+                disabled={locked}
+              />
+            )}
 
             <ActionTrackingSection
               idPrefix="edit-action"
-              features={features}
+              features={progressView ? { ...features, milestone: false, importance: false, tags: false } : features}
               status={status}
               onStatusChange={(value) => form.setValue("status", value)}
               milestoneId={selectedMilestoneId}
@@ -382,17 +433,18 @@ export function ActionEditDialog({
               withDates={withDates}
               startDate={startDate}
               endDate={endDate}
-              onStartDateChange={(value) => form.setValue("startDate", value)}
-              onEndDateChange={(value) => form.setValue("endDate", value)}
+              onStartDateChange={(value) => changeDate("startDate", value)}
+              onEndDateChange={(value) => changeDate("endDate", value)}
               startError={errorText(errors.startDate?.message)}
               endError={errorText(errors.endDate?.message)}
               creditsRegistration={form.register("credits", { valueAsNumber: true })}
               creditsError={errorText(errors.credits?.message)}
               creditsReadOnly={creditsReadOnly}
+              withCredits={!progressView}
               disabled={locked}
             />
 
-            {subtasks || withTimeSpent ? (
+            {withProgressSection ? (
               <ActionSection
                 id="edit-action-progress"
                 icon={ListChecks}
@@ -406,6 +458,7 @@ export function ActionEditDialog({
                     tasksValue={subtasks.tasksValue}
                     userId={subtasks.userId}
                     canEdit={subtasks.canEdit}
+                    canJoin={subtasks.canJoin}
                     actionDone={subtasks.actionDone}
                     onChanged={() => setSavedOutsideForm(true)}
                   />
@@ -424,6 +477,7 @@ export function ActionEditDialog({
                     fromSubtasks={timeSpentFromSubtasks}
                     sharing={timeSharing ?? "split"}
                     onSharingChange={(value) => form.setValue("timeSharing", value)}
+                    showSharing={!timeSpentFromSubtasks && contributorsCount > 1}
                     error={errorText(errors.timeSpent?.message)}
                     disabled={locked}
                   />
@@ -431,7 +485,7 @@ export function ActionEditDialog({
               </ActionSection>
             ) : null}
 
-            {candidatures || withMax || withContributors ? (
+            {!progressView && (candidatures || withMax || withContributors) ? (
               <ActionSection
                 id="edit-action-people"
                 icon={Users}
@@ -481,7 +535,7 @@ export function ActionEditDialog({
             ) : null}
           </form>
 
-          {captures ? (
+          {captures && !progressView ? (
             <ActionCapturesSection
               idPrefix="edit-action"
               captures={captures}
@@ -489,7 +543,7 @@ export function ActionEditDialog({
             />
           ) : null}
 
-          {comments ? <ActionCommentsSection idPrefix="edit-action" comments={comments} /> : null}
+          {comments && !progressView ? <ActionCommentsSection idPrefix="edit-action" comments={comments} /> : null}
 
           <ActionFormAlerts
             error={errors.root?.message}
@@ -498,7 +552,7 @@ export function ActionEditDialog({
         </div>
 
         <DialogFooter className="flex-row items-center justify-end gap-2 border-t border-primary/25 bg-accent/40 px-4 py-3 sm:px-6 sm:py-4">
-          {onDelete ? (
+          {onDelete && !progressView ? (
             <Button
               type="button"
               variant="ghost"

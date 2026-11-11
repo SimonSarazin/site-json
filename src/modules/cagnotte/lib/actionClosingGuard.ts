@@ -28,3 +28,19 @@ export function closingGuardIssues({ previousStatus, status, endDate, minutes, f
   if ((features.timeSpent || features.subtasks) && minutes <= 0) issues.push("timeSpent");
   return issues;
 }
+
+/** Au-delà, `set_status` ignore la date de la déclaration. */
+const MAX_DECLARATION_AGE_S = 366 * 86400;
+
+/**
+ * Date d'une clôture, en secondes : l'échéance si elle est passée et a moins d'un an ; sinon
+ * `undefined` (le serveur date à maintenant).
+ */
+export function closingDeclarationAt(endDate: string | number | null | undefined, now = Date.now()): number | undefined {
+  const ms = typeof endDate === "number" ? endDate : endDate ? Date.parse(endDate) : Number.NaN;
+  if (!Number.isFinite(ms)) return undefined;
+  const seconds = Math.floor(ms / 1000);
+  const nowSeconds = Math.floor(now / 1000);
+  if (seconds > nowSeconds || seconds <= nowSeconds - MAX_DECLARATION_AGE_S) return undefined;
+  return seconds;
+}

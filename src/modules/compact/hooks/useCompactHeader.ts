@@ -103,6 +103,7 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
               actionId: String(a.actionId ?? ""),
               name: String(a.name ?? ""),
               projectId: String(a.projectId ?? ""),
+              parentType: String(a.projectType ?? "") || "projects",
               projectName: String(a.projectName ?? ""),
               milestoneName: String(a.milestoneName ?? ""),
               minutes: num(a.minutes),
@@ -266,7 +267,8 @@ export function useTeamSlots(open: boolean, bounds: { from: number; to: number }
 
 /**
  * Déplace ou redimensionne un créneau, ou pose sur la grille une action venue
- * des files (`place`). Rafraîchit ensuite tout ce qui lit le temps passé : la
+ * des files (`place`) ou une de ses sous-tâches (`markDone` : cochée si le
+ * créneau est fini). Rafraîchit ensuite tout ce qui lit le temps passé : la
  * grille, le relevé du jour, les files et la pastille « Aujourd'hui ».
  */
 export function useMoveSlot() {
@@ -274,7 +276,19 @@ export function useMoveSlot() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ slot, startAt, endAt, place = false }: { slot: Pick<CompactSlot, "actionId" | "taskId">; startAt: number; endAt: number; place?: boolean }) => {
+    mutationFn: async ({
+      slot,
+      startAt,
+      endAt,
+      place = false,
+      markDone = false,
+    }: {
+      slot: Pick<CompactSlot, "actionId" | "taskId">;
+      startAt: number;
+      endAt: number;
+      place?: boolean;
+      markDone?: boolean;
+    }) => {
       const raw = await api!.endpointApi.compactSlot({
         contextId: contextId!,
         contextType: contextType as "organizations" | "projects",
@@ -284,8 +298,34 @@ export function useMoveSlot() {
         endAt,
         // Pose depuis une file : les dates seulement, le temps déclaré reste.
         ...(place ? { place: true } : {}),
+        ...(markDone ? { markDone: true } : {}),
       });
       if (!okOrNull(raw)) throw new Error((raw as { error?: string } | null)?.error ?? "Créneau non enregistré");
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["compact", "header"] });
+    },
+  });
+}
+
+/** Retire un créneau de la grille (dates de la sous-tâche ou de l'action effacées), puis relit comme `useMoveSlot`. */
+export function useRemoveSlot() {
+  const { api, contextId, contextType } = useCocolight();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (slot: Pick<CompactSlot, "actionId" | "taskId" | "startAt" | "endAt">) => {
+      const raw = await api!.endpointApi.compactSlot({
+        contextId: contextId!,
+        contextType: contextType as "organizations" | "projects",
+        actionId: slot.actionId,
+        ...(slot.taskId ? { taskId: slot.taskId } : {}),
+        // Exigées par le contrat, ignorées au retrait.
+        startAt: slot.startAt,
+        endAt: slot.endAt,
+        remove: true,
+      });
+      if (!okOrNull(raw)) throw new Error((raw as { error?: string } | null)?.error ?? "Créneau non retiré");
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["compact", "header"] });
@@ -313,6 +353,8 @@ export function useDayQueues(open: boolean, personId: string | null = null) {
         return rows(res.actions).map((a) => ({
           actionId: String(a.actionId ?? ""),
           name: String(a.name ?? ""),
+          parentId: String(a.parentId ?? ""),
+          parentType: String(a.parentType ?? "") || "projects",
           parentName: String(a.parentName ?? ""),
           milestoneName: String(a.milestoneName ?? ""),
           minutes: num(a.minutes),

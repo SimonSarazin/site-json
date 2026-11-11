@@ -110,7 +110,7 @@ export type CompactActionFilter = "all" | "todo" | "done";
  * filtrés au moment du clic.
  */
 export type CompactModal =
-  | { kind: "editAction"; projectId: string; actionId: string; section?: "progress" }
+  | { kind: "editAction"; projectId: string; actionId: string; view?: "progress" }
   | { kind: "createAction"; projectId: string; milestoneId: string | null; personId: string | null }
   | { kind: "editMilestone"; projectId: string; milestoneId: string }
   | { kind: "createMilestone"; projectId: string };
@@ -155,6 +155,8 @@ export interface CompactToTest {
   actionId: string;
   name: string;
   projectId: string;
+  /** Type du parent (`projectType`) : projet ou organisation. */
+  parentType: string;
   projectName: string;
   milestoneName: string;
   minutes: number;
@@ -288,6 +290,9 @@ export interface CompactSlot {
   kind: "action" | "task";
   name: string;
   actionName: string;
+  /** Parent de l'action (getdayslots `projectId`) ; seule une action de projet s'ouvre. */
+  projectId: string;
+  parentType: string;
   projectName: string;
   milestoneName: string;
   startAt: number;
@@ -302,6 +307,8 @@ export interface CompactSlot {
 export interface CompactQueueAction {
   actionId: string;
   name: string;
+  parentId: string;
+  parentType: string;
   parentName: string;
   milestoneName: string;
   minutes: number;
@@ -309,9 +316,10 @@ export interface CompactQueueAction {
   subtasksDone: number;
 }
 
-/** Action glissée d'une file de « Ma journée » vers la grille horaire. */
+/** Action, ou sous-tâche (`taskId`), glissée d'une file de « Ma journée » vers la grille horaire. */
 export interface CompactDropItem {
   actionId: string;
+  taskId?: string;
   name: string;
   parentName: string;
   /** Couleur du bloc posé : `tracking` (En cours) ou `todo` (Next). */

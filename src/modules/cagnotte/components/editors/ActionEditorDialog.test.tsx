@@ -283,7 +283,7 @@ describe("ActionEditorDialog — sous-tâches et candidatures", () => {
 });
 
 describe("ActionEditorDialog — clôture", () => {
-  it("garde, clôture d'hôte et section visée vont aux modales ; action terminée : plus d'ajout de sous-tâche", () => {
+  it("garde, clôture d'hôte et vue « Avancement » vont aux modales ; action terminée : plus d'ajout de sous-tâche", () => {
     const completeAction = vi.fn();
     mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "done", creator: "u1" } };
     render(
@@ -295,11 +295,11 @@ describe("ActionEditorDialog — clôture", () => {
         features={{ subtasks: true }}
         closingGuard
         completeAction={completeAction}
-        initialSection="progress"
+        initialView="progress"
       />,
     );
 
-    expect(lastEditProps()).toMatchObject({ closingGuard: true, completeAction, initialSection: "progress" });
+    expect(lastEditProps()).toMatchObject({ closingGuard: true, completeAction, initialView: "progress" });
     expect(lastEditProps().subtasks.actionDone).toBe(true);
   });
 
@@ -307,6 +307,20 @@ describe("ActionEditorDialog — clôture", () => {
     const completeAction = vi.fn();
     render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" closingGuard completeAction={completeAction} />);
     expect(mocks.createProps.mock.lastCall?.[0]).toMatchObject({ closingGuard: true, completeAction });
+  });
+});
+
+describe("ActionEditorDialog — participer pour modifier les sous-tâches", () => {
+  it("proposé à qui peut candidater, seulement si l'hôte affiche les candidatures", () => {
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u9" } };
+    setAccess({ member: false });
+    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ subtasks: true }} />);
+    expect(lastEditProps().subtasks.canJoin).toBe(false);
+
+    render(
+      <ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ subtasks: true, candidatures: true }} />,
+    );
+    expect(lastEditProps().subtasks).toMatchObject({ canEdit: false, canJoin: true });
   });
 });
 

@@ -14,6 +14,7 @@ import { useT } from "@/hooks/useT";
 import {
   useDeleteAction,
   type ActionMutationContext,
+  type HostCompleteAction,
 } from "@/modules/cagnotte/actions/mutations";
 import {
   ActionCreateDialog,
@@ -60,9 +61,11 @@ export interface ActionEditorDialogProps {
   /** Garde de clôture : « À tester » et « Terminé » exigent échéance et temps déclaré. */
   closingGuard?: boolean;
   /** Clôture propre à l'hôte (compact : `/costum/compact/done`) pour « Terminé », création comprise. */
-  completeAction?: (actionId: string) => Promise<void>;
-  /** Section visée à l'ouverture d'une action. */
-  initialSection?: "progress";
+  completeAction?: HostCompleteAction;
+  /** « compact » : `set_status` garde les dates de l'action, et une clôture se date sur l'échéance passée. */
+  statusSource?: "compact";
+  /** Vue « Avancement de la tâche » à l'ouverture d'une action (cf. `ActionEditDialog`). */
+  initialView?: "progress";
 }
 
 export function ActionEditorDialog(props: ActionEditorDialogProps) {
@@ -83,7 +86,8 @@ function ActionEditorSession({
   onDeleted,
   closingGuard,
   completeAction,
-  initialSection,
+  initialView,
+  statusSource,
 }: ActionEditorDialogProps) {
   const t = useT("modules/cagnotte");
   const { api } = useCocolight();
@@ -101,8 +105,9 @@ function ActionEditorSession({
       projectId,
       project,
       extraInvalidate: [...hostInvalidate, CAGNOTTE_QUERY_KEYS.ACTION_ENTITY_PREFIX(currentId || null)],
+      ...(statusSource ? { statusSource } : {}),
     }),
-    [api, projectId, project, hostInvalidate, currentId],
+    [api, projectId, project, hostInvalidate, currentId, statusSource],
   );
 
   const title = String(
@@ -160,7 +165,7 @@ function ActionEditorSession({
       onDeleted={onDeleted}
       closingGuard={closingGuard}
       completeAction={completeAction}
-      initialSection={initialSection}
+      initialView={initialView}
     />
   );
 }
@@ -179,8 +184,8 @@ interface ActionEditSessionProps {
   onOpenChange: (open: boolean) => void;
   onDeleted?: () => void;
   closingGuard?: boolean;
-  completeAction?: (actionId: string) => Promise<void>;
-  initialSection?: "progress";
+  completeAction?: HostCompleteAction;
+  initialView?: "progress";
 }
 
 function ActionEditSession({
@@ -197,7 +202,7 @@ function ActionEditSession({
   onDeleted,
   closingGuard,
   completeAction,
-  initialSection,
+  initialView,
 }: ActionEditSessionProps) {
   const t = useT("modules/cagnotte");
   const [editingAction] = useState(() => actionEntityToEditingContext(action));
@@ -241,7 +246,14 @@ function ActionEditSession({
         onDelete={perms.canDeleteAction(rightsInput) ? () => setConfirmDelete(true) : undefined}
         subtasks={
           features.subtasks
-            ? { tasksValue: tasks, userId: perms.currentUserId, canEdit, actionDone: rightsInput.status === "done" }
+            ? {
+                tasksValue: tasks,
+                userId: perms.currentUserId,
+                canEdit,
+                // Rejoindre l'action suit le champ des candidatures de l'hôte.
+                canJoin: !!features.candidatures && !canEdit && perms.canCandidateAction(rightsInput),
+                actionDone: rightsInput.status === "done",
+              }
             : undefined
         }
         candidatures={
@@ -263,7 +275,7 @@ function ActionEditSession({
         comments={features.comments ? { action, project, canComment: perms.canCreateActionInProject } : undefined}
         closingGuard={closingGuard}
         completeAction={completeAction}
-        initialSection={initialSection}
+        initialView={initialView}
       />
       <ConfirmDialog
         open={confirmDelete}

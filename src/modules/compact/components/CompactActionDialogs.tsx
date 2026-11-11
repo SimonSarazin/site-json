@@ -49,9 +49,9 @@ export function CompactActionDialogs({ modal, onClose, fields, people, closingGu
   const filteredPerson = people.find((person) => person.id === creation?.personId) ?? null;
 
   // « Terminé » choisi dans la modale : la clôture de compact (crédits, jalon), comme « Terminer ».
-  const completeAction = async (actionId: string) => {
+  const completeAction = async (actionId: string, options?: { at?: number }) => {
     try {
-      const { myShare } = await complete.mutateAsync(actionId);
+      const { myShare } = await complete.mutateAsync({ actionId, at: options?.at });
       if (myShare > 0) toast.success(t("actions.creditsReceived", undefined, { credits: myShare }));
     } catch (error) {
       const code = completeErrorCode(error);
@@ -76,7 +76,8 @@ export function CompactActionDialogs({ modal, onClose, fields, people, closingGu
         people={peopleById}
         closingGuard={closingGuard}
         completeAction={completeAction}
-        initialSection={modal?.kind === "editAction" ? modal.section : undefined}
+        statusSource="compact"
+        initialView={modal?.kind === "editAction" ? modal.view : undefined}
       />
       <MilestoneEditorDialog
         open={isMilestone}

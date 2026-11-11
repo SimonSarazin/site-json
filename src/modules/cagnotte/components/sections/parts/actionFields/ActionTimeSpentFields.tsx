@@ -17,6 +17,8 @@ interface ActionTimeSpentFieldsProps {
   fromSubtasks?: boolean;
   sharing: ActionTimeSharing;
   onSharingChange: (sharing: ActionTimeSharing) => void;
+  /** Case du partage affichée (défaut) ; masquée, la valeur enregistrée reste. */
+  showSharing?: boolean;
   /** Message déjà traduit. */
   error?: string;
   disabled?: boolean;
@@ -28,6 +30,7 @@ export function ActionTimeSpentFields({
   fromSubtasks = false,
   sharing,
   onSharingChange,
+  showSharing = true,
   error,
   disabled,
 }: ActionTimeSpentFieldsProps) {
@@ -52,21 +55,23 @@ export function ActionTimeSpentFields({
         ) : null}
         {error ? <p className="text-xs text-destructive">{error}</p> : null}
       </div>
-      <label className="flex items-start gap-2.5 text-sm sm:pt-7" htmlFor={`${id}-sharing`}>
-        <Checkbox
-          id={`${id}-sharing`}
-          checked={sharing === "each"}
-          onCheckedChange={(checked) => onSharingChange(checked === true ? "each" : "split")}
-          disabled={disabled}
-          className="mt-0.5"
-        />
-        <span>
-          {String(t("ActionFields.timeSpent.sharing"))}
-          <span className="block text-xs text-muted-foreground">
-            {String(t("ActionFields.timeSpent.sharingHint"))}
+      {showSharing ? (
+        <label className="flex items-start gap-2.5 text-sm sm:pt-7" htmlFor={`${id}-sharing`}>
+          <Checkbox
+            id={`${id}-sharing`}
+            checked={sharing === "each"}
+            onCheckedChange={(checked) => onSharingChange(checked === true ? "each" : "split")}
+            disabled={disabled}
+            className="mt-0.5"
+          />
+          <span>
+            {String(t("ActionFields.timeSpent.sharing"))}
+            <span className="block text-xs text-muted-foreground">
+              {String(t("ActionFields.timeSpent.sharingHint"))}
+            </span>
           </span>
-        </span>
-      </label>
+        </label>
+      ) : null}
     </div>
   );
 }

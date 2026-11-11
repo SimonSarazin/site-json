@@ -109,6 +109,22 @@ describe("useEditAction — ordre des écritures", () => {
     expect(complete).toHaveBeenCalledWith("act-1");
   });
 
+  it("clôture datée : `at` et la source de l'hôte vont à set_status, `at` à la clôture d'hôte", async () => {
+    const { action } = actionMock();
+    const complete = vi.fn();
+    const { result } = renderHook(() => useEditAction({ ...ctxFor(action), statusSource: "compact" }), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ actionId: "act-1", updates: { status: "totest" }, statusAt: 1762678800 });
+    });
+    expect(action.updateStatus).toHaveBeenCalledWith("totest", { at: 1762678800, source: "compact" });
+
+    await act(async () => {
+      await result.current.mutateAsync({ actionId: "act-1", updates: { status: "done" }, complete, statusAt: 1762678800 });
+    });
+    expect(complete).toHaveBeenCalledWith("act-1", { at: 1762678800 });
+  });
+
   it("les autres statuts passent par set_status, même avec une clôture d'hôte", async () => {
     const { action, calls } = actionMock();
     const complete = vi.fn();
@@ -495,6 +511,15 @@ describe("useCreateAction — clôture de l'hôte", () => {
     expect(calls).toEqual(["save", "push:t1", "complete"]);
     expect(complete).toHaveBeenCalledWith("new-act");
     expect(created).toEqual({ actionId: "new-act" });
+  });
+
+  it("« done » daté : la clôture de l'hôte reçoit la date", async () => {
+    const { project } = createdAction();
+    const complete = vi.fn().mockResolvedValue(undefined);
+
+    await create(project, { status: "done", complete, statusAt: 1762678800 });
+
+    expect(complete).toHaveBeenCalledWith("new-act", { at: 1762678800 });
   });
 
   it("clôture refusée : l'action reste créée, le refus est rendu", async () => {

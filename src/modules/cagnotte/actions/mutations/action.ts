@@ -23,6 +23,9 @@ import { toIsoOrNull } from "@/modules/cagnotte/utils/actionDateHelpers";
 import { asRecord, getServerData } from "@/modules/cagnotte/utils/dataTransform";
 import type { ActionTimeSharing } from "@/modules/cagnotte/types";
 
+/** Clôture propre à l'hôte (compact : `/costum/compact/done`) ; `at` : date de la clôture, en secondes. */
+export type HostCompleteAction = (actionId: string, options?: { at?: number }) => Promise<void>;
+
 export interface ActionMutationContext {
   /**
    * Instance Cocolight `Api` — point d'entrée vers les entités SDK et les
@@ -47,6 +50,8 @@ export interface ActionMutationContext {
    * autre entrée que `funding-envelope` (même rôle que sur `MilestoneMutationContext`).
    */
   extraInvalidate?: QueryKey[];
+  /** « compact » : `set_status` garde les dates de l'action, et une clôture se date sur l'échéance passée. */
+  statusSource?: "compact";
 }
 
 export interface ResolvedActionContext {
@@ -60,6 +65,8 @@ export interface ResolvedActionContext {
   project: Project | null;
   /** Exposé pour les actions composites qui en ont besoin (rétrocompat). */
   queryClient: QueryClient;
+  /** Passthrough de `ActionMutationContext.statusSource`. */
+  statusSource?: "compact";
 }
 
 export interface ActionMutationConfig<TParams, TData = void> {
@@ -101,6 +108,7 @@ function resolveContextOrThrow(
     projectId: ctx.projectId,
     project: ctx.project,
     queryClient,
+    ...(ctx.statusSource ? { statusSource: ctx.statusSource } : {}),
   };
 }
 
@@ -261,7 +269,9 @@ export interface EditActionParams {
    * Clôture propre à l'hôte (compact : `/costum/compact/done`, crédits et jalon) : remplace
    * `set_status` « done », appelée en dernier, une fois le temps passé enregistré.
    */
-  complete?: (actionId: string) => Promise<void>;
+  complete?: HostCompleteAction;
+  /** Date d'un statut de clôture, en secondes (`closingDeclarationAt`) ; absente : maintenant. */
+  statusAt?: number;
 }
 
 /**
@@ -304,7 +314,12 @@ export const useEditAction = createActionMutation<EditActionParams>({
     // Statut d'abord, par l'endpoint dédié : le schéma d'édition du SDK ne connaît que
     // todo | done, et `set_status` peut effacer les dates, réécrites ensuite par `save()`.
     const completeByHost = updates.status === "done" ? params.complete : undefined;
-    if (updates.status !== undefined && !completeByHost) await action.updateStatus(updates.status);
+    if (updates.status !== undefined && !completeByHost) {
+      await action.updateStatus(updates.status, {
+        ...(params.statusAt !== undefined ? { at: params.statusAt } : {}),
+        ...(ctx.statusSource ? { source: ctx.statusSource } : {}),
+      });
+    }
 
     if (updates.name !== undefined) action.data.name = updates.name;
     if (updates.credits !== undefined) action.data.credits = updates.credits;
@@ -342,7 +357,11 @@ export const useEditAction = createActionMutation<EditActionParams>({
     if (updates.timeSpent !== undefined) await writeMinutes(action, "timeSpent", updates.timeSpent);
     if (updates.timeSharing !== undefined) await action.updateField("timeSharing", updates.timeSharing);
 
-    if (completeByHost) await completeByHost(params.actionId);
+    if (completeByHost) {
+      await (params.statusAt !== undefined
+        ? completeByHost(params.actionId, { at: params.statusAt })
+        : completeByHost(params.actionId));
+    }
   },
   i18n: {
     successKey: "ActionsSection.toasts.actionUpdated.title",
@@ -406,7 +425,9 @@ export interface CreateActionParams {
    * Clôture propre à l'hôte (compact : `/costum/compact/done`) : avec « done », l'action est créée
    * à faire puis close en dernier.
    */
-  complete?: (actionId: string) => Promise<void>;
+  complete?: HostCompleteAction;
+  /** Date de la clôture par l'hôte, en secondes ; absente : maintenant. */
+  statusAt?: number;
 }
 
 /**
@@ -468,11 +489,11 @@ async function postComments(
 }
 
 /** Clôture de l'hôte après la création : un refus ne l'annule pas. Renvoie le message du refus. */
-async function completeCreated(action: Action, complete: (actionId: string) => Promise<void>): Promise<string | null> {
+async function completeCreated(action: Action, complete: HostCompleteAction, at?: number): Promise<string | null> {
   const fallback = "Action non terminée";
   if (!action.id) return fallback;
   try {
-    await complete(action.id);
+    await (at !== undefined ? complete(action.id, { at }) : complete(action.id));
     return null;
   } catch (error) {
     console.warn("[useCreateAction] action non terminée", error);
@@ -535,7 +556,7 @@ export const useCreateAction = createActionMutation<CreateActionParams, CreateAc
     const subtasksNotSaved = await pushSubtasks(action, params.subtasks ?? [], params.userId ?? "");
     const commentsNotPosted = await postComments(action, params.comments ?? []);
     // En dernier : la clôture de l'hôte lit le temps déclaré, sous-tâches cochées comprises.
-    const notCompleted = completeByHost ? await completeCreated(action, completeByHost) : null;
+    const notCompleted = completeByHost ? await completeCreated(action, completeByHost, params.statusAt) : null;
 
     return {
       actionId: action.id ?? "",

@@ -1,4 +1,4 @@
-import type { CompactSlot } from "../types";
+import type { CompactDropItem, CompactSlot } from "../types";
 
 /** Pas d'aimantation de la grille, comme le legacy (snapDuration 15 min). */
 export const SNAP_MIN = 15;
@@ -19,6 +19,8 @@ export function toSlots(raw: unknown): CompactSlot[] {
       kind: s.kind === "task" ? ("task" as const) : ("action" as const),
       name: str(s.name) || str(s.actionName),
       actionName: str(s.actionName),
+      projectId: str(s.projectId),
+      parentType: str(s.parentType) || "projects",
       projectName: str(s.projectName),
       milestoneName: str(s.milestoneName),
       startAt: num(s.startAt),
@@ -137,4 +139,15 @@ export function applyGesture(
   }
   if (mode === "start") return { start: Math.min(Math.max(0, snap(start + d)), end - SNAP_MIN), end };
   return { start, end: Math.max(Math.min(day, snap(end + d)), start + SNAP_MIN) };
+}
+
+/**
+ * Requête d'un dépôt sur la grille : action posée (`place`, dates seules) ou sous-tâche (durée du
+ * créneau, cochée si le créneau est fini).
+ */
+export function dropRequest(item: CompactDropItem, startAt: number, endAt: number, nowSeconds: number) {
+  if (item.taskId) {
+    return { slot: { actionId: item.actionId, taskId: item.taskId }, startAt, endAt, markDone: endAt <= nowSeconds };
+  }
+  return { slot: { actionId: item.actionId, taskId: "" }, startAt, endAt, place: true };
 }

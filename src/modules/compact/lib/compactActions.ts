@@ -1,4 +1,4 @@
-import type { CompactAction, CompactActionFilter, CompactProject } from "../types";
+import type { CompactAction, CompactActionFilter, CompactModal, CompactProject } from "../types";
 
 /** Une action compte comme faite seulement au statut `done` (règle du legacy). */
 export function isDone(action: CompactAction): boolean {
@@ -66,4 +66,18 @@ const COMPLETE_ERRORS = ["noTime", "alreadyDone", "forbidden"];
 export function completeErrorCode(error: unknown): string | null {
   const code = (error as { code?: unknown } | null)?.code;
   return typeof code === "string" && COMPLETE_ERRORS.includes(code) ? code : null;
+}
+
+/** Vue « Avancement » d'une action ; `null` hors action de projet (seules celles-ci se chargent). */
+export function progressModal({
+  projectId,
+  parentType,
+  actionId,
+}: {
+  projectId: string;
+  parentType: string;
+  actionId: string;
+}): CompactModal | null {
+  if (!projectId || !actionId || parentType !== "projects") return null;
+  return { kind: "editAction", projectId, actionId, view: "progress" };
 }

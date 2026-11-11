@@ -5,7 +5,7 @@ import type { ActionMutationContext } from "@/modules/cagnotte/actions/mutations
 
 /** Sous-tâches : ce que chaque geste demande à `useActionTasks`, et ce qu'un lecteur voit. */
 
-const mocks = vi.hoisted(() => ({ mutate: vi.fn(), pending: false }));
+const mocks = vi.hoisted(() => ({ mutate: vi.fn(), join: vi.fn(), pending: false }));
 
 // jsdom ne fournit pas ResizeObserver, dont la case à cocher Radix a besoin.
 class ResizeObserverStub {
@@ -21,6 +21,7 @@ vi.mock("@/hooks/useT", () => ({
 }));
 vi.mock("@/modules/cagnotte/actions/mutations", () => ({
   useActionTasks: () => ({ mutate: mocks.mutate, isPending: mocks.pending }),
+  useCandidateAction: () => ({ mutate: mocks.join, isPending: false }),
 }));
 
 const { ActionSubtasksBlock } = await import("./ActionSubtasksBlock");
@@ -31,7 +32,9 @@ const tasks = [
   { taskId: "b", task: "Relecture", checked: false, timeSpent: 0 },
 ];
 
-function renderBlock(props: { tasksValue?: unknown; canEdit?: boolean; actionDone?: boolean; onChanged?: () => void } = {}) {
+function renderBlock(
+  props: { tasksValue?: unknown; canEdit?: boolean; canJoin?: boolean; actionDone?: boolean; onChanged?: () => void } = {},
+) {
   return render(
     <ActionSubtasksBlock
       actionCtx={ctx}
@@ -39,6 +42,7 @@ function renderBlock(props: { tasksValue?: unknown; canEdit?: boolean; actionDon
       tasksValue={"tasksValue" in props ? props.tasksValue : tasks}
       userId="u1"
       canEdit={props.canEdit ?? true}
+      canJoin={props.canJoin}
       actionDone={props.actionDone}
       onChanged={props.onChanged}
     />,
@@ -104,14 +108,18 @@ describe("ActionSubtasksBlock — gestes", () => {
     expect(lastOperation()).toEqual({ actionId: "act-1", userId: "u1", operation: { kind: "toggle", taskId: "b", checked: true } });
   });
 
-  it("Entrée ajoute (libellé nettoyé, minutes), puis vide la saisie une fois enregistré", () => {
+  it("Entrée enchaîne libellé → minutes → ajout (libellé nettoyé), puis vide la saisie une fois enregistré", () => {
     renderBlock();
     const label = screen.getByLabelText("ActionFields.subtasks.addPlaceholder") as HTMLInputElement;
     const minutes = screen.getAllByLabelText("ActionFields.subtasks.minutesInput")[0] as HTMLInputElement;
 
     fireEvent.change(label, { target: { value: "  Tests  " } });
-    fireEvent.change(minutes, { target: { value: "15" } });
     fireEvent.keyDown(label, { key: "Enter" });
+    expect(document.activeElement).toBe(minutes);
+    expect(mocks.mutate).not.toHaveBeenCalled();
+
+    fireEvent.change(minutes, { target: { value: "15" } });
+    fireEvent.keyDown(minutes, { key: "Enter" });
 
     expect(lastOperation().operation).toEqual({ kind: "add", label: "Tests", minutes: 15 });
     act(() => mocks.mutate.mock.lastCall?.[1].onSuccess());
@@ -157,5 +165,29 @@ describe("ActionSubtasksBlock — gestes", () => {
 
     for (const box of screen.getAllByRole("checkbox")) expect(box.hasAttribute("disabled")).toBe(true);
     expect((screen.getByLabelText("ActionFields.subtasks.addPlaceholder") as HTMLInputElement).disabled).toBe(true);
+  });
+});
+
+describe("ActionSubtasksBlock — participer pour modifier", () => {
+  it("sans droit mais candidature possible : « Participer » rejoint l'action, puis prévient l'hôte", () => {
+    const onChanged = vi.fn();
+    renderBlock({ canEdit: false, canJoin: true, onChanged });
+
+    expect(screen.getByText("ActionFields.subtasks.joinHint")).toBeTruthy();
+    expect(screen.queryByLabelText("ActionFields.subtasks.addPlaceholder")).toBeNull();
+    fireEvent.click(screen.getByText("ActionFields.subtasks.join"));
+
+    expect(mocks.join.mock.lastCall?.[0]).toEqual({ actionId: "act-1" });
+    act(() => mocks.join.mock.lastCall?.[1].onSuccess());
+    expect(onChanged).toHaveBeenCalled();
+  });
+
+  it("rien à proposer avec le droit de modifier, ni sans candidature possible", () => {
+    const { unmount } = renderBlock({ canEdit: true, canJoin: true });
+    expect(screen.queryByText("ActionFields.subtasks.join")).toBeNull();
+    unmount();
+
+    renderBlock({ canEdit: false, canJoin: false });
+    expect(screen.queryByText("ActionFields.subtasks.join")).toBeNull();
   });
 });

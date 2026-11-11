@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import type { SelectMemberValue } from "@/components/form/SelectMember";
 import { useT } from "@/hooks/useT";
-import { useCreateAction, type ActionMutationContext } from "@/modules/cagnotte/actions/mutations";
+import { useCreateAction, type ActionMutationContext, type HostCompleteAction } from "@/modules/cagnotte/actions/mutations";
 import {
   actionCreateFormSchema,
   actionCreateOptionalMilestoneFormSchema,
@@ -28,11 +28,12 @@ import {
   type ActionMilestoneOption,
 } from "@/modules/cagnotte/types";
 import { withoutStatusTags } from "@/modules/cagnotte/lib/actionStatus";
-import { closingGuardIssues } from "@/modules/cagnotte/lib/actionClosingGuard";
+import { closingDeclarationAt, closingGuardIssues } from "@/modules/cagnotte/lib/actionClosingGuard";
 import { mergeDrafts, type ActionCommentDraft } from "@/modules/cagnotte/lib/actionCommentDrafts";
 import { applyTaskOperationLocally, sumCheckedMinutes, type ActionTask } from "@/modules/cagnotte/lib/actionTasks";
 import { findMilestoneName } from "@/modules/cagnotte/lib/projectMilestoneOptions";
 import { getApiErrorMessage } from "@/modules/cagnotte/lib/milestoneMutationHandlers";
+import { timeFromDates, type DateRange } from "@/modules/cagnotte/utils/actionDateHelpers";
 import { toNullableNumber } from "@/modules/cagnotte/utils/coerce";
 import { normalizeActionStatus } from "@/modules/cagnotte/utils/dataTransform";
 import { ActionCommentDraftsSection } from "./actionFields/ActionCommentsSection";
@@ -90,7 +91,7 @@ export interface ActionCreateDialogProps {
   /** Créer en « À tester » ou « Terminé » exige échéance et temps déclaré (`closingGuardIssues`). */
   closingGuard?: boolean;
   /** Clôture propre à l'hôte pour une création en « Terminé » (compact : `/costum/compact/done`). */
-  completeAction?: (actionId: string) => Promise<void>;
+  completeAction?: HostCompleteAction;
 }
 
 const NO_CONTRIBUTORS: readonly SelectMemberValue[] = [];
@@ -191,6 +192,19 @@ export function ActionCreateDialog({
   // Avec des sous-tâches, le temps passé est la somme des cochées.
   const hasSubtasks = withSubtasks && subtasks.length > 0;
 
+  // Temps tiré des dates (`timeFromDates`), sans sous-tâche.
+  const fillTimeFromDates = (previous: DateRange, next: DateRange): number | null => {
+    if (!withTimeSpent || hasSubtasks) return null;
+    const minutes = timeFromDates(form.getValues("timeSpent") ?? 0, previous, next);
+    if (minutes !== null) form.setValue("timeSpent", minutes);
+    return minutes;
+  };
+  const changeDate = (field: "startDate" | "endDate", value: string) => {
+    const previous = { start: form.getValues("startDate"), end: form.getValues("endDate") };
+    form.setValue(field, value);
+    fillTimeFromDates(previous, field === "startDate" ? { ...previous, start: value } : { ...previous, end: value });
+  };
+
   const onValid = (data: ActionCreateFormData) => {
     // Le backend résout `mentions: usernames[]` en `links.contributors.{userId}` ; les
     // Organizations n'ont pas d'username.
@@ -198,7 +212,10 @@ export function ActionCreateDialog({
       .filter((c) => c.type === "citoyens" && typeof c.username === "string")
       .map((c) => c.username as string)
       .filter((u) => u.length > 0);
-    const manualTimeSpent = withTimeSpent ? (data.timeSpent ?? 0) : 0;
+    // Créée close sans temps saisi : la durée des dates en tient lieu.
+    const closing = data.status === "totest" || data.status === "done";
+    const derived = closing ? fillTimeFromDates({ start: "", end: "" }, { start: data.startDate, end: data.endDate }) : null;
+    const manualTimeSpent = withTimeSpent ? (derived ?? data.timeSpent ?? 0) : 0;
     const timeSpent = hasSubtasks ? sumCheckedMinutes(subtasks) : manualTimeSpent;
     const closingIssues = closingGuard
       ? closingGuardIssues({ previousStatus: null, status: data.status, endDate: data.endDate, minutes: timeSpent, features })
@@ -234,7 +251,7 @@ export function ActionCreateDialog({
         ...(withTimeSpent && data.timeSharing === "each" ? { timeSharing: "each" as const } : {}),
         ...(hasSubtasks ? { subtasks, userId } : {}),
         ...(withComments && commentDrafts.length > 0 ? { comments: commentDrafts } : {}),
-        ...(completeAction ? { complete: completeAction } : {}),
+        ...(completeAction ? { complete: completeAction, statusAt: closing ? closingDeclarationAt(data.endDate) : undefined } : {}),
       },
       {
         onSuccess: (result) => {
@@ -333,8 +350,8 @@ export function ActionCreateDialog({
               withDates={withDates}
               startDate={startDate}
               endDate={endDate}
-              onStartDateChange={(value) => form.setValue("startDate", value)}
-              onEndDateChange={(value) => form.setValue("endDate", value)}
+              onStartDateChange={(value) => changeDate("startDate", value)}
+              onEndDateChange={(value) => changeDate("endDate", value)}
               startError={errorText(errors.startDate?.message)}
               endError={errorText(errors.endDate?.message)}
               creditsRegistration={form.register("credits", { valueAsNumber: true })}
@@ -377,6 +394,7 @@ export function ActionCreateDialog({
                     fromSubtasks={hasSubtasks}
                     sharing={timeSharing ?? "split"}
                     onSharingChange={(value) => form.setValue("timeSharing", value)}
+                    showSharing={!hasSubtasks && (contributors ?? []).length > 1}
                     error={errorText(errors.timeSpent?.message)}
                     disabled={isPending}
                   />

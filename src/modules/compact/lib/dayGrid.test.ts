@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyGesture, canResize, hourRange, minutesOfDay, packColumns, secondsAt, toSlots } from "./dayGrid";
+import { applyGesture, canResize, dropRequest, hourRange, minutesOfDay, packColumns, secondsAt, toSlots } from "./dayGrid";
 
 const day = new Date(2026, 9, 15);
 const at = (h: number, m = 0) => secondsAt(h * 60 + m, day);
@@ -13,6 +13,15 @@ describe("toSlots / canResize", () => {
     expect(slots).toHaveLength(1);
     expect(canResize(slots[0])).toBe(false);
     expect(canResize({ kind: "task", hasTasks: false })).toBe(true);
+  });
+
+  it("garde le parent de l'action (projet par défaut), pour ouvrir sa vue « Avancement »", () => {
+    const [own, org] = toSlots([
+      { actionId: "a", projectId: "p1", startAt: at(9), endAt: at(10) },
+      { actionId: "b", projectId: "o1", parentType: "organizations", startAt: at(9), endAt: at(10) },
+    ]);
+    expect(own).toMatchObject({ projectId: "p1", parentType: "projects" });
+    expect(org).toMatchObject({ projectId: "o1", parentType: "organizations" });
   });
 });
 
@@ -44,5 +53,19 @@ describe("applyGesture", () => {
     expect(applyGesture("end", 540, 600, -200)).toEqual({ start: 540, end: 555 });
     expect(applyGesture("start", 540, 600, -1000)).toEqual({ start: 0, end: 600 });
     expect(applyGesture("move", 1380, 1440, 120)).toEqual({ start: 1380, end: 1440 });
+  });
+});
+
+describe("dropRequest", () => {
+  const item = { actionId: "a1", name: "Atelier", parentName: "Projet", status: "tracking" };
+
+  it("une action se pose : dates seulement (`place`)", () => {
+    expect(dropRequest(item, 100, 1000, 500)).toEqual({ slot: { actionId: "a1", taskId: "" }, startAt: 100, endAt: 1000, place: true });
+  });
+
+  it("une sous-tâche prend la durée du créneau, et se coche s'il est fini", () => {
+    const subtask = { ...item, taskId: "t1" };
+    expect(dropRequest(subtask, 100, 1000, 2000)).toEqual({ slot: { actionId: "a1", taskId: "t1" }, startAt: 100, endAt: 1000, markDone: true });
+    expect(dropRequest(subtask, 100, 1000, 500).markDone).toBe(false);
   });
 });

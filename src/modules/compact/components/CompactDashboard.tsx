@@ -15,10 +15,11 @@ import { useCompactFold } from "../hooks/useCompactFold";
 import { useIsXl } from "../hooks/useIsXl";
 import { useCompactHeader } from "../hooks/useCompactHeader";
 import { DEFAULT_ACTION_EDITOR_FIELDS } from "../lib/actionEditor";
-import { completeErrorCode } from "../lib/compactActions";
+import { closingDeclarationAt } from "@/modules/cagnotte/lib/actionClosingGuard";
+import { completeErrorCode, progressModal } from "../lib/compactActions";
 import { isEmptyFocus, NO_FOCUS, toggleMilestone, togglePerson, toggleProject } from "../lib/compactFocus";
 import type { CompactDashboardSectionProps } from "../schema";
-import type { CompactActionFilter, CompactFocus, CompactModal } from "../types";
+import type { CompactAction, CompactActionFilter, CompactFocus, CompactModal } from "../types";
 import { ActionsPanel } from "./ActionsPanel";
 import { ActivityHoursPanel } from "./ActivityHoursPanel";
 import { CommunityPanel } from "./CommunityPanel";
@@ -98,6 +99,10 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
   const focusedProjectId =
     dashboard.data?.projects.find((p) => p.id === selectedProjectId)?.type === "projects" ? selectedProjectId : null;
   const milestoneRights = useProjectActionPermissions(editorEnabled && editor?.milestones ? focusedProjectId : null);
+  const openProgress = (action: CompactAction) => {
+    const next = progressModal({ projectId: action.parentId, parentType: action.parentType, actionId: action.id });
+    if (next) setModal(next);
+  };
 
   if (!sessionLoading && !me) {
     return (
@@ -255,7 +260,10 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
             onFilterChange={setFilter}
             onComplete={async (action) => {
               try {
-                const { myShare } = await completeAction.mutateAsync(action.id);
+                const { myShare } = await completeAction.mutateAsync({
+                  actionId: action.id,
+                  at: closingDeclarationAt(action.endDate),
+                });
                 toast.success(t("actions.doneToast", undefined, { name: action.name }), {
                   description: myShare > 0 ? t("actions.creditsReceived", undefined, { credits: myShare }) : undefined,
                 });
@@ -264,10 +272,8 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
                 toast.error(t("actions.completeFailed"), {
                   description: code ? t(`actions.error_${code}`) : (error as Error).message,
                 });
-                // Pas de temps déclaré : la modale s'ouvre sur « Avancement » pour le saisir.
-                if (code === "noTime" && editorEnabled && action.parentType === "projects") {
-                  setModal({ kind: "editAction", projectId: action.parentId, actionId: action.id, section: "progress" });
-                }
+                // Pas de temps déclaré : la vue « Avancement » s'ouvre pour le saisir.
+                if (code === "noTime" && editorEnabled) openProgress(action);
                 throw error;
               }
             }}
@@ -276,6 +282,7 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
                 ? (action) => setModal({ kind: "editAction", projectId: action.parentId, actionId: action.id })
                 : undefined
             }
+            onOpenProgress={editorEnabled ? openProgress : undefined}
             footerAction={
               editorEnabled ? (
                 <CreateActionButton projectId={focusedProjectId} milestoneId={focus.milestoneId} personId={focus.personId} />

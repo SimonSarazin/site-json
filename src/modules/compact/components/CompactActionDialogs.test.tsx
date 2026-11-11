@@ -71,19 +71,20 @@ describe("CompactActionDialogs", () => {
     });
   });
 
-  it("transmet la garde de clôture et la section visée", () => {
-    renderDialogs({ kind: "editAction", projectId: "p1", actionId: "a1", section: "progress" }, true);
+  it("transmet la garde de clôture et la vue « Avancement »", () => {
+    renderDialogs({ kind: "editAction", projectId: "p1", actionId: "a1", view: "progress" }, true);
 
-    expect(lastProps()).toMatchObject({ closingGuard: true, initialSection: "progress" });
+    expect(lastProps()).toMatchObject({ closingGuard: true, initialView: "progress" });
   });
 
   it("« Terminé » passe par la clôture de compact : crédits reçus annoncés", async () => {
     mocks.complete.mockResolvedValue({ credits: { u1: 3 }, myShare: 3 });
     renderDialogs({ kind: "editAction", projectId: "p1", actionId: "a1" });
 
-    await (lastProps().completeAction as (id: string) => Promise<void>)("a1");
+    await (lastProps().completeAction as (id: string, options?: { at?: number }) => Promise<void>)("a1", { at: 1762678800 });
 
-    expect(mocks.complete).toHaveBeenCalledWith("a1");
+    expect(mocks.complete).toHaveBeenCalledWith({ actionId: "a1", at: 1762678800 });
+    expect(lastProps().statusSource).toBe("compact");
     expect(mocks.toastSuccess).toHaveBeenCalledWith('actions.creditsReceived {"credits":3}');
   });
 

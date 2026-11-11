@@ -46,6 +46,8 @@
     "clearFocus": "Revenir à toutes les actions",
     "paid": "Payé {{paid}} € sur {{credits}} €",
     "minutes": "{{count}} min",
+    "openProgress": "Avancement de « {{name}} »",
+    "openProgressTitle": "Déclarer le temps et les sous-tâches",
     "empty": "Pas d'actions disponibles.",
     "complete": "Terminer",
     "completeOne": "Terminer « {{name}} »",
@@ -234,7 +236,10 @@
     "validated": "« {{name}} » est validée et terminée",
     "validateFailed": "La tâche n'a pas pu être terminée",
     "done": "Terminée",
-    "noTime": "Temps non déclaré"
+    "noTime": "Temps non déclaré",
+    "open": "Ouvrir l'avancement de « {{name}} »",
+    "declareTime": "Déclarer le temps",
+    "declareTimeOne": "Déclarer le temps de « {{name}} »"
   },
   "today": {
     "title": "Ma journée",
@@ -264,6 +269,13 @@
     "saveFailed": "Le créneau n'a pas pu être enregistré.",
     "keyboard": "Flèches haut et bas : déplacer le créneau d'un quart d'heure. Avec Maj : changer sa durée.",
     "keyboardWeek": "Flèches haut et bas : déplacer le créneau d'un quart d'heure. Avec Maj : changer sa durée. Flèches gauche et droite : changer de jour.",
+    "keyboardOpen": "Entrée : ouvrir l'avancement.",
+    "keyboardRemove": "Suppr : retirer le créneau.",
+    "remove": "Retirer le créneau « {{name}} »",
+    "removeTitle": "Retirer de la grille",
+    "removed": "« {{name}} » retiré de la grille",
+    "removeFailed": "Le créneau n'a pas pu être retiré",
+    "placedDone": "« {{name}} » posée et cochée",
     "dropHere": "Déposez une action ici pour lui réserver un quart d'heure.",
     "placed": "« {{name}} » est posée sur la grille",
     "placeFailed": "L'action n'a pas pu être posée sur la grille."
@@ -272,7 +284,12 @@
     "tracking": "En cours",
     "next": "Next",
     "dragHint": "Glissez sur la grille horaire pour réserver un quart d'heure",
-    "noDragSubtasks": "Action à sous-tâches : planifiez plutôt ses sous-tâches"
+    "noDragSubtasks": "Dépliez la ligne pour glisser ses sous-tâches sur la grille",
+    "open": "Avancement de « {{name}} »",
+    "subtasks": "Sous-tâches de « {{name}} »",
+    "subtasksAllDone": "Toutes les sous-tâches sont cochées.",
+    "subtasksError": "Sous-tâches indisponibles.",
+    "dragSubtaskHint": "Glisser sur la grille : un quart d'heure, cochée si le créneau est passé"
   },
   "finance": {
     "open": "Voir le coût / financement du projet",
