@@ -874,7 +874,8 @@
             "actionEditor": {
               "enabled": true,
               "milestones": true,
-              "fields": ["milestone", "dates", "status", "importance", "contributors", "max", "timeSpent", "subtasks", "candidatures"]
+              "fields": ["milestone", "dates", "status", "importance", "contributors", "max", "timeSpent", "subtasks", "candidatures", "captures", "comments"],
+              "closingGuard": true
             }
           }
         }

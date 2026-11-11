@@ -14,6 +14,7 @@ import { useT } from "@/hooks/useT";
 import {
   useDeleteAction,
   type ActionMutationContext,
+  type HostCompleteAction,
 } from "@/modules/cagnotte/actions/mutations";
 import {
   ActionCreateDialog,
@@ -29,8 +30,7 @@ import { readTasks, sumCheckedMinutes } from "@/modules/cagnotte/lib/actionTasks
 import { findMilestoneName } from "@/modules/cagnotte/lib/projectMilestoneOptions";
 import type { CagnottePermissions } from "@/modules/cagnotte/permissions";
 import {
-  DEFAULT_ACTION_FIELDS,
-  featuresFromFields,
+  DEFAULT_ACTION_FEATURES,
   type ActionDialogFeatures,
   type ActionMilestoneOption,
   type ActionVisibleStatus,
@@ -65,13 +65,19 @@ export interface ActionEditorDialogProps {
   /** Après création (statut validé compris) ; la modale se ferme ensuite. */
   onCreated?: (result: { actionId: string; status: "todo" | "done" }) => void;
   onDeleted?: () => void;
+  /** Garde de clôture : « À tester » et « Terminé » exigent échéance et temps déclaré. */
+  closingGuard?: boolean;
+  /** Clôture propre à l'hôte (compact : `/costum/compact/done`) pour « Terminé », création comprise. */
+  completeAction?: HostCompleteAction;
+  /** « compact » : `set_status` garde les dates de l'action, et une clôture se date sur l'échéance passée. */
+  statusSource?: "compact";
+  /** Vue « Avancement de la tâche » à l'ouverture d'une action (cf. `ActionEditDialog`). */
+  initialView?: "progress";
   /** Classes ajoutées à la fenêtre d'édition (position, hauteur, choisies par l'hôte). */
   contentClassName?: string;
   /** Édition posée à côté d'une autre fenêtre (cf. `ActionEditDialog.docked`). */
   docked?: boolean;
 }
-
-const DEFAULT_FEATURES = featuresFromFields(DEFAULT_ACTION_FIELDS);
 
 export function ActionEditorDialog(props: ActionEditorDialogProps) {
   if (!props.open) return null;
@@ -84,6 +90,7 @@ function ActionEditorSession({
   actionId,
   defaultMilestoneId = "",
   defaultContributors,
+  features = DEFAULT_ACTION_FEATURES,
   defaultStartDate,
   defaultEndDate,
   defaultTimeSpent,
@@ -93,6 +100,10 @@ function ActionEditorSession({
   people,
   onCreated,
   onDeleted,
+  closingGuard,
+  completeAction,
+  initialView,
+  statusSource,
   contentClassName,
   docked,
 }: ActionEditorDialogProps) {
@@ -112,8 +123,9 @@ function ActionEditorSession({
       projectId,
       project,
       extraInvalidate: [...hostInvalidate, CAGNOTTE_QUERY_KEYS.ACTION_ENTITY_PREFIX(currentId || null)],
+      ...(statusSource ? { statusSource } : {}),
     }),
-    [api, projectId, project, hostInvalidate, currentId],
+    [api, projectId, project, hostInvalidate, currentId, statusSource],
   );
 
   const title = String(
@@ -144,6 +156,8 @@ function ActionEditorSession({
         context={{ projectName }}
         userId={perms.currentUserId}
         defaultContributors={contributorsAtOpen}
+        closingGuard={closingGuard}
+        completeAction={completeAction}
         defaultStartDate={defaultStartDate}
         defaultEndDate={defaultEndDate}
         defaultTimeSpent={defaultTimeSpent}
@@ -173,6 +187,9 @@ function ActionEditorSession({
       people={people}
       onOpenChange={onOpenChange}
       onDeleted={onDeleted}
+      closingGuard={closingGuard}
+      completeAction={completeAction}
+      initialView={initialView}
       contentClassName={contentClassName}
       docked={docked}
     />
@@ -192,6 +209,9 @@ interface ActionEditSessionProps {
   people?: EditorPeople;
   onOpenChange: (open: boolean) => void;
   onDeleted?: () => void;
+  closingGuard?: boolean;
+  completeAction?: HostCompleteAction;
+  initialView?: "progress";
   contentClassName?: string;
   docked?: boolean;
 }
@@ -208,6 +228,9 @@ function ActionEditSession({
   people,
   onOpenChange,
   onDeleted,
+  closingGuard,
+  completeAction,
+  initialView,
   contentClassName,
   docked,
 }: ActionEditSessionProps) {
@@ -253,7 +276,18 @@ function ActionEditSession({
           createdAt: live.action.createdAt,
         }}
         onDelete={perms.canDeleteAction(rightsInput) ? () => setConfirmDelete(true) : undefined}
-        subtasks={features.subtasks ? { tasksValue: tasks, userId: perms.currentUserId, canEdit } : undefined}
+        subtasks={
+          features.subtasks
+            ? {
+                tasksValue: tasks,
+                userId: perms.currentUserId,
+                canEdit,
+                // Rejoindre l'action suit le champ des candidatures de l'hôte.
+                canJoin: !!features.candidatures && !canEdit && perms.canCandidateAction(rightsInput),
+                actionDone: rightsInput.status === "done",
+              }
+            : undefined
+        }
         candidatures={
           features.candidatures
             ? {
@@ -267,6 +301,13 @@ function ActionEditSession({
               }
             : undefined
         }
+        // Captures : droit d'édition de l'action ; le serveur revérifie (`actionForMediaWrite`).
+        captures={features.captures ? { action, canEdit } : undefined}
+        // Écrire dans le fil : membre du projet, comme `canParticipate` du legacy ; lecture seule comprise.
+        comments={features.comments ? { action, project, canComment: perms.canCreateActionInProject } : undefined}
+        closingGuard={closingGuard}
+        completeAction={completeAction}
+        initialView={initialView}
       />
       <ConfirmDialog
         open={confirmDelete}

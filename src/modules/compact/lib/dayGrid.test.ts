@@ -14,6 +14,15 @@ describe("toSlots / canResize", () => {
     expect(canResize(slots[0])).toBe(false);
     expect(canResize({ kind: "task", hasTasks: false })).toBe(true);
   });
+
+  it("garde le parent de l'action (projet par défaut), pour ouvrir sa vue « Avancement »", () => {
+    const [own, org] = toSlots([
+      { actionId: "a", projectId: "p1", startAt: at(9), endAt: at(10) },
+      { actionId: "b", projectId: "o1", parentType: "organizations", startAt: at(9), endAt: at(10) },
+    ]);
+    expect(own).toMatchObject({ projectId: "p1", parentType: "projects" });
+    expect(org).toMatchObject({ projectId: "o1", parentType: "organizations" });
+  });
 });
 
 describe("minutes / plage", () => {

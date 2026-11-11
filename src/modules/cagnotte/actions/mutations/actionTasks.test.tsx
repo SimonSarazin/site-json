@@ -80,18 +80,18 @@ describe("useActionTasks — ajout", () => {
 });
 
 describe("useActionTasks — coche", () => {
-  it("cocher : coche typée, date, auteur, puis temps de l'action réaligné", async () => {
+  it("cocher : date et auteur, puis la coche en dernier, puis temps de l'action réaligné", async () => {
     const calls = await run(actionWith(twoTasks), { kind: "toggle", taskId: "b", checked: true });
 
     expect(calls).toEqual([
-      ["tasks.1.checked", true, { setType: "boolean" }],
       ["tasks.1.checkedAt", expect.any(Date)],
       ["tasks.1.checkedUserId", "u1"],
+      ["tasks.1.checked", true, { setType: "boolean" }],
       ["timeSpent", 50, { setType: "int" }],
     ]);
   });
 
-  it("décocher la dernière : date et auteur effacés, temps de l'action effacé", async () => {
+  it("décocher la dernière : la coche d'abord, puis date et auteur effacés, temps de l'action effacé", async () => {
     const calls = await run(actionWith(twoTasks), { kind: "toggle", taskId: "a", checked: false });
 
     expect(calls).toEqual([
@@ -103,9 +103,15 @@ describe("useActionTasks — coche", () => {
   });
 
   it("temps déjà aligné : pas de réécriture", async () => {
-    const calls = await run(actionWith(twoTasks), { kind: "toggle", taskId: "b", checked: false });
+    const calls = await run(actionWith({ ...twoTasks, timeSpent: 50 }), { kind: "toggle", taskId: "b", checked: true });
 
-    expect(calls.map(([path]) => path)).toEqual(["tasks.1.checked", "tasks.1.checkedAt", "tasks.1.checkedUserId"]);
+    expect(calls.map(([path]) => path)).toEqual(["tasks.1.checkedAt", "tasks.1.checkedUserId", "tasks.1.checked"]);
+  });
+
+  it("déjà dans l'état demandé à la relecture : aucune écriture, la première coche fait foi", async () => {
+    const calls = await run(actionWith(twoTasks), { kind: "toggle", taskId: "a", checked: true });
+
+    expect(calls).toEqual([]);
   });
 });
 

@@ -99,6 +99,13 @@ export function applyTaskOperationLocally(tasks: readonly ActionTask[], operatio
   }
 }
 
+/** Minutes d'un chemin : entier typé, ou effacement pour zéro (l'absence vaut 0 partout). */
+export function writeMinutes(action: Action, path: string, minutes: number): Promise<unknown> {
+  return minutes > 0
+    ? action.updateField(path, minutes, { setType: "int" })
+    : action.updateField(path, null);
+}
+
 /**
  * Ajoute une sous-tâche (`$push`) : minutes nulles omises (typé, 0 deviendrait `true` côté PHP) ;
  * cochée, elle porte la date et l'auteur de la coche.

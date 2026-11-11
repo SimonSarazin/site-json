@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACTION_VISIBLE_STATUSES } from "@/modules/cagnotte/types";
+import { ACTION_MAX_TAGS, ACTION_VISIBLE_STATUSES } from "@/modules/cagnotte/types";
 import { parseActionDate } from "@/modules/cagnotte/utils/actionDateHelpers";
 
 /**
@@ -77,10 +77,10 @@ export type MilestoneEditFormData = z.infer<typeof milestoneEditFormSchema>;
 
 const actionStatusSchema = z.enum(ACTION_VISIBLE_STATUSES);
 
-/** Date d'action : ISO 8601, `DD/MM/YYYY` ou vide. */
+/** Date d'action : ISO 8601 ou vide. */
 const actionDateSchema = z
   .string()
-  .refine((value) => value.trim() === "" || parseActionDate(value) !== null, "validation.date.frenchFormat");
+  .refine((value) => value.trim() === "" || parseActionDate(value) !== null, "validation.date.invalid");
 
 /** Montant entier positif ou nul : le SDK refuse les crédits décimaux. */
 const nonNegativeIntegerAmountSchema = nonNegativeAmountSchema.int("validation.amount.integer");
@@ -117,7 +117,7 @@ const actionOptionalFieldsSchema = {
   timeSharing: z.enum(["split", "each"]).optional(),
 };
 
-/** Fin ≥ début (dates FR ou ISO). */
+/** Fin ≥ début. */
 function refineActionDateRange(data: { startDate: string; endDate: string }, ctx: z.RefinementCtx) {
   const start = parseActionDate(data.startDate);
   const end = parseActionDate(data.endDate);
@@ -135,7 +135,7 @@ const actionCreateBaseSchema = z.object({
   credits: nonNegativeIntegerAmountSchema,
   status: actionStatusSchema,
   milestoneId: milestoneIdSchema,
-  tags: z.array(z.string()).max(10, "validation.action.tagsMax"),
+  tags: z.array(z.string()).max(ACTION_MAX_TAGS, "validation.action.tagsMax"),
   contributors: z.array(selectMemberValueSchema),
   startDate: actionDateSchema,
   endDate: actionDateSchema,
@@ -169,7 +169,7 @@ export const actionEditFormSchema = z
     credits: nonNegativeIntegerAmountSchema,
     status: actionStatusSchema,
     milestoneId: z.string().trim().optional(),
-    tags: z.array(z.string()).max(10, "validation.action.tagsMax"),
+    tags: z.array(z.string()).max(ACTION_MAX_TAGS, "validation.action.tagsMax"),
     contributors: z.array(selectMemberValueSchema),
     startDate: actionDateSchema,
     endDate: actionDateSchema,

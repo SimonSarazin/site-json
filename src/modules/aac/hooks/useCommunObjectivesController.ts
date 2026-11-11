@@ -62,7 +62,6 @@ export function useCommunObjectivesController({
   const [isEditMilestoneOpen, setIsEditMilestoneOpen] = useState(false);
   const [isCreateMilestoneOpen, setIsCreateMilestoneOpen] = useState(false);
   const [selectedMilestoneId, setSelectedMilestoneId] = useState<string>("");
-  const [selectedMilestoneTitle, setSelectedMilestoneTitle] = useState<string>("");
   const [selectedAction, setSelectedAction] = useState<ProjectAction | null>(null);
   const [selectedMilestone, setSelectedMilestone] = useState<Milestone | null>(null);
   const [pendingDeleteMilestone, setPendingDeleteMilestone] = useState<{ itemId: string; milestone: Milestone } | null>(null);
@@ -256,7 +255,7 @@ export function useCommunObjectivesController({
     }
   }, [api, me, profileProjectEntity, projectEntity, queryClient, resolvedProjectId]);
 
-  const openCreateActionModal = async (milestoneId: string, milestoneTitle: string) => {
+  const openCreateActionModal = async (milestoneId: string, _milestoneTitle: string) => {
     if (!canManageActions) return;
     if (!requireConnected("openCreateAction")) return;
     if (!requireApiAacContext("openCreateAction")) return;
@@ -265,7 +264,6 @@ export function useCommunObjectivesController({
     if (!resolvedEntity && resolvedProjectId) return;
 
     setSelectedMilestoneId(milestoneId);
-    setSelectedMilestoneTitle(milestoneTitle);
     setIsCreateActionOpen(true);
   };
 
@@ -336,7 +334,7 @@ export function useCommunObjectivesController({
     });
   };
 
-  const handleActionEdit = async (milestoneId: string, milestoneTitle: string, action: ProjectAction) => {
+  const handleActionEdit = async (milestoneId: string, _milestoneTitle: string, action: ProjectAction) => {
     if (!canManageActions) return;
     if (!requireConnected("editAction")) return;
     if (!requireApiAacContext("editAction")) return;
@@ -346,7 +344,6 @@ export function useCommunObjectivesController({
 
     setSelectedAction(action);
     setSelectedMilestoneId(milestoneId);
-    setSelectedMilestoneTitle(milestoneTitle);
     setIsEditActionOpen(true);
   };
 
@@ -397,7 +394,6 @@ export function useCommunObjectivesController({
     isCreateMilestoneOpen,
     setIsCreateMilestoneOpen,
     selectedMilestoneId,
-    selectedMilestoneTitle,
     selectedAction,
     selectedMilestone,
     setSelectedMilestone,

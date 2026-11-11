@@ -6,7 +6,7 @@
     "action": {
       "nameRequired": "Action name is required",
       "idRequired": "Missing action identifier",
-      "tagsMax": "Up to 10 tags allowed",
+      "tagsMax": "Up to 30 tags allowed",
       "dateRange": "End date must be after start date",
       "maxInvalid": "The maximum must be a whole number of at least 1",
       "timeSpentInvalid": "Time spent must be a whole number of minutes"
@@ -17,7 +17,7 @@
       "integer": "Amount must be a whole number"
     },
     "date": {
-      "frenchFormat": "Expected format: DD/MM/YYYY"
+      "invalid": "Invalid date."
     },
     "id": {
       "format": "Invalid identifier"
@@ -303,6 +303,7 @@
     },
     "editActionDialog": {
       "title": "Edit action",
+      "progressTitle": "Task progress",
       "updatingState": "Updating...",
       "cancel": "Cancel",
       "submit": "Save",
@@ -339,7 +340,6 @@
       "actionFormInvalid": "The form could not be submitted. Please check the fields, or reload the page if the problem persists.",
       "actionNameRequired": "Action name is required.",
       "invalidCredits": "Credits amount must be greater than or equal to 0.",
-      "invalidDates": "Dates must be in dd/MM/yyyy format and end date must be greater than or equal to start date.",
       "projectNotFoundForEdit": "Project not found for action update.",
       "noActionSelected": "No action selected.",
       "actionEditNameRequired": "Action name is required.",
@@ -858,7 +858,8 @@
       "tracking": "In progress",
       "next": "Next",
       "discuter": "To discuss",
-      "done": "Done"
+      "done": "Done",
+      "notCompleted": "The action was created, but could not be completed: complete it by editing the action."
     },
     "importance": {
       "label": "Priority",
@@ -892,7 +893,55 @@
       "schedule": "When and for how much",
       "reward": "Reward",
       "progress": "Progress",
-      "contributors": "Contributors"
+      "contributors": "Contributors",
+      "captures": "Screenshots",
+      "comments": "Comments"
+    },
+    "captures": {
+      "loading": "Loading screenshots…",
+      "empty": "No screenshots.",
+      "drop": "Paste a screenshot (Ctrl+V), drop an image or choose a file",
+      "open": "Open screenshot “{{name}}”",
+      "remove": "Remove this screenshot",
+      "uploading": "Uploading screenshot…",
+      "unsupported": "Only PNG, JPEG, WebP or GIF images are accepted.",
+      "unreadable": "Unreadable image: {{name}}",
+      "skipped_one": "{{count}} file skipped: only PNG, JPEG, WebP or GIF images are accepted.",
+      "skipped_other": "{{count}} files skipped: only PNG, JPEG, WebP or GIF images are accepted.",
+      "removeConfirm": {
+        "title": "Remove this screenshot?",
+        "description": "The image is deleted from the action.",
+        "confirm": "Remove",
+        "cancel": "Cancel"
+      },
+      "toasts": {
+        "added_one": "Screenshot added",
+        "added_other": "{{count}} screenshots added",
+        "addFailed": "Screenshot not added",
+        "removed": "Screenshot removed",
+        "removeFailed": "Screenshot not removed"
+      }
+    },
+    "comments": {
+      "loading": "Loading comments…",
+      "drafts": {
+        "list": "Comments to publish",
+        "hint": "Published when the action is created, in this order.",
+        "add": "Add",
+        "remove": "Remove this comment",
+        "pending": "A comment is still being written: add it or clear it."
+      },
+      "toasts": {
+        "notPosted_one": "The action was created, but {{count}} comment was not published: reopen the action to resume it in the thread.",
+        "notPosted_other": "The action was created, but {{count}} comments were not published: reopen the action to resume them in the thread."
+      }
+    },
+    "closingGuard": {
+      "endDate": "Set the end date before finishing this task: it dates the completion.",
+      "timeSpent": "Enter the time spent before finishing this task."
+    },
+    "afterCreate": {
+      "captures": "Screenshots can be added once the action is created."
     },
     "progress": {
       "summary": "{{done}}/{{total}} subtasks · {{minutes}} min"
@@ -904,7 +953,8 @@
     "tags": {
       "label": "Tags",
       "placeholder": "Add tags",
-      "maxReached": "Maximum {{max}} tags allowed"
+      "maxReached": "Maximum {{max}} tags allowed",
+      "offWarning": "Hides the action from reports, queues and the time grid."
     },
     "contributors": {
       "label": "Assign contributors",
@@ -925,6 +975,9 @@
       "save": "Save the subtask",
       "cancel": "Cancel the change",
       "unsupported": "These subtasks are stored in a legacy format: they cannot be edited here.",
+      "doneLocked": "Subtasks cannot be added to a finished action.",
+      "join": "Join",
+      "joinHint": "Join the action to check and add its subtasks.",
       "toasts": {
         "saved": "Subtask saved",
         "failed": "Subtask not saved",
@@ -945,7 +998,8 @@
       "empty": "Nobody has applied yet.",
       "unknown": "Contributor"
     },
-    "readOnly": "You can view this action but not edit it."
+    "readOnly": "You can view this action but not edit it.",
+    "fullView": "Full details"
   },
   "ActionEditor": {
     "loading": "Loading…",

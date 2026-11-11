@@ -46,6 +46,11 @@ export function toString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+/** Champ nombre facultatif d'un formulaire : vide → `null`, sinon `Number(value)`. */
+export function toNullableNumber(value: unknown): number | null {
+  return value === "" || value === null || value === undefined ? null : Number(value);
+}
+
 /** Identifiant en chaîne : chaîne telle quelle, nombre converti, sinon `''`. */
 export function toId(value: unknown): string {
   return typeof value === "number" ? String(value) : toString(value);

@@ -80,6 +80,10 @@ export const CAGNOTTE_QUERY_KEYS = {
     ["cagnotte-action-entity", actionId, userId] as const,
   ACTION_ENTITY_PREFIX: (actionId: string | null) =>
     ["cagnotte-action-entity", actionId] as const,
+
+  // Captures (images) d'une action. Producteur : hooks/useActionCaptures ; invalidée par
+  // actions/mutations/actionCaptures.
+  ACTION_CAPTURES: (actionId: string | null) => ["cagnotte-action-captures", actionId] as const,
 } as const;
 
 export type CagnotteQueryKeyType = ReturnType<

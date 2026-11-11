@@ -6,11 +6,14 @@ import { ACTION_EDITOR_FIELD_VALUES } from "@/modules/compact/schema";
 import { CAGNOTTE_ACTION_FIELD_VALUES } from "@/types/site-schema";
 
 let actionFields: string[] | undefined;
+let actionClosingGuard: boolean | undefined;
 vi.mock("@/hooks/useSite", () => ({
-  useSite: () => ({ config: { cagnotteModuleConfig: actionFields ? { actionFields } : undefined } }),
+  useSite: () => ({
+    config: { cagnotteModuleConfig: actionFields || actionClosingGuard !== undefined ? { actionFields, actionClosingGuard } : undefined },
+  }),
 }));
 
-const { useActionEditorFields } = await import("./useActionEditorFields");
+const { useActionClosingGuard, useActionEditorFields } = await import("./useActionEditorFields");
 
 describe("useActionEditorFields", () => {
   it("sans `actionFields` : les champs de l'ancienne modale", () => {
@@ -32,5 +35,17 @@ describe("vocabulaire des champs", () => {
   it("la config cagnotte et celle de compact acceptent les mêmes champs que la modale", () => {
     expect([...CAGNOTTE_ACTION_FIELD_VALUES].sort()).toEqual([...ACTION_EDITOR_FIELDS].sort());
     expect([...ACTION_EDITOR_FIELD_VALUES].sort()).toEqual([...ACTION_EDITOR_FIELDS].sort());
+  });
+});
+
+describe("useActionClosingGuard", () => {
+  it("désactivée par défaut, activée par `actionClosingGuard`", () => {
+    actionFields = undefined;
+    actionClosingGuard = undefined;
+    expect(renderHook(() => useActionClosingGuard()).result.current).toBe(false);
+
+    actionClosingGuard = true;
+    expect(renderHook(() => useActionClosingGuard()).result.current).toBe(true);
+    actionClosingGuard = undefined;
   });
 });

@@ -15,9 +15,11 @@ import { useCompactFold } from "../hooks/useCompactFold";
 import { useIsXl } from "../hooks/useIsXl";
 import { useCompactHeader } from "../hooks/useCompactHeader";
 import { DEFAULT_ACTION_EDITOR_FIELDS } from "../lib/actionEditor";
+import { closingDeclarationAt } from "@/modules/cagnotte/lib/actionClosingGuard";
+import { completeErrorCode, progressModal } from "../lib/compactActions";
 import { isEmptyFocus, NO_FOCUS, toggleMilestone, togglePerson, toggleProject } from "../lib/compactFocus";
 import type { CompactDashboardSectionProps } from "../schema";
-import type { CompactActionFilter, CompactFocus, CompactModal } from "../types";
+import type { CompactAction, CompactActionFilter, CompactFocus, CompactModal } from "../types";
 import { ActionsPanel } from "./ActionsPanel";
 import { ActivityHoursPanel } from "./ActivityHoursPanel";
 import { CommunityPanel } from "./CommunityPanel";
@@ -103,6 +105,10 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
   const focusedProjectId =
     dashboard.data?.projects.find((p) => p.id === selectedProjectId)?.type === "projects" ? selectedProjectId : null;
   const milestoneRights = useProjectActionPermissions(editorEnabled && editor?.milestones ? focusedProjectId : null);
+  const openProgress = (action: CompactAction) => {
+    const next = progressModal({ projectId: action.parentId, parentType: action.parentType, actionId: action.id });
+    if (next) setModal(next);
+  };
 
   if (!sessionLoading && !me) {
     return (

@@ -4,6 +4,9 @@
  */
 import { useMemo } from "react";
 import type { QueryKey } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { useT } from "@/hooks/useT";
+import { getBaseUrl } from "@/lib/constant/common";
 import {
   ActionEditorDialog,
   MilestoneEditorDialog,
@@ -11,9 +14,11 @@ import {
   type ActionEditorField,
   type EditorPeople,
 } from "@/modules/cagnotte/components/editors";
+import { useCompleteAction } from "../hooks/useCompactDashboard";
 import { contributorsFromPerson } from "../lib/actionEditor";
 import { DOCKED_CALENDAR_EDITOR, DOCKED_DAY_EDITOR, DOCKED_EDITOR, DOCKED_FINANCE_EDITOR } from "../lib/dockedDialogs";
 import { MilestoneBatchDialog } from "./MilestoneBatchDialog";
+import { completeErrorCode, mediaUrl } from "../lib/compactActions";
 import type { CompactModal, CompactPerson } from "../types";
 
 /** Position de l'éditeur ouvert à côté d'une fenêtre. */
@@ -33,19 +38,36 @@ interface CompactActionDialogsProps {
   fields: readonly ActionEditorField[];
   /** Membres connus du tableau de bord (noms de l'auteur et des contributeurs). */
   people: readonly CompactPerson[];
+  /** Garde de clôture de la modale (`actionEditor.closingGuard`). */
+  closingGuard?: boolean;
 }
 
-export function CompactActionDialogs({ modal, onClose, fields, people }: CompactActionDialogsProps) {
+export function CompactActionDialogs({ modal, onClose, fields, people, closingGuard = false }: CompactActionDialogsProps) {
+  const t = useT("modules/compact");
+  const complete = useCompleteAction();
   const features = useMemo(() => featuresFromFields(fields), [fields]);
-  const peopleById = useMemo<EditorPeople>(
-    () => Object.fromEntries(people.map((person) => [person.id, { name: person.name, image: person.image }])),
-    [people],
-  );
+  const peopleById = useMemo<EditorPeople>(() => {
+    const baseUrl = getBaseUrl();
+    return Object.fromEntries(
+      people.map((person) => [person.id, { name: person.name, image: mediaUrl(person.image, baseUrl) }]),
+    );
+  }, [people]);
   const onOpenChange = (open: boolean) => {
     if (!open) onClose();
   };
   const creation = modal?.kind === "createAction" ? modal : null;
   const filteredPerson = people.find((person) => person.id === creation?.personId) ?? null;
+
+  // « Terminé » choisi dans la modale : la clôture de compact (crédits, jalon), comme « Terminer ».
+  const completeAction = async (actionId: string, options?: { at?: number }) => {
+    try {
+      const { myShare } = await complete.mutateAsync({ actionId, at: options?.at });
+      if (myShare > 0) toast.success(t("actions.creditsReceived", undefined, { credits: myShare }));
+    } catch (error) {
+      const code = completeErrorCode(error);
+      throw new Error(code ? t(`actions.error_${code}`) : (error as Error).message);
+    }
+  };
 
   // Plage tracée sur un calendrier : ses dates, et le temps passé d'une plage écoulée.
   const iso = (seconds?: number) => (seconds ? new Date(seconds * 1000).toISOString() : undefined);
@@ -70,6 +92,10 @@ export function CompactActionDialogs({ modal, onClose, fields, people }: Compact
         features={features}
         extraInvalidate={COMPACT_INVALIDATE}
         people={peopleById}
+        closingGuard={closingGuard}
+        completeAction={completeAction}
+        statusSource="compact"
+        initialView={modal?.kind === "editAction" ? modal.view : undefined}
         contentClassName={dock ? DOCKED_EDITORS[dock] : undefined}
         docked={!!dock}
       />

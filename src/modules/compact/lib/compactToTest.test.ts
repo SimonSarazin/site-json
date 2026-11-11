@@ -3,7 +3,7 @@ import type { CompactToTest } from "../types";
 import { toTestProjects, waitedDays } from "./compactToTest";
 
 const item = (projectId: string): CompactToTest => ({
-  actionId: projectId, name: "T", projectId, projectName: `P${projectId}`, milestoneName: "", minutes: 0, declaredBy: "", waitingSince: 0,
+  actionId: projectId, name: "T", projectId, parentType: "projects", projectName: `P${projectId}`, milestoneName: "", minutes: 0, declaredBy: "", waitingSince: 0,
 });
 
 describe("toTestProjects / waitedDays", () => {

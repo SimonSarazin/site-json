@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CompactAction, CompactProject } from "../types";
-import { countActions, filterActions, formatAmount, mediaUrl, visibleProjects } from "./compactActions";
+import { completeErrorCode, countActions, filterActions, formatAmount, mediaUrl, progressModal, visibleProjects } from "./compactActions";
 
 const action = (over: Partial<CompactAction>): CompactAction => ({
   id: "a",
@@ -91,5 +91,31 @@ describe("visibleProjects", () => {
 
   it("favoris seuls", () => {
     expect(visibleProjects(projects, { favoritesOnly: true, avancement: "" }).map((p) => p.id)).toEqual(["a"]);
+  });
+});
+
+describe("completeErrorCode", () => {
+  it("garde les codes de « Terminer » qui ont leur message", () => {
+    expect(completeErrorCode(Object.assign(new Error("x"), { code: "noTime" }))).toBe("noTime");
+    expect(completeErrorCode(Object.assign(new Error("x"), { code: "forbidden" }))).toBe("forbidden");
+  });
+
+  it("sinon null : code inconnu, absent, ou pas une erreur", () => {
+    expect(completeErrorCode(Object.assign(new Error("x"), { code: "statusFailed" }))).toBeNull();
+    expect(completeErrorCode(new Error("réseau"))).toBeNull();
+    expect(completeErrorCode(null)).toBeNull();
+  });
+});
+
+describe("progressModal", () => {
+  it("vue « Avancement » d'une action de projet ; rien hors projet ou sans identifiant", () => {
+    expect(progressModal({ projectId: "p1", parentType: "projects", actionId: "a1" })).toEqual({
+      kind: "editAction",
+      projectId: "p1",
+      actionId: "a1",
+      view: "progress",
+    });
+    expect(progressModal({ projectId: "o1", parentType: "organizations", actionId: "a1" })).toBeNull();
+    expect(progressModal({ projectId: "", parentType: "projects", actionId: "a1" })).toBeNull();
   });
 });

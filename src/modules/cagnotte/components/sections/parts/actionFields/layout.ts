@@ -1,13 +1,19 @@
 /** Mise en page et saisie en ligne partagées par les modales d'action. */
 import { cn } from "@/lib/utils";
 
-/** Saisie en ligne d'un bloc de la modale : Échap l'annule au lieu de fermer la modale. */
-const INLINE_EDIT_SELECTOR = "[data-inline-edit]";
+/**
+ * Zones qui gardent Échap pour elles au lieu de fermer la modale : saisie en ligne d'un bloc,
+ * éditeur et mentions du fil de commentaires.
+ */
+const KEEP_ESCAPE_SELECTOR = "[data-inline-edit], [data-comment-escape]";
 
-/** `onEscapeKeyDown` des modales : Échap dans une saisie en ligne ne ferme pas la modale. */
+/** `onEscapeKeyDown` des modales : Échap dans une zone qui le garde ne ferme pas la modale. */
 export function preventCloseOnInlineEscape(event: KeyboardEvent): void {
-  if (event.target instanceof Element && event.target.closest(INLINE_EDIT_SELECTOR)) event.preventDefault();
+  if (event.target instanceof Element && event.target.closest(KEEP_ESCAPE_SELECTOR)) event.preventDefault();
 }
+
+/** Marque la zone du fil de commentaires : un collage d'image y va au message, pas aux captures. */
+export const COMMENTS_ZONE_ATTRIBUTE = "data-action-comments";
 
 const GRID_COLUMNS = ["", "", "sm:grid-cols-2", "sm:grid-cols-3"] as const;
 

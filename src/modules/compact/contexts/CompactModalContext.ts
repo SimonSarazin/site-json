@@ -3,7 +3,12 @@
  * bord. `null` hors fournisseur : la section est en lecture seule (`actionEditor` inactif).
  */
 import { createContext, useContext } from "react";
+<<<<<<< HEAD
 import type { CompactModal, CompactSlot } from "../types";
+=======
+import { progressModal } from "../lib/compactActions";
+import type { CompactModal } from "../types";
+>>>>>>> origin/compact-dev
 
 export const CompactModalContext = createContext<((modal: CompactModal) => void) | null>(null);
 
@@ -14,6 +19,7 @@ export function useCompactModal() {
   return useContext(CompactModalContext);
 }
 
+<<<<<<< HEAD
 export function useCurrentCompactModal() {
   return useContext(CompactCurrentModalContext);
 }
@@ -42,3 +48,21 @@ export function useCalendarDock(dock: "day" | "calendar") {
   const docked = (current?.kind === "editAction" || current?.kind === "createAction") && current.dock === dock;
   return { docked, actionId: docked && current.kind === "editAction" ? current.actionId : null };
 }
+=======
+/** Action à ouvrir dans sa vue « Avancement » : seule une action de projet s'ouvre. */
+export interface ProgressTarget {
+  projectId: string;
+  parentType: string;
+  actionId: string;
+}
+
+/** Ouvre la vue « Avancement » d'une action ; `null` en lecture seule. */
+export function useOpenProgress(): ((target: ProgressTarget) => void) | null {
+  const openModal = useCompactModal();
+  if (!openModal) return null;
+  return (target) => {
+    const next = progressModal(target);
+    if (next) openModal(next);
+  };
+}
+>>>>>>> origin/compact-dev

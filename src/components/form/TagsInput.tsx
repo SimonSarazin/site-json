@@ -15,6 +15,8 @@ interface TagsInputProps {
   /** Suggestions LOCALES (ex. valeurs d'une liste de costum, déjà chargées) : filtrage en mémoire, popover
    *  ouvert dès le focus, sans seuil de caractères. Prend le pas sur la recherche serveur de tags. */
   suggestions?: string[];
+  /** Lecture seule : ni saisie ni retrait. */
+  disabled?: boolean;
   /** Textes pour l'internationalisation */
   texts?: {
     placeholder?: string;
@@ -40,6 +42,7 @@ export function TagsInput({
   maxTags = 10,
   searchable = true,
   suggestions,
+  disabled = false,
   texts,
 }: TagsInputProps) {
   // Liste locale fournie → propositions immédiates (pas de requête, pas de seuil de 2 caractères).
@@ -127,13 +130,15 @@ export function TagsInput({
           >
             <Tag className="w-3 h-3" />
             #{tag}
-            <button
-              type="button"
-              onClick={() => removeTag(index)}
-              className="ml-1 hover:text-primary/80 dark:hover:text-primary/80"
-            >
-              <X className="w-3 h-3" />
-            </button>
+            {!disabled && (
+              <button
+                type="button"
+                onClick={() => removeTag(index)}
+                className="ml-1 hover:text-primary/80 dark:hover:text-primary/80"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
           </span>
         ))}
       </div>
@@ -160,7 +165,7 @@ export function TagsInput({
               }}
               placeholder={t.placeholder}
               className="text-xs sm:text-sm pr-16"
-              disabled={tags.length >= maxTags}
+              disabled={disabled || tags.length >= maxTags}
             />
           </PopoverAnchor>
           {tags.length > 0 && (

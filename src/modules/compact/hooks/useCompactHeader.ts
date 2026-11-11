@@ -112,6 +112,7 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
               actionId: String(a.actionId ?? ""),
               name: String(a.name ?? ""),
               projectId: String(a.projectId ?? ""),
+              parentType: String(a.projectType ?? "") || "projects",
               projectName: String(a.projectName ?? ""),
               milestoneName: String(a.milestoneName ?? ""),
               minutes: num(a.minutes),
@@ -343,6 +344,31 @@ export function useMoveSlot() {
   });
 }
 
+/** Retire un créneau de la grille (dates de la sous-tâche ou de l'action effacées), puis relit comme `useMoveSlot`. */
+export function useRemoveSlot() {
+  const { api, contextId, contextType } = useCocolight();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (slot: Pick<CompactSlot, "actionId" | "taskId" | "startAt" | "endAt">) => {
+      const raw = await api!.endpointApi.compactSlot({
+        contextId: contextId!,
+        contextType: contextType as "organizations" | "projects",
+        actionId: slot.actionId,
+        ...(slot.taskId ? { taskId: slot.taskId } : {}),
+        // Exigées par le contrat, ignorées au retrait.
+        startAt: slot.startAt,
+        endAt: slot.endAt,
+        remove: true,
+      });
+      if (!okOrNull(raw)) throw new Error((raw as { error?: string } | null)?.error ?? "Créneau non retiré");
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["compact", "header"] });
+    },
+  });
+}
+
 /**
  * Files « En cours » et « Next » de « Ma journée », de `personId` ou de
  * l'utilisateur connecté (cf. useDay). Elles ne dépendent pas du jour
@@ -363,6 +389,8 @@ export function useDayQueues(open: boolean, personId: string | null = null) {
         return rows(res.actions).map((a) => ({
           actionId: String(a.actionId ?? ""),
           name: String(a.name ?? ""),
+          parentId: String(a.parentId ?? ""),
+          parentType: String(a.parentType ?? "") || "projects",
           parentName: String(a.parentName ?? ""),
           milestoneName: String(a.milestoneName ?? ""),
           minutes: num(a.minutes),

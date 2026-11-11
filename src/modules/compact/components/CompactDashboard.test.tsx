@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { CompactAction, CompactDashboardData, CompactMilestone, CompactProject } from "../types";
 import type { CompactDashboardSectionProps } from "../schema";
 
@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   access: {} as Record<string, unknown>,
   data: null as unknown,
   milestones: [] as unknown[],
+  completeAction: vi.fn(),
 }));
 
 vi.mock("@/hooks/useT", () => ({ useT: () => (key: string) => key }));
@@ -40,7 +41,7 @@ vi.mock("../hooks/useCompactDashboard", () => ({
   useCompactMilestones: () => ({ data: mocks.milestones, isPending: false, error: null }),
   useCompactHours: () => ({ data: undefined, isPending: false, error: null }),
   useCompactNews: () => ({ data: undefined, isPending: false, error: null }),
-  useCompleteAction: () => ({ mutateAsync: vi.fn() }),
+  useCompleteAction: () => ({ mutateAsync: mocks.completeAction }),
 }));
 vi.mock("@/modules/cagnotte/components/editors", () => ({
   featuresFromFields: (fields: string[]) => Object.fromEntries(fields.map((field) => [field, true])),
@@ -189,9 +190,58 @@ describe("CompactDashboard — actionEditor actif", () => {
         actionId: "a1",
         features: { milestone: true, dates: true, status: true },
         extraInvalidate: [["compact"]],
-        people: { u1: { name: "Tibor", image: null } },
+        people: { u1: { name: "Tibor", image: undefined } },
       }),
     );
+  });
+
+  it("« Terminer » refusé faute de temps déclaré : la vue « Avancement » s'ouvre", async () => {
+    mocks.completeAction.mockRejectedValue(Object.assign(new Error("No time declared"), { code: "noTime" }));
+    (mocks.data as CompactDashboardData).actions = [action({ timeSpentMinutes: 20 })];
+    renderDashboard({ actionEditor: { ...EDITOR.actionEditor, closingGuard: true } });
+
+    fireEvent.click(screen.getByRole("button", { name: "actions.completeOne" }));
+    fireEvent.click(screen.getByRole("button", { name: "actions.complete" }));
+
+    await waitFor(() =>
+      expect(mocks.actionEditor).toHaveBeenLastCalledWith(
+        expect.objectContaining({ actionId: "a1", initialView: "progress", closingGuard: true }),
+      ),
+    );
+  });
+
+  it("« Terminer » une action à échéance passée : la clôture est datée sur l'échéance", async () => {
+    mocks.completeAction.mockResolvedValue({ credits: {}, myShare: 0 });
+    const yesterday = Math.floor(Date.now() / 1000) - 86400;
+    (mocks.data as CompactDashboardData).actions = [
+      action({ timeSpentMinutes: 20, endDate: new Date(yesterday * 1000).toISOString() }),
+    ];
+    renderDashboard(EDITOR);
+
+    fireEvent.click(screen.getByRole("button", { name: "actions.completeOne" }));
+    fireEvent.click(screen.getByRole("button", { name: "actions.complete" }));
+
+    await waitFor(() => expect(mocks.completeAction).toHaveBeenCalledWith({ actionId: "a1", at: yesterday }));
+  });
+
+  it("case d'une action sans temps : la vue « Avancement » s'ouvre, sans appel au serveur", () => {
+    renderDashboard(EDITOR);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "actions.completeOne" })[0]);
+
+    expect(mocks.completeAction).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "actions.complete" })).toBeNull();
+    expect(mocks.actionEditor).toHaveBeenLastCalledWith(expect.objectContaining({ actionId: "a1", initialView: "progress" }));
+  });
+
+  it("le temps d'une ligne ouvre sa vue « Avancement » ; pas pour une action d'organisation", () => {
+    renderDashboard(EDITOR);
+    const progressButtons = screen.getAllByRole("button", { name: "actions.openProgress" });
+    expect(progressButtons).toHaveLength(1);
+
+    fireEvent.click(progressButtons[0]);
+
+    expect(mocks.actionEditor).toHaveBeenLastCalledWith(expect.objectContaining({ projectId: "p1", actionId: "a1", initialView: "progress" }));
   });
 
   it("« Nouvelle action » désactivée tant qu'aucun projet n'est sélectionné", () => {

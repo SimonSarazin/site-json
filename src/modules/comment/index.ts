@@ -31,9 +31,10 @@ export { CarrierRail, type CarrierRailProps } from "./components/panel/CarrierRa
 export { ThreadColumn, type ThreadChip, type ThreadColumnProps } from "./components/panel/ThreadColumn";
 
 export { useCommentsQuery, type CommentThreadData } from "./hooks/useCommentsQuery";
-export { useCommentMutations, type CommentMutations } from "./hooks/useCommentMutations";
+export { useCommentMutations, type CommentMutations, type SendDraft } from "./hooks/useCommentMutations";
 export { useCommentPermissions } from "./hooks/useCommentPermissions";
 export { useCommentImages, type PendingImage } from "./hooks/useCommentImages";
+export { useInlineImageUpload } from "./hooks/useInlineImageUpload";
 export { useCommentVoters } from "./hooks/useCommentVoters";
 export { useDiscussionsQuery, type DiscussionScope } from "./hooks/useDiscussionsQuery";
 export { useCarrierEntity } from "./hooks/useCarrierEntity";

@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { useCalendarDock, useCompactModal, useOpenSlotAction } from "../contexts/CompactModalContext";
 import { useDay, useDaySlots, useMoveSlot } from "../hooks/useCompactHeader";
 import { dayItemTime, isSameDay, scopedStats } from "../lib/compactDay";
+import { dropRequest } from "../lib/dayGrid";
 import { formatMinutes } from "../lib/compactHeader";
 import { DOCKED_CALENDAR, DOCKED_DAY } from "../lib/dockedDialogs";
 import type { CompactDropItem } from "../types";

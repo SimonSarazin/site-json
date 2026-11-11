@@ -72,6 +72,21 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace, onOpen,
   // laquelle le geste a été fait, et cesse de valoir dès qu'une liste relue
   // arrive — sinon le bloc revenait un instant à son ancienne place.
   const [pending, setPending] = useState<Record<string, Bounds & { base: CompactSlot[] }>>({});
+  // Créneaux en cours de retrait, masqués tant que la liste reçue ne change pas.
+  const [removing, setRemoving] = useState<Record<string, CompactSlot[]>>({});
+  const remove = (slot: CompactSlot) => {
+    if (!onRemove) return;
+    const key = slotKey(slot);
+    setRemoving((current) => ({ ...current, [key]: slots }));
+    onRemove(slot).catch((error: Error) => {
+      toast.error(t("grid.removeFailed"), { description: error.message });
+      setRemoving((current) => {
+        const next = { ...current };
+        delete next[key];
+        return next;
+      });
+    });
+  };
   const keyTimers = useRef<Record<string, number>>({});
   // Glisser depuis une file : le quart d'heure survolé, puis les poses en
   // attente de relecture (même règle que `pending`).
@@ -87,7 +102,7 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace, onOpen,
     const day = dayIndexOf(s.startAt, days);
     return day < 0 ? null : { day, start: minutesOfDay(s.startAt, days[day]), end: minutesOfDay(s.endAt, days[day]) };
   };
-  const shown = slots.filter((s) => original(s) !== null);
+  const shown = slots.filter((s) => original(s) !== null && removing[slotKey(s)] !== slots);
 
   const boundsOf = (s: CompactSlot): Bounds => {
     const key = slotKey(s);
@@ -464,6 +479,22 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace, onOpen,
                   </span>
                 )}
                 {resizable && <Handle edge="bottom" onPointerDown={(e) => startDrag(e, slot, "end")} />}
+                {onMove && onRemove && (
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      remove(slot);
+                    }}
+                    aria-label={t("grid.remove", undefined, { name: slot.name })}
+                    title={t("grid.removeTitle")}
+                    className="absolute right-0.5 top-0.5 hidden rounded-sm bg-background/80 p-0.5 text-muted-foreground hover:text-destructive group-hover:block group-focus-within:block pointer-coarse:block pointer-coarse:p-1"
+                  >
+                    <X className="size-3" aria-hidden />
+                  </button>
+                )}
               </div>
             );
           })}
@@ -472,6 +503,8 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace, onOpen,
       {onMove && (
         <p id="day-grid-help" className="sr-only">
           {multi ? t("grid.keyboardWeek") : t("grid.keyboard")}
+          {onOpenSlot ? ` ${t("grid.keyboardOpen")}` : ""}
+          {onRemove ? ` ${t("grid.keyboardRemove")}` : ""}
         </p>
       )}
     </div>

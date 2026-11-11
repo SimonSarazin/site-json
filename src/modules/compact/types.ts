@@ -184,6 +184,8 @@ export interface CompactToTest {
   actionId: string;
   name: string;
   projectId: string;
+  /** Type du parent (`projectType`) : projet ou organisation. */
+  parentType: string;
   projectName: string;
   milestoneName: string;
   minutes: number;
@@ -321,6 +323,7 @@ export interface CompactSlot {
   actionName: string;
   /** Projet de l'action : de quoi l'ouvrir en édition. */
   projectId: string;
+  parentType: string;
   projectName: string;
   milestoneName: string;
   startAt: number;
@@ -335,6 +338,8 @@ export interface CompactSlot {
 export interface CompactQueueAction {
   actionId: string;
   name: string;
+  parentId: string;
+  parentType: string;
   parentName: string;
   milestoneName: string;
   minutes: number;
@@ -345,6 +350,7 @@ export interface CompactQueueAction {
 /** Action (ou sous-tâche) glissée vers la grille horaire de « Ma journée ». */
 export interface CompactDropItem {
   actionId: string;
+  taskId?: string;
   name: string;
   parentName: string;
   /** Couleur du bloc posé : `tracking` (En cours) ou `todo` (Next). */

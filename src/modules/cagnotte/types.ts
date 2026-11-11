@@ -46,6 +46,9 @@ export type ActionVisibleStatus = (typeof ACTION_VISIBLE_STATUSES)[number];
 /** Partage du temps passé : divisé entre les contributeurs (`split`) ou vécu par chacun (`each`). */
 export type ActionTimeSharing = "split" | "each";
 
+/** Tags libres d'une action, au plus (comme la fiche compact legacy). */
+export const ACTION_MAX_TAGS = 30;
+
 /** Priorités d'une action, de la plus basse à la plus haute. */
 export const ACTION_IMPORTANCES = ["low", "medium", "urgent"] as const;
 
@@ -65,6 +68,8 @@ export const ACTION_EDITOR_FIELDS = [
   "timeSpent",
   "subtasks",
   "candidatures",
+  "captures",
+  "comments",
 ] as const;
 
 export type ActionEditorField = (typeof ACTION_EDITOR_FIELDS)[number];
@@ -91,12 +96,19 @@ export interface ActionDialogFeatures {
   timeSpent?: boolean;
   subtasks?: boolean;
   candidatures?: boolean;
+  /** Images rattachées à l'action (collées, déposées ou choisies), en édition. */
+  captures?: boolean;
+  /** Fil de commentaires de l'action (module comment), en édition. */
+  comments?: boolean;
 }
 
 /** Les blocs d'une liste de champs de config, activés. */
 export function featuresFromFields(fields: readonly ActionEditorField[]): ActionDialogFeatures {
   return Object.fromEntries(fields.map((field) => [field, true]));
 }
+
+/** Champs par défaut, activés. */
+export const DEFAULT_ACTION_FEATURES: ActionDialogFeatures = featuresFromFields(DEFAULT_ACTION_FIELDS);
 
 /** Jalon proposé par un sélecteur de modale d'action. */
 export interface ActionMilestoneOption {

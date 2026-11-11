@@ -67,6 +67,12 @@ function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"
   // jusqu'à ce que la file relue les retire).
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [validated, setValidated] = useState<Set<string>>(new Set());
+  // Ouvre la vue « Avancement » d'une tâche, par-dessus la file.
+  const openProgressTarget = useOpenProgress();
+  // Seule une action de projet s'ouvre.
+  const canOpen = (a: CompactToTest) => !!openProgressTarget && a.parentType === "projects";
+  const openProgress = (a: CompactToTest) =>
+    openProgressTarget?.({ projectId: a.projectId, parentType: a.parentType, actionId: a.actionId });
 
   /**
    * « Terminer » sans ouvrir la tâche, comme le legacy : le test se fait
@@ -78,7 +84,7 @@ function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"
   const validate = async (actionId: string, name: string) => {
     setBusy((s) => new Set(s).add(actionId));
     try {
-      const { myShare } = await completeAction.mutateAsync(actionId);
+      const { myShare } = await completeAction.mutateAsync({ actionId });
       setValidated((s) => new Set(s).add(actionId));
       toast.success(t("totest.validated", undefined, { name }), {
         description: myShare > 0 ? t("actions.creditsReceived", undefined, { credits: myShare }) : undefined,
@@ -200,6 +206,18 @@ function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"
                       <Check className="size-3.5" />
                       {t("totest.done")}
                     </span>
+                  ) : a.minutes <= 0 && canOpen(a) ? (
+                    // Sans temps déclaré, la clôture est refusée (noTime) : on le déclare.
+                    <button
+                      type="button"
+                      onClick={() => openProgress(a)}
+                      aria-label={t("totest.declareTimeOne", undefined, { name: a.name || t("totest.task") })}
+                      title={t("actions.error_noTime")}
+                      className="flex shrink-0 items-center gap-1 self-center rounded-md border border-primary/40 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <Clock className="size-3.5" aria-hidden />
+                      {t("totest.declareTime")}
+                    </button>
                   ) : a.minutes <= 0 ? (
                     // Sans temps déclaré, le serveur refuse la clôture (noTime) :
                     // pas de bouton, mais on dit pourquoi.

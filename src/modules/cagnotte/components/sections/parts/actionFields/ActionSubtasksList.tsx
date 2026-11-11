@@ -3,7 +3,7 @@
  * supprimer. L'hôte applique chaque geste (`onOperation`) : écrit aussitôt en édition, gardé
  * dans une liste locale à la création.
  */
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { Check, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,6 +24,8 @@ interface ActionSubtasksListProps {
   canEdit: boolean;
   /** Un geste en cours d'enregistrement : tout est figé. */
   pending: boolean;
+  /** Ajout fermé (action terminée) : ce motif remplace la ligne d'ajout. */
+  addDisabledReason?: string;
   /** Applique un geste ; `onDone` vide la saisie, une fois le geste pris en compte. */
   onOperation: (operation: ActionTaskOperation, onDone?: () => void) => void;
 }
@@ -42,11 +44,12 @@ export function SubtasksProgress({ tasks }: { tasks: readonly ActionTask[] }) {
   return <>{String(t("ActionFields.progress.summary", undefined, params))}</>;
 }
 
-export function ActionSubtasksList({ tasks, canEdit, pending, onOperation }: ActionSubtasksListProps) {
+export function ActionSubtasksList({ tasks, canEdit, pending, addDisabledReason, onOperation }: ActionSubtasksListProps) {
   const t = useT("modules/cagnotte");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [newLabel, setNewLabel] = useState("");
   const [newMinutes, setNewMinutes] = useState("");
+  const minutesRef = useRef<HTMLInputElement>(null);
 
   const add = () => {
     const label = newLabel.trim();
@@ -88,11 +91,18 @@ export function ActionSubtasksList({ tasks, canEdit, pending, onOperation }: Act
       setDraft(null);
     }
   };
-  const onAddKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      add();
-    }
+  // Entrée enchaîne libellé → minutes → ajout : une sous-tâche sans durée compte pour zéro.
+  const onLabelKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    if (!newLabel.trim()) return;
+    minutesRef.current?.focus();
+    minutesRef.current?.select();
+  };
+  const onMinutesKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    add();
   };
 
   const { done, total } = tasksProgress(tasks);
@@ -211,30 +221,32 @@ export function ActionSubtasksList({ tasks, canEdit, pending, onOperation }: Act
       ) : (
         <p className="text-xs text-muted-foreground">{String(t("ActionFields.subtasks.empty"))}</p>
       )}
-      {canEdit ? (
-        <div className="flex items-center gap-2">
+      {canEdit && addDisabledReason ? <p className="text-xs text-muted-foreground">{addDisabledReason}</p> : null}
+      {canEdit && !addDisabledReason ? (
+        <div className="flex flex-wrap items-center gap-2">
           <Input
             value={newLabel}
             onChange={(event) => setNewLabel(event.target.value)}
-            onKeyDown={onAddKeyDown}
+            onKeyDown={onLabelKeyDown}
             placeholder={String(t("ActionFields.subtasks.addPlaceholder"))}
             aria-label={String(t("ActionFields.subtasks.addPlaceholder"))}
             disabled={pending}
-            className="h-9 flex-1 border-dashed bg-transparent"
+            className="h-9 min-w-0 grow basis-full border-dashed bg-transparent sm:basis-0"
           />
           <Input
             type="number"
             min={0}
             step="1"
             value={newMinutes}
+            ref={minutesRef}
             onChange={(event) => setNewMinutes(event.target.value)}
-            onKeyDown={onAddKeyDown}
+            onKeyDown={onMinutesKeyDown}
             placeholder={String(t("ActionFields.subtasks.minutesPlaceholder"))}
             aria-label={String(t("ActionFields.subtasks.minutesInput"))}
             disabled={pending}
             className="h-9 w-20"
           />
-          <Button type="button" variant="outline" size="sm" className="h-9" onClick={add} disabled={pending || !newLabel.trim()}>
+          <Button type="button" variant="outline" size="sm" className="h-9 max-sm:grow" onClick={add} disabled={pending || !newLabel.trim()}>
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             {String(t("ActionFields.subtasks.add"))}
           </Button>

@@ -46,6 +46,8 @@
     "clearFocus": "Back to all actions",
     "paid": "Paid €{{paid}} of €{{credits}}",
     "minutes": "{{count}} min",
+    "openProgress": "Progress of “{{name}}”",
+    "openProgressTitle": "Declare time and subtasks",
     "empty": "No actions available.",
     "complete": "Complete",
     "completeOne": "Complete “{{name}}”",
@@ -249,6 +251,9 @@
     "done": "Completed",
     "noTime": "No time declared",
     "edit": "Open the task for editing"
+    "open": "Open the progress of “{{name}}”",
+    "declareTime": "Declare time",
+    "declareTimeOne": "Declare time for “{{name}}”"
   },
   "today": {
     "title": "My day",
@@ -278,6 +283,13 @@
     "saveFailed": "The slot could not be saved.",
     "keyboard": "Up and down arrows: move the slot by a quarter hour. With Shift: change its length.",
     "keyboardWeek": "Up and down arrows: move the slot by a quarter hour. With Shift: change its length. Left and right arrows: change day.",
+    "keyboardOpen": "Enter: open the progress.",
+    "keyboardRemove": "Delete: remove the slot.",
+    "remove": "Remove the slot “{{name}}”",
+    "removeTitle": "Remove from the grid",
+    "removed": "“{{name}}” removed from the grid",
+    "removeFailed": "The slot could not be removed",
+    "placedDone": "“{{name}}” placed and checked",
     "dropHere": "Drop an action here to book a quarter hour for it.",
     "placed": "“{{name}}” is placed on the grid",
     "placeFailed": "The action could not be placed on the grid."
@@ -286,7 +298,12 @@
     "tracking": "In progress",
     "next": "Next",
     "dragHint": "Drag onto the time grid to book a quarter hour",
-    "noDragSubtasks": "Action with subtasks: plan its subtasks instead"
+    "noDragSubtasks": "Expand the row to drag its subtasks onto the grid",
+    "open": "Progress of “{{name}}”",
+    "subtasks": "Subtasks of “{{name}}”",
+    "subtasksAllDone": "All subtasks are checked.",
+    "subtasksError": "Subtasks unavailable.",
+    "dragSubtaskHint": "Drag onto the grid: a quarter hour, checked if the slot is past"
   },
   "finance": {
     "open": "See the project's cost / funding",

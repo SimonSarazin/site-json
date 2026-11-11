@@ -557,7 +557,8 @@ montés une fois par la page (`AacCommunDetailPage`), à côté de `CommunMilest
 les interfaces : une vue ne les monte pas. Création et édition passent par la modale d'action unique
 du module cagnotte (`ActionEditorDialog`, la même que compact). Ses champs se règlent par
 `config.cagnotteModuleConfig.actionFields` (défaut : contributeurs, tags, dates, statut ; vocabulaire
-dans [doc/18](18-module-cagnotte.md#dialogs-autonomes-rhf)). Ses droits se calculent sur le projet
+dans [doc/18](18-module-cagnotte.md#dialogs-autonomes-rhf)), sa garde de clôture par
+`config.cagnotteModuleConfig.actionClosingGuard` (défaut non). Ses droits se calculent sur le projet
 lié, comme le contrôle du SDK : le déposant du commun (`ownerIds`) qui n'est ni admin du projet, ni
 auteur, ni contributeur d'une action la voit en lecture seule. Les commandes de la liste gardent les
 droits de la fiche. La liste ne montre chaque action qu'une fois
