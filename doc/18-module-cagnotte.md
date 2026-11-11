@@ -657,8 +657,8 @@ l'ancienne modale, `DEFAULT_ACTION_FIELDS` (`contributors`, `tags`, `dates`, `st
 | `tags` | `TagsInput` (30 au plus, comme le legacy ; figé en lecture seule) ; avec le tag `off`, l'avis « Masque l'action des relevés, des files et de la grille horaire. » | `tags` |
 | `contributors` | `SelectMember` : assignation (création ; en édition, admin du projet seulement) | `mentions` à la création ; ensuite `set_contributors` avec les seuls ajouts et retraits du formulaire, appliqués à la liste relue (une candidature arrivée entre-temps reste) ; un refus (maximum) est une erreur |
 | `max` | champ entier dans l'en-tête de la section des personnes, vide = sans limite (`maxReadOnly`) | `max`, ou `$unset` |
-| `timeSpent` | `ActionTimeSpentFields` : minutes (lecture seule si `timeSpentFromSubtasks`, qui affiche alors `subtasksMinutes`) + « Chacun a passé ce temps » | `timeSpent` (int), `timeSharing` |
-| `subtasks` | `ActionSubtasksList` : progression, cocher, ajouter, renommer, minutes, supprimer. En édition (`ActionSubtasksBlock`), chaque geste est enregistré aussitôt, et une action terminée n'accepte plus d'ajout (« Impossible d'ajouter des sous-tâches sur une action terminée. ») ; en création, la liste reste locale et part après la création | `tasks[]` par chemin (voir ci-dessous) |
+| `timeSpent` | `ActionTimeSpentFields` : minutes (lecture seule si `timeSpentFromSubtasks`, qui affiche alors `subtasksMinutes`) + « Chacun a passé ce temps », affiché seulement sans sous-tâche et avec au moins deux contributeurs (la valeur enregistrée reste). Sans sous-tâche, un temps vide prend la durée des dates (`minutesBetween`), recalculée tant qu'elle n'a pas été retouchée, et à la clôture si le temps est encore vide | `timeSpent` (int), `timeSharing` |
+| `subtasks` | `ActionSubtasksList` : progression, cocher, ajouter, renommer, minutes, supprimer ; Entrée enchaîne libellé → minutes → ajout, comme le legacy. En édition (`ActionSubtasksBlock`), chaque geste est enregistré aussitôt, et une action terminée n'accepte plus d'ajout (« Impossible d'ajouter des sous-tâches sur une action terminée. ») ; sans droit de modifier, « Participer » (`canJoin` : `canCandidateAction`) rejoint l'action, qui, relue, donne le droit. En création, la liste reste locale et part après la création | `tasks[]` par chemin (voir ci-dessous) |
 | `candidatures` | `ActionCandidaturesBlock` (en édition) : noms, « Candidater · n crédits » / « Se retirer » ; compte `n/max` et badge Ouvert / Complet / Fermé (`CandidatureBadge`) dans l'en-tête | `set_contributors` (`joinContributor` / `leaveContributor`) |
 | `captures` | `ActionCapturesSection` (en édition) : vignettes, collage (Ctrl+V) dans la modale, dépôt, sélection, retrait confirmé ; à la création, une ligne d'aide | `add_image_media` / `media` / `delete_media` (costum), par `action.addCaptures` / `getCaptures` / `deleteCapture` du SDK |
 | `comments` | `ActionCommentsSection` (en édition) : le fil de l'action du module comment (`CommentThread`), chargé en différé. À la création, `ActionCommentDraftsSection` : le composer du fil range chaque message (texte, mentions, images téléversées sous l'auteur) dans une liste « à publier », chaque brouillon se retire ; un texte tapé mais pas ajouté bloque la création | `/co2/comment/*` (module comment, doc/38). À la création, après `save()` et les sous-tâches, un par un dans l'ordre (`action.comment(buildCommentPayload(…)).save()`) ; un refus arrête les suivants sans annuler la création : avertissement, et les restants, fusionnés (`mergeDrafts`), sont garés sous `REFUSED_DRAFT` pour le fil de l'action |
@@ -734,8 +734,26 @@ commentaires. Un refus n'annule pas la création : avertissement « L'action est
 notification du jalon, refus `noTime` / `alreadyDone` / `forbidden` affiché dans la modale (message de
 `actions.error_<code>`), « +N crédits » en toast — comme « Terminer » sur une ligne. Les autres
 statuts passent toujours par `set_status`. En retour, « Terminer » refusé faute de temps
-(`noTime`) ouvre la modale de l'action sur « Avancement » (`initialSection`, défilement et focus sur
-le temps).
+(`noTime`) ouvre la vue « Avancement » de l'action (voir ci-dessous).
+
+**Date de la clôture** (hôte compact, `statusSource="compact"`). Comme le legacy, « À tester » et
+« Terminé » se datent sur l'échéance quand elle est passée (`closingDeclarationAt`,
+`lib/actionClosingGuard.ts` : à moins d'un an, sinon le serveur date à maintenant) : une tâche travaillée
+hier et close aujourd'hui compte pour hier dans le relevé de la journée. `ActionEditDialog` passe alors
+`statusAt` à `useEditAction`, qui le donne à `set_status` (`action.updateStatus(status, { at })`) ou à la
+clôture de l'hôte (`completeAction(id, { at })`) ; à la création, seule la clôture de l'hôte le reçoit.
+`statusSource="compact"` (prop d'`ActionEditorDialog`, reprise par `ActionMutationContext.statusSource`)
+ajoute aussi `source=compact` à `set_status` : les dates de l'action restent (la grille de « Ma journée »
+planifie). L'AAC et les sections ne le passent pas : leurs clôtures restent datées à maintenant.
+
+**Vue « Avancement de la tâche »** (`initialView: "progress"`), comme la fiche compact legacy : la modale
+s'ouvre réduite à ce qui sert à déclarer du temps — statut, dates, sous-tâches, temps et partage —, avec le
+nom de l'action en titre sous le surtitre « Avancement de la tâche ». Champ du titre,
+jalon, priorité, tags, récompense, candidatures, captures, commentaires et « Supprimer » sont masqués ;
+« Fiche complète » (en-tête) les montre sans recharger, les valeurs restant dans le formulaire. Une
+erreur sur un champ masqué rouvre la fiche complète ; sans section Avancement (ni `subtasks` ni
+`timeSpent`), la fiche complète s'ouvre d'emblée. À l'ouverture, la section défile et le temps prend le
+focus. Compact l'ouvre depuis ses listes (`CompactModal.view`, doc/05).
 
 **Tags d'état.** Le backend range `totest`, `next` et `discuter` dans les tags (`set_status`). Quand
 `status` et `tags` sont actifs tous les deux, le champ Tags ne montre que les tags libres
@@ -748,7 +766,10 @@ task, createdAt, userId, checked, timeSpent, checkedAt, checkedUserId}`, écrit 
 (jamais `/co2/action/editaction`, sans contrôle d'accès). Chaque opération relit l'action et situe la
 sous-tâche par son `taskId` (chemin `tasks.<i>`, suppression par `pull`). Une coche ou des minutes
 modifiées réalignent `timeSpent` sur la somme des sous-tâches cochées (comme le legacy) ; retirer une
-sous-tâche non cochée garde le temps. `tasks` stocké en objet (ancien format) : bloc en lecture seule.
+sous-tâche non cochée garde le temps. Une coche déjà posée (relue) n'est pas réécrite : la première fait
+foi, son auteur et sa date restent. Cocher écrit `checkedAt` et `checkedUserId`, puis `checked: true` en
+dernier ; décocher écrit `checked: false` en premier : un échec en route laisse une sous-tâche non
+cochée, jamais cochée sans date. `tasks` stocké en objet (ancien format) : bloc en lecture seule.
 Deux pièges du backend (`UpdatePathValuedAction`, PHP 7.4) : après `setType`, toute valeur `== "true"`
 devient `true`, or `0 == "true"` — des minutes nulles ne partent jamais typées (omises à l'ajout,
 effacées ensuite) ; `checked` passe toujours par `setType: "boolean"`, sans quoi `"false"` compterait
@@ -795,7 +816,7 @@ saisie `data-inline-edit` l'annule sans fermer la modale.
 `components/editors/` — des modales qu'un hôte ouvre avec des **identifiants**, sans câblage :
 
 ```tsx
-<ActionEditorDialog open onOpenChange projectId actionId? defaultMilestoneId? defaultContributors? features? extraInvalidate? people? onCreated? onDeleted? />
+<ActionEditorDialog open onOpenChange projectId actionId? defaultMilestoneId? defaultContributors? features? extraInvalidate? people? onCreated? onDeleted? closingGuard? completeAction? statusSource? initialView? />
 <MilestoneEditorDialog open onOpenChange projectId milestoneId? extraInvalidate? onSaved? />
 ```
 
