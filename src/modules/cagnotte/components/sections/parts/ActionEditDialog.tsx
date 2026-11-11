@@ -17,6 +17,7 @@ import { Separator } from "@/components/ui/separator";
 import type { SelectMemberValue } from "@/components/form/SelectMember";
 import { useT } from "@/hooks/useT";
 import { showSuccessToast } from "@/lib/toastUtils";
+import { cn } from "@/lib/utils";
 import { useEditAction, type ActionMutationContext, type HostCompleteAction } from "@/modules/cagnotte/actions/mutations";
 import { actionEditFormSchema, type ActionEditFormData } from "@/modules/cagnotte/schemaForm";
 import { timeFromDates, timestampToIso, type DateRange } from "@/modules/cagnotte/utils/actionDateHelpers";
@@ -110,6 +111,13 @@ export interface ActionEditDialogProps {
   subtasks?: ActionSubtasksLive;
   /** Candidatures de la section « Candidatures » (avec `features.candidatures`). */
   candidatures?: ActionCandidaturesLive;
+  /** Classes ajoutées à la fenêtre (position, hauteur, choisies par l'hôte). */
+  contentClassName?: string;
+  /**
+   * Posée à côté d'une autre fenêtre : en-tête et pied sobres, et la fenêtre prend la hauteur
+   * que lui donne `contentClassName` (le corps défile, le pied reste en bas).
+   */
+  docked?: boolean;
   /** Images de la section « Captures » (avec `features.captures`), hors du formulaire. */
   captures?: ActionCapturesLive;
   /** Fil de la section « Commentaires » (avec `features.comments`), hors du formulaire. */
@@ -120,13 +128,6 @@ export interface ActionEditDialogProps {
   completeAction?: HostCompleteAction;
   /** Ouvre la vue « Avancement » (statut, dates, sous-tâches, temps) ; sans section Avancement, la fiche complète. */
   initialView?: "progress";
-  /** Classes ajoutées à la fenêtre (position, hauteur, choisies par l'hôte). */
-  contentClassName?: string;
-  /**
-   * Posée à côté d'une autre fenêtre : en-tête et pied sobres, et la fenêtre prend la hauteur
-   * que lui donne `contentClassName` (le corps défile, le pied reste en bas).
-   */
-  docked?: boolean;
 }
 
 export function ActionEditDialog({
@@ -148,13 +149,13 @@ export function ActionEditDialog({
   onDelete,
   subtasks,
   candidatures,
+  contentClassName,
+  docked = false,
   captures,
   comments,
   closingGuard = false,
   completeAction,
   initialView,
-  contentClassName,
-  docked = false,
 }: ActionEditDialogProps) {
   const t = useT("modules/cagnotte");
   const formId = useId();
@@ -369,10 +370,10 @@ export function ActionEditDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden border bg-card p-0 sm:max-h-[min(calc(100dvh-2rem),max(calc(100dvh-5rem),30rem))] sm:max-w-2xl"
         className={cn(
-          "gap-0 overflow-hidden border bg-card p-0 sm:max-w-2xl",
-          docked && "flex flex-col bg-background",
+          docked
+            ? "flex flex-col gap-0 overflow-hidden border bg-background p-0 sm:max-w-2xl"
+            : "flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden border bg-card p-0 sm:max-h-[min(calc(100dvh-2rem),max(calc(100dvh-5rem),30rem))] sm:max-w-2xl",
           contentClassName,
         )}
         onEscapeKeyDown={preventCloseOnInlineEscape}
@@ -388,6 +389,7 @@ export function ActionEditDialog({
         }}
       >
         <ActionDialogHeader
+          plain={docked}
           // Vue « Avancement » : le titre est l'action, le champ du titre étant masqué.
           title={
             progressView && editingAction.action.name
@@ -404,7 +406,6 @@ export function ActionEditDialog({
             ) : undefined
           }
         >
-        <ActionDialogHeader title={String(t("ActionsSection.editActionDialog.title"))} plain={docked}>
           {context ? <ActionContextLine context={context} milestoneName={milestoneName} /> : null}
         </ActionDialogHeader>
 
@@ -412,8 +413,6 @@ export function ActionEditDialog({
           {/* Le formulaire n'enveloppe que les champs : captures et fil de commentaires, hors du
               <form>, ne peuvent pas enregistrer l'action ; « Enregistrer » le vise par `form`. */}
           <form id={formId} onSubmit={form.handleSubmit(onValid, onInvalid)} className="space-y-4">
-        <form onSubmit={form.handleSubmit(onValid, onInvalid)} className="contents">
-          <div className={cn("space-y-4 overflow-y-auto px-6", docked ? "min-h-0 flex-1 pb-5 pt-1" : "max-h-[70vh] py-5")}>
             {readOnly ? (
               <Alert aria-live="polite">
                 <Lock className="h-4 w-4" />
@@ -460,53 +459,6 @@ export function ActionEditDialog({
               withCredits={!progressView}
               disabled={locked}
             />
-            <ActionSection
-              id="edit-action-schedule"
-              icon={CalendarDays}
-              title={String(t(withDates ? "ActionFields.sections.schedule" : "ActionFields.sections.reward"))}
-            >
-              <div
-                className={cn(
-                  "grid grid-cols-1 gap-3",
-                  // Selon la place de la fenêtre, pas de l'écran : posée à côté d'une autre, elle est
-                  // étroite — les deux dates d'abord côte à côte, la récompense dessous.
-                  withDates && "@md:grid-cols-2 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8.5rem]",
-                )}
-              >
-                {withDates ? (
-                  <ActionDateTimeFields
-                    idPrefix="edit-action"
-                    startDate={startDate}
-                    endDate={endDate}
-                    onStartDateChange={(value) => form.setValue("startDate", value)}
-                    onEndDateChange={(value) => form.setValue("endDate", value)}
-                    startError={errorText(errors.startDate?.message)}
-                    endError={errorText(errors.endDate?.message)}
-                    disabled={locked}
-                  />
-                ) : null}
-                <div className="min-w-0 space-y-2">
-                  <Label htmlFor="edit-action-credits">{String(t("ActionFields.credits.label"))}</Label>
-                  <div className="relative">
-                    <Input
-                      id="edit-action-credits"
-                      type="number"
-                      min={0}
-                      step="1"
-                      {...form.register("credits", { valueAsNumber: true })}
-                      disabled={locked}
-                      readOnly={creditsReadOnly}
-                      aria-invalid={!!errors.credits}
-                      className={cn("pr-16", withDates ? "" : "sm:w-44")}
-                    />
-                    <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
-                      {String(t("ActionFields.credits.unit"))}
-                    </span>
-                  </div>
-                  {errors.credits ? <p className="text-xs text-destructive">{errorText(errors.credits.message)}</p> : null}
-                </div>
-              </div>
-            </ActionSection>
 
             {withProgressSection ? (
               <ActionSection
@@ -615,7 +567,12 @@ export function ActionEditDialog({
           />
         </div>
 
-        <DialogFooter className="flex-row items-center justify-end gap-2 border-t border-primary/25 bg-accent/40 px-4 py-3 sm:px-6 sm:py-4">
+        <DialogFooter
+          className={cn(
+            "flex-row items-center justify-end gap-2 border-t px-4 py-3 sm:px-6",
+            !docked && "border-primary/25 bg-accent/40 sm:py-4",
+          )}
+        >
           {onDelete && !progressView ? (
             <Button
               type="button"
@@ -640,40 +597,6 @@ export function ActionEditDialog({
             </Button>
           )}
         </DialogFooter>
-          <DialogFooter
-            className={cn(
-              "border-t px-6",
-              docked ? "py-3" : "border-primary/25 bg-accent/40 py-4",
-              onDelete && "sm:justify-between",
-            )}
-          >
-            {onDelete ? (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={onDelete}
-                disabled={isPending}
-                className="text-destructive hover:text-destructive"
-              >
-                <Trash2 className="h-4 w-4" />
-                {String(t("ActionsSection.actionsButtons.delete"))}
-              </Button>
-            ) : null}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
-                {String(t("ActionsSection.editActionDialog.cancel"))}
-              </Button>
-              {readOnly ? null : (
-                <Button type="submit" disabled={isPending}>
-                  {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                  {isPending
-                    ? String(t("ActionsSection.editActionDialog.submitting"))
-                    : String(t("ActionsSection.editActionDialog.submit"))}
-                </Button>
-              )}
-            </div>
-          </DialogFooter>
-        </form>
       </DialogContent>
     </Dialog>
   );

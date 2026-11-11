@@ -4,7 +4,7 @@
  */
 import { createContext, useContext } from "react";
 import { progressModal } from "../lib/compactActions";
-import type { CompactModal } from "../types";
+import type { CompactModal, CompactSlot } from "../types";
 
 export const CompactModalContext = createContext<((modal: CompactModal) => void) | null>(null);
 
@@ -19,18 +19,41 @@ export function useCurrentCompactModal() {
   return useContext(CompactCurrentModalContext);
 }
 
+/** Où poser la modale d'action : à droite de la fenêtre qui l'ouvre (cf. lib/dockedDialogs). */
+type Dock = "list" | "day" | "calendar" | "finance";
+
+/** Action à ouvrir dans sa vue « Avancement » : seule une action de projet s'ouvre. */
+export interface ProgressTarget {
+  projectId: string;
+  parentType: string;
+  actionId: string;
+}
+
 /**
- * Clic sur un créneau d'un calendrier : son action s'ouvre en édition, à droite du
- * calendrier (la modale dit elle-même si elle est en lecture seule). `undefined` sans
- * éditeur d'action.
+ * Ouvre la vue « Avancement » d'une action, à droite de la fenêtre `dock` s'il est donné ;
+ * `null` en lecture seule.
+ */
+export function useOpenProgress(dock?: Dock): ((target: ProgressTarget) => void) | null {
+  const openModal = useCompactModal();
+  if (!openModal) return null;
+  return (target) => {
+    const next = progressModal(target);
+    if (next) openModal(dock && next.kind === "editAction" ? { ...next, dock } : next);
+  };
+}
+
+/**
+ * Clic sur un créneau d'un calendrier : la vue « Avancement » de son action s'ouvre à
+ * droite du calendrier (la modale dit elle-même si elle est en lecture seule). `undefined`
+ * sans éditeur d'action.
  */
 export function useOpenSlotAction(dock: "day" | "calendar", beforeOpen?: () => void) {
-  const openModal = useCompactModal();
-  if (!openModal) return undefined;
-  return (slot: Pick<CompactSlot, "actionId" | "projectId">) => {
-    if (!slot.projectId) return;
+  const openProgress = useOpenProgress(dock);
+  if (!openProgress) return undefined;
+  return (slot: Pick<CompactSlot, "actionId" | "projectId" | "parentType">) => {
+    if (!slot.projectId || slot.parentType !== "projects") return;
     beforeOpen?.();
-    openModal({ kind: "editAction", projectId: slot.projectId, actionId: slot.actionId, dock });
+    openProgress({ projectId: slot.projectId, parentType: slot.parentType, actionId: slot.actionId });
   };
 }
 
@@ -42,21 +65,4 @@ export function useCalendarDock(dock: "day" | "calendar") {
   const current = useCurrentCompactModal();
   const docked = (current?.kind === "editAction" || current?.kind === "createAction") && current.dock === dock;
   return { docked, actionId: docked && current.kind === "editAction" ? current.actionId : null };
-}
-
-/** Action à ouvrir dans sa vue « Avancement » : seule une action de projet s'ouvre. */
-export interface ProgressTarget {
-  projectId: string;
-  parentType: string;
-  actionId: string;
-}
-
-/** Ouvre la vue « Avancement » d'une action ; `null` en lecture seule. */
-export function useOpenProgress(): ((target: ProgressTarget) => void) | null {
-  const openModal = useCompactModal();
-  if (!openModal) return null;
-  return (target) => {
-    const next = progressModal(target);
-    if (next) openModal(next);
-  };
 }

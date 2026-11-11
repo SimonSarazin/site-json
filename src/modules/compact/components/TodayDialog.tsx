@@ -8,7 +8,7 @@ import { useCocolight } from "@/hooks/useCocolight";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
 import { useCalendarDock, useCompactModal, useOpenSlotAction } from "../contexts/CompactModalContext";
-import { useDay, useDaySlots, useMoveSlot } from "../hooks/useCompactHeader";
+import { useDay, useDaySlots, useMoveSlot, useRemoveSlot } from "../hooks/useCompactHeader";
 import { dayItemTime, isSameDay, scopedStats } from "../lib/compactDay";
 import { dropRequest } from "../lib/dayGrid";
 import { formatMinutes } from "../lib/compactHeader";
@@ -50,6 +50,13 @@ export function TodayDialog({ open, onOpenChange, person = null, projectIds, pro
   const [composing, setComposing] = useState(false);
   // Action ouverte (ou créée) à droite : la journée se décale pour lui laisser la place.
   const { docked: editing, actionId: editingId } = useCalendarDock("day");
+  // Une modale d'action qui vient se poser à droite (créneau, file, plage tracée) y prend
+  // la place du sélecteur, qui se ferme.
+  const [wasEditing, setWasEditing] = useState(editing);
+  if (editing !== wasEditing) {
+    setWasEditing(editing);
+    if (editing) setComposing(false);
+  }
   const docked = composing || editing;
 
   return (
@@ -114,6 +121,7 @@ function DayView({
   const move = useMoveSlot();
   // L'éditeur prend la droite : le sélecteur, qui l'occupait, lui laisse la place.
   const openSlot = useOpenSlotAction("day", () => onComposingChange(false));
+  const removeSlot = useRemoveSlot();
   // Action glissée depuis une file vers la grille (sa journée seulement).
   const [incoming, setIncoming] = useState<CompactDropItem | null>(null);
   const [showGrid, setShowGrid] = useState(true);
@@ -325,8 +333,16 @@ function DayView({
                   slots={slots.data}
                   // Les créneaux d'un coéquipier se regardent, ils ne se déplacent pas.
                   onMove={viewed ? undefined : (slot, startAt, endAt) => move.mutateAsync({ slot, startAt, endAt })}
-                  onOpen={openSlot}
+                  onOpenSlot={openSlot}
                   activeActionId={editingId}
+                  onRemove={
+                    viewed
+                      ? undefined
+                      : async (slot) => {
+                          await removeSlot.mutateAsync(slot);
+                          toast.success(t("grid.removed", undefined, { name: slot.name }));
+                        }
+                  }
                   // Sa journée : une plage tracée crée une action, sa durée en temps passé si elle est écoulée.
                   renderSelection={
                     viewed || !openModal
@@ -350,16 +366,11 @@ function DayView({
                     viewed
                       ? undefined
                       : async (item, startAt, endAt) => {
-                          const picker = item.kind === "picker";
-                          const { declared } = await move.mutateAsync({
-                            slot: { actionId: item.actionId, taskId: item.taskId ?? "" },
-                            startAt,
-                            endAt,
-                            // Files : dates seules. Sélecteur : temps déclaré, et coche d'une sous-tâche passée.
-                            place: !picker,
-                            declare: picker && !!item.taskId && !item.checked,
-                          });
-                          toast.success(t(declared ? "compose.declared" : "grid.placed", undefined, { name: item.name }));
+                          // Files et sélecteur : une action reçoit ses dates, une sous-tâche le temps
+                          // du créneau, cochée sur une heure passée.
+                          const request = dropRequest(item, startAt, endAt, Math.floor(Date.now() / 1000));
+                          await move.mutateAsync(request);
+                          toast.success(t(request.markDone ? "grid.placedDone" : "grid.placed", undefined, { name: item.name }));
                         }
                   }
                 />

@@ -250,7 +250,6 @@
     "validateFailed": "The task could not be completed",
     "done": "Completed",
     "noTime": "No time declared",
-    "edit": "Open the task for editing"
     "open": "Open the progress of “{{name}}”",
     "declareTime": "Declare time",
     "declareTimeOne": "Declare time for “{{name}}”"

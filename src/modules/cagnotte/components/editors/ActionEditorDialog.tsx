@@ -65,6 +65,10 @@ export interface ActionEditorDialogProps {
   /** Après création (statut validé compris) ; la modale se ferme ensuite. */
   onCreated?: (result: { actionId: string; status: "todo" | "done" }) => void;
   onDeleted?: () => void;
+  /** Classes ajoutées à la fenêtre d'édition (position, hauteur, choisies par l'hôte). */
+  contentClassName?: string;
+  /** Édition posée à côté d'une autre fenêtre (cf. `ActionEditDialog.docked`). */
+  docked?: boolean;
   /** Garde de clôture : « À tester » et « Terminé » exigent échéance et temps déclaré. */
   closingGuard?: boolean;
   /** Clôture propre à l'hôte (compact : `/costum/compact/done`) pour « Terminé », création comprise. */
@@ -73,10 +77,6 @@ export interface ActionEditorDialogProps {
   statusSource?: "compact";
   /** Vue « Avancement de la tâche » à l'ouverture d'une action (cf. `ActionEditDialog`). */
   initialView?: "progress";
-  /** Classes ajoutées à la fenêtre d'édition (position, hauteur, choisies par l'hôte). */
-  contentClassName?: string;
-  /** Édition posée à côté d'une autre fenêtre (cf. `ActionEditDialog.docked`). */
-  docked?: boolean;
 }
 
 export function ActionEditorDialog(props: ActionEditorDialogProps) {
@@ -90,22 +90,21 @@ function ActionEditorSession({
   actionId,
   defaultMilestoneId = "",
   defaultContributors,
-  features = DEFAULT_ACTION_FEATURES,
   defaultStartDate,
   defaultEndDate,
   defaultTimeSpent,
   defaultStatus,
-  features = DEFAULT_FEATURES,
+  features = DEFAULT_ACTION_FEATURES,
   extraInvalidate,
   people,
   onCreated,
   onDeleted,
+  contentClassName,
+  docked,
   closingGuard,
   completeAction,
   initialView,
   statusSource,
-  contentClassName,
-  docked,
 }: ActionEditorDialogProps) {
   const t = useT("modules/cagnotte");
   const { api } = useCocolight();
@@ -156,12 +155,12 @@ function ActionEditorSession({
         context={{ projectName }}
         userId={perms.currentUserId}
         defaultContributors={contributorsAtOpen}
-        closingGuard={closingGuard}
-        completeAction={completeAction}
         defaultStartDate={defaultStartDate}
         defaultEndDate={defaultEndDate}
         defaultTimeSpent={defaultTimeSpent}
         defaultStatus={defaultStatus}
+        closingGuard={closingGuard}
+        completeAction={completeAction}
         onSuccess={onCreated}
         contentClassName={contentClassName}
         docked={docked}
@@ -187,11 +186,11 @@ function ActionEditorSession({
       people={people}
       onOpenChange={onOpenChange}
       onDeleted={onDeleted}
+      contentClassName={contentClassName}
+      docked={docked}
       closingGuard={closingGuard}
       completeAction={completeAction}
       initialView={initialView}
-      contentClassName={contentClassName}
-      docked={docked}
     />
   );
 }
@@ -209,11 +208,11 @@ interface ActionEditSessionProps {
   people?: EditorPeople;
   onOpenChange: (open: boolean) => void;
   onDeleted?: () => void;
+  contentClassName?: string;
+  docked?: boolean;
   closingGuard?: boolean;
   completeAction?: HostCompleteAction;
   initialView?: "progress";
-  contentClassName?: string;
-  docked?: boolean;
 }
 
 function ActionEditSession({
@@ -228,11 +227,11 @@ function ActionEditSession({
   people,
   onOpenChange,
   onDeleted,
+  contentClassName,
+  docked,
   closingGuard,
   completeAction,
   initialView,
-  contentClassName,
-  docked,
 }: ActionEditSessionProps) {
   const t = useT("modules/cagnotte");
   const [editingAction] = useState(() => actionEntityToEditingContext(action));

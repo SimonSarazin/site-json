@@ -250,7 +250,6 @@
     "validateFailed": "La tâche n'a pas pu être terminée",
     "done": "Terminée",
     "noTime": "Temps non déclaré",
-    "edit": "Ouvrir la tâche en édition"
     "open": "Ouvrir l'avancement de « {{name}} »",
     "declareTime": "Déclarer le temps",
     "declareTimeOne": "Déclarer le temps de « {{name}} »"

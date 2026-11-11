@@ -17,17 +17,22 @@ interface ActionDialogHeaderProps {
   plain?: boolean;
 }
 
-export function ActionDialogHeader({ title, overline, children, action }: ActionDialogHeaderProps) {
-export function ActionDialogHeader({ title, children, plain = false }: ActionDialogHeaderProps) {
+export function ActionDialogHeader({ title, overline, children, action, plain = false }: ActionDialogHeaderProps) {
   if (plain) {
     return (
-      <DialogHeader className="relative gap-1 px-6 pb-3 pt-6 text-left">
+      <DialogHeader className="relative flex-row items-start gap-3 px-6 pb-3 pt-6 text-left">
         <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-primary" />
-        <DialogTitle className="flex items-center gap-2">
-          <ListTodo className="size-5 shrink-0 text-primary" aria-hidden="true" />
-          {title}
-        </DialogTitle>
-        {children}
+        <div className="min-w-0 flex-1 space-y-1">
+          {overline ? (
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{overline}</p>
+          ) : null}
+          <DialogTitle className="flex items-center gap-2">
+            <ListTodo className="size-5 shrink-0 text-primary" aria-hidden="true" />
+            {title}
+          </DialogTitle>
+          {children}
+        </div>
+        {action ? <div className="mr-6 shrink-0 self-center">{action}</div> : null}
       </DialogHeader>
     );
   }

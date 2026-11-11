@@ -300,10 +300,9 @@ export function useTeamSlots(open: boolean, bounds: { from: number; to: number }
 
 /**
  * Déplace ou redimensionne un créneau, ou pose sur la grille une action venue
- * des files (`place`). `declare` : une sous-tâche posée depuis « Ajouter à ma
- * journée » sur un créneau écoulé se coche (le serveur vérifie l'heure).
- * Rafraîchit ensuite tout ce qui lit le temps passé : la grille, le relevé du
- * jour, les files, le sélecteur et la pastille « Aujourd'hui ».
+ * des files (`place`) ou une de ses sous-tâches (`markDone` : cochée si le
+ * créneau est fini). Rafraîchit ensuite tout ce qui lit le temps passé : la
+ * grille, le relevé du jour, les files, le sélecteur et la pastille « Aujourd'hui ».
  */
 export function useMoveSlot() {
   const { api, contextId, contextType } = useCocolight();
@@ -315,13 +314,13 @@ export function useMoveSlot() {
       startAt,
       endAt,
       place = false,
-      declare = false,
+      markDone = false,
     }: {
       slot: Pick<CompactSlot, "actionId" | "taskId">;
       startAt: number;
       endAt: number;
       place?: boolean;
-      declare?: boolean;
+      markDone?: boolean;
     }) => {
       const raw = await api!.endpointApi.compactSlot({
         contextId: contextId!,
@@ -332,11 +331,10 @@ export function useMoveSlot() {
         endAt,
         // Pose depuis une file : les dates seulement, le temps déclaré reste.
         ...(place ? { place: true } : {}),
-        ...(declare ? { declare: true } : {}),
+        ...(markDone ? { markDone: true } : {}),
       });
       const res = okOrNull(raw);
       if (!res) throw new Error((raw as { error?: string } | null)?.error ?? "Créneau non enregistré");
-      return { declared: res.declared === true };
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["compact", "header"] });

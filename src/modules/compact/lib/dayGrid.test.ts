@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyGesture, canResize, dropMinutes, hourRange, minutesOfDay, packColumns, secondsAt, toSlots } from "./dayGrid";
+import { applyGesture, canResize, dropMinutes, dropRequest, hourRange, minutesOfDay, packColumns, secondsAt, toSlots } from "./dayGrid";
 
 const day = new Date(2026, 9, 15);
 const at = (h: number, m = 0) => secondsAt(h * 60 + m, day);
@@ -63,5 +63,19 @@ describe("dropMinutes", () => {
     expect(dropMinutes(20)).toBe(30);
     expect(dropMinutes(60)).toBe(60);
     expect(dropMinutes(20 * 60)).toBe(8 * 60);
+  });
+});
+
+describe("dropRequest", () => {
+  const item = { actionId: "a1", name: "Atelier", parentName: "Projet", status: "tracking", kind: "queue" as const };
+
+  it("une action se pose : dates seulement (`place`)", () => {
+    expect(dropRequest(item, 100, 1000, 500)).toEqual({ slot: { actionId: "a1", taskId: "" }, startAt: 100, endAt: 1000, place: true });
+  });
+
+  it("une sous-tâche prend la durée du créneau, et se coche s'il est fini", () => {
+    const subtask = { ...item, taskId: "t1" };
+    expect(dropRequest(subtask, 100, 1000, 2000)).toEqual({ slot: { actionId: "a1", taskId: "t1" }, startAt: 100, endAt: 1000, markDone: true });
+    expect(dropRequest(subtask, 100, 1000, 500).markDone).toBe(false);
   });
 });

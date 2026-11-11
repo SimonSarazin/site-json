@@ -4,12 +4,12 @@ import { Check, Clock, FlaskConical, Hourglass, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
-import { useCompactModal, useCurrentCompactModal } from "../contexts/CompactModalContext";
+import { useCurrentCompactModal, useOpenProgress } from "../contexts/CompactModalContext";
 import { CompactWriteError, useCompleteAction } from "../hooks/useCompactDashboard";
 import { formatMinutes } from "../lib/compactHeader";
 import { toTestProjects, waitedDays } from "../lib/compactToTest";
 import { DOCKED_LIST } from "../lib/dockedDialogs";
-import type { CompactHeaderData } from "../types";
+import type { CompactHeaderData, CompactToTest } from "../types";
 
 interface ToTestDialogProps {
   open: boolean;
@@ -22,7 +22,7 @@ interface ToTestDialogProps {
  * legacy) : la file des tâches rendues qui attendent d'être testées, de la
  * plus ancienne à la plus récente, filtrable par projet. « Terminer » valide
  * une tâche d'un clic (statut, crédits, jalon : /costum/compact/done). Une
- * tâche cliquée s'ouvre en édition à côté, comme dans « À payer ».
+ * tâche cliquée s'ouvre dans sa vue « Avancement », à droite de la file.
  */
 export function ToTestDialog({ open, onOpenChange, toTest }: ToTestDialogProps) {
   const t = useT("modules/compact");
@@ -56,7 +56,6 @@ export function ToTestDialog({ open, onOpenChange, toTest }: ToTestDialogProps) 
 /** File filtrable, rendue DANS la fenêtre : le filtre repart de zéro à chaque ouverture. */
 function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"]; editingId: string | null }) {
   const t = useT("modules/compact");
-  const openModal = useCompactModal();
   const [projectId, setProjectId] = useState<string | null>(null);
   const projects = toTestProjects(toTest.items);
   // Le projet filtré a pu se vider entre deux rafraîchissements : on retombe sur tout.
@@ -67,8 +66,8 @@ function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"
   // jusqu'à ce que la file relue les retire).
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [validated, setValidated] = useState<Set<string>>(new Set());
-  // Ouvre la vue « Avancement » d'une tâche, par-dessus la file.
-  const openProgressTarget = useOpenProgress();
+  // Ouvre la vue « Avancement » d'une tâche, à droite de la file.
+  const openProgressTarget = useOpenProgress("list");
   // Seule une action de projet s'ouvre.
   const canOpen = (a: CompactToTest) => !!openProgressTarget && a.parentType === "projects";
   const openProgress = (a: CompactToTest) =>
@@ -154,19 +153,19 @@ function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"
                   key={a.actionId}
                   className={cn(
                     "relative flex items-start gap-3 px-3 py-2.5 transition-colors",
-                    openModal && a.projectId && "hover:bg-muted/40",
+                    canOpen(a) && "hover:bg-muted/40",
                     a.actionId === editingId && "bg-primary/5",
                   )}
                 >
                   <div className="min-w-0 flex-1">
-                    {openModal && a.projectId ? (
-                      // Toute la ligne est cliquable (`after:` couvre le <li>) ; « Terminer » passe au-dessus.
+                    {canOpen(a) ? (
+                      // Toute la ligne est cliquable (`after:` couvre le <li>) ; les boutons passent au-dessus.
                       <button
                         type="button"
                         aria-haspopup="dialog"
                         aria-current={a.actionId === editingId ? "true" : undefined}
-                        title={t("totest.edit")}
-                        onClick={() => openModal({ kind: "editAction", projectId: a.projectId, actionId: a.actionId, dock: "list" })}
+                        onClick={() => openProgress(a)}
+                        aria-label={t("totest.open", undefined, { name: a.name || t("totest.task") })}
                         className={cn(
                           "block w-full truncate text-left text-sm font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring",
                           a.actionId === editingId && "text-primary",
@@ -213,7 +212,7 @@ function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"
                       onClick={() => openProgress(a)}
                       aria-label={t("totest.declareTimeOne", undefined, { name: a.name || t("totest.task") })}
                       title={t("actions.error_noTime")}
-                      className="flex shrink-0 items-center gap-1 self-center rounded-md border border-primary/40 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                      className="relative z-10 flex shrink-0 items-center gap-1 self-center rounded-md border border-primary/40 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring"
                     >
                       <Clock className="size-3.5" aria-hidden />
                       {t("totest.declareTime")}

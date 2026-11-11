@@ -67,33 +67,69 @@ export function DayQueues({ personId = null, onDragItem }: { personId?: string |
 
 function QueueRow({ action, status, onDragItem }: { action: CompactQueueAction; status: string; onDragItem?: (item: CompactDropItem | null) => void }) {
   const t = useT("modules/compact");
-  const openProgress = useOpenProgress();
+  // Dans « Ma journée » : la vue « Avancement » s'ouvre à droite de la journée.
+  const openProgress = useOpenProgress("day");
   const [expanded, setExpanded] = useState(false);
   const draggable = !!onDragItem && action.subtasksTotal === 0;
   const expandable = action.subtasksTotal > 0 && action.parentType === "projects";
   return (
-    <li
-      draggable={draggable}
-      onDragStart={
-        draggable
-          ? (e) => {
-              // Firefox ne lance pas le glisser sans donnée ; la grille lit l'action par onDragItem.
-              e.dataTransfer.setData("text/plain", action.name);
-              e.dataTransfer.effectAllowed = "move";
-              onDragItem({ actionId: action.actionId, name: action.name, parentName: action.parentName, status, kind: "queue" });
-            }
-          : undefined
-      }
-      onDragEnd={draggable ? () => onDragItem(null) : undefined}
-      title={draggable ? t("queues.dragHint") : onDragItem && action.subtasksTotal > 0 ? t("queues.noDragSubtasks") : undefined}
-      className={cn("group flex items-center gap-2 px-3 py-1.5", draggable && "cursor-grab hover:bg-muted/60 active:cursor-grabbing")}
-    >
-      {draggable && <GripVertical className="-ml-1.5 size-3.5 shrink-0 text-muted-foreground/50 group-hover:text-muted-foreground" aria-hidden />}
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px]">{action.name}</p>
-        <p className="truncate text-[11px] text-muted-foreground">
-          {[action.parentName || t("today.noProject"), action.milestoneName].filter(Boolean).join(" · ")}
-        </p>
+    <li>
+      <div
+        draggable={draggable}
+        onDragStart={
+          draggable
+            ? (e) => {
+                // Firefox ne lance pas le glisser sans donnée ; la grille lit l'action par onDragItem.
+                e.dataTransfer.setData("text/plain", action.name);
+                e.dataTransfer.effectAllowed = "move";
+                onDragItem({ actionId: action.actionId, name: action.name, parentName: action.parentName, status, kind: "queue" });
+              }
+            : undefined
+        }
+        onDragEnd={draggable ? () => onDragItem(null) : undefined}
+        title={draggable ? t("queues.dragHint") : onDragItem && action.subtasksTotal > 0 ? t("queues.noDragSubtasks") : undefined}
+        className={cn("group flex items-center gap-2 px-3 py-1.5", draggable && "cursor-grab hover:bg-muted/60 active:cursor-grabbing")}
+      >
+        {draggable && <GripVertical className="-ml-1.5 size-3.5 shrink-0 text-muted-foreground/50 group-hover:text-muted-foreground" aria-hidden />}
+        {expandable && (
+          <button
+            type="button"
+            onClick={() => setExpanded((open) => !open)}
+            aria-expanded={expanded}
+            aria-label={t("queues.subtasks", undefined, { name: action.name })}
+            className="-ml-1.5 shrink-0 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <ChevronRight className={cn("size-3.5 transition-transform motion-reduce:transition-none", expanded && "rotate-90")} aria-hidden />
+          </button>
+        )}
+        <div className="min-w-0 flex-1">
+          {openProgress ? (
+            <button
+              type="button"
+              onClick={() => openProgress({ projectId: action.parentId, parentType: action.parentType, actionId: action.actionId })}
+              aria-label={t("queues.open", undefined, { name: action.name })}
+              className="block max-w-full truncate text-left text-[13px] hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {action.name}
+            </button>
+          ) : (
+            <p className="truncate text-[13px]">{action.name}</p>
+          )}
+          <p className="truncate text-[11px] text-muted-foreground">
+            {[action.parentName || t("today.noProject"), action.milestoneName].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+        <span className="flex shrink-0 flex-col items-end text-[11px] text-muted-foreground">
+          {action.minutes > 0 && <span className="font-mono tabular-nums">{formatMinutes(action.minutes)}</span>}
+          {action.subtasksTotal > 0 && (
+            <span className="flex items-center gap-1">
+              <ListTodo className="size-3" />
+              <span className="font-mono tabular-nums">
+                {action.subtasksDone}/{action.subtasksTotal}
+              </span>
+            </span>
+          )}
+        </span>
       </div>
       {expanded && <QueueSubtasks action={action} status={status} onDragItem={onDragItem} />}
     </li>
@@ -131,7 +167,7 @@ function QueueSubtasks({ action, status, onDragItem }: { action: CompactQueueAct
               ? (e) => {
                   e.dataTransfer.setData("text/plain", task.task);
                   e.dataTransfer.effectAllowed = "move";
-                  onDragItem({ actionId: action.actionId, taskId: task.taskId, name: task.task, parentName: action.name, status });
+                  onDragItem({ actionId: action.actionId, taskId: task.taskId, name: task.task, parentName: action.name, status, kind: "queue" });
                 }
               : undefined
           }

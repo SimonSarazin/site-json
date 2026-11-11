@@ -58,6 +58,9 @@ export function CompactActionDialogs({ modal, onClose, fields, people, closingGu
   const creation = modal?.kind === "createAction" ? modal : null;
   const filteredPerson = people.find((person) => person.id === creation?.personId) ?? null;
 
+  // Plage tracée sur un calendrier : ses dates, et le temps passé d'une plage écoulée.
+  const iso = (seconds?: number) => (seconds ? new Date(seconds * 1000).toISOString() : undefined);
+  const dock = modal?.kind === "editAction" || modal?.kind === "createAction" ? modal.dock : undefined;
   // « Terminé » choisi dans la modale : la clôture de compact (crédits, jalon), comme « Terminer ».
   const completeAction = async (actionId: string, options?: { at?: number }) => {
     try {
@@ -68,10 +71,6 @@ export function CompactActionDialogs({ modal, onClose, fields, people, closingGu
       throw new Error(code ? t(`actions.error_${code}`) : (error as Error).message);
     }
   };
-
-  // Plage tracée sur un calendrier : ses dates, et le temps passé d'une plage écoulée.
-  const iso = (seconds?: number) => (seconds ? new Date(seconds * 1000).toISOString() : undefined);
-  const dock = modal?.kind === "editAction" || modal?.kind === "createAction" ? modal.dock : undefined;
 
   const isAction = modal?.kind === "editAction" || modal?.kind === "createAction";
   const isMilestone = modal?.kind === "editMilestone" || modal?.kind === "createMilestone";
@@ -92,12 +91,12 @@ export function CompactActionDialogs({ modal, onClose, fields, people, closingGu
         features={features}
         extraInvalidate={COMPACT_INVALIDATE}
         people={peopleById}
+        contentClassName={dock ? DOCKED_EDITORS[dock] : undefined}
+        docked={!!dock}
         closingGuard={closingGuard}
         completeAction={completeAction}
         statusSource="compact"
         initialView={modal?.kind === "editAction" ? modal.view : undefined}
-        contentClassName={dock ? DOCKED_EDITORS[dock] : undefined}
-        docked={!!dock}
       />
       <MilestoneEditorDialog
         open={isMilestone}

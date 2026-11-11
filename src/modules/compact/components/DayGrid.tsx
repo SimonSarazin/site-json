@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { X } from "lucide-react";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
@@ -36,8 +37,10 @@ interface DayGridProps {
   incoming?: CompactDropItem | null;
   /** Pose l'élément glissé sur un créneau de sa durée (un quart d'heure par défaut) ; rejette en cas de refus. */
   onPlace?: (item: CompactDropItem, startAt: number, endAt: number) => Promise<void>;
-  /** Clic (ou Entrée) sur un créneau : ouvre son action. Un glisser n'ouvre rien. */
-  onOpen?: (slot: CompactSlot) => void;
+  /** Ouvre un créneau (vue « Avancement » de son action) : appui sans geste, Entrée ou clic en lecture seule. */
+  onOpenSlot?: (slot: CompactSlot) => void;
+  /** Retire un créneau modifiable (bouton, touche Suppr) ; rejette en cas de refus. */
+  onRemove?: (slot: CompactSlot) => Promise<void>;
   /** Action ouverte à côté : ses créneaux sont surlignés. */
   activeActionId?: string | null;
   /**
@@ -60,7 +63,17 @@ interface DayGridProps {
  * Avec `renderSelection`, tracer une plage sur le vide d'un jour (à la
  * souris) ouvre son menu, ancré à la plage.
  */
-export function DayGrid({ days, slots, onMove, incoming = null, onPlace, onOpen, activeActionId = null, renderSelection }: DayGridProps) {
+export function DayGrid({
+  days,
+  slots,
+  onMove,
+  incoming = null,
+  onPlace,
+  onOpenSlot,
+  onRemove,
+  activeActionId = null,
+  renderSelection,
+}: DayGridProps) {
   const t = useT("modules/compact");
   const { currentLocale } = useLocalization();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -165,22 +178,28 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace, onOpen,
     setDrag({ ...drag, to: { ...next, day } });
   };
 
-  const endDrag = (e: PointerEvent<HTMLElement>, slot: CompactSlot) => {
+  const endDrag = (slot: CompactSlot, e: PointerEvent<HTMLElement>) => {
     if (!drag) return;
     const { from, to, mode, originX, originY } = drag;
     setDrag(null);
-    // Appui relâché sans avoir bougé : c'est un clic, pas un déplacement.
-    if (onOpen && mode === "move" && Math.abs(e.clientX - originX) < CLICK_SLOP && Math.abs(e.clientY - originY) < CLICK_SLOP) {
-      onOpen(slot);
+    // Un appui sans geste ouvre le créneau au lieu de le déplacer.
+    const still = Math.abs(e.clientX - originX) < CLICK_SLOP && Math.abs(e.clientY - originY) < CLICK_SLOP;
+    if (mode === "move" && still && onOpenSlot) {
+      onOpenSlot(slot);
       return;
     }
     commit(slot, to, from);
   };
 
   const onKey = (e: KeyboardEvent<HTMLElement>, slot: CompactSlot) => {
-    if (onOpen && (e.key === "Enter" || e.key === " ")) {
+    if ((e.key === "Enter" || e.key === " ") && onOpenSlot) {
       e.preventDefault();
-      onOpen(slot);
+      onOpenSlot(slot);
+      return;
+    }
+    if ((e.key === "Delete" || e.key === "Backspace") && onRemove) {
+      e.preventDefault();
+      remove(slot);
       return;
     }
     const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
@@ -434,20 +453,19 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace, onOpen,
                   "aria-describedby": "day-grid-help",
                   onPointerDown: (e: PointerEvent<HTMLElement>) => startDrag(e, slot, "move"),
                   onPointerMove: moveDrag,
-                  onPointerUp: (e: PointerEvent<HTMLElement>) => endDrag(e, slot),
+                  onPointerUp: (e: PointerEvent<HTMLElement>) => endDrag(slot, e),
                   onPointerCancel: () => setDrag(null),
                   onKeyDown: (e: KeyboardEvent<HTMLElement>) => onKey(e, slot),
                 }
-              : onOpen
+              : onOpenSlot
                 ? {
-                    // Lecture seule (journée d'un coéquipier) : on ouvre, on ne déplace pas.
                     role: "button",
                     tabIndex: 0,
-                    onClick: () => onOpen(slot),
+                    onClick: () => onOpenSlot(slot),
                     onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
                       if (e.key !== "Enter" && e.key !== " ") return;
                       e.preventDefault();
-                      onOpen(slot);
+                      onOpenSlot(slot);
                     },
                   }
                 : {};
@@ -460,7 +478,7 @@ export function DayGrid({ days, slots, onMove, incoming = null, onPlace, onOpen,
                 {...editable}
                 className={cn(
                   "group absolute touch-none select-none overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-sm transition-[box-shadow,opacity] focus-visible:outline-2 focus-visible:outline-ring",
-                  !onMove ? cn("z-10", onOpen && "cursor-pointer hover:shadow-md") : dragging ? "z-30 cursor-grabbing shadow-lg" : "z-10 cursor-grab hover:shadow-md",
+                  !onMove ? cn("z-10", onOpenSlot && "cursor-pointer hover:shadow-md") : dragging ? "z-30 cursor-grabbing shadow-lg" : "z-10 cursor-grab hover:shadow-md",
                   saving && "opacity-60",
                   statusClass(slot),
                   slot.actionId === activeActionId && "ring-2 ring-primary ring-offset-1 ring-offset-background",

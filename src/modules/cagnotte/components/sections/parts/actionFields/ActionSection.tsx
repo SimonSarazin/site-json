@@ -24,7 +24,7 @@ export function ActionSection({ id, icon: Icon, title, aside, children }: Action
         {aside ? <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">{aside}</div> : null}
       </div>
       {/* Conteneur : le contenu se range selon la largeur de la modale, pas de l'écran. */}
-      <div className="@container space-y-3.5 p-4">{children}</div>
+      <div className="@container space-y-3.5 p-3 sm:p-4">{children}</div>
     </section>
   );
 }

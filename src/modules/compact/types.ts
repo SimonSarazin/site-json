@@ -113,7 +113,14 @@ export type CompactModal =
   // `dock` : éditeur à droite de la fenêtre qui l'ouvre — une liste (« À payer »), « Ma
   // journée », le calendrier de l'équipe ou les actions d'un jalon dans « Coûts et
   // financement » — au lieu de par-dessus (cf. lib/dockedDialogs).
-  | { kind: "editAction"; projectId: string; actionId: string; dock?: "list" | "day" | "calendar" | "finance" }
+  // `view: "progress"` : la vue « Avancement de la tâche » plutôt que la fiche complète.
+  | {
+      kind: "editAction";
+      projectId: string;
+      actionId: string;
+      dock?: "list" | "day" | "calendar" | "finance";
+      view?: "progress";
+    }
   // Création depuis une plage tracée sur un calendrier : dates proposées (secondes), temps
   // passé (minutes, plage écoulée de « Ma journée »), et la fenêtre s'ouvre à droite de ce
   // calendrier, comme l'édition d'un de ses créneaux.
@@ -321,7 +328,7 @@ export interface CompactSlot {
   kind: "action" | "task";
   name: string;
   actionName: string;
-  /** Projet de l'action : de quoi l'ouvrir en édition. */
+  /** Parent de l'action (getdayslots `projectId`) : de quoi l'ouvrir ; seule une action de projet s'ouvre. */
   projectId: string;
   parentType: string;
   projectName: string;
@@ -347,7 +354,7 @@ export interface CompactQueueAction {
   subtasksDone: number;
 }
 
-/** Action (ou sous-tâche) glissée vers la grille horaire de « Ma journée ». */
+/** Action, ou sous-tâche (`taskId`), glissée vers la grille horaire de « Ma journée » (files ou « Ajouter à ma journée »). */
 export interface CompactDropItem {
   actionId: string;
   taskId?: string;
@@ -356,14 +363,12 @@ export interface CompactDropItem {
   /** Couleur du bloc posé : `tracking` (En cours) ou `todo` (Next). */
   status: string;
   /**
-   * `queue` (files En cours / Next) : un quart d'heure, dates seules — on dit
-   * QUAND on y travaille. `picker` (« Ajouter à ma journée ») : la durée de
-   * l'élément, temps déclaré compris, et une sous-tâche posée sur une heure
-   * passée se coche (legacy).
+   * `queue` (files En cours / Next) : un quart d'heure. `picker` (« Ajouter à
+   * ma journée ») : la durée de l'élément. Dans les deux cas, une action ne
+   * reçoit que des dates, une sous-tâche le temps du créneau, et se coche sur
+   * une heure passée (cf. `dropRequest`).
    */
   kind: "queue" | "picker";
-  /** Sous-tâche glissée (`picker`). */
-  taskId?: string;
   /** Durée du bloc posé, en minutes (défaut : un quart d'heure). */
   minutes?: number;
   /** Sous-tâche déjà cochée : la reposer ne la redéclare pas. */

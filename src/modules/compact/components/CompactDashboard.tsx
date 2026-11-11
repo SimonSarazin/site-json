@@ -10,7 +10,7 @@ import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
 import { useProjectActionPermissions } from "@/modules/cagnotte/components/editors";
 import { CompactCurrentModalContext, CompactModalContext } from "../contexts/CompactModalContext";
-import { CompactWriteError, useCompactActions, useCompactDashboard, useCompactHours, useCompactMilestones, useCompactNews, useCompleteAction } from "../hooks/useCompactDashboard";
+import { useCompactActions, useCompactDashboard, useCompactHours, useCompactMilestones, useCompactNews, useCompleteAction } from "../hooks/useCompactDashboard";
 import { useCompactFold } from "../hooks/useCompactFold";
 import { useIsXl } from "../hooks/useIsXl";
 import { useCompactHeader } from "../hooks/useCompactHeader";
@@ -57,8 +57,6 @@ const GRID = cn(
  * à partir de `md`, hauteur fixe pour aligner les deux colonnes ; en `xl`, la grille décide.
  */
 const CELL = "max-h-[26rem] md:h-[26rem] md:max-h-none xl:h-auto";
-/** Refus de clôture qui ont un message dédié (sinon : message du serveur). */
-const COMPLETE_ERRORS = ["noTime", "alreadyDone", "forbidden"];
 /** Largeur d'un rail replié. */
 const RAIL = "2.75rem";
 /** Piste d'une colonne repliable : même minimum (le rail), seule la fraction varie. */
@@ -278,15 +276,20 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
               onFilterChange={setFilter}
               onComplete={async (action) => {
                 try {
-                  const { myShare } = await completeAction.mutateAsync(action.id);
+                  const { myShare } = await completeAction.mutateAsync({
+                    actionId: action.id,
+                    at: closingDeclarationAt(action.endDate),
+                  });
                   toast.success(t("actions.doneToast", undefined, { name: action.name }), {
                     description: myShare > 0 ? t("actions.creditsReceived", undefined, { credits: myShare }) : undefined,
                   });
                 } catch (error) {
-                  const code = error instanceof CompactWriteError ? error.code : null;
+                  const code = completeErrorCode(error);
                   toast.error(t("actions.completeFailed"), {
-                    description: code && COMPLETE_ERRORS.includes(code) ? t(`actions.error_${code}`) : (error as Error).message,
+                    description: code ? t(`actions.error_${code}`) : (error as Error).message,
                   });
+                  // Pas de temps déclaré : la vue « Avancement » s'ouvre pour le saisir.
+                  if (code === "noTime" && editorEnabled) openProgress(action);
                   throw error;
                 }
               }}
@@ -295,6 +298,7 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
                   ? (action) => setModal({ kind: "editAction", projectId: action.parentId, actionId: action.id })
                   : undefined
               }
+              onOpenProgress={editorEnabled ? openProgress : undefined}
               footerAction={
                 editorEnabled ? (
                   <CreateActionButton projectId={focusedProjectId} milestoneId={focus.milestoneId} personId={focus.personId} />
@@ -330,6 +334,7 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
               modal={modal}
               onClose={() => setModal(null)}
               fields={editor?.fields ?? DEFAULT_ACTION_EDITOR_FIELDS}
+              closingGuard={editor?.closingGuard === true}
               people={people}
             />
           ) : null}

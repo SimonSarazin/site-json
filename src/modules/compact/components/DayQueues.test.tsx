@@ -59,7 +59,7 @@ describe("DayQueues — sous-tâches à poser", () => {
     expect(screen.queryByText("Maquette")).toBeNull();
     fireEvent.dragStart(screen.getByText("Relecture").closest("li")!, { dataTransfer: { setData: vi.fn() } });
 
-    expect(onDragItem).toHaveBeenCalledWith({ actionId: "a1", taskId: "t2", name: "Relecture", parentName: "Atelier", status: "tracking" });
+    expect(onDragItem).toHaveBeenCalledWith({ actionId: "a1", taskId: "t2", name: "Relecture", parentName: "Atelier", status: "tracking", kind: "queue" });
     expect(screen.getByText("Envoi")).toBeTruthy();
   });
 

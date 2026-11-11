@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import type { SelectMemberValue } from "@/components/form/SelectMember";
 import { useT } from "@/hooks/useT";
+import { cn } from "@/lib/utils";
 import { useCreateAction, type ActionMutationContext, type HostCompleteAction } from "@/modules/cagnotte/actions/mutations";
 import {
   actionCreateFormSchema,
@@ -89,10 +90,6 @@ export interface ActionCreateDialogProps {
    * réinitialise le formulaire.
    */
   defaultContributors?: readonly SelectMemberValue[];
-  /** Créer en « À tester » ou « Terminé » exige échéance et temps déclaré (`closingGuardIssues`). */
-  closingGuard?: boolean;
-  /** Clôture propre à l'hôte pour une création en « Terminé » (compact : `/costum/compact/done`). */
-  completeAction?: HostCompleteAction;
   /** Dates proposées à l'ouverture (ISO 8601), par exemple une plage tracée sur un calendrier. */
   defaultStartDate?: string;
   defaultEndDate?: string;
@@ -107,6 +104,10 @@ export interface ActionCreateDialogProps {
   contentClassName?: string;
   /** Posée à côté d'une autre fenêtre (cf. `ActionEditDialog.docked`). */
   docked?: boolean;
+  /** Créer en « À tester » ou « Terminé » exige échéance et temps déclaré (`closingGuardIssues`). */
+  closingGuard?: boolean;
+  /** Clôture propre à l'hôte pour une création en « Terminé » (compact : `/costum/compact/done`). */
+  completeAction?: HostCompleteAction;
 }
 
 const NO_CONTRIBUTORS: readonly SelectMemberValue[] = [];
@@ -142,14 +143,14 @@ export function ActionCreateDialog({
   context,
   userId = "",
   defaultContributors = NO_CONTRIBUTORS,
-  closingGuard = false,
-  completeAction,
   defaultStartDate = "",
   defaultEndDate = "",
   defaultTimeSpent = 0,
   defaultStatus = "todo",
   contentClassName,
   docked = false,
+  closingGuard = false,
+  completeAction,
 }: ActionCreateDialogProps) {
   const t = useT("modules/cagnotte");
   const formId = useId();
@@ -240,8 +241,8 @@ export function ActionCreateDialog({
     // Créée close sans temps saisi : la durée des dates en tient lieu.
     const closing = data.status === "totest" || data.status === "done";
     const derived = closing ? fillTimeFromDates({ start: "", end: "" }, { start: data.startDate, end: data.endDate }) : null;
-    const manualTimeSpent = withTimeSpent ? (derived ?? data.timeSpent ?? 0) : 0;
-    const manualTimeSpent = withTimeSpent ? (data.timeSpent ?? 0) : defaultTimeSpent;
+    // Sans le champ, le temps proposé par l'hôte (plage écoulée d'un calendrier) part tel quel.
+    const manualTimeSpent = withTimeSpent ? (derived ?? data.timeSpent ?? 0) : defaultTimeSpent;
     const timeSpent = hasSubtasks ? sumCheckedMinutes(subtasks) : manualTimeSpent;
     const closingIssues = closingGuard
       ? closingGuardIssues({ previousStatus: null, status: data.status, endDate: data.endDate, minutes: timeSpent, features })
@@ -333,10 +334,10 @@ export function ActionCreateDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden border bg-card p-0 sm:max-h-[min(calc(100dvh-2rem),max(calc(100dvh-5rem),30rem))] sm:max-w-2xl"
         className={cn(
-          "gap-0 overflow-hidden border bg-card p-0 sm:max-w-2xl",
-          docked && "flex flex-col bg-background",
+          docked
+            ? "flex flex-col gap-0 overflow-hidden border bg-background p-0 sm:max-w-2xl"
+            : "flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden border bg-card p-0 sm:max-h-[min(calc(100dvh-2rem),max(calc(100dvh-5rem),30rem))] sm:max-w-2xl",
           contentClassName,
         )}
         onEscapeKeyDown={preventCloseOnInlineEscape}
@@ -360,20 +361,6 @@ export function ActionCreateDialog({
               error={errorText(errors.name?.message)}
               disabled={isPending}
             />
-        <form onSubmit={form.handleSubmit(onValid, onInvalid)} className="contents">
-          <div className={cn("space-y-4 overflow-y-auto px-6", docked ? "min-h-0 flex-1 pb-5 pt-1" : "max-h-[70vh] py-5")}>
-            <div className="space-y-2">
-              <Label htmlFor="new-action-name">{String(t("ActionFields.name.label"))}</Label>
-              <Input
-                id="new-action-name"
-                {...form.register("name")}
-                placeholder={String(t("ActionFields.name.placeholder"))}
-                disabled={isPending}
-                aria-invalid={!!errors.name}
-                className="h-12 text-base font-semibold"
-              />
-              {errors.name ? <p className="text-xs text-destructive">{errorText(errors.name.message)}</p> : null}
-            </div>
 
             <ActionTrackingSection
               idPrefix="new-action"
@@ -404,53 +391,6 @@ export function ActionCreateDialog({
               creditsReadOnly={creditsReadOnly}
               disabled={isPending}
             />
-            <ActionSection
-              id="new-action-schedule"
-              icon={CalendarDays}
-              title={String(t(withDates ? "ActionFields.sections.schedule" : "ActionFields.sections.reward"))}
-            >
-              <div
-                className={cn(
-                  "grid grid-cols-1 gap-3",
-                  // Selon la place de la fenêtre, pas de l'écran : posée à côté d'une autre, elle est
-                  // étroite — les deux dates d'abord côte à côte, la récompense dessous.
-                  withDates && "@md:grid-cols-2 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8.5rem]",
-                )}
-              >
-                {withDates ? (
-                  <ActionDateTimeFields
-                    idPrefix="new-action"
-                    startDate={startDate}
-                    endDate={endDate}
-                    onStartDateChange={(value) => form.setValue("startDate", value)}
-                    onEndDateChange={(value) => form.setValue("endDate", value)}
-                    startError={errorText(errors.startDate?.message)}
-                    endError={errorText(errors.endDate?.message)}
-                    disabled={isPending}
-                  />
-                ) : null}
-                <div className="min-w-0 space-y-2">
-                  <Label htmlFor="new-action-credits">{String(t("ActionFields.credits.label"))}</Label>
-                  <div className="relative">
-                    <Input
-                      id="new-action-credits"
-                      type="number"
-                      min={0}
-                      step="1"
-                      {...form.register("credits", { valueAsNumber: true })}
-                      disabled={isPending}
-                      readOnly={creditsReadOnly}
-                      aria-invalid={!!errors.credits}
-                      className={cn("pr-16", withDates ? "" : "sm:w-44")}
-                    />
-                    <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
-                      {String(t("ActionFields.credits.unit"))}
-                    </span>
-                  </div>
-                  {errors.credits ? <p className="text-xs text-destructive">{errorText(errors.credits.message)}</p> : null}
-                </div>
-              </div>
-            </ActionSection>
 
             {withTimeSpent || withSubtasks ? (
               <ActionSection
@@ -553,7 +493,9 @@ export function ActionCreateDialog({
           />
         </div>
 
-        <DialogFooter className="flex-row justify-end gap-2 border-t border-primary/25 bg-accent/40 px-4 py-3 sm:px-6 sm:py-4">
+        <DialogFooter
+          className={cn("flex-row justify-end gap-2 border-t px-4 py-3 sm:px-6", !docked && "border-primary/25 bg-accent/40 sm:py-4")}
+        >
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
             {String(t("ActionsSection.createActionDialog.cancel"))}
           </Button>
@@ -564,18 +506,6 @@ export function ActionCreateDialog({
               : String(t("ActionsSection.createActionDialog.submit"))}
           </Button>
         </DialogFooter>
-          <DialogFooter className={cn("border-t px-6", docked ? "py-3" : "border-primary/25 bg-accent/40 py-4")}>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
-              {String(t("ActionsSection.createActionDialog.cancel"))}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-              {isPending
-                ? String(t("ActionsSection.createActionDialog.submitting"))
-                : String(t("ActionsSection.createActionDialog.submit"))}
-            </Button>
-          </DialogFooter>
-        </form>
       </DialogContent>
     </Dialog>
   );

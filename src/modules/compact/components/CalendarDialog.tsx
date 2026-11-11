@@ -144,7 +144,7 @@ function CalendarView({
             days={days}
             slots={slots.data}
             onMove={onMove}
-            onOpen={openSlot}
+            onOpenSlot={openSlot}
             activeActionId={editingId}
             renderSelection={
               openModal ? (range, close) => <SlotRangeMenu {...range} projects={projects} dock="calendar" onClose={close} /> : undefined

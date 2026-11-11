@@ -521,49 +521,7 @@ export const useCreateAction = createActionMutation<CreateActionParams, CreateAc
     if (!ctx.project) {
       throw new ActionContextError("milestone.errors.projectMissing");
     }
-
-    const startDateIso = toIsoOrNull(params.startDate);
-    const endDateIso = toIsoOrNull(params.endDate);
-    const milestoneId = params.milestoneId?.trim() ?? "";
-    const importance = params.importance?.trim() ?? "";
-    const cleanedUsernames = (params.contributorUsernames ?? [])
-      .map((u) => u.trim())
-      .filter((u): u is string => u.length > 0);
-    const cleanedTags = (params.tags ?? []).filter((tag) => tag && tag.length > 0);
-    const completeByHost = params.status === "done" ? params.complete : undefined;
-
-    const action = await ctx.project.action({
-      name: params.name,
-      status: completeByHost ? "todo" : params.status,
-      credits: params.credits,
-      ...(milestoneId ? { milestone: { milestoneId } } : {}),
-      ...(startDateIso ? { startDate: startDateIso } : {}),
-      ...(endDateIso ? { endDate: endDateIso } : {}),
-      ...(cleanedTags.length > 0 ? { tags: cleanedTags } : {}),
-      ...(cleanedUsernames.length > 0 ? { mentions: cleanedUsernames } : {}),
-      ...(importance ? { importance } : {}),
-      ...(typeof params.max === "number" ? { max: params.max } : {}),
-      ...(typeof params.timeSpent === "number" ? { timeSpent: params.timeSpent } : {}),
-    });
-    await action.save();
-
-    // `timeSharing` n'est pas dans le schéma de création : écrit après, par chemin.
-    if (params.timeSharing && action.id) {
-      await action.updateField("timeSharing", params.timeSharing);
-    }
-
-    // `tasks` n'est pas dans le schéma de création : ajout par chemin.
-    const subtasksNotSaved = await pushSubtasks(action, params.subtasks ?? [], params.userId ?? "");
-    const commentsNotPosted = await postComments(action, params.comments ?? []);
-    // En dernier : la clôture de l'hôte lit le temps déclaré, sous-tâches cochées comprises.
-    const notCompleted = completeByHost ? await completeCreated(action, completeByHost, params.statusAt) : null;
-
-    return {
-      actionId: action.id ?? "",
-      ...(subtasksNotSaved > 0 ? { subtasksNotSaved } : {}),
-      ...(commentsNotPosted.length > 0 ? { commentsNotPosted } : {}),
-      ...(notCompleted ? { notCompleted } : {}),
-    };
+    return createProjectAction(ctx.project, params);
   },
   i18n: {
     successKey: "ActionsSection.toasts.actionCreated.title",
@@ -586,10 +544,11 @@ export async function createProjectAction(project: Project, params: CreateAction
     .map((u) => u.trim())
     .filter((u): u is string => u.length > 0);
   const cleanedTags = (params.tags ?? []).filter((tag) => tag && tag.length > 0);
+  const completeByHost = params.status === "done" ? params.complete : undefined;
 
   const action = await project.action({
     name: params.name,
-    status: params.status,
+    status: completeByHost ? "todo" : params.status,
     credits: params.credits,
     ...(milestoneId ? { milestone: { milestoneId } } : {}),
     ...(startDateIso ? { startDate: startDateIso } : {}),
@@ -609,8 +568,16 @@ export async function createProjectAction(project: Project, params: CreateAction
 
   // `tasks` n'est pas dans le schéma de création : ajout par chemin.
   const subtasksNotSaved = await pushSubtasks(action, params.subtasks ?? [], params.userId ?? "");
+  const commentsNotPosted = await postComments(action, params.comments ?? []);
+  // En dernier : la clôture de l'hôte lit le temps déclaré, sous-tâches cochées comprises.
+  const notCompleted = completeByHost ? await completeCreated(action, completeByHost, params.statusAt) : null;
 
-  return { actionId: action.id ?? "", ...(subtasksNotSaved > 0 ? { subtasksNotSaved } : {}) };
+  return {
+    actionId: action.id ?? "",
+    ...(subtasksNotSaved > 0 ? { subtasksNotSaved } : {}),
+    ...(commentsNotPosted.length > 0 ? { commentsNotPosted } : {}),
+    ...(notCompleted ? { notCompleted } : {}),
+  };
 }
 
 export { ActionContextError };

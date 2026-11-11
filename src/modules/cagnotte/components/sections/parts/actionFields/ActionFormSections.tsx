@@ -180,7 +180,9 @@ export function ActionScheduleSection({
       icon={CalendarDays}
       title={String(t(withDates ? "ActionFields.sections.schedule" : "ActionFields.sections.reward"))}
     >
-      <div className={cn("grid grid-cols-1 gap-3", withDates && "sm:grid-cols-2")}>
+      {/* Selon la place de la fenêtre, pas de l'écran (cf. ActionSection) : posée à côté
+          d'une autre, elle est étroite. */}
+      <div className={cn("grid grid-cols-1 gap-3", withDates && "@md:grid-cols-2")}>
         {withDates ? (
           <ActionDateTimeFields
             idPrefix={idPrefix}
