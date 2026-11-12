@@ -195,10 +195,10 @@ describe("CompactDashboard — actionEditor actif", () => {
     );
   });
 
-  it("« Terminer » refusé faute de temps déclaré : la vue « Avancement » s'ouvre", async () => {
+  it("sans le champ status, « Terminer » refusé faute de temps déclaré : la vue « Avancement » s'ouvre", async () => {
     mocks.completeAction.mockRejectedValue(Object.assign(new Error("No time declared"), { code: "noTime" }));
     (mocks.data as CompactDashboardData).actions = [action({ timeSpentMinutes: 20 })];
-    renderDashboard({ actionEditor: { ...EDITOR.actionEditor, closingGuard: true } });
+    renderDashboard({ actionEditor: { enabled: true, fields: ["dates", "timeSpent"], closingGuard: true } });
 
     fireEvent.click(screen.getByRole("button", { name: "actions.completeOne" }));
     fireEvent.click(screen.getByRole("button", { name: "actions.complete" }));
@@ -216,7 +216,7 @@ describe("CompactDashboard — actionEditor actif", () => {
     (mocks.data as CompactDashboardData).actions = [
       action({ timeSpentMinutes: 20, endDate: new Date(yesterday * 1000).toISOString() }),
     ];
-    renderDashboard(EDITOR);
+    renderDashboard();
 
     fireEvent.click(screen.getByRole("button", { name: "actions.completeOne" }));
     fireEvent.click(screen.getByRole("button", { name: "actions.complete" }));
@@ -224,14 +224,45 @@ describe("CompactDashboard — actionEditor actif", () => {
     await waitFor(() => expect(mocks.completeAction).toHaveBeenCalledWith({ actionId: "a1", at: yesterday }));
   });
 
-  it("case d'une action sans temps : la vue « Avancement » s'ouvre, sans appel au serveur", () => {
+  it.each([
+    { minutes: 0, subtasks: 0 },
+    { minutes: 20, subtasks: 2 },
+    { minutes: 20, subtasks: undefined },
+  ])("case d'une action de projet ($minutes min, $subtasks sous-tâches) : la vue « Avancement », sans confirmation ni appel", ({ minutes, subtasks }) => {
+    (mocks.data as CompactDashboardData).actions = [action({ timeSpentMinutes: minutes, subtaskCount: subtasks })];
     renderDashboard(EDITOR);
 
-    fireEvent.click(screen.getAllByRole("button", { name: "actions.completeOne" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "actions.completeOne" }));
 
     expect(mocks.completeAction).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "actions.complete" })).toBeNull();
     expect(mocks.actionEditor).toHaveBeenLastCalledWith(expect.objectContaining({ actionId: "a1", initialView: "progress" }));
+  });
+
+  it("case d'une action de projet sans sous-tâches, avec du temps : la confirmation puis la clôture", async () => {
+    mocks.completeAction.mockResolvedValue({ credits: {}, myShare: 0 });
+    (mocks.data as CompactDashboardData).actions = [action({ timeSpentMinutes: 20, subtaskCount: 0 })];
+    renderDashboard(EDITOR);
+
+    fireEvent.click(screen.getByRole("button", { name: "actions.completeOne" }));
+    expect(screen.getByText("actions.confirmWithCredits")).toBeTruthy();
+    expect(mocks.actionEditor).not.toHaveBeenCalledWith(expect.objectContaining({ initialView: "progress" }));
+    fireEvent.click(screen.getByRole("button", { name: "actions.complete" }));
+
+    await waitFor(() => expect(mocks.completeAction).toHaveBeenCalledWith(expect.objectContaining({ actionId: "a1" })));
+  });
+
+  it("case d'une action d'organisation : la confirmation, qui annonce la répartition des crédits", () => {
+    (mocks.data as CompactDashboardData).actions = [
+      action({ id: "a-org", name: "Action d'organisation", parentId: "org", parentType: "organizations", timeSpentMinutes: 20 }),
+    ];
+    renderDashboard(EDITOR);
+
+    fireEvent.click(screen.getByRole("button", { name: "actions.completeOne" }));
+
+    expect(screen.getByText("actions.confirmWithCredits")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "actions.complete" })).toBeTruthy();
+    expect(mocks.actionEditor).not.toHaveBeenCalledWith(expect.objectContaining({ initialView: "progress" }));
   });
 
   it("le temps d'une ligne ouvre sa vue « Avancement » ; pas pour une action d'organisation", () => {

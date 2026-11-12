@@ -18,8 +18,14 @@ interface ActionsPanelProps {
   onComplete?: (action: CompactAction) => Promise<void>;
   /** Ouvre une action de projet ; absent = lignes en lecture seule. */
   onOpenAction?: (action: CompactAction) => void;
-  /** Vue « Avancement » d'une action de projet : temps de la ligne, et case sans temps déclaré. */
+  /** Vue « Avancement » d'une action de projet : temps de la ligne, et case (cf. `completeViaProgress`). */
   onOpenProgress?: (action: CompactAction) => void;
+  /**
+   * La case d'une action de projet à sous-tâches (ou dont on ne sait pas si elle en a) ouvre
+   * « Avancement » (clôture par le statut « Terminé ») au lieu de la confirmation. Sans sous-tâches,
+   * ou sans cette option, la case confirme la clôture ; sans temps déclaré, elle ouvre « Avancement ».
+   */
+  completeViaProgress?: boolean;
   /** À droite du pied (création d'action). */
   footerAction?: ReactNode;
 }
@@ -39,6 +45,7 @@ export function ActionsPanel({
   onComplete,
   onOpenAction,
   onOpenProgress,
+  completeViaProgress,
   footerAction,
 }: ActionsPanelProps) {
   // Ligne dont la confirmation est ouverte ; actions en cours de clôture ;
@@ -127,6 +134,9 @@ export function ActionsPanel({
             // Seules les actions de projet s'ouvrent : le SDK ne charge pas celles d'une organisation.
             const openable = !!onOpenAction && action.parentType === "projects";
             const progressOpenable = !!onOpenProgress && action.parentType === "projects";
+            // La case ouvre « Avancement » plutôt que la confirmation.
+            const checkOpensProgress =
+              progressOpenable && (action.timeSpentMinutes <= 0 || (!!completeViaProgress && action.subtaskCount !== 0));
             return (
               <li
                 key={action.id}
@@ -143,15 +153,15 @@ export function ActionsPanel({
                   <button
                     type="button"
                     onClick={() => {
-                      // Sans temps déclaré : la vue « Avancement » au lieu de la confirmation.
-                      if (progressOpenable && action.timeSpentMinutes <= 0) {
+                      if (checkOpensProgress) {
                         setConfirming(null);
                         onOpenProgress?.(action);
                         return;
                       }
                       setConfirming(confirming === action.id ? null : action.id);
                     }}
-                    aria-expanded={confirming === action.id}
+                    aria-haspopup={checkOpensProgress ? "dialog" : undefined}
+                    aria-expanded={checkOpensProgress ? undefined : confirming === action.id}
                     aria-label={t("actions.completeOne", undefined, { name: action.name })}
                     title={t("actions.complete")}
                     className="group/check relative z-10 mt-0.5 shrink-0 self-start rounded-full text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"

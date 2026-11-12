@@ -99,6 +99,7 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
   const [modal, setModal] = useState<CompactModal | null>(null);
   const editor = props.actionEditor;
   const editorEnabled = editor?.enabled === true;
+  const editorFields = editor?.fields ?? DEFAULT_ACTION_EDITOR_FIELDS;
   // Projet sélectionné qui peut porter actions et jalons (l'organisation porteuse ne le peut pas).
   const focusedProjectId =
     dashboard.data?.projects.find((p) => p.id === selectedProjectId)?.type === "projects" ? selectedProjectId : null;
@@ -299,6 +300,8 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
                   : undefined
               }
               onOpenProgress={editorEnabled ? openProgress : undefined}
+              // La case d'une action à sous-tâches ouvre « Avancement », dont le statut « Terminé » clôt l'action.
+              completeViaProgress={editorEnabled && editorFields.includes("status")}
               footerAction={
                 editorEnabled ? (
                   <CreateActionButton projectId={focusedProjectId} milestoneId={focus.milestoneId} personId={focus.personId} />
@@ -333,7 +336,7 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
             <CompactActionDialogs
               modal={modal}
               onClose={() => setModal(null)}
-              fields={editor?.fields ?? DEFAULT_ACTION_EDITOR_FIELDS}
+              fields={editorFields}
               closingGuard={editor?.closingGuard === true}
               people={people}
             />
