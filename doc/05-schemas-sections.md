@@ -2849,7 +2849,7 @@ l'a ouverte, comme le legacy :
 Les clôtures compact sont datées sur l'échéance passée (`at` de `/costum/compact/done` et de
 `set_status`, avec `source=compact` qui garde les dates). Dans « Ma journée », une action à sous-tâches
 se déplie sur ses sous-tâches non cochées : glissée sur la grille, une sous-tâche prend un quart d'heure,
-et se coche si le créneau est fini, datée à sa fin (`markDone`). Un créneau se retire (« × », touche
+et se coche si le créneau est écoulé (`declare` ; la réponse le dit dans `declared`). Un créneau se retire (« × », touche
 Suppr) sur sa propre journée (`remove`).
 
 ---
