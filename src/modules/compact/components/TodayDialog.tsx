@@ -367,10 +367,9 @@ function DayView({
                       ? undefined
                       : async (item, startAt, endAt) => {
                           // Files et sélecteur : une action reçoit ses dates, une sous-tâche le temps
-                          // du créneau, cochée sur une heure passée.
-                          const request = dropRequest(item, startAt, endAt, Math.floor(Date.now() / 1000));
-                          await move.mutateAsync(request);
-                          toast.success(t(request.markDone ? "grid.placedDone" : "grid.placed", undefined, { name: item.name }));
+                          // du créneau, cochée par le serveur sur une heure passée.
+                          const { declared } = await move.mutateAsync(dropRequest(item, startAt, endAt));
+                          toast.success(t(declared ? "grid.placedDone" : "grid.placed", undefined, { name: item.name }));
                         }
                   }
                 />
