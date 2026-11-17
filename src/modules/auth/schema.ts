@@ -98,6 +98,13 @@ const AuthMenuConfigSchema = z.object({
   // module n'est pas coupé (`"kanban": false`) — règle : `isKanbanEntryVisible`
   // (modules/admin/lib/adminEntry), indépendante de `config.admin`.
   kanban: z.boolean().optional(),
+  // Entrée « Chat » : lien (nouvel onglet) vers le chat de la plateforme
+  // (instance Rocket.Chat SÉPARÉE, `getRocketChatUrl()` — PAS un chemin sous `getServerUrl()`),
+  // réservé aux admins du costum — gate : `isRocketChatEntryVisible` (modules/admin/lib/adminEntry),
+  // indépendant de `config.admin`. PAS un modal/iframe : le SDK n'expose pas de jeton de connexion
+  // pour authentifier une iframe Rocket.Chat — cf. `AuthMenu.tsx`. Comme `kanban`, ACTIF PAR
+  // DÉFAUT (absence de clé = visible) ; `false` explicite pour le désactiver sur un site.
+  rocketChat: z.boolean().optional(),
 });
 export type AuthMenuConfig = z.infer<typeof AuthMenuConfigSchema>;
 

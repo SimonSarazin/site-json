@@ -1,83 +1,79 @@
 import Cocolight from "@communecter/cocolight-api-client";
-import { getBaseUrl } from "@/lib/constant/common";
 import { KanbanApiError, KanbanAuthError, isKanbanApiError } from "@/modules/kanban/lib/kanbanErrors";
 import { isRecord } from "@/modules/kanban/types";
-import type { KanbanClient, KanbanRequestOptions, ResponseGuard } from "./kanbanClient";
-import { KANBAN_ENDPOINTS, type KanbanEndpoint } from "./kanbanEndpoints";
+import type { KanbanClient, KanbanEndpoint, KanbanFacade, KanbanRequestOptions, ResponseGuard } from "./kanbanClient";
+import { kanbanRoutePath } from "./kanbanRoutes";
 
 /**
- * Implémentation SDK du transport kanban.
- *
- * Les routes kanban ne sont pas encore dans le registre du SDK (cf. `kanbanEndpoints.ts`) : on
- * les sert par un client `ApiClient` DÉDIÉ, le « pont », construit avec ces seules routes.
- *
- * Le pont n'a pas de session propre. Avant chaque appel, il prend les jetons du client
- * principal du site. Si le SDK les rafraîchit pendant l'appel (intercepteur 401), il les rend
- * au client principal. Le jeton d'accès vit 10 minutes : sans ce retour, le polling du tableau
- * (toutes les 10 s) referait un rafraîchissement à chaque passe. Ce double rafraîchissement est
- * sûr : le jeton de rafraîchissement de Communecter n'est ni stocké ni révoqué
- * (`RefreshTokenAction`), deux clients peuvent s'en servir.
- *
- * À la livraison des routes dans le SDK, `bridgeFor` disparaît : on appelle `main.callEndpoint`.
+ * Implémentation SDK du transport kanban : les 20 routes sont dans le registre du SDK (1.0.205,
+ * `doc/41-module-kanban-sdk.md`) et servies par la façade `api.kanban.*` de l'`Api` du site.
+ * Jeton Bearer, rafraîchissement sur 401, disjoncteur, validation du corps envoyé et de la
+ * réponse (schémas `request`/`responses.200` du registre), `null` conservés (`keepNulls`), réponse
+ * non transformée (`rawResponse`), enveloppe `{result, data}` dépliée : tout cela est au SDK.
+ * Ce fichier traduit ses erreurs en `KanbanApiError` et impose la garde de type du module sur
+ * `data` — la règle UNIQUE de co-kanban : toute réponse hors contrat lève, jamais d'objet à
+ * moitié vide propagé à l'écran.
  */
+
+/** Ce que le transport utilise de l'`Api` du site : sa façade kanban. Un faux la sert dans les tests. */
+export interface KanbanSdkApi {
+  readonly kanban: KanbanFacade;
+}
 
 /**
- * Ce que le transport utilise d'un `ApiClient` : la session et l'appel d'une route. Un
- * `ApiClient` du SDK le satisfait tel quel ; les tests passent des faux sans simuler le reste.
+ * Message de l'intercepteur 401 du SDK quand le rafraîchissement du jeton échoue. Cette erreur naît
+ * DANS `callEndpoint`, dont le `catch` la ré-emballe sans `response` : statut 500, corps `null` — la
+ * forme d'une panne réseau. Seul le message la distingue.
  */
-export interface KanbanSdkClient {
-  getToken(): string | null;
-  setToken(token: string | null): void;
-  getRefreshToken(): string | null;
-  setRefreshToken(token: string | null): void;
-  callEndpoint(endpoint: string, data: object, transformResponseData: boolean, validateResponseSchema: boolean): Promise<{ data: unknown }>;
-}
-
-/** Délai d'un appel, celui de co-kanban : au-delà, l'écran propose de réessayer. */
-const KANBAN_TIMEOUT_MS = 15_000;
-
-/** Un pont par client principal : au rendu serveur, chaque requête a le sien, ramassé avec lui. */
-const bridges = new WeakMap<KanbanSdkClient, KanbanSdkClient>();
-
-function bridgeFor(main: KanbanSdkClient): KanbanSdkClient {
-  let bridge = bridges.get(main);
-  if (bridge === undefined) {
-    // Stockage mémoire (défaut du SDK) : le pont ne persiste rien, la session reste celle
-    // du client principal.
-    bridge = new Cocolight.ApiClient({ baseURL: getBaseUrl(), endpoints: [...KANBAN_ENDPOINTS], timeout: KANBAN_TIMEOUT_MS });
-    bridges.set(main, bridge);
-  }
-  return bridge;
-}
-
-/** Chemin d'une route, pour le diagnostic porté par l'erreur. */
-function routeLabel(endpoint: KanbanEndpoint): string {
-  return KANBAN_ENDPOINTS.find((entry) => entry.constant === endpoint)?.path ?? endpoint;
-}
+const REFRESH_FAILED = /rafra[iî]chissement du token/i;
 
 /**
  * Traduit une erreur du SDK en `KanbanApiError`, la seule erreur que lisent les écrans
  * (classe d'échec, raison fine, perte d'accès). Fonction PURE et exportée pour être testée.
  *
- * Ce que le SDK transmet :
+ * Ce que la façade `api.kanban.*` laisse remonter :
+ *  - `ApiAuthenticationError` (401) AVANT tout appel, quand l'`Api` du site n'est pas connectée ;
+ *  - `ApiResponseError` sur un `{result:false}` servi en HTTP 200 (refus métier du legacy) :
+ *    `responseData` est l'enveloppe, `msg` son code ;
+ *  - `ApiValidationError` quand la réponse ne passe pas le schéma `responses.200` du registre ;
  *  - `ApiClientError(message, status, details)`, `details` étant le CORPS de la réponse. Pour
  *    le kanban, c'est l'enveloppe `{result:false, msg, detail}` avec le vrai statut HTTP ;
  *  - sans réponse (réseau coupé, délai dépassé), le statut vaut 500 et le corps `null`. Un vrai
  *    500 du serveur a toujours un corps (page HTML ou JSON), même vide (`""`) : c'est ce qui
  *    sépare une panne réseau d'une panne serveur. Le délai, lui, ne se lit que dans le
- *    message d'axios (« timeout of … exceeded ») ;
+ *    message d'axios (« timeout of … exceeded ») ; un rafraîchissement de jeton raté, que dans
+ *    le sien (`REFRESH_FAILED`) — le SDK a alors remis la session du site à zéro ;
  *  - `CircuitBreakerError` (503) quand le SDK a coupé les appels après des pannes répétées ;
- *  - un 401 quand aucun jeton n'est posé, ou quand le rafraîchissement a échoué.
+ *  - un 401 quand aucun jeton n'est posé.
  *
  * Toute autre valeur levée (bug local) passe telle quelle : la classer « serveur » mentirait.
  */
 export function kanbanErrorFromSdk(error: unknown, endpoint: KanbanEndpoint): unknown {
   if (isKanbanApiError(error)) return error;
-  const url = routeLabel(endpoint);
-  if (error instanceof Cocolight.error.CircuitBreakerError) {
+  const url = kanbanRoutePath(endpoint);
+  const sdkErrors = Cocolight.error;
+  if (error instanceof sdkErrors.CircuitBreakerError) {
     return new KanbanApiError(error.message, { status: 503, code: "serverError", cause: error, url });
   }
-  if (!(error instanceof Cocolight.error.ApiClientError)) return error;
+  if (error instanceof sdkErrors.ApiAuthenticationError) {
+    return new KanbanAuthError(error.message, { status: 401, cause: error, url });
+  }
+  if (error instanceof sdkErrors.ApiResponseError) {
+    const body: unknown = error.responseData;
+    const code = isRecord(body) && typeof body.msg === "string" ? body.msg : "serverError";
+    const detail = isRecord(body) ? body.detail : body;
+    return new KanbanApiError(code, { status: error.status, code, detail, cause: error, url });
+  }
+  if (error instanceof sdkErrors.ApiValidationError) {
+    return new KanbanApiError(`Réponse hors schéma sur ${url} : ${error.messages.join(" ; ")}`, {
+      status: error.status,
+      code: "invalidResponse",
+      detail: error.details,
+      cause: error,
+      url,
+    });
+  }
+  if (!(error instanceof sdkErrors.ApiClientError)) return error;
 
   const { status, details: body } = error;
   if (isRecord(body) && body.result === false) {
@@ -85,7 +81,9 @@ export function kanbanErrorFromSdk(error: unknown, endpoint: KanbanEndpoint): un
     const options = { status, code, detail: body.detail, cause: error, url };
     return status === 401 ? new KanbanAuthError(code, options) : new KanbanApiError(code, options);
   }
-  if (status === 401) return new KanbanAuthError(error.message, { status, cause: error, url });
+  if (status === 401 || REFRESH_FAILED.test(error.message)) {
+    return new KanbanAuthError(error.message, { status: 401, cause: error, url });
+  }
   if (body === null || body === undefined) {
     const code = /timeout/i.test(error.message) ? "timeout" : "network";
     return new KanbanApiError(error.message, { status: 0, code, cause: error, url });
@@ -96,81 +94,58 @@ export function kanbanErrorFromSdk(error: unknown, endpoint: KanbanEndpoint): un
 }
 
 /**
- * Déplie l'enveloppe `{result:true, data}` et valide `data` — la règle UNIQUE de co-kanban :
- * toute réponse hors contrat lève, jamais d'objet à moitié vide propagé à l'écran. Un
- * `{result:false}` en HTTP 200 (refus métier du legacy) lève comme un refus HTTP.
+ * Valide le `data` que la façade a déplié de l'enveloppe `{result:true, data}`. Un `data` absent
+ * (réponse qui n'était pas une enveloppe : page HTML en 200, mise en file hors-ligne du SDK) ou
+ * refusé par la garde lève `invalidResponse`.
  */
-export function unwrapKanbanEnvelope<T>(payload: unknown, parse: ResponseGuard<T>, endpoint: KanbanEndpoint, status = 200): T {
-  const url = routeLabel(endpoint);
-  if (!isRecord(payload) || typeof payload.result !== "boolean") {
-    throw new KanbanApiError(`Enveloppe inattendue (${status}) sur ${url}`, { status, code: "invalidResponse", detail: payload, url });
+export function parseKanbanData<T>(data: unknown, parse: ResponseGuard<T>, endpoint: KanbanEndpoint): T {
+  const url = kanbanRoutePath(endpoint);
+  if (data === undefined || data === null) {
+    throw new KanbanApiError(`Réponse sans \`data\` sur ${url}`, { status: 200, code: "invalidResponse", detail: data, url });
   }
-  if (payload.result === false) {
-    const code = typeof payload.msg === "string" ? payload.msg : "serverError";
-    throw new KanbanApiError(code, { status, code, detail: payload.detail, url });
+  if (!parse(data)) {
+    throw new KanbanApiError(`Réponse hors contrat sur ${url}`, { status: 200, code: "invalidResponse", detail: data, url });
   }
-  if (payload.data === undefined) {
-    throw new KanbanApiError(`Enveloppe sans \`data\` (${status}) sur ${url}`, { status, code: "invalidResponse", detail: payload, url });
-  }
-  if (!parse(payload.data)) {
-    throw new KanbanApiError(`Réponse hors contrat sur ${url}`, { status, code: "invalidResponse", detail: payload.data, url });
-  }
-  return payload.data;
+  return data;
 }
 
 function abortReason(signal: AbortSignal, endpoint: KanbanEndpoint): unknown {
   return signal.reason instanceof Error
     ? signal.reason
-    : new KanbanApiError("Requête annulée", { code: "aborted", url: routeLabel(endpoint) });
+    : new KanbanApiError("Requête annulée", { code: "aborted", url: kanbanRoutePath(endpoint) });
 }
 
 /**
- * Transport kanban branché sur le client principal du site.
+ * Transport kanban branché sur la façade `api.kanban` de l'`Api` du site.
  *
- * `getMainClient` est relu à CHAQUE appel : le client du contexte peut naître après le
- * composant (initialisation asynchrone), et un client figé à la construction resterait nul.
- * `makeBridge` n'existe que pour les tests.
+ * `getApi` est relu à CHAQUE appel : l'`Api` du contexte change d'identité à la connexion et à
+ * la déconnexion, et peut naître après le composant ; une référence figée à la construction
+ * resterait nulle ou périmée.
  */
-export function createSdkKanbanClient(
-  getMainClient: () => KanbanSdkClient | null,
-  makeBridge: (main: KanbanSdkClient) => KanbanSdkClient = bridgeFor,
-): KanbanClient {
-  async function post<T>(endpoint: KanbanEndpoint, body: object, parse: ResponseGuard<T>, options: KanbanRequestOptions = {}): Promise<T> {
+export function createSdkKanbanClient(getApi: () => KanbanSdkApi | null): KanbanClient {
+  async function call<T>(
+    endpoint: KanbanEndpoint,
+    invoke: (kanban: KanbanFacade) => Promise<unknown>,
+    parse: ResponseGuard<T>,
+    options: KanbanRequestOptions = {},
+  ): Promise<T> {
     const { signal } = options;
     if (signal?.aborted) throw abortReason(signal, endpoint);
-    const main = getMainClient();
-    if (main === null) {
-      throw new KanbanAuthError("Client API indisponible", { status: 401, url: routeLabel(endpoint) });
+    const api = getApi();
+    if (api === null) {
+      throw new KanbanAuthError("Client API indisponible", { status: 401, url: kanbanRoutePath(endpoint) });
     }
 
-    const bridge = makeBridge(main);
-    const accessBefore = main.getToken();
-    const refreshBefore = main.getRefreshToken();
-    if (bridge.getToken() !== accessBefore) bridge.setToken(accessBefore);
-    if (bridge.getRefreshToken() !== refreshBefore) bridge.setRefreshToken(refreshBefore);
-
-    let response: { data: unknown };
+    let data: unknown;
     try {
-      // `false, false` : ni `_transformData` (normalisations des entités legacy, sans objet
-      // ici), ni validation AJV de la réponse (le registre du pont n'en déclare pas).
-      response = await bridge.callEndpoint(endpoint, { ...body }, false, false);
+      data = await invoke(api.kanban);
     } catch (error) {
       throw kanbanErrorFromSdk(error, endpoint);
-    } finally {
-      // Jetons rafraîchis par le SDK pendant l'appel : on les rend au client principal. Un
-      // `null` (rafraîchissement raté, session du pont remise à zéro) ne remonte PAS : la
-      // déconnexion du site n'est pas l'affaire du kanban, le client principal la constatera.
-      const accessAfter = bridge.getToken();
-      if (accessAfter !== null && accessAfter !== accessBefore) main.setToken(accessAfter);
-      const refreshAfter = bridge.getRefreshToken();
-      if (refreshAfter !== null && refreshAfter !== refreshBefore) main.setRefreshToken(refreshAfter);
     }
 
     if (signal?.aborted) throw abortReason(signal, endpoint);
-    // Le pont n'a pas de gestionnaire hors ligne : une mise en file n'arrive pas. Si elle
-    // arrivait, `data` vaudrait `null` et l'enveloppe lèverait `invalidResponse`.
-    return unwrapKanbanEnvelope(response.data, parse, endpoint);
+    return parseKanbanData(data, parse, endpoint);
   }
 
-  return { post };
+  return { call };
 }

@@ -74,3 +74,19 @@ export function isKanbanEntryVisible(
   if (levelSatisfies(resolveAdminAccessLevel(me, entity), "siteAdmin")) return true;
   return contextType === "organizations" ? entity?.isMember?.() === true : entity?.isContributor?.() === true;
 }
+
+/**
+ * L'entrée « Chat » du menu avatar (lien externe, nouvel onglet, vers le chat de la plateforme)
+ * doit-elle être visible ? ACTIF PAR DÉFAUT, comme `kanban` : `config.auth.menu.rocketChat` n'a
+ * besoin d'AUCUNE clé pour être visible ; seul un `false` explicite le désactive sur un site.
+ * INDÉPENDANT de `admin.enabled`/`access.min` (le back-office peut rester désactivé), réservé aux
+ * admins du costum (siteAdmin, superAdmin compris) — pas de slug de carrier requis (lien générique).
+ */
+export function isRocketChatEntryVisible(
+  config: Pick<SiteConfig, "auth"> | null | undefined,
+  me: MeLike | null | undefined,
+  entity: CarrierLike | null | undefined,
+): boolean {
+  if (config?.auth?.menu?.rocketChat === false) return false;
+  return levelSatisfies(resolveAdminAccessLevel(me, entity), "siteAdmin");
+}
