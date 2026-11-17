@@ -5,10 +5,9 @@ export const KANBAN_BOARD_TYPE_IDS = ["actions", "roles"] as const;
 export type KanbanBoardTypeId = (typeof KANBAN_BOARD_TYPE_IDS)[number];
 
 /**
- * Bloc de config du module kanban AU NIVEAU DU SITE (`config.kanban`).
+ * Réglages du module kanban AU NIVEAU DU SITE (`config.kanban` quand c'est un objet).
  *
- * Sa présence suffit à monter `/kanban` (cf. `routes.tsx`) : `"kanban": {}` propose les deux
- * kanbans de l'élément porteur. `boards` restreint la liste et fixe leur ordre à l'écran.
+ * `boards` restreint la liste des kanbans proposés sur `/kanban` et fixe leur ordre à l'écran.
  * Zod ne relit pas la config à l'exécution : le code reste défensif (`visibleBoardTypes`).
  */
 export const KanbanConfigSchema = z.object({
@@ -19,3 +18,20 @@ export const KanbanConfigSchema = z.object({
     .optional(),
 });
 export type KanbanConfig = z.infer<typeof KanbanConfigSchema>;
+
+/**
+ * `config.kanban` : le module est ACTIF PAR DÉFAUT sur tous les sites. Absent, `true` ou un objet
+ * de réglages : actif ; `false` : coupé (ni routes `/kanban`, ni entrée du menu du compte).
+ */
+export const KanbanSiteConfigSchema = z.union([z.boolean(), KanbanConfigSchema]);
+export type KanbanSiteConfig = z.infer<typeof KanbanSiteConfigSchema>;
+
+/**
+ * Réglages effectifs du module, ou `null` s'il est coupé (`"kanban": false`). L'UNIQUE lecture de
+ * `config.kanban` : routes, écran de liste et menu du compte doivent dire la même chose. Pure et
+ * testée.
+ */
+export function resolveKanbanConfig(value: KanbanSiteConfig | null | undefined): KanbanConfig | null {
+  if (value === false) return null;
+  return value === true || value === undefined || value === null ? {} : value;
+}

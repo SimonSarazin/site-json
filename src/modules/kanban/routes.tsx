@@ -3,6 +3,7 @@ import { lazy } from "vite-preload";
 import type { ModuleRouteFactory } from "@/lib/modules";
 import { Spinner } from "@/components/ui/spinner";
 import { actionsChildRoutes, type ActionsViewId } from "./lib/kanbanPaths";
+import { resolveKanbanConfig } from "./schema";
 // Garde les boîtes paresseuses du module dans ce chunk d'entrée (cf. `lazyDialogs.ts`).
 import "./lazyDialogs";
 
@@ -64,13 +65,13 @@ function withViewFallback(element: ReactNode): ReactNode {
  * Routes du module kanban : `/kanban` (liste), `/kanban/actions` et ses vues (Tableau, Liste,
  * Table, Chronologie, Vue d'ensemble, Jalons), `/kanban/roles`.
  *
- * **Gate sur `config.kanban`** : le module est `core`, donc découvert sur TOUS les sites. Sans
- * ce gate, `/kanban` serait montée partout et court-circuiterait le catch-all du site (même
- * raison qu'`aac/routes.tsx`). Le porteur du site (organisation ou projet), lui, se vérifie
- * dans la page : la fabrique ne connaît que la config.
+ * **Actif par défaut** sur tous les sites (`resolveKanbanConfig`) : `"kanban": false` coupe le
+ * module, et `/kanban` retombe alors sur le catch-all du site. Le porteur du site (organisation ou
+ * projet), lui, se vérifie dans la page : la fabrique ne connaît que la config. Aucune page de
+ * config n'occupe `/kanban` (vérifié sur les configs du parc le 12/11/2026).
  */
 export const routes: ModuleRouteFactory = (_queryClient, config) => {
-  if (!config?.kanban) return [];
+  if (resolveKanbanConfig(config?.kanban) === null) return [];
   return [
     { path: "kanban", element: withFallback(<KanbanHomePage />) },
     // La page est le PARENT des vues : son en-tête, son instantané et sa recherche restent montés

@@ -93,10 +93,10 @@ const AuthMenuConfigSchema = z.object({
   showName: z.boolean().optional(),
   showDropdownHeader: z.boolean().optional(),
   loginLabel: LocalizedString.optional(),
-  // Entrée « Kanban » (opt-in). Module `kanban` actif : la page `/kanban` du site, pour les admins,
-  // membres et contributeurs du porteur. Sinon : la vue actions de la plateforme
-  // (`<serverUrl>/#@<costumSlug>.view.actions`, nouvel onglet), admins du costum seulement —
-  // règle : `resolveKanbanEntry` (modules/admin/lib/adminEntry), indépendante de `config.admin`.
+  // Entrée « Kanban » vers la page `/kanban` du site : AFFICHÉE PAR DÉFAUT (absente = `true`), `false`
+  // la masque. Montrée aux admins, membres et contributeurs d'un porteur organisation ou projet, si le
+  // module n'est pas coupé (`"kanban": false`) — règle : `isKanbanEntryVisible`
+  // (modules/admin/lib/adminEntry), indépendante de `config.admin`.
   kanban: z.boolean().optional(),
 });
 export type AuthMenuConfig = z.infer<typeof AuthMenuConfigSchema>;

@@ -382,7 +382,7 @@ restent utilisées comme défaut si le bloc `menu` est absent.
 | `showName` | `boolean` | Afficher le nom de l'utilisateur à côté de l'avatar |
 | `showDropdownHeader` | `boolean` | Afficher un en-tête nom + email dans le dropdown |
 | `loginLabel` | `LocalizedString` | Libellé du bouton « Se connecter » — surchargé par la prop `loginLabel` du header |
-| `kanban` | `boolean` | Opt-in : entrée « Kanban ». Module `kanban` actif : la page `/kanban` du site (admins, membres, contributeurs du porteur) ; sinon, nouvel onglet vers la vue actions de la plateforme (admins du costum) — règle `resolveKanbanEntry` (modules/admin), détails dans [doc/30-module-admin.md](30-module-admin.md) |
+| `kanban` | `boolean` | Entrée « Kanban » vers la page `/kanban` du site, **affichée par défaut** (absente = `true`) ; `false` la masque. Montrée aux admins, membres et contributeurs d'un porteur organisation ou projet, si le module n'est pas coupé (`"kanban": false`) — règle `isKanbanEntryVisible` (modules/admin), détails dans [doc/30-module-admin.md](30-module-admin.md) |
 
 Le `tone` (défaut / onColor) et le `loginVariant` (ghost / solid / outline)
 restent couplés au design du header (props du composant), pas à `config.auth.menu`.

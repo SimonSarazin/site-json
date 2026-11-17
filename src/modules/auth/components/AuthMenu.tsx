@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router";
-import { ChevronDown, ExternalLink, User, LogOut, ShieldCheck, SquareKanban } from "lucide-react";
+import { ChevronDown, User, LogOut, ShieldCheck, SquareKanban } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,9 +13,9 @@ import { useT } from "@/hooks/useT";
 import { useLoadNamespace } from "@/hooks/useLoadNamespace";
 import { cn } from "@/lib/utils";
 import type { LocalizedString } from "@/types/site-schema";
-import { getServerUrl } from "@/lib/constant/common";
 import { useCocolight } from "@/hooks/useCocolight";
-import { isAdminEntryVisible, resolveKanbanEntry } from "@/modules/admin/lib/adminEntry";
+import { isAdminEntryVisible, isKanbanEntryVisible } from "@/modules/admin/lib/adminEntry";
+import { KANBAN_HOME_PATH } from "@/modules/kanban/lib/kanbanPaths";
 import { useAuthActions } from "../hooks/useAuthActions";
 import { CurrentUserAvatar } from "./CurrentUserAvatar";
 import { LoginButton } from "./LoginButton";
@@ -82,26 +82,16 @@ export function AuthMenu({
   // Rendu sous ClientOnly (les droits ne sont connus qu'hydraté) → pas de flash SSR.
   const { me, entity, contextType } = useCocolight();
   const showAdmin = isConnected && isAdminEntryVisible(config, me, entity);
-  const kanbanEntry = isConnected ? resolveKanbanEntry(config, me, entity, { costumSlug: entity?.slug, contextType, serverUrl: getServerUrl() }) : null;
+  const showKanban = isConnected && isKanbanEntryVisible(config, me, entity, contextType);
   // Lien kanban UNIQUE, habillé en asChild par les deux layouts (stack mobile / dropdown
-  // desktop) : toute évolution (rel, aria, tracking) reste mono-source. Module actif : la page
-  // `/kanban` du site, dans le même onglet. Sinon, l'ancien lien vers la plateforme : le span
-  // sr-only annonce la sortie — l'icône est aria-hidden et, dans le dropdown, Radix pose
-  // role="menuitem" sur l'ancre, ce qui masque son rôle de lien aux lecteurs d'écran.
-  const kanbanLink =
-    kanbanEntry?.kind === "module" ? (
-      <Link to={kanbanEntry.to}>
-        <SquareKanban className="mr-2 h-4 w-4" />
-        {t("Kanban")}
-      </Link>
-    ) : kanbanEntry?.kind === "platform" ? (
-      <a href={kanbanEntry.href} target="_blank" rel="noopener noreferrer">
-        <SquareKanban className="mr-2 h-4 w-4" />
-        {t("Kanban")}
-        <span className="sr-only">{t("(nouvel onglet, sur la plateforme)")}</span>
-        <ExternalLink className="ml-auto size-3 opacity-60" aria-hidden="true" />
-      </a>
-    ) : null;
+  // desktop) : toute évolution (aria, tracking) reste mono-source. Un vrai lien (`Link`) : il
+  // s'ouvre aussi dans un nouvel onglet au clic du milieu.
+  const kanbanLink = showKanban ? (
+    <Link to={KANBAN_HOME_PATH}>
+      <SquareKanban className="mr-2 h-4 w-4" />
+      {t("Kanban")}
+    </Link>
+  ) : null;
 
   // Précédence : config (bascule tous les headers) > prop (défaut du header) > défaut.
   const menuCfg = config.auth?.menu;

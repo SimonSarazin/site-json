@@ -1,7 +1,6 @@
 import type { AdminAccessLevel } from "../schema";
 import type { SiteConfig } from "@/types/site-schema";
-import { KANBAN_HOME_PATH } from "@/modules/kanban/lib/kanbanPaths";
-import { platformKanbanUrl } from "./platformKanbanUrl";
+import { resolveKanbanConfig } from "@/modules/kanban/schema";
 
 const RANK: Record<AdminAccessLevel, number> = {
   entityAdmin: 1,
@@ -51,48 +50,27 @@ interface CarrierMemberLike extends CarrierLike {
 }
 
 /**
- * Cible de l'entrée « Kanban » du menu avatar : la page `/kanban` du module (même onglet), ou
- * l'ancien lien vers la vue actions de la plateforme (nouvel onglet).
- */
-export type KanbanEntry = { kind: "module"; to: string } | { kind: "platform"; href: string };
-
-export interface KanbanEntryContext {
-  /** Slug du carrier (`entity.slug`) : sans lui, pas de lien vers la plateforme. */
-  costumSlug: string | null | undefined;
-  /** Type de l'élément porteur (`useCocolight().contextType`). */
-  contextType: string | null | undefined;
-  /** Base de la plateforme (`getServerUrl()`), pour l'ancien lien. */
-  serverUrl: string;
-}
-
-/**
- * L'entrée « Kanban » du menu avatar, ou `null` si elle n'a pas lieu d'être. Opt-in
- * `config.auth.menu.kanban`, INDÉPENDANT de `admin.enabled`/`access.min` (le back-office peut
- * rester désactivé).
+ * L'entrée « Kanban » du menu avatar (vers la page `/kanban` du site, même onglet) doit-elle être
+ * visible ? Elle l'est PAR DÉFAUT, sans rien déclarer en config, INDÉPENDAMMENT de
+ * `admin.enabled`/`access.min` :
  *
- * - **Module `kanban` actif** (`config.kanban`) : l'entrée mène à `/kanban`, dans le même onglet,
- *   en remplacement de l’ancien lien (RFC kanban, Q8). Elle est montrée à qui le serveur ouvre le
- *   tableau : admins du porteur (superAdmin compris), membres d'une organisation, contributeurs
- *   d'un projet (Q5). Seuls une organisation et un projet ont un kanban : ailleurs, rien.
- * - **Sans le module** : l'ancien lien vers la vue actions de la plateforme, réservé aux admins du
- *   costum, et jamais sans slug de carrier résolu (pas de lien cassé).
+ * - `"auth": { "menu": { "kanban": false } }` la masque ; `"kanban": false` (module coupé) aussi,
+ *   puisque `/kanban` n'est alors pas montée ;
+ * - seuls une organisation et un projet ont un kanban : sur un autre porteur, rien ;
+ * - elle est montrée à qui le serveur ouvre le tableau : admins du porteur (superAdmin compris),
+ *   membres d'une organisation, contributeurs d'un projet (RFC kanban, Q5).
  *
  * Le serveur reste juge : un membre que la page refuserait (lien en attente de validation) y lit
  * « Réservé aux membres ».
  */
-export function resolveKanbanEntry(
+export function isKanbanEntryVisible(
   config: Pick<SiteConfig, "auth" | "kanban"> | null | undefined,
   me: MeLike | null | undefined,
   entity: CarrierMemberLike | null | undefined,
-  { costumSlug, contextType, serverUrl }: KanbanEntryContext,
-): KanbanEntry | null {
-  if (!config?.auth?.menu?.kanban) return null;
-  const isAdmin = levelSatisfies(resolveAdminAccessLevel(me, entity), "siteAdmin");
-  if (config.kanban) {
-    if (contextType !== "organizations" && contextType !== "projects") return null;
-    const linked = contextType === "organizations" ? entity?.isMember?.() === true : entity?.isContributor?.() === true;
-    return isAdmin || linked ? { kind: "module", to: KANBAN_HOME_PATH } : null;
-  }
-  if (!costumSlug || !isAdmin) return null;
-  return { kind: "platform", href: platformKanbanUrl(serverUrl, costumSlug) };
+  contextType: string | null | undefined,
+): boolean {
+  if (config?.auth?.menu?.kanban === false || resolveKanbanConfig(config?.kanban) === null) return false;
+  if (contextType !== "organizations" && contextType !== "projects") return false;
+  if (levelSatisfies(resolveAdminAccessLevel(me, entity), "siteAdmin")) return true;
+  return contextType === "organizations" ? entity?.isMember?.() === true : entity?.isContributor?.() === true;
 }

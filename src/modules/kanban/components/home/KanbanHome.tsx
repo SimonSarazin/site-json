@@ -6,7 +6,7 @@ import { useContextBoard } from "@/modules/kanban/hooks/useContextBoard";
 import { useCurrentUserId, useKanbanHydrated } from "@/modules/kanban/hooks/useKanbanSession";
 import { useRoles } from "@/modules/kanban/hooks/useRoles";
 import { kanbanAccessState, type KanbanAccessState } from "@/modules/kanban/lib/accessState";
-import type { KanbanBoardTypeId } from "@/modules/kanban/schema";
+import { resolveKanbanConfig, type KanbanBoardTypeId } from "@/modules/kanban/schema";
 import type { BoardCreateResult } from "@/modules/kanban/types";
 import { BoardFlow, BoardFlowSkeleton } from "./BoardFlow";
 import { BoardTile, BoardTileFooter } from "./BoardTile";
@@ -29,7 +29,7 @@ export function KanbanHome() {
   const board = useContextBoard();
   const { parent, parentName, query } = board;
   const state = kanbanAccessState({ hydrated, userId, parent, error: query.error, loaded: query.data !== undefined });
-  const types = visibleBoardTypes(config.kanban, parent?.parentType ?? "projects");
+  const types = visibleBoardTypes(resolveKanbanConfig(config.kanban), parent?.parentType ?? "projects");
   const name = parentName ?? String(t("home.thisCollective"));
 
   return (

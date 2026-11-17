@@ -3,11 +3,11 @@ import {
   levelSatisfies,
   resolveAdminAccessLevel,
   isAdminEntryVisible,
-  resolveKanbanEntry,
+  isKanbanEntryVisible,
 } from "./adminEntry";
 
 type Config = Parameters<typeof isAdminEntryVisible>[0];
-type KanbanConfig = Parameters<typeof resolveKanbanEntry>[0];
+type KanbanConfig = Parameters<typeof isKanbanEntryVisible>[0];
 
 /** Config minimale — cast : enabled/access sont posés par les défauts zod à la validation. */
 function cfg(admin: Record<string, unknown> | undefined): Config {
@@ -108,71 +108,51 @@ describe("isAdminEntryVisible — même gate que la page /admin", () => {
   });
 });
 
-/** Config kanban minimale — typée telle quelle (tous les champs d'AuthConfig sont optionnels). */
-function kanbanCfg(kanban?: boolean, module = false): KanbanConfig {
-  return { auth: { menu: { kanban } }, ...(module ? { kanban: {} } : {}) };
+/** Config kanban minimale : `menu` = `auth.menu.kanban`, `module` = `config.kanban` (absents par défaut). */
+function kanbanCfg({ menu, module }: { menu?: boolean; module?: boolean | object } = {}): KanbanConfig {
+  return { ...(menu === undefined ? {} : { auth: { menu: { kanban: menu } } }), ...(module === undefined ? {} : { kanban: module }) } as KanbanConfig;
 }
-
-const SERVER = "https://www.communecter.org/";
-const PLATFORM = { kind: "platform", href: "https://www.communecter.org/#@tiersLieux.view.actions" };
-const MODULE = { kind: "module", to: "/kanban" };
-const context = (contextType: string | null, costumSlug: string | null = "tiersLieux") => ({ costumSlug, contextType, serverUrl: SERVER });
 
 const orgMember = { isAdmin: () => false, isMember: () => true };
 const projectContributor = { isAdmin: () => false, isContributor: () => true };
 const outsider = { isAdmin: () => false, isMember: () => false, isContributor: () => false };
 
-describe("resolveKanbanEntry — sans le module : l’ancien lien vers la plateforme, admins du costum", () => {
-  it("opt-in absent ou false → aucune entrée, même pour un superAdmin", () => {
-    expect(resolveKanbanEntry(kanbanCfg(undefined), superAdmin, carrierAdmin, context("projects"))).toBeNull();
-    expect(resolveKanbanEntry(kanbanCfg(false), superAdmin, carrierAdmin, context("projects"))).toBeNull();
-    expect(resolveKanbanEntry(kanbanCfg(false, true), superAdmin, carrierAdmin, context("projects"))).toBeNull();
-    expect(resolveKanbanEntry({}, superAdmin, carrierAdmin, context("projects"))).toBeNull();
-    expect(resolveKanbanEntry(null, superAdmin, carrierAdmin, context("projects"))).toBeNull();
+describe("isKanbanEntryVisible — affichée par défaut, `auth.menu.kanban: false` la masque", () => {
+  it("rien en config : visible pour un membre, un contributeur, un admin ou un superAdmin", () => {
+    expect(isKanbanEntryVisible({}, lambda, orgMember, "organizations")).toBe(true);
+    expect(isKanbanEntryVisible(null, lambda, projectContributor, "projects")).toBe(true);
+    expect(isKanbanEntryVisible(kanbanCfg(), lambda, carrierAdmin, "projects")).toBe(true);
+    expect(isKanbanEntryVisible(kanbanCfg(), superAdmin, null, "organizations")).toBe(true);
+    expect(isKanbanEntryVisible(kanbanCfg(), adminPlatform, null, "projects")).toBe(true);
   });
 
-  it("indépendant du back-office : le lien de la plateforme sans aucun bloc `admin` en config", () => {
-    expect(resolveKanbanEntry(kanbanCfg(true), lambda, carrierAdmin, context("organizations"))).toEqual(PLATFORM);
+  it("`auth.menu.kanban: false` → masquée, même pour un superAdmin ; `true` = le défaut", () => {
+    expect(isKanbanEntryVisible(kanbanCfg({ menu: false }), superAdmin, carrierAdmin, "projects")).toBe(false);
+    expect(isKanbanEntryVisible(kanbanCfg({ menu: true }), lambda, orgMember, "organizations")).toBe(true);
   });
 
-  it("sans slug de carrier résolu → aucune entrée (jamais de lien cassé)", () => {
-    expect(resolveKanbanEntry(kanbanCfg(true), superAdmin, carrierAdmin, context("projects", ""))).toBeNull();
-    expect(resolveKanbanEntry(kanbanCfg(true), superAdmin, carrierAdmin, context("projects", null))).toBeNull();
+  it("module coupé (`\"kanban\": false`) → masquée : `/kanban` n'est pas montée", () => {
+    expect(isKanbanEntryVisible(kanbanCfg({ module: false }), superAdmin, carrierAdmin, "projects")).toBe(false);
+    expect(isKanbanEntryVisible(kanbanCfg({ menu: true, module: false }), superAdmin, carrierAdmin, "projects")).toBe(false);
+    // Des réglages du module ne le coupent pas.
+    expect(isKanbanEntryVisible(kanbanCfg({ module: { boards: ["actions"] } }), lambda, orgMember, "organizations")).toBe(true);
   });
 
-  it("niveau requis siteAdmin : admin du carrier et superAdmin, ni membre ni lambda", () => {
-    expect(resolveKanbanEntry(kanbanCfg(true), superAdmin, null, context("projects"))).toEqual(PLATFORM);
-    expect(resolveKanbanEntry(kanbanCfg(true), adminPlatform, null, context("projects"))).toEqual(PLATFORM);
-    expect(resolveKanbanEntry(kanbanCfg(true), lambda, orgMember, context("organizations"))).toBeNull();
-    expect(resolveKanbanEntry(kanbanCfg(true), lambda, carrierNotAdmin, context("projects"))).toBeNull();
-    expect(resolveKanbanEntry(kanbanCfg(true), null, null, context("projects"))).toBeNull();
-  });
-});
-
-describe("resolveKanbanEntry — module `kanban` actif : la page /kanban du site, en remplacement", () => {
-  it("membre d’une organisation, contributeur d’un projet, admin ou superAdmin : /kanban", () => {
-    expect(resolveKanbanEntry(kanbanCfg(true, true), lambda, orgMember, context("organizations"))).toEqual(MODULE);
-    expect(resolveKanbanEntry(kanbanCfg(true, true), lambda, projectContributor, context("projects"))).toEqual(MODULE);
-    expect(resolveKanbanEntry(kanbanCfg(true, true), lambda, carrierAdmin, context("projects"))).toEqual(MODULE);
-    expect(resolveKanbanEntry(kanbanCfg(true, true), superAdmin, null, context("organizations"))).toEqual(MODULE);
+  it("indépendante du back-office : visible sans aucun bloc `admin` en config", () => {
+    expect(isKanbanEntryVisible(kanbanCfg(), lambda, carrierAdmin, "organizations")).toBe(true);
   });
 
-  it("le lien de la plateforme n’est plus proposé, même à un admin", () => {
-    expect(resolveKanbanEntry(kanbanCfg(true, true), superAdmin, carrierAdmin, context("projects"))).not.toEqual(PLATFORM);
-  });
-
-  it("ni membre, ni contributeur, ni admin → aucune entrée (la page le refuserait)", () => {
-    expect(resolveKanbanEntry(kanbanCfg(true, true), lambda, outsider, context("organizations"))).toBeNull();
+  it("ni membre, ni contributeur, ni admin → masquée (la page le refuserait)", () => {
+    expect(isKanbanEntryVisible(kanbanCfg(), lambda, outsider, "organizations")).toBe(false);
+    expect(isKanbanEntryVisible(kanbanCfg(), lambda, carrierNotAdmin, "projects")).toBe(false);
+    expect(isKanbanEntryVisible(kanbanCfg(), null, null, "projects")).toBe(false);
     // La règle du TYPE : un membre d'organisation n'est pas contributeur d'un projet.
-    expect(resolveKanbanEntry(kanbanCfg(true, true), lambda, orgMember, context("projects"))).toBeNull();
+    expect(isKanbanEntryVisible(kanbanCfg(), lambda, orgMember, "projects")).toBe(false);
   });
 
-  it("porteur sans kanban (ni organisation ni projet) → aucune entrée", () => {
-    expect(resolveKanbanEntry(kanbanCfg(true, true), superAdmin, carrierAdmin, context("citoyens"))).toBeNull();
-    expect(resolveKanbanEntry(kanbanCfg(true, true), superAdmin, carrierAdmin, context(null))).toBeNull();
-  });
-
-  it("le slug du carrier ne compte plus : la page est sur le site", () => {
-    expect(resolveKanbanEntry(kanbanCfg(true, true), lambda, orgMember, context("organizations", null))).toEqual(MODULE);
+  it("porteur sans kanban (ni organisation ni projet) → masquée, même pour un superAdmin", () => {
+    expect(isKanbanEntryVisible(kanbanCfg(), superAdmin, carrierAdmin, "citoyens")).toBe(false);
+    expect(isKanbanEntryVisible(kanbanCfg(), superAdmin, carrierAdmin, "events")).toBe(false);
+    expect(isKanbanEntryVisible(kanbanCfg(), superAdmin, carrierAdmin, null)).toBe(false);
   });
 });

@@ -17,24 +17,30 @@ branchement sur le SDK, une fois les routes livrées ([doc 41](41-module-kanban-
 
 ## 1. Activer le module
 
+Le module est **actif par défaut** sur tous les sites (depuis le 12/11/2026) : rien à déclarer.
+
 ```json
-"kanban": {}
+"kanban": false                     // coupe le module sur ce site
+"kanban": { "boards": ["actions"] } // le règle (`true` ou `{}` = le défaut)
 ```
 
-- Sa présence monte `/kanban`, `/kanban/actions` et ses vues (`liste`, `table`, `chronologie`,
+- Actif, il monte `/kanban`, `/kanban/actions` et ses vues (`liste`, `table`, `chronologie`,
   `vue-ensemble`, `jalons`), la fiche d'une carte sous chaque vue (`/kanban/actions/carte/:cardId`,
-  `/kanban/actions/liste/carte/:cardId`…) et `/kanban/roles` (`routes.tsx`). Sans elle, ces URL tombent
-  sur le catch-all du site, comme `aac`.
-- `"boards": ["actions"]` restreint les kanbans proposés et fixe leur ordre (`schema.ts`).
-- **Entrée de menu** : avec `"auth": { "menu": { "kanban": true } }`, l'entrée « Kanban » du menu du compte
-  (avatar, et menu mobile) mène à `/kanban`, dans le même onglet, à la place de l'ancien lien vers la vue
-  actions de la plateforme. Elle est montrée aux admins du porteur, aux membres d'une organisation et aux
-  contributeurs d'un projet (`resolveKanbanEntry`, [doc 30](30-module-admin.md)). Sans le module, l'entrée
-  garde l'ancien lien, pour les admins du costum (cas de `tiers-lieux`).
-- **Prérequis** :
+  `/kanban/actions/liste/carte/:cardId`…) et `/kanban/roles` (`routes.tsx`). Coupé, ces URL tombent sur
+  le catch-all du site. La seule lecture de `config.kanban` est `resolveKanbanConfig` (`schema.ts`).
+- `"boards": ["actions"]` restreint les kanbans proposés et fixe leur ordre.
+- **Entrée de menu** : l'entrée « Kanban » du menu du compte (avatar, et menu mobile) est **affichée par
+  défaut** et mène à `/kanban`, dans le même onglet. `"auth": { "menu": { "kanban": false } }` la masque
+  (les pages restent ouvertes par leur adresse). Elle est montrée aux admins du porteur, aux membres d'une
+  organisation et aux contributeurs d'un projet, jamais sur un autre porteur (`isKanbanEntryVisible`,
+  [doc 30](30-module-admin.md)). Elle remplace l'ancien lien vers la vue actions de la plateforme.
+- **Prérequis**, sur chaque site :
   - le porteur du site est une **organisation** ou un **projet** (`useCocolight().contextType`). Sinon
-    la page dit « Pas de kanban sur ce site » ;
-  - le domaine du site passe le CORS des routes kanban (§4).
+    la page dit « Pas de kanban sur ce site », et l'entrée de menu n'apparaît pas ;
+  - le backend sert les routes `/costum/kanban-*` (modules costum et citizenToolKit, branches
+    `judi-kanban`) : à déployer avant le front, sans quoi les pages du kanban échouent ;
+  - le domaine du site passe le CORS des routes kanban (§4) : les `*.00.re` par défaut, un domaine
+    propre doit être déclaré.
 
 ## 2. Ce que voit le visiteur
 
