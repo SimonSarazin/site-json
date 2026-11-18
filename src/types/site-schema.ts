@@ -1709,6 +1709,7 @@ import {
 import { CoFormSectionSchema } from "@/modules/coform/schema";
 import { ToolsCatalogSectionSchema } from "@/modules/toolsCatalog/schema";
 import { CompactDashboardSectionSchema } from "@/modules/compact/schema";
+import { MyTimeSectionSchema } from "@/modules/mytime/schema";
 import {
   AacConfigSchema,
   AacDirectorySectionSchema,
@@ -1835,6 +1836,7 @@ export const Section = z.discriminatedUnion("type", [
   CoFormSectionSchema,
   ToolsCatalogSectionSchema,
   CompactDashboardSectionSchema,
+  MyTimeSectionSchema,
   AacDirectorySectionSchema,
   AacHighlightSectionSchema,
   DataObservatorySectionSchema,

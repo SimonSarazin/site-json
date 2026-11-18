@@ -89,6 +89,7 @@ const LazySections: {
   coform: lazy(() => import("@/modules/coform/components/CoFormSection")),
   toolsCatalog: lazy(() => import("@/modules/toolsCatalog/sections/ToolsCatalogSection")),
   compactDashboard: lazy(() => import("@/modules/compact/sections/CompactDashboardSection")),
+  myTime: lazy(() => import("@/modules/mytime/sections/MyTimeSection")),
   "aac-directory": lazy(() => import("@/modules/aac/sections/AacDirectorySection")),
   "aac-highlight": lazy(() => import("@/modules/aac/sections/AacHighlightSection")),
   actions: lazy(() => import("@/modules/cagnotte/components/sections/ActionsSection")),

@@ -84,6 +84,16 @@
         "visibility": {
           "auth": "required"
         }
+      },
+      {
+        "label": {
+          "fr": "MyTime",
+          "en": "MyTime"
+        },
+        "path": "/mytime",
+        "visibility": {
+          "auth": "required"
+        }
       }
     ],
     "sticky": true,
@@ -878,6 +888,21 @@
               "closingGuard": true
             }
           }
+        }
+      ]
+    },
+    {
+      "path": "/mytime",
+      "title": {
+        "fr": "MyTime — Open Atlas",
+        "en": "MyTime — Open Atlas"
+      },
+      "layout": "fullwidth",
+      "hideFooter": true,
+      "sections": [
+        {
+          "type": "myTime",
+          "id": "mytime"
         }
       ]
     },
