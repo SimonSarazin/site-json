@@ -13,7 +13,7 @@
 > [Module Ampli](../doc/22-module-ampli.md) · [Module formEngine](../doc/28-module-formengine.md) ·
 > [Module CoForm](../doc/21-module-coform.md). Mémoire : `[[project-tiers-lieux]]`.
 
-Dernière mise à jour : **2026-11-17** (suites de la revue de la MR 125 : hero en débord, onglet admin « Formulaires », agenda des fiches, cf. §9 17/11bis ; `/actualites` : « Événements » en premier onglet, cf. §9 17/11). Précédent : **2026-11-16** (onglet admin « Formulaires » : 6 formulaires d'usages, filtres par réponse, périmètre de `/lieux`, cf. §9 16/11bis ; hero en débord, filtres et onglet « Sourcés » au référencement, périmètre source + référencement à la place du tag `TiersLieux`, cf. §9 16/11). Précédent : **2026-11-13** (onglet « Événements » des fiches organisation et projet : même agenda que `/actualites`, cf. §9 13/11). Précédent : **2026-11-12** (onglet admin « Formulaires » : réponses des tiers-lieux aux formulaires du Navigateur et envoi d'e-mail, cf. §9 12/11). Précédent : **2026-11-04** (`/services` et hero : suites de la revue de la MR 119, cf. §9 04/11). Précédent : **2026-10-23** (bouton « Mes promesses » du header : suites de la revue de la MR `aac-dev`, commitées et poussées, cf. §9). Précédent : **2026-10-07**, `/reservation` : aperçu des ressources après le hero, 5 cartes sur une ligne desktop, lien vers l’annuaire complet ; `section-lieux` retirée de cette page.
+Dernière mise à jour : **2026-11-18** (outil de migration du référencement : `tools/tiers-lieux/reference-tierslieux-tag.mjs`, préalable en base au périmètre « sourcés ou référencés » de la MR 125, cf. §9 18/11). Précédent : **2026-11-17** (suites de la revue de la MR 125 : hero en débord, onglet admin « Formulaires », agenda des fiches, cf. §9 17/11bis ; `/actualites` : « Événements » en premier onglet, cf. §9 17/11). Précédent : **2026-11-16** (onglet admin « Formulaires » : 6 formulaires d'usages, filtres par réponse, périmètre de `/lieux`, cf. §9 16/11bis ; hero en débord, filtres et onglet « Sourcés » au référencement, périmètre source + référencement à la place du tag `TiersLieux`, cf. §9 16/11). Précédent : **2026-11-13** (onglet « Événements » des fiches organisation et projet : même agenda que `/actualites`, cf. §9 13/11). Précédent : **2026-11-12** (onglet admin « Formulaires » : réponses des tiers-lieux aux formulaires du Navigateur et envoi d'e-mail, cf. §9 12/11). Précédent : **2026-11-04** (`/services` et hero : suites de la revue de la MR 119, cf. §9 04/11). Précédent : **2026-10-23** (bouton « Mes promesses » du header : suites de la revue de la MR `aac-dev`, commitées et poussées, cf. §9). Précédent : **2026-10-07**, `/reservation` : aperçu des ressources après le hero, 5 cartes sur une ligne desktop, lien vers l’annuaire complet ; `section-lieux` retirée de cette page.
 
 ---
 
@@ -63,6 +63,7 @@ lieux**, pas un plan de rattrapage.
 | 16/11 | Mirana | Onglet admin « Formulaires » : 6 formulaires d'usages ajoutés, filtre « Répondu / Pas de réponse » par formulaire, périmètre de `/lieux` (cf. §9 16/11bis) |
 | 17/11 | Mirana | `/actualites` : onglet « Événements » en premier, ouvert par défaut (cf. §9 17/11) |
 | 17/11 | Mirana | Suites de la revue de la MR 125 : hero en débord cliquable sur toutes les largeurs, liens des fiches et réponses projetées dans l'onglet « Formulaires », agenda des fiches composé avec un `$or` de config (cf. §9 17/11bis) |
+| 18/11 | Thomas + Claude | Outil `tools/tiers-lieux/reference-tierslieux-tag.mjs` : référence `navigatorDesTierslieux` sur toutes les organisations taguées `TiersLieux` (migration annoncée par Mirana, préalable au périmètre « sourcés ou référencés » du 16/11) — dry-run, `--expect`, rollback, 4 300 à écrire en base locale (cf. §9 18/11) |
 
 ---
 
@@ -248,6 +249,27 @@ ET avec celui de la fiche (`mergeMongoFilters`) au lieu d'être remplacé.
 **Référencement, « Sourcés » avec un réseau coché.** Le backend fait l'intersection : en base locale,
 25 sourcés sans filtre, 0 avec « Bretagne Tiers-Lieux », 2 avec « La Compagnie des Tiers-Lieux » (tous
 deux sourcés par le site). Aucune modification.
+
+### 18/11 — migration du référencement : `navigatorDesTierslieux` sur tous les tags `TiersLieux`
+
+- **Pourquoi** : depuis le 16/11, `/lieux`, l'accueil, `/reservation`, l'observatoire et l'onglet admin
+  « Formulaires » prennent le périmètre costum par défaut (`source.keys ∋ navigatorDesTierslieux` OU
+  `reference.costum ∋ navigatorDesTierslieux`, `SearchNew::searchSourceKey` / Node `search.ts:302`) au lieu du
+  tag `TiersLieux`. Ce périmètre suppose la migration annoncée par Mirana : « on va référencer
+  navigatorDesTierslieux tous les tags TiersLieux ». Sur une base où elle n'est pas passée, `/lieux` rend
+  **25** lieux (les sourcés) au lieu des ~4 313 mesurés le 16/11.
+- **Outil** : `tools/tiers-lieux/reference-tierslieux-tag.mjs` (patron `commune-ownership-migration/migrate.mjs`) :
+  même écriture que `Admin::addSourceInElement` (push du slug dans `reference.costum`, `source` intact), en
+  idempotent (`$addToSet`) et par chemin (`reference.costumTypes` préservé), ni `updated` ni `modified` (les
+  listes trient par `updated`). Dry-run par défaut, `--expect N`, rollback JSON écrit avant (`--rollback
+  <fichier>`), `--types` pour élargir aux projets/événements/POI (9 / 9 / 2 taggés en local),
+  `--normalize-object` pour les `reference.costum` en objet à trous.
+- **Dry-run base locale (18/11)** : 4 334 organisations taguées → **4 300 à écrire** ; 18 sourcées par le
+  site laissées (déjà dans le périmètre) ; 16 dont `reference.costum` est un objet `{0:…,2:…}` (unset legacy)
+  laissées sauf `--normalize-object`. Attendu après : périmètre `/lieux` (pays, hors réseaux) ≈ 4 325.
+- **Application** : `node tools/tiers-lieux/reference-tierslieux-tag.mjs --expect 4300 --apply` — à lancer par
+  l'utilisateur (écriture de masse ; prod = `MONGO_URI`/`MONGO_DB` explicites, décision de l'utilisateur).
+  Aucun cache à vider. Contrôle : la ligne « vérification » de l'outil, puis `/lieux` au navigateur.
 
 ### 17/11 — `/actualites` : l'onglet « Événements » passe en premier
 
