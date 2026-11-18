@@ -10,6 +10,7 @@
 
 import Cocolight, { type Api, type ApiClient, type Organization, type Project, type User, type UserApi } from "@communecter/cocolight-api-client";
 import { getBaseUrl, getSlug } from "./constant/common";
+import { isCarrierSlug } from "./siteSlug";
 import { applySiteCostum } from "./siteCostum";
 
 // ————————————————————————————————————————————————————————————
@@ -124,7 +125,7 @@ async function createApiInstances(
       newApi = new Cocolight.Api(null, newUserApi.client);
     }
 
-    if (slug && !entity) {
+    if (isCarrierSlug(slug) && !entity) {
       try {
         const resolved = me
           ? await me.entityBySlug(slug)

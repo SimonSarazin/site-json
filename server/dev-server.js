@@ -12,6 +12,7 @@ import { createImageUpload } from "./middleware/imageUpload.js";
 import { normalizeSiteConfig } from "./utils/normalizeSiteConfig.js";
 import { findSiteBySlug, knownSlugs } from "./utils/sites.js";
 import { registerSeoRoutes } from "./lib/sitemap.js";
+import { registerManifestRoute } from "./lib/webmanifest.js";
 
 dotenv.config();
 
@@ -28,6 +29,11 @@ function resolveSiteConfigPath() {
     console.warn(`[sites.json] Slug "${slug}" non trouvé, slugs disponibles : ${knownSlugs().join(", ")}`);
     return null;
   }
+
+  // Site sans entité porteuse (`carrier: false`, ex. MyTime seul) : le slug n'identifie que
+  // l'entrée de sites.json. On le vide pour le rendu, comme le fait le déploiement
+  // (buildVars) — sinon le client chercherait une entité « myTime » qui n'existe pas.
+  if (site.carrier === false) process.env.VITE_SLUG = "";
 
   const configPath = `./${site.config}`;
   // Effet de bord VOLONTAIRE et load-bearing : le watcher de config (plus bas) et
@@ -110,8 +116,9 @@ async function createServer() {
   // ⚠️ Middleware Vite DOIT être après les routes API
   app.use(vite.middlewares);
 
-  const singleSlug = process.env.VITE_SLUG;
   let cachedConfig = await loadSingleConfig();
+  // Lu APRÈS le chargement : un site `carrier: false` vient d'y vider VITE_SLUG.
+  const singleSlug = process.env.VITE_SLUG;
   if (!cachedConfig) {
     console.log("Pas de config externe, chargement de demo-site.ts...");
     const { demoSiteConfig } = await vite.ssrLoadModule("/src/data/demo-site.ts");
@@ -147,6 +154,8 @@ async function createServer() {
   // middleware 404 ci-dessous (son regex 404-erait l'extension .txt) et avant le
   // fallback SSR. `() => cachedConfig` : lecture de la config vivante (watcher).
   registerSeoRoutes(app, () => cachedConfig);
+  // Manifeste PWA, seulement si la config déclare `meta.pwa` (sinon 404).
+  registerManifestRoute(app, () => cachedConfig);
 
   app.use((req, res, next) => {
     // Exclure les routes API
@@ -178,7 +187,9 @@ async function createServer() {
       // suffirait, mais laisser les deux serveurs injecter des jeux de clés
       // différents fait diverger dev et prod sur le même drapeau.
       const envSlug = slug || process.env.VITE_SLUG || "";
-      const envScript = envSlug ? `<script>window.__ENV__={VITE_SLUG:${JSON.stringify(envSlug)},VITE_BASE_URL_BACKEND:${JSON.stringify(process.env.VITE_BASE_URL_BACKEND || "")},VITE_SERVER_URL:${JSON.stringify(process.env.VITE_SERVER_URL || "")},VITE_MAPTILER_API_KEY:${JSON.stringify(process.env.VITE_MAPTILER_API_KEY || "")},VITE_COSTUM_FORCE_LIVE:${JSON.stringify(process.env.VITE_COSTUM_FORCE_LIVE || "")},VITE_SITE_PUBLIC_URL:${JSON.stringify(process.env.VITE_SITE_PUBLIC_URL || "")}}</script>` : "";
+      // Injectée même sans slug (app sans entité porteuse, ex. MyTime seul) : comme en prod,
+      // c'est la seule voie de VITE_BASE_URL_BACKEND vers le client.
+      const envScript = `<script>window.__ENV__={VITE_SLUG:${JSON.stringify(envSlug)},VITE_BASE_URL_BACKEND:${JSON.stringify(process.env.VITE_BASE_URL_BACKEND || "")},VITE_SERVER_URL:${JSON.stringify(process.env.VITE_SERVER_URL || "")},VITE_MAPTILER_API_KEY:${JSON.stringify(process.env.VITE_MAPTILER_API_KEY || "")},VITE_COSTUM_FORCE_LIVE:${JSON.stringify(process.env.VITE_COSTUM_FORCE_LIVE || "")},VITE_SITE_PUBLIC_URL:${JSON.stringify(process.env.VITE_SITE_PUBLIC_URL || "")}}</script>`;
 
       const [headStart, rest] = template.split("<!--app-head-->");
       const [beforeBody, tail] = rest.split("<!--app-html-->");

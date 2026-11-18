@@ -51,6 +51,13 @@ export function Seo({ page }: SeoProps) {
   // .ico/.svg/externes laissés bruts (cf. buildFaviconUrl).
   const faviconHref = buildFaviconUrl(favicon, 64);
 
+  // Site installable : icône d'écran d'accueil iOS = la plus petite icône `any` d'au moins 180 px
+  // (iOS ignore le manifeste pour l'icône et ne sait pas recadrer une icône `maskable`).
+  const pwa = meta.pwa;
+  const appleIcon = pwa?.icons
+    .filter((i) => i.purpose !== "maskable" && Number.parseInt(i.sizes, 10) >= 180)
+    .sort((a, b) => Number.parseInt(a.sizes, 10) - Number.parseInt(b.sizes, 10))[0]?.src;
+
   if(dataCostum?.transparentCommune) {
     isCity = true;
     nameElt = entity?.serverData?.name || "Votre ville";
@@ -140,6 +147,14 @@ export function Seo({ page }: SeoProps) {
         favicon && (
           <link key="favicon" rel="icon" href={faviconHref} />
         ),
+
+        /* --- PWA (meta.pwa) : manifeste servi par le serveur, métas iOS ---- */
+        pwa && <link key="manifest" rel="manifest" href="/manifest.webmanifest" />,
+        pwa && <meta key="mwa-capable" name="mobile-web-app-capable" content="yes" />,
+        pwa && <meta key="apple-capable" name="apple-mobile-web-app-capable" content="yes" />,
+        pwa && <meta key="apple-title" name="apple-mobile-web-app-title" content={pwa.shortName} />,
+        pwa && <meta key="apple-status" name="apple-mobile-web-app-status-bar-style" content="black" />,
+        appleIcon && <link key="apple-icon" rel="apple-touch-icon" href={appleIcon} />,
         meta.author && (
           <meta key="author" name="author" content={t(meta.author)} />
         ),

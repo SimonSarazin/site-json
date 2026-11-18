@@ -4,10 +4,11 @@
  * passe au projet suivant / précédent, comme la maquette.
  */
 import { useEffect, useRef, useState, type TouchEvent } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { Building2, Check, ChevronDown, Folder, FolderKanban, Globe, History, ListChecks, LogIn, Timer, Users } from "lucide-react";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useT } from "@/hooks/useT";
+import { buildReturnTo, LOGIN_PATH, type AuthReturnState } from "@/lib/authRedirect";
 import { cn } from "@/lib/utils";
 import { MyTimeProvider, useMyTimeContext } from "../contexts/MyTimeContext";
 import type { MyTimeTab } from "../types";
@@ -22,15 +23,18 @@ import { TrackScreen } from "./TrackScreen";
 export function MyTimeApp() {
   const t = useT("modules/mytime");
   const { me, loading } = useCocolight();
+  const location = useLocation();
 
   if (!loading && !me) {
+    // Retour sur MyTime après connexion (`/` en app seule, `/mytime` sur un site).
+    const returnState: AuthReturnState = { from: buildReturnTo(location.pathname, location.search) };
     return (
       <div className="flex min-h-[60vh] items-center justify-center px-4">
         <div className="mt-glass max-w-sm rounded-3xl p-8 text-center">
           <LogIn className="mx-auto mb-3 size-8 text-primary" />
           <h2 className="text-lg font-semibold">{t("login.title")}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{t("login.text")}</p>
-          <Link to="/login" className="mt-gradient mt-glow mt-4 inline-flex rounded-2xl px-5 py-2.5 text-sm font-semibold">
+          <Link to={LOGIN_PATH} state={returnState} className="mt-gradient mt-glow mt-4 inline-flex rounded-2xl px-5 py-2.5 text-sm font-semibold">
             {t("login.button")}
           </Link>
         </div>

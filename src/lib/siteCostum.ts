@@ -1,4 +1,5 @@
 import { getSlug } from "./constant/common";
+import { isCarrierSlug } from "./siteSlug";
 
 /**
  * IDENTITÉ COSTUM DU SITE — le costum sous lequel CE déploiement parle au backend.
@@ -47,7 +48,7 @@ export interface CostumCarrierCtx {
  */
 export function getSiteCostumContext(ctx: CostumCarrierCtx = {}): SiteCostumContext | null {
   const slug = getSlug();
-  if (!slug || slug === "default") return null;
+  if (!isCarrierSlug(slug)) return null;
   return {
     costumSlug: slug,
     ...(ctx.contextId ? { costumId: ctx.contextId } : {}),

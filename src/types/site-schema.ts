@@ -2447,6 +2447,28 @@ export const SiteConfig = z.object({
     author: LocalizedString.optional(),
     keywords: z.array(z.string()).optional(),
     robots: z.string().optional(),
+    // Site installable (PWA) : le serveur sert `/manifest.webmanifest` depuis ce bloc et `Seo` pose
+    // le lien et les métas iOS. Nom = `meta.title`, couleur de barre = `meta.themeColor`.
+    // Absent : rien n'est servi, le site n'est pas installable (cas de tous les sites vitrines).
+    pwa: z
+      .object({
+        shortName: z.string(), // libellé sous l'icône, ~12 caractères
+        startUrl: z.string().default("/"),
+        display: z.enum(["standalone", "fullscreen", "minimal-ui"]).default("standalone"),
+        backgroundColor: z.string().optional(), // fond de l'écran de lancement
+        // Chemins sous /images/<site>/ ; il faut au moins un 192×192 et un 512×512 (exigence Chrome).
+        icons: z
+          .array(
+            z.object({
+              src: z.string(),
+              sizes: z.string(), // "192x192"
+              type: z.string().default("image/png"),
+              purpose: z.enum(["any", "maskable"]).optional(),
+            }),
+          )
+          .min(1),
+      })
+      .optional(),
   }),
   header: Header,
   pages: z

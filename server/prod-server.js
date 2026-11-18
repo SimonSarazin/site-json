@@ -8,6 +8,7 @@ import { createImageOptimizer } from "./middleware/imageOptimizer.js";
 import { normalizeSiteConfig } from "./utils/normalizeSiteConfig.js";
 import { findSiteBySlug, knownSlugs } from "./utils/sites.js";
 import { registerSeoRoutes } from "./lib/sitemap.js";
+import { registerManifestRoute } from "./lib/webmanifest.js";
 import { realtimeFluxHandler, realtimePushHandler } from "./api/realtime.js";
 import { helloassoCallbackRedirect } from "./api/helloasso-callback.js";
 
@@ -82,6 +83,8 @@ function loadSiteConfig() {
   const slug = process.env.VITE_SLUG;
   const site = findSiteBySlug(slug);
   if (site) {
+    // Parité avec dev-server et buildVars : un site sans entité porteuse tourne slug vide.
+    if (site.carrier === false) process.env.VITE_SLUG = "";
     try {
       const filePath = path.resolve(process.cwd(), site.config);
       return {
@@ -164,6 +167,8 @@ app.get("/blog/feed.xml", async (req, res) => {
 // SEO : robots.txt + sitemap.xml générés depuis la config — avant les statiques
 // et le fallback SSR (sinon le SSR rendrait du HTML sur ces URLs).
 registerSeoRoutes(app, () => cachedConfig);
+// Manifeste PWA, seulement si la config déclare `meta.pwa` (sinon 404).
+registerManifestRoute(app, () => cachedConfig);
 
 // Cache long terme pour assets hashés Vite (1 an, immutable)
 app.use('/assets', (req, res, next) => {
