@@ -1,0 +1,148 @@
+{
+  "login": {
+    "title": "Sign in to track your time",
+    "text": "MyTime shows your actions, your declared time and your projects: you need to be signed in.",
+    "button": "Sign in"
+  },
+  "error": {
+    "title": "Could not load",
+    "retry": "Retry"
+  },
+  "nav": {
+    "label": "MyTime navigation",
+    "track": "Track",
+    "projects": "Projects",
+    "context": "Context",
+    "scrum": "Scrum",
+    "history": "History"
+  },
+  "header": {
+    "toStats": "See statistics",
+    "allContexts": "All contexts",
+    "organization": "Organization",
+    "noOrganization": "You are not a member of any organization.",
+    "noProject": "No project",
+    "noProjectInContext": "No project in this context.",
+    "manageProjects": "See projects",
+    "close": "Close",
+    "swipeHint": "Swipe left or right to switch project."
+  },
+  "greeting": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
+  },
+  "track": {
+    "today": "Today",
+    "todo": "To do",
+    "newAction": "New action…",
+    "newActionIn": "New action in {{project}}…",
+    "newActionNoProject": "Pick a project to add an action",
+    "add": "Add",
+    "empty": "No action in progress on this project — add a task or check the finished ones below.",
+    "doneToday": "Done today · {{count}}",
+    "complete": "Mark as done",
+    "completeTask": "Check the sub-action",
+    "uncompleteTask": "Uncheck the sub-action",
+    "subtasks": "Sub-actions",
+    "addSubtask": "+ sub-action",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the action “{{name}}”?",
+    "deleteTaskConfirm": "Delete the sub-action “{{name}}”?",
+    "editDuration": "Edit duration",
+    "durationPlaceholder": "1h30, 90m, 45…",
+    "durationFromTasks": "Sum of checked sub-actions",
+    "invalidDuration": "Unreadable duration: try “1h30”, “90m” or “45”.",
+    "completed": "Action done"
+  },
+  "errors": {
+    "noTime": "Declare some time on the action before finishing it.",
+    "alreadyDone": "This action is already done.",
+    "forbidden": "You are not working on this action.",
+    "outOfScope": "This action does not belong to the selected organization.",
+    "notFound": "Action not found.",
+    "generic": "The action could not be finished."
+  },
+  "projects": {
+    "title": "Projects",
+    "inContext": "Context:",
+    "allContexts": "All your projects, across all contexts.",
+    "empty": "No project in this context.",
+    "open": "Open the project page",
+    "openActions": "{{count}} in progress"
+  },
+  "project": {
+    "back": "Back",
+    "label": "Project",
+    "track": "Track",
+    "notFound": "Project not found.",
+    "time7d": "7 days",
+    "open": "In progress",
+    "validated": "Validated hours",
+    "doneActions": "Finished actions",
+    "last7": "Last 7 days",
+    "noActivity": "No activity yet.",
+    "actions": "Actions in progress ({{count}})",
+    "noActions": "No action in progress."
+  },
+  "context": {
+    "personal": "Personal space",
+    "organization": "Organization",
+    "allDesc": "Your time and actions across all your organizations.",
+    "time30": "Time (30 d)",
+    "members": "Members",
+    "done": "Done (30 d)",
+    "open": "In progress",
+    "last7": "Last 7 days",
+    "noActivity": "No activity yet.",
+    "detailedStats": "Detailed stats →",
+    "community": "Active people ({{count}})",
+    "me": "me",
+    "projects": "Projects ({{count}})",
+    "noProjects": "No project for this context."
+  },
+  "scrum": {
+    "title": "Scrum",
+    "regenerate": "Regenerate from my tracking",
+    "done": "✅ Done today",
+    "next": "➡️ Tomorrow",
+    "blockers": "🚧 Blockers",
+    "nextPlaceholder": "What you plan…",
+    "blockersPlaceholder": "None? Leave empty.",
+    "nothingTracked": "Nothing tracked today.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy is not available in this browser.",
+    "message": {
+      "title": "Scrum {{date}}",
+      "done": "Done",
+      "next": "Tomorrow",
+      "blockers": "Blockers"
+    }
+  },
+  "history": {
+    "title": "History",
+    "subtitle": "Your days over the last 30 days",
+    "empty": "No activity over the last 30 days. Come back at the end of the day ✨",
+    "done": "done"
+  },
+  "stats": {
+    "overview": "Overview · {{scope}}",
+    "title": "Stats",
+    "scope": "Scope",
+    "period": "Period",
+    "activeProject": "Active project",
+    "all": "All",
+    "d7": "7 days",
+    "d30": "30 days",
+    "d90": "90 days",
+    "total": "Total time",
+    "done": "Done",
+    "open": "In progress",
+    "perDay": "Avg / day",
+    "daily": "Daily activity",
+    "noData": "No data for this period.",
+    "perProject": "Breakdown by project",
+    "topTasks": "Top tasks"
+  }
+}
