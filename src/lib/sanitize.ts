@@ -66,3 +66,8 @@ const PROSE_PROFILE = {
 export function sanitizeProse(html: string): string {
   return DOMPurify.sanitize(html, PROSE_PROFILE);
 }
+
+/** Comme `sanitizeProse()`, mais autorise `target` — cf. `sanitizeAllowingTarget`. */
+export function sanitizeProseAllowingTarget(html: string): string {
+  return DOMPurify.sanitize(html, { ...PROSE_PROFILE, ADD_ATTR: ["target"] });
+}
