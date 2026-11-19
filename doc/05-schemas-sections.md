@@ -2837,8 +2837,11 @@ Avec `actionEditor.enabled`, plusieurs entrées ouvrent la vue « Avancement de 
 projet (statut, dates, sous-tâches, temps ; « Fiche complète » pour le reste), par-dessus la liste qui
 l'a ouverte, comme le legacy :
 - le temps d'une ligne d'actions ;
-- la case « Terminer » d'une ligne sans temps déclaré, au lieu de la confirmation (avec du temps, la
-  confirmation reste ; un refus `noTime` ouvre aussi la vue) ;
+- la case « Terminer » d'une ligne sans temps déclaré, au lieu de la confirmation ; avec du temps, celle
+  d'une action à sous-tâches quand `actionEditor.fields` contient `status` (le statut « Terminé » de la
+  vue clôt l'action, comme le legacy). Une action sans sous-tâches garde la confirmation, comme toute
+  action quand `status` manque (`subtaskCount` de `/costum/compact/dashboard` et `/costum/compact/actions` ;
+  absent, la vue s'ouvre). Un refus `noTime` ouvre aussi la vue ;
 - le nom d'une tâche de « À tester », et « Déclarer le temps » quand elle n'en a pas ;
 - un créneau de la grille (« Ma journée », calendrier en vue jour ou semaine) : appui sans geste, Entrée ;
 - le nom d'une action des files « En cours » / « Next ».
@@ -2846,7 +2849,7 @@ l'a ouverte, comme le legacy :
 Les clôtures compact sont datées sur l'échéance passée (`at` de `/costum/compact/done` et de
 `set_status`, avec `source=compact` qui garde les dates). Dans « Ma journée », une action à sous-tâches
 se déplie sur ses sous-tâches non cochées : glissée sur la grille, une sous-tâche prend un quart d'heure,
-et se coche si le créneau est fini, datée à sa fin (`markDone`). Un créneau se retire (« × », touche
+et se coche si le créneau est écoulé (`declare` ; la réponse le dit dans `declared`). Un créneau se retire (« × », touche
 Suppr) sur sa propre journée (`remove`).
 
 ---

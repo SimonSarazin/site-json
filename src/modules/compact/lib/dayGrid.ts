@@ -150,11 +150,11 @@ export function applyGesture(
 
 /**
  * Requête d'un dépôt sur la grille : action posée (`place`, dates seules) ou sous-tâche (durée du
- * créneau, cochée si le créneau est fini).
+ * créneau, `declare` : le serveur la coche si le créneau est écoulé).
  */
-export function dropRequest(item: CompactDropItem, startAt: number, endAt: number, nowSeconds: number) {
+export function dropRequest(item: CompactDropItem, startAt: number, endAt: number) {
   if (item.taskId) {
-    return { slot: { actionId: item.actionId, taskId: item.taskId }, startAt, endAt, markDone: endAt <= nowSeconds };
+    return { slot: { actionId: item.actionId, taskId: item.taskId }, startAt, endAt, declare: true };
   }
   return { slot: { actionId: item.actionId, taskId: "" }, startAt, endAt, place: true };
 }
