@@ -478,7 +478,7 @@ export function DayGrid({
                 {...editable}
                 className={cn(
                   "group absolute touch-none select-none overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-sm transition-[box-shadow,opacity] focus-visible:outline-2 focus-visible:outline-ring",
-                  !onMove ? cn("z-10", onOpenSlot && "cursor-pointer hover:shadow-md") : dragging ? "z-30 cursor-grabbing shadow-lg" : "z-10 cursor-grab hover:shadow-md",
+                  !onMove ? cn("z-10", onOpenSlot && "cursor-pointer hover:shadow-md") : dragging ? "z-30 cursor-grabbing shadow-lg" : cn("z-10 hover:shadow-md", onOpenSlot ? "cursor-pointer" : "cursor-grab"),
                   saving && "opacity-60",
                   statusClass(slot),
                   slot.actionId === activeActionId && "ring-2 ring-primary ring-offset-1 ring-offset-background",

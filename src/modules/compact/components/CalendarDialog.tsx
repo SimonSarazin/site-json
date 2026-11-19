@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { CalendarDays } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,6 +10,7 @@ import { useCalendarDock, useCompactModal, useOpenSlotAction } from "../contexts
 import { useMoveSlot, useTeamSlots } from "../hooks/useCompactHeader";
 import { periodBounds, periodDays, type CalendarView } from "../lib/calendarRange";
 import { DOCKED_CALENDAR } from "../lib/dockedDialogs";
+import type { CompactDropItem } from "../types";
 import { DayGrid } from "./DayGrid";
 import { DayNav } from "./DayNav";
 import { MonthGrid } from "./MonthGrid";
@@ -37,7 +39,7 @@ const VIEWS: { value: CalendarView; key: string }[] = [
  * étirer un créneau passe par le même enregistrement, que le serveur
  * n'accepte que de qui a le droit. Un clic sur un créneau ouvre son action,
  * à droite du calendrier ; une plage tracée (jour, semaine) en crée une, datée
- * de la plage, au même endroit.
+ * de la plage, au même endroit, ou y place une des miennes.
  */
 export function CalendarDialog({ open, onOpenChange, projectIds, projects = [] }: CalendarDialogProps) {
   const t = useT("modules/compact");
@@ -80,6 +82,11 @@ function CalendarView({
   const openSlot = useOpenSlotAction("calendar");
   const openModal = useCompactModal();
   const onMove = (slot: Parameters<typeof move.mutateAsync>[0]["slot"], startAt: number, endAt: number) => move.mutateAsync({ slot, startAt, endAt });
+  // Calendrier d'équipe, comme le legacy : on place le créneau, sans toucher au statut ni au temps passé.
+  const assign = async (item: CompactDropItem, startAt: number, endAt: number) => {
+    await move.mutateAsync({ slot: { actionId: item.actionId, taskId: item.taskId ?? "" }, startAt, endAt, place: true });
+    toast.success(t("grid.placed", undefined, { name: item.name }));
+  };
   const openDay = (day: Date) => {
     setDate(day);
     setView("day");
@@ -147,7 +154,9 @@ function CalendarView({
             onOpenSlot={openSlot}
             activeActionId={editingId}
             renderSelection={
-              openModal ? (range, close) => <SlotRangeMenu {...range} projects={projects} dock="calendar" onClose={close} /> : undefined
+              openModal
+                ? (range, close) => <SlotRangeMenu {...range} projects={projects} dock="calendar" onAssign={assign} onClose={close} />
+                : undefined
             }
           />
         )}

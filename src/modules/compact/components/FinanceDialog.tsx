@@ -643,7 +643,7 @@ function MilestoneActions({
                       title={t("finance.editAction")}
                       onClick={() => openModal({ kind: "editAction", projectId, actionId: a.id, dock: "finance" })}
                       className={cn(
-                        "min-w-0 flex-1 truncate text-left text-[13px] after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring",
+                        "min-w-0 flex-1 cursor-pointer truncate text-left text-[13px] after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring",
                         stage === "done" && "text-muted-foreground",
                         active && "font-medium text-primary",
                       )}

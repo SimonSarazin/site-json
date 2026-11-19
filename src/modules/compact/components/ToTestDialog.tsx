@@ -167,7 +167,7 @@ function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"
                         onClick={() => openProgress(a)}
                         aria-label={t("totest.open", undefined, { name: a.name || t("totest.task") })}
                         className={cn(
-                          "block w-full truncate text-left text-sm font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring",
+                          "block w-full cursor-pointer truncate text-left text-sm font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring",
                           a.actionId === editingId && "text-primary",
                         )}
                       >
@@ -212,7 +212,7 @@ function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"
                       onClick={() => openProgress(a)}
                       aria-label={t("totest.declareTimeOne", undefined, { name: a.name || t("totest.task") })}
                       title={t("actions.error_noTime")}
-                      className="relative z-10 flex shrink-0 items-center gap-1 self-center rounded-md border border-primary/40 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                      className="relative z-10 flex shrink-0 cursor-pointer items-center gap-1 self-center rounded-md border border-primary/40 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring"
                     >
                       <Clock className="size-3.5" aria-hidden />
                       {t("totest.declareTime")}
@@ -231,7 +231,7 @@ function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"
                       disabled={busy.has(a.actionId)}
                       aria-label={t("totest.validateOne", undefined, { name: a.name })}
                       title={t("totest.validateTitle")}
-                      className="relative z-10 flex shrink-0 items-center gap-1 self-center rounded-md border border-primary/40 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-60 disabled:hover:bg-transparent disabled:hover:text-primary"
+                      className="relative z-10 flex shrink-0 cursor-pointer items-center gap-1 self-center rounded-md border border-primary/40 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-60 disabled:hover:bg-transparent disabled:hover:text-primary"
                     >
                       {busy.has(a.actionId) ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> : <Check className="size-3.5" aria-hidden />}
                       {t("totest.validate")}

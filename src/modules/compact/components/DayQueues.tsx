@@ -108,7 +108,7 @@ function QueueRow({ action, status, onDragItem }: { action: CompactQueueAction; 
               type="button"
               onClick={() => openProgress({ projectId: action.parentId, parentType: action.parentType, actionId: action.actionId })}
               aria-label={t("queues.open", undefined, { name: action.name })}
-              className="block max-w-full truncate text-left text-[13px] hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+              className="block max-w-full cursor-pointer truncate text-left text-[13px] hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
             >
               {action.name}
             </button>

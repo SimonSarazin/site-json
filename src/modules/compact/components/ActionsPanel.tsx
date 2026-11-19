@@ -154,7 +154,7 @@ export function ActionsPanel({
                     aria-expanded={confirming === action.id}
                     aria-label={t("actions.completeOne", undefined, { name: action.name })}
                     title={t("actions.complete")}
-                    className="group/check relative z-10 mt-0.5 shrink-0 self-start rounded-full text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                    className="group/check relative z-10 mt-0.5 shrink-0 cursor-pointer self-start rounded-full text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     <Circle className="size-4 group-hover/check:hidden" aria-hidden />
                     <CheckCircle2 className="hidden size-4 group-hover/check:block" aria-hidden />
@@ -178,7 +178,7 @@ export function ActionsPanel({
                         onClick={() => onOpenProgress?.(action)}
                         aria-label={t("actions.openProgress", undefined, { name: action.name })}
                         title={t("actions.openProgressTitle")}
-                        className="relative z-10 flex items-center gap-1 rounded-sm hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                        className="relative z-10 flex cursor-pointer items-center gap-1 rounded-sm hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
                       >
                         <Clock className="size-3" />
                         {t("actions.minutes", undefined, { count: action.timeSpentMinutes })}
@@ -233,7 +233,7 @@ export function ActionsPanel({
                   <button
                     type="button"
                     onClick={() => onOpenAction?.(action)}
-                    className="absolute inset-0 rounded-md focus-visible:outline-none"
+                    className="absolute inset-0 cursor-pointer rounded-md focus-visible:outline-none"
                     aria-label={t("actions.open", undefined, { name: action.name })}
                   />
                 )}

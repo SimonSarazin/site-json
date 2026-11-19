@@ -472,6 +472,12 @@
     "rule_past_day": "Plage écoulée : l'action est créée « À tester », et sa durée devient son temps passé.",
     "rule_past": "Plage écoulée : l'action est créée « À tester ».",
     "rule_now": "Plage en cours : l'action est créée « En cours ».",
-    "rule_future": "Plage à venir : l'action est créée « Next »."
+    "rule_future": "Plage à venir : l'action est créée « Next ».",
+    "assign": "Assigner une action",
+    "assignSearch": "Filtrer mes actions et sous-tâches",
+    "assignEmpty": "Aucune action ouverte à vous sur ce projet.",
+    "assignRule_day_past": "Plage écoulée : une sous-tâche prend sa durée en temps passé et se coche ; une action ne reçoit que les dates.",
+    "assignRule_day": "Une sous-tâche prend la durée de la plage en temps passé ; une action ne reçoit que les dates.",
+    "assignRule_calendar": "Calendrier d'équipe : seules les dates s'écrivent, sans toucher au statut ni au temps passé."
   }
 }

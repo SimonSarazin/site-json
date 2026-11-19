@@ -131,7 +131,9 @@ export function MonthGrid({ month, days, slots, onPickDay, onMove, onOpen, activ
                   className={cn(
                     "truncate rounded border-l-[3px] px-1 text-[11px] leading-5 focus-visible:outline-2 focus-visible:outline-ring",
                     statusClass(s),
-                    onMove ? "cursor-grab active:cursor-grabbing" : onOpen && "cursor-pointer",
+                    // Comme le legacy (FullCalendar) : la main au survol d'un créneau qui s'ouvre, même déplaçable.
+                    onOpen ? "cursor-pointer" : onMove && "cursor-grab",
+                    onMove && "active:cursor-grabbing",
                     onOpen && "hover:brightness-95",
                     s.actionId === activeActionId && "ring-2 ring-inset ring-primary",
                     pending[slotKey(s)]?.base === slots && "opacity-60",

@@ -472,6 +472,12 @@
     "rule_past_day": "Past range: the action is created “To test”, and its duration becomes its time spent.",
     "rule_past": "Past range: the action is created “To test”.",
     "rule_now": "Current range: the action is created “In progress”.",
-    "rule_future": "Upcoming range: the action is created “Next”."
+    "rule_future": "Upcoming range: the action is created “Next”.",
+    "assign": "Assign an action",
+    "assignSearch": "Filter my actions and subtasks",
+    "assignEmpty": "No open action of yours on this project.",
+    "assignRule_day_past": "Past range: a subtask takes its duration as time spent and is checked; an action only gets the dates.",
+    "assignRule_day": "A subtask takes the range's duration as time spent; an action only gets the dates.",
+    "assignRule_calendar": "Team calendar: only the dates are written, status and time spent are left untouched."
   }
 }

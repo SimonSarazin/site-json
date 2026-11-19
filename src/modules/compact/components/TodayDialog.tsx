@@ -122,6 +122,13 @@ function DayView({
   // L'éditeur prend la droite : le sélecteur, qui l'occupait, lui laisse la place.
   const openSlot = useOpenSlotAction("day", () => onComposingChange(false));
   const removeSlot = useRemoveSlot();
+  // Glisser (files, sélecteur) ou assigner sur une plage tracée, même règle : une action
+  // reçoit ses dates, une sous-tâche le temps du créneau, cochée sur une heure passée.
+  const place = async (item: CompactDropItem, startAt: number, endAt: number) => {
+    const request = dropRequest(item, startAt, endAt, Math.floor(Date.now() / 1000));
+    await move.mutateAsync(request);
+    toast.success(t(request.markDone ? "grid.placedDone" : "grid.placed", undefined, { name: item.name }));
+  };
   // Action glissée depuis une file vers la grille (sa journée seulement).
   const [incoming, setIncoming] = useState<CompactDropItem | null>(null);
   const [showGrid, setShowGrid] = useState(true);
@@ -343,7 +350,8 @@ function DayView({
                           toast.success(t("grid.removed", undefined, { name: slot.name }));
                         }
                   }
-                  // Sa journée : une plage tracée crée une action, sa durée en temps passé si elle est écoulée.
+                  // Sa journée : une plage tracée crée une action (sa durée en temps passé si elle est
+                  // écoulée), ou y pose une des siennes.
                   renderSelection={
                     viewed || !openModal
                       ? undefined
@@ -353,6 +361,7 @@ function DayView({
                             projects={projects}
                             dock="day"
                             personId={me?.id ?? null}
+                            onAssign={place}
                             onClose={() => {
                               close();
                               // L'éditeur prend la droite, à la place du sélecteur.
@@ -362,17 +371,7 @@ function DayView({
                         )
                   }
                   incoming={incoming}
-                  onPlace={
-                    viewed
-                      ? undefined
-                      : async (item, startAt, endAt) => {
-                          // Files et sélecteur : une action reçoit ses dates, une sous-tâche le temps
-                          // du créneau, cochée sur une heure passée.
-                          const request = dropRequest(item, startAt, endAt, Math.floor(Date.now() / 1000));
-                          await move.mutateAsync(request);
-                          toast.success(t(request.markDone ? "grid.placedDone" : "grid.placed", undefined, { name: item.name }));
-                        }
-                  }
+                  onPlace={viewed ? undefined : place}
                 />
               )}
             </section>

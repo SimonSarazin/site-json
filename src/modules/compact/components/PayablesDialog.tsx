@@ -149,7 +149,7 @@ function PayablesGroups({
                             title={t("payables.edit")}
                             onClick={() => openModal({ kind: "editAction", projectId: p.projectId, actionId: p.actionId, dock: "list" })}
                             className={cn(
-                              "block w-full truncate text-left text-sm font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring",
+                              "block w-full cursor-pointer truncate text-left text-sm font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring",
                               p.actionId === editingId && "text-primary",
                             )}
                           >
