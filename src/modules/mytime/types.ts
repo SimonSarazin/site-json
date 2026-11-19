@@ -32,10 +32,17 @@ export interface MyTimeAction {
   parentId: string;
   parentType: string;
   parentName: string;
+  milestoneId: string;
   milestoneName: string;
   /** Temps déclaré, en minutes. */
   minutes: number;
   tasks: MyTimeTask[];
+}
+
+/** Jalon non clos d'un projet (compact/milestones). */
+export interface MyTimeMilestone {
+  id: string;
+  name: string;
 }
 
 /** Heures validées de l'utilisateur sur un projet (get-done-hours-by-user). */

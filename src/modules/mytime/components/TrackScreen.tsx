@@ -6,7 +6,6 @@
 import { useMemo, useState } from "react";
 import { Check, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useT } from "@/hooks/useT";
@@ -19,19 +18,22 @@ import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { MYTIME_KEY, useCompleteMyAction, useMyActions, useMyPeriod } from "../hooks/useMyTime";
 import { formatDuration, greetingKey } from "../lib/format";
 import type { MyTimeAction, MyTimeTask } from "../types";
-import { DurationEdit, SectionTitle } from "./parts";
+import { ActionCardSkeleton, DurationEdit, SectionTitle, Shimmer } from "./parts";
 
 const ERROR_CODES = ["noTime", "alreadyDone", "forbidden", "outOfScope", "notFound"] as const;
 
 export function TrackScreen() {
   const t = useT("modules/mytime");
-  const { project, scope } = useMyTimeContext();
+  const { project, projectsLoading, milestone, scope } = useMyTimeContext();
   const today = useMyPeriod(1);
   const actions = useMyActions("all");
   // L'heure locale n'est connue que côté navigateur.
   const greeting = useHydrated() ? greetingKey(new Date().getHours()) : null;
 
-  const todo = useMemo(() => (actions.data ?? []).filter((a) => project && a.parentId === project.id), [actions.data, project]);
+  const todo = useMemo(
+    () => (actions.data ?? []).filter((a) => project && a.parentId === project.id && (!milestone || a.milestoneId === milestone.id)),
+    [actions.data, project, milestone],
+  );
   const done = useMemo(
     () => (today.data?.actions ?? []).filter((a) => a.doneAt !== null && (!scope || scope.has(a.projectId))).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
     [today.data, scope],
@@ -52,7 +54,7 @@ export function TrackScreen() {
         </div>
         <div className="text-right">
           <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{t("track.today")}</p>
-          {today.isLoading ? <Skeleton className="mt-1 ml-auto h-8 w-20" /> : <p className="font-mono text-2xl font-semibold tabular-nums">{formatDuration(todayMinutes)}</p>}
+          {today.isLoading ? <Shimmer className="mt-1 ml-auto h-8 w-20 rounded-lg" /> : <p className="font-mono text-2xl font-semibold tabular-nums">{formatDuration(todayMinutes)}</p>}
         </div>
       </header>
 
@@ -61,17 +63,23 @@ export function TrackScreen() {
         <NewActionForm />
         {actions.error ? (
           <p className="mt-glass rounded-2xl p-4 text-sm text-destructive">{actions.error.message}</p>
-        ) : actions.isLoading ? (
-          <>
-            <Skeleton className="h-16 w-full rounded-2xl" />
-            <Skeleton className="h-16 w-full rounded-2xl" />
-          </>
+        ) : actions.isLoading || (projectsLoading && !project) ? (
+          // Les actions, mais aussi les projets du contexte : sans projet actif, la liste
+          // serait vide et annoncerait à tort « aucune action ».
+          <ActionCardSkeleton label={t("loading.actions")} />
         ) : todo.length === 0 ? (
           <div className="mt-glass rounded-2xl p-6 text-center text-sm text-muted-foreground">{t("track.empty")}</div>
         ) : (
           todo.map((a) => <ActionCard key={a.actionId} action={a} />)
         )}
       </section>
+
+      {today.isLoading && (
+        <section>
+          <Shimmer className="mb-2 ml-1 h-3 w-40 rounded" />
+          <ActionCardSkeleton count={2} label={t("loading.data")} />
+        </section>
+      )}
 
       {done.length > 0 && (
         <section>
@@ -98,11 +106,11 @@ export function TrackScreen() {
   );
 }
 
-/** « Nouvelle action… » : créée dans le projet courant, l'utilisateur en contributeur. */
+/** « Nouvelle action… » : créée dans le projet courant (et son jalon choisi), l'utilisateur en contributeur. */
 function NewActionForm() {
   const t = useT("modules/mytime");
   const { api, me } = useCocolight();
-  const { project } = useMyTimeContext();
+  const { project, projectsLoading, milestone } = useMyTimeContext();
   const isProject = project?.type === "projects";
   const entity = useProjectEntity(isProject ? project.id : null);
   const create = useCreateAction({ api, projectId: project?.id ?? "", project: entity.data ?? null, extraInvalidate: [[MYTIME_KEY]] });
@@ -116,14 +124,23 @@ function NewActionForm() {
         e.preventDefault();
         const value = name.trim();
         if (!value || disabled) return;
-        create.mutate({ name: value, credits: 0, status: "todo", ...(username ? { contributorUsernames: [username] } : {}) }, { onSuccess: () => setName("") });
+        create.mutate(
+          { name: value, credits: 0, status: "todo", ...(milestone ? { milestoneId: milestone.id } : {}), ...(username ? { contributorUsernames: [username] } : {}) },
+          { onSuccess: () => setName("") },
+        );
       }}
       className="mt-glass flex items-center gap-2 rounded-2xl p-2"
     >
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder={isProject ? t("track.newActionIn", undefined, { project: project.name }) : t("track.newActionNoProject")}
+        placeholder={
+          isProject
+            ? t("track.newActionIn", undefined, { project: milestone ? `${project.name} · ${milestone.name}` : project.name })
+            : projectsLoading
+              ? t("loading.projects")
+              : t("track.newActionNoProject")
+        }
         disabled={!isProject}
         className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
       />

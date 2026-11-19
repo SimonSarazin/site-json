@@ -25,7 +25,34 @@
     "noProjectInContext": "Aucun projet dans ce contexte.",
     "manageProjects": "Voir les projets",
     "close": "Fermer",
-    "swipeHint": "Glisse vers la gauche ou la droite pour changer de projet."
+    "swipeHint": "Glisse vers la gauche ou la droite pour changer de projet.",
+    "context": "Contexte",
+    "changeContext": "Changer de contexte",
+    "levels": {
+      "organization": "Organisation",
+      "project": "Projet",
+      "milestone": "Jalon"
+    },
+    "choose": {
+      "organization": "Choisir une organisation",
+      "project": "Choisir un projet",
+      "milestone": "Choisir un jalon"
+    },
+    "change": {
+      "organization": "Changer d'organisation",
+      "project": "Changer de projet",
+      "milestone": "Changer de jalon"
+    },
+    "clear": {
+      "milestone": "Retirer le jalon"
+    },
+    "allMilestones": "Tous les jalons",
+    "search": {
+      "organization": "Rechercher une organisation…",
+      "project": "Rechercher un projet…",
+      "milestone": "Rechercher un jalon…"
+    },
+    "noResult": "Aucun résultat"
   },
   "greeting": {
     "morning": "Bonjour",
@@ -144,5 +171,12 @@
     "noData": "Aucune donnée sur cette période.",
     "perProject": "Répartition par projet",
     "topTasks": "Top tâches"
+  },
+  "loading": {
+    "actions": "Chargement des actions…",
+    "projects": "Chargement des projets…",
+    "milestones": "Chargement des jalons…",
+    "organizations": "Chargement des organisations…",
+    "data": "Chargement des données…"
   }
 }

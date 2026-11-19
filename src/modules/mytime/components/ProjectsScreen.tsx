@@ -1,7 +1,6 @@
 /** Écran « Projets » (projets du contexte) et fiche d'un projet. */
 import { useMemo } from "react";
 import { ArrowLeft, CheckCircle2, ChevronRight, Clock, ListTodo, Play, Timer } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
@@ -9,7 +8,7 @@ import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { useMyActions, useMyPeriod, useMyProjectHours } from "../hooks/useMyTime";
 import { formatDuration, shortWeekday } from "../lib/format";
 import { lastDays, minutesPerDay, toEntries } from "../lib/period";
-import { Card, DayBars, EntityBadge, SectionTitle, StatTile } from "./parts";
+import { Card, DayBars, EntityBadge, SectionTitle, Shimmer, StatTile } from "./parts";
 
 export function ProjectsScreen() {
   const t = useT("modules/mytime");
@@ -40,9 +39,16 @@ export function ProjectsScreen() {
       </header>
 
       {projectsLoading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-[72px] w-full rounded-2xl" />
-          <Skeleton className="h-[72px] w-full rounded-2xl" />
+        <div role="status" aria-label={t("loading.projects")} className="space-y-2">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="mt-glass flex items-center gap-3 rounded-2xl p-3">
+              <Shimmer className="size-12 shrink-0 rounded-2xl" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Shimmer className={i % 2 ? "h-3.5 w-1/2 rounded" : "h-3.5 w-2/3 rounded"} />
+                <Shimmer className="h-2.5 w-1/3 rounded" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : projects.length === 0 ? (
         <div className="mt-glass rounded-2xl p-6 text-center text-sm text-muted-foreground">{t("projects.empty")}</div>
@@ -125,15 +131,17 @@ export function ProjectScreen({ projectId }: { projectId: string }) {
           </Card>
 
           <section className="grid grid-cols-2 gap-3">
-            <StatTile icon={<Clock className="size-4" />} label={t("project.time7d")} value={formatDuration(weekMinutes)} />
-            <StatTile icon={<ListTodo className="size-4" />} label={t("project.open")} value={String(open.length)} />
-            <StatTile icon={<Timer className="size-4" />} label={t("project.validated")} value={formatDuration((row?.totalHours ?? 0) * 60)} />
-            <StatTile icon={<CheckCircle2 className="size-4" />} label={t("project.doneActions")} value={String(row?.actionsCount ?? 0)} />
+            <StatTile icon={<Clock className="size-4" />} label={t("project.time7d")} value={formatDuration(weekMinutes)} loading={period.isLoading} />
+            <StatTile icon={<ListTodo className="size-4" />} label={t("project.open")} value={String(open.length)} loading={actions.isLoading} />
+            <StatTile icon={<Timer className="size-4" />} label={t("project.validated")} value={formatDuration((row?.totalHours ?? 0) * 60)} loading={hours.isLoading} />
+            <StatTile icon={<CheckCircle2 className="size-4" />} label={t("project.doneActions")} value={String(row?.actionsCount ?? 0)} loading={hours.isLoading} />
           </section>
 
           <Card>
             <SectionTitle className="mb-3">{t("project.last7")}</SectionTitle>
-            {weekMinutes === 0 ? (
+            {period.isLoading ? (
+              <Shimmer className="h-28 w-full rounded-xl" />
+            ) : weekMinutes === 0 ? (
               <p className="py-4 text-center text-sm text-muted-foreground">{t("project.noActivity")}</p>
             ) : (
               <DayBars days={days} label={(d) => `${d.label} · ${formatDuration(d.minutes)}`} />
@@ -142,7 +150,13 @@ export function ProjectScreen({ projectId }: { projectId: string }) {
 
           <Card>
             <SectionTitle className="mb-3">{t("project.actions", undefined, { count: open.length })}</SectionTitle>
-            {open.length === 0 ? (
+            {actions.isLoading ? (
+              <div role="status" aria-label={t("loading.actions")} className="space-y-2.5">
+                {["w-3/4", "w-1/2", "w-2/3"].map((w) => (
+                  <Shimmer key={w} className={`h-3.5 ${w} rounded`} />
+                ))}
+              </div>
+            ) : open.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("project.noActions")}</p>
             ) : (
               <ul className="space-y-2">

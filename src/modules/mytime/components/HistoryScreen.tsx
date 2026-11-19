@@ -4,7 +4,7 @@
  * viendront avec leur endpoint.
  */
 import { useMemo } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Shimmer } from "./parts";
 import { useLocalization } from "@/hooks/useLocalization";
 import { useT } from "@/hooks/useT";
 import { useMyTimeContext } from "../contexts/MyTimeContext";
@@ -29,9 +29,9 @@ export function HistoryScreen() {
       {period.error ? (
         <p className="mt-glass rounded-2xl p-4 text-sm text-destructive">{period.error.message}</p>
       ) : period.isLoading ? (
-        <div className="space-y-3">
-          <Skeleton className="h-28 w-full rounded-3xl" />
-          <Skeleton className="h-28 w-full rounded-3xl" />
+        <div role="status" aria-label={t("loading.data")} className="space-y-3">
+          <Shimmer className="h-28 w-full rounded-3xl" />
+          <Shimmer className="h-28 w-full rounded-3xl" />
         </div>
       ) : days.length === 0 ? (
         <div className="mt-glass rounded-2xl p-6 text-center text-sm text-muted-foreground">{t("history.empty")}</div>

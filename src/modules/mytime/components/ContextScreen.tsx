@@ -12,13 +12,13 @@ import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { useMyActions, useMyPeriod, useOrgDashboard } from "../hooks/useMyTime";
 import { formatDuration, shortWeekday } from "../lib/format";
 import { lastDays, minutesPerDay, minutesPerProject, toEntries } from "../lib/period";
-import { Card, DayBars, EntityBadge, SectionTitle, StatTile } from "./parts";
+import { Card, DayBars, EntityBadge, OptionsSkeleton, SectionTitle, Shimmer, StatTile } from "./parts";
 
 export function ContextScreen() {
   const t = useT("modules/mytime");
   const { currentLocale } = useLocalization();
   const { me } = useCocolight();
-  const { org, orgs, setOrgId, scope, projects, navigate, openProject } = useMyTimeContext();
+  const { org, orgs, setOrgId, scope, projects, projectsLoading, navigate, openProject } = useMyTimeContext();
   const dashboard = useOrgDashboard(org?.id ?? null);
   const period = useMyPeriod(30);
   const actions = useMyActions("all");
@@ -63,19 +63,21 @@ export function ContextScreen() {
       )}
 
       <section className="grid grid-cols-2 gap-3">
-        <StatTile icon={<Clock className="size-4" />} label={t("context.time30")} value={formatDuration(total)} />
+        <StatTile icon={<Clock className="size-4" />} label={t("context.time30")} value={formatDuration(total)} loading={period.isLoading} />
         {org ? (
-          <StatTile icon={<Users className="size-4" />} label={t("context.members")} value={String(dashboard.data?.community.members.length ?? "—")} />
+          <StatTile icon={<Users className="size-4" />} label={t("context.members")} value={String(dashboard.data?.community.members.length ?? "—")} loading={dashboard.isLoading} />
         ) : (
-          <StatTile icon={<Folder className="size-4" />} label={t("projects.title")} value={String(projects.length)} />
+          <StatTile icon={<Folder className="size-4" />} label={t("projects.title")} value={String(projects.length)} loading={projectsLoading} />
         )}
-        <StatTile icon={<CheckCircle2 className="size-4" />} label={t("context.done")} value={String(doneCount)} />
-        <StatTile icon={<ListTodo className="size-4" />} label={t("context.open")} value={String(openCount)} />
+        <StatTile icon={<CheckCircle2 className="size-4" />} label={t("context.done")} value={String(doneCount)} loading={period.isLoading} />
+        <StatTile icon={<ListTodo className="size-4" />} label={t("context.open")} value={String(openCount)} loading={actions.isLoading} />
       </section>
 
       <Card>
         <SectionTitle className="mb-3">{t("context.last7")}</SectionTitle>
-        {weekMinutes === 0 ? (
+        {period.isLoading ? (
+          <Shimmer className="h-28 w-full rounded-xl" />
+        ) : weekMinutes === 0 ? (
           <p className="py-4 text-center text-sm text-muted-foreground">{t("context.noActivity")}</p>
         ) : (
           <DayBars days={week} label={(d) => `${d.label} · ${formatDuration(d.minutes)}`} />
@@ -112,7 +114,9 @@ export function ContextScreen() {
           <Folder className="size-4 text-primary" />
           <SectionTitle>{t("context.projects", undefined, { count: projects.length })}</SectionTitle>
         </div>
-        {projects.length === 0 ? (
+        {projectsLoading ? (
+          <OptionsSkeleton count={3} label={t("loading.projects")} />
+        ) : projects.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("context.noProjects")}</p>
         ) : (
           <div className="space-y-1">

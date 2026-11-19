@@ -4,7 +4,6 @@
  */
 import { useMemo, useState } from "react";
 import { CheckCircle2, Clock, ListTodo, TrendingUp } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useLocalization } from "@/hooks/useLocalization";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
@@ -12,7 +11,7 @@ import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { useMyActions, useMyPeriod } from "../hooks/useMyTime";
 import { formatDuration, shortWeekday } from "../lib/format";
 import { lastDays, minutesPerDay, minutesPerProject, toEntries, topActions } from "../lib/period";
-import { Card, DayBars, SectionTitle, StatTile } from "./parts";
+import { Card, DayBars, SectionTitle, Shimmer, StatTile } from "./parts";
 
 const PERIODS = [7, 30, 90] as const;
 
@@ -65,16 +64,16 @@ export function StatsScreen() {
       </div>
 
       <section className="grid grid-cols-2 gap-3">
-        <StatTile icon={<Clock className="size-4" />} label={t("stats.total")} value={formatDuration(total)} />
-        <StatTile icon={<CheckCircle2 className="size-4" />} label={t("stats.done")} value={String(done)} />
-        <StatTile icon={<ListTodo className="size-4" />} label={t("stats.open")} value={String(open)} />
-        <StatTile icon={<TrendingUp className="size-4" />} label={t("stats.perDay")} value={formatDuration(total / days)} />
+        <StatTile icon={<Clock className="size-4" />} label={t("stats.total")} value={formatDuration(total)} loading={period.isLoading} />
+        <StatTile icon={<CheckCircle2 className="size-4" />} label={t("stats.done")} value={String(done)} loading={period.isLoading} />
+        <StatTile icon={<ListTodo className="size-4" />} label={t("stats.open")} value={String(open)} loading={actions.isLoading} />
+        <StatTile icon={<TrendingUp className="size-4" />} label={t("stats.perDay")} value={formatDuration(total / days)} loading={period.isLoading} />
       </section>
 
       <Card>
         <SectionTitle className="mb-3">{t("stats.daily")}</SectionTitle>
         {period.isLoading ? (
-          <Skeleton className="h-32 w-full" />
+          <Shimmer className="h-32 w-full rounded-xl" />
         ) : total === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">{t("stats.noData")}</p>
         ) : (

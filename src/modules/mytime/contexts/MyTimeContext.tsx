@@ -1,20 +1,23 @@
 /**
  * Sélection de MyTime : l'organisation (« contexte », null = toutes), le
- * projet courant, l'écran affiché. Chaque visite s'ouvre sur l'organisation
- * du site (Open Atlas sur open-atlas) ; seul le projet choisi est mémorisé
- * dans ce navigateur (simple confort, relu avec prudence).
+ * projet courant et l'un de ses jalons (null = tous), l'écran affiché. Chaque
+ * visite s'ouvre sur l'organisation du site (Open Atlas sur open-atlas) ; seuls
+ * le projet et son jalon sont mémorisés dans ce navigateur (simple confort,
+ * relu avec prudence).
  */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useHydrated } from "@/hooks/useHydrated";
 import { getServerData } from "@/modules/cagnotte/utils/dataTransform";
-import { useMyActions, useMyOrganizations, useMyProjectHours, useOrgDashboard } from "../hooks/useMyTime";
-import type { MyTimeOrg, MyTimeProject, MyTimeTab } from "../types";
+import { useMyActions, useMyOrganizations, useMyProjectHours, useOrgDashboard, useProjectMilestones } from "../hooks/useMyTime";
+import type { MyTimeMilestone, MyTimeOrg, MyTimeProject, MyTimeTab } from "../types";
 
 const STORAGE_KEY = "mytime:selection";
 
 interface Stored {
   projectId?: string | null;
+  /** Jalon choisi DANS `projectId` ; ignoré pour un autre projet. */
+  milestoneId?: string | null;
 }
 
 function readStored(): Stored {
@@ -44,6 +47,12 @@ interface MyTimeContextValue {
   projectsLoading: boolean;
   project: MyTimeProject | null;
   setProjectId: (id: string) => void;
+  /** Jalons non clos du projet actif (vide sans projet ou sans jalon). */
+  milestones: MyTimeMilestone[];
+  milestonesLoading: boolean;
+  /** Jalon choisi dans le projet actif ; null : tous. */
+  milestone: MyTimeMilestone | null;
+  setMilestoneId: (id: string | null) => void;
   /** Parents admis dans le contexte (organisation et ses projets) ; null : tous. */
   scope: Set<string> | null;
   tab: MyTimeTab;
@@ -87,6 +96,8 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
   const [orgChoice, setOrgChoice] = useState<string | null | undefined>(undefined);
   const [projectPick, setProjectChoice] = useState<string | null | undefined>(undefined);
   const projectChoice = projectPick !== undefined ? projectPick : (stored.projectId ?? null);
+  // Jalon : retenu avec SON projet ; changer de projet revient à « tous les jalons ».
+  const [milestonePick, setMilestonePick] = useState<{ projectId: string; milestoneId: string | null } | undefined>(undefined);
   const [tab, setTab] = useState<MyTimeTab>("track");
   const [detailId, setDetailId] = useState<string | null>(null);
 
@@ -117,14 +128,31 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
 
   const project = projects.find((p) => p.id === projectChoice) ?? projects[0] ?? null;
 
+  const milestonesQuery = useProjectMilestones(org?.id ?? null, project);
+  const milestones = useMemo(() => (project ? (milestonesQuery.data ?? []) : []), [project, milestonesQuery.data]);
+  const milestoneChoice = milestonePick ?? (stored.projectId ? { projectId: stored.projectId, milestoneId: stored.milestoneId ?? null } : undefined);
+  const milestone = (project && milestoneChoice?.projectId === project.id && milestones.find((m) => m.id === milestoneChoice.milestoneId)) || null;
+
   const scope = useMemo(() => (org ? new Set([org.id, ...projects.map((p) => p.id)]) : null), [org, projects]);
 
   const setOrgId = useCallback((id: string | null) => setOrgChoice(id), []);
 
   const setProjectId = useCallback((id: string) => {
     setProjectChoice(id);
-    writeStored({ projectId: id });
+    setMilestonePick({ projectId: id, milestoneId: null });
+    writeStored({ projectId: id, milestoneId: null });
   }, []);
+
+  const projectId = project?.id ?? null;
+  const setMilestoneId = useCallback(
+    (id: string | null) => {
+      if (!projectId) return;
+      setProjectChoice(projectId);
+      setMilestonePick({ projectId, milestoneId: id });
+      writeStored({ projectId, milestoneId: id });
+    },
+    [projectId],
+  );
 
   const navigate = useCallback((next: MyTimeTab) => {
     setDetailId(null);
@@ -146,6 +174,10 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
     projectsLoading: org ? dashboard.isLoading : actions.isLoading || hours.isLoading,
     project,
     setProjectId,
+    milestones,
+    milestonesLoading: milestonesQuery.isLoading,
+    milestone,
+    setMilestoneId,
     scope,
     tab,
     detailId,

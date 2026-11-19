@@ -11,7 +11,7 @@ import { toDay } from "@/modules/compact/lib/compactDay";
 import { toHoursRows } from "@/modules/compact/lib/compactHours";
 import type { CompactDashboardData } from "@/modules/compact/types";
 import { periodBounds } from "../lib/period";
-import type { MyTimeAction, MyTimeOrg, MyTimeProjectHours } from "../types";
+import type { MyTimeAction, MyTimeMilestone, MyTimeOrg, MyTimeProject, MyTimeProjectHours } from "../types";
 
 export const MYTIME_KEY = "mytime";
 
@@ -78,6 +78,7 @@ function toAction(a: Record<string, unknown>): MyTimeAction {
     parentId: str(a.parentId),
     parentType: str(a.parentType) || "projects",
     parentName: str(a.parentName),
+    milestoneId: str(a.milestoneId),
     milestoneName: str(a.milestoneName),
     minutes: num(a.minutes),
     tasks: rows(a.tasks).map((t) => ({ taskId: str(t.taskId), name: str(t.task), checked: t.checked === true, minutes: num(t.minutes) })),
@@ -107,6 +108,29 @@ export function useMyPeriod(days: number) {
     queryFn: async () => toDay(ok(await api!.endpointApi.getTodayTimeSpent({ userId, ...bounds }), "Temps indisponible")),
     enabled: ready,
     staleTime: 30_000,
+  });
+}
+
+/**
+ * Jalons non clos du projet actif. Le contexte compact est l'organisation
+ * choisie ; sous « Tous les contextes », le projet lui-même (l'utilisateur y
+ * travaille, donc en est membre). Rien pour une organisation porteuse d'actions.
+ */
+export function useProjectMilestones(orgId: string | null, project: MyTimeProject | null) {
+  const { api, ready } = useSession();
+  const isProject = project?.type === "projects";
+  const contextId = orgId ?? project?.id ?? "";
+  return useQuery({
+    queryKey: [MYTIME_KEY, "milestones", contextId, project?.id ?? null],
+    queryFn: async (): Promise<MyTimeMilestone[]> => {
+      const res = ok(
+        await api!.endpointApi.compactMilestones({ contextId, contextType: orgId ? "organizations" : "projects", projectId: project!.id }),
+        "Jalons indisponibles",
+      );
+      return rows(res.milestones).map((m) => ({ id: str(m.id), name: str(m.name) })).filter((m) => m.id);
+    },
+    enabled: ready && isProject && !!contextId,
+    staleTime: 60_000,
   });
 }
 

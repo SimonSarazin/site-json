@@ -25,7 +25,34 @@
     "noProjectInContext": "No project in this context.",
     "manageProjects": "See projects",
     "close": "Close",
-    "swipeHint": "Swipe left or right to switch project."
+    "swipeHint": "Swipe left or right to switch project.",
+    "context": "Context",
+    "changeContext": "Change context",
+    "levels": {
+      "organization": "Organization",
+      "project": "Project",
+      "milestone": "Milestone"
+    },
+    "choose": {
+      "organization": "Pick an organization",
+      "project": "Pick a project",
+      "milestone": "Pick a milestone"
+    },
+    "change": {
+      "organization": "Change organization",
+      "project": "Change project",
+      "milestone": "Change milestone"
+    },
+    "clear": {
+      "milestone": "Remove the milestone"
+    },
+    "allMilestones": "All milestones",
+    "search": {
+      "organization": "Search an organization…",
+      "project": "Search a project…",
+      "milestone": "Search a milestone…"
+    },
+    "noResult": "No result"
   },
   "greeting": {
     "morning": "Good morning",
@@ -144,5 +171,12 @@
     "noData": "No data for this period.",
     "perProject": "Breakdown by project",
     "topTasks": "Top tasks"
+  },
+  "loading": {
+    "actions": "Loading actions…",
+    "projects": "Loading projects…",
+    "milestones": "Loading milestones…",
+    "organizations": "Loading organizations…",
+    "data": "Loading data…"
   }
 }

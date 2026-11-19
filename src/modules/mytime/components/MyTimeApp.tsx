@@ -4,17 +4,19 @@
  * passe au projet suivant / précédent, comme la maquette.
  */
 import { useEffect, useRef, useState, type TouchEvent } from "react";
+import { useIsFetching } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
-import { Building2, Check, ChevronDown, Folder, FolderKanban, Globe, History, ListChecks, LogIn, Timer, Users } from "lucide-react";
+import { Building2, Check, ChevronDown, Flag, Folder, FolderKanban, Globe, History, ListChecks, LogIn, Timer, Users, X } from "lucide-react";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useT } from "@/hooks/useT";
 import { buildReturnTo, LOGIN_PATH, type AuthReturnState } from "@/lib/authRedirect";
 import { cn } from "@/lib/utils";
 import { MyTimeProvider, useMyTimeContext } from "../contexts/MyTimeContext";
+import { MYTIME_KEY } from "../hooks/useMyTime";
 import type { MyTimeTab } from "../types";
 import { ContextScreen } from "./ContextScreen";
 import { HistoryScreen } from "./HistoryScreen";
-import { EntityBadge } from "./parts";
+import { EntityBadge, OptionsSkeleton, Spinner } from "./parts";
 import { ProjectScreen, ProjectsScreen } from "./ProjectsScreen";
 import { ScrumScreen } from "./ScrumScreen";
 import { StatsScreen } from "./StatsScreen";
@@ -119,153 +121,322 @@ function Screen({ tab }: { tab: MyTimeTab }) {
 function TopBar() {
   const t = useT("modules/mytime");
   const { navigate } = useMyTimeContext();
+  // Toute requête MyTime en vol (premier chargement, changement de contexte, rafraîchissement
+  // après une écriture) : une fine barre sous l'en-tête, visible quel que soit l'écran.
+  const fetching = useIsFetching({ queryKey: [MYTIME_KEY] }) > 0;
   return (
-    <header className="sticky top-[var(--mytime-offset,0px)] z-30 flex items-center justify-between gap-2 bg-[color-mix(in_oklab,var(--background)_80%,transparent)] px-4 pb-2 pt-3 backdrop-blur-md">
+    <header
+      aria-busy={fetching || undefined}
+      className="sticky top-[var(--mytime-offset,0px)] z-30 flex items-center justify-between gap-2 bg-[color-mix(in_oklab,var(--background)_80%,transparent)] px-4 pb-2 pt-3 backdrop-blur-md"
+    >
+      {fetching && <span aria-hidden className="mt-loading-bar" />}
       <button type="button" onClick={() => navigate("stats")} title={t("header.toStats")} className="shrink-0 text-sm font-bold transition-transform active:scale-95">
         <span className="mt-text-gradient">My</span> Time
       </button>
-      <div className="flex min-w-0 items-center gap-2">
-        <OrgPicker />
-        <ProjectPicker />
-      </div>
+      <ContextPicker />
     </header>
   );
 }
 
-/** Menu déroulant posé dans la section (pas de portail : il garde le thème MyTime). */
-function Dropdown({ trigger, open, setOpen, align = "left", children }: { trigger: React.ReactNode; open: boolean; setOpen: (v: boolean) => void; align?: "left" | "right"; children: React.ReactNode }) {
+type Level = "organization" | "project" | "milestone";
+
+interface Option {
+  id: string | null;
+  name: string;
+  image?: string | null;
+}
+
+/** Au-delà, la liste d'un niveau prend un champ de recherche (comme compact). */
+const SEARCH_THRESHOLD = 7;
+
+/**
+ * Sélecteur de contexte : un petit bouton qui ouvre la pile Organisation →
+ * Projet → Jalon, reprise du fil vertical de compact en mobile — un niveau par
+ * ligne, étiqueté, les nœuds reliés par le fil (pointillé vers un niveau vide).
+ * Une ligne se déplie sur ses choix, en place : pas de popover imbriqué, et pas
+ * de portail, pour garder le thème MyTime.
+ */
+function ContextPicker() {
   const t = useT("modules/mytime");
+  const { orgs, orgsLoading, org, setOrgId, projects, projectsLoading, project, setProjectId, milestones, milestonesLoading, milestone, setMilestoneId, navigate } =
+    useMyTimeContext();
+  const [open, setOpen] = useState(false);
+  const [level, setLevel] = useState<Level | null>(null);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, setOpen]);
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    setLevel(null);
+  };
+
+  const rows: {
+    level: Level;
+    current: Option | null;
+    options: Option[];
+    /** Liste en cours de chargement : fantômes à la place des choix. */
+    loading: boolean;
+    empty: string;
+    pick: (id: string | null) => void;
+    clear?: () => void;
+  }[] = [
+    {
+      level: "organization",
+      current: org ?? { id: null, name: t("header.allContexts") },
+      options: [{ id: null, name: t("header.allContexts") }, ...orgs],
+      loading: orgsLoading,
+      empty: t("header.noOrganization"),
+      pick: (id) => setOrgId(id),
+    },
+    {
+      level: "project",
+      current: project,
+      options: projects,
+      loading: projectsLoading,
+      empty: t("header.noProjectInContext"),
+      pick: (id) => id && setProjectId(id),
+    },
+  ];
+  // La ligne Jalon apparaît dès que ses jalons se chargent (puis seulement s'il y en a) :
+  // l'utilisateur voit qu'elle arrive au lieu de la voir surgir.
+  if (project && (milestonesLoading || milestones.length > 0)) {
+    rows.push({
+      level: "milestone",
+      current: milestone,
+      options: [{ id: null, name: t("header.allMilestones") }, ...milestones],
+      loading: milestonesLoading,
+      empty: t("header.noResult"),
+      pick: (id) => setMilestoneId(id),
+      clear: milestone ? () => setMilestoneId(null) : undefined,
+    });
+  }
+  // Pas encore de projet parce que la liste charge : le bouton l'annonce au lieu d'un nom vide.
+  const waiting = !project && projectsLoading;
+
+  // Le bouton dit le niveau le plus fin posé : jalon, sinon projet, sinon organisation.
+  const deepest = milestone ? `${project?.name} · ${milestone.name}` : (project?.name ?? org?.name ?? t("header.allContexts"));
+
   return (
     <div className="relative min-w-0">
-      {trigger}
+      <button
+        type="button"
+        onClick={() => (open ? close() : setOpen(true))}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title={t("header.changeContext")}
+        className="mt-elevated flex min-w-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 text-xs font-medium transition-transform active:scale-[0.97]"
+      >
+        {waiting ? (
+          <span className="grid size-6 place-items-center rounded-full bg-[var(--mt-surface)]">
+            <Spinner />
+          </span>
+        ) : project ? (
+          <EntityBadge name={project.name} image={project.image} className="size-6 rounded-full text-[10px]" />
+        ) : org ? (
+          <EntityBadge name={org.name} image={org.image} className="size-6 rounded-full text-[10px]" />
+        ) : (
+          <span className="grid size-6 place-items-center rounded-full bg-[var(--mt-surface)]">
+            <Globe className="size-3.5" />
+          </span>
+        )}
+        <span className={cn("max-w-[9.5rem] truncate", waiting && "text-muted-foreground")}>{waiting ? t("loading.projects") : deepest}</span>
+        <ChevronDown className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+      </button>
+
       {open && (
         <>
-          <button type="button" aria-label={t("header.close")} onClick={() => setOpen(false)} className="fixed inset-0 z-30 cursor-default" />
-          <div className={cn("mt-glass mt-shadow-elevated absolute z-40 mt-2 max-h-[60vh] w-64 overflow-y-auto rounded-2xl", align === "right" ? "right-0" : "left-0")}>{children}</div>
+          <button type="button" aria-label={t("header.close")} onClick={close} className="fixed inset-0 z-30 cursor-default" />
+          <div
+            role="dialog"
+            aria-label={t("header.context")}
+            className="mt-glass mt-shadow-elevated absolute right-0 z-40 mt-2 flex max-h-[70vh] w-[min(20rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl"
+          >
+            <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{t("header.context")}</p>
+            <ol className="overflow-y-auto px-2 pb-2">
+              {rows.map((row, i) => {
+                const filled = !!row.current;
+                const linkedNext = filled && !!rows[i + 1]?.current;
+                const last = i === rows.length - 1 || !rows[i + 1]?.current;
+                return (
+                  <li key={row.level} className="relative pl-6">
+                    {/* Fil vers le nœud suivant, tiré de CE nœud (centre à 22 px) jusqu'au centre du
+                        suivant : il suit la hauteur de la ligne, même dépliée sur ses choix. */}
+                    {i < rows.length - 1 && (
+                      <span
+                        aria-hidden
+                        className={cn("absolute -bottom-[22px] left-[11px] top-[22px]", linkedNext ? "w-0.5 bg-primary" : "border-l border-dashed border-muted-foreground/50")}
+                      />
+                    )}
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute left-[7px] top-[17px] z-10 size-2.5 rounded-full",
+                        filled ? cn("bg-primary", last && "ring-4 ring-primary/20") : "border border-dashed border-muted-foreground/70 bg-[var(--mt-surface)]",
+                      )}
+                    />
+                    <LevelRow
+                      level={row.level}
+                      current={row.current}
+                      options={row.options}
+                      loading={row.loading}
+                      empty={row.empty}
+                      expanded={level === row.level}
+                      onToggle={() => setLevel(level === row.level ? null : row.level)}
+                      onPick={(id) => {
+                        row.pick(id);
+                        // On descend la pile : l'organisation ouvre les projets ; le projet replie
+                        // (sa ligne Jalon apparaît une fois ses jalons chargés) ; le jalon ferme.
+                        if (row.level === "organization") setLevel("project");
+                        else if (row.level === "project") setLevel(null);
+                        else close();
+                      }}
+                      onClear={row.clear}
+                    />
+                  </li>
+                );
+              })}
+            </ol>
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                navigate("projects");
+              }}
+              className="flex w-full items-center justify-center gap-2 border-t px-4 py-2.5 text-xs font-medium text-primary hover:bg-[var(--mt-surface-elevated)]"
+            >
+              <FolderKanban className="size-3.5" /> {t("header.manageProjects")}
+            </button>
+          </div>
         </>
       )}
     </div>
   );
 }
 
-function PickerButton({ open, onClick, icon, label, max }: { open: boolean; onClick: () => void; icon: React.ReactNode; label: string; max: string }) {
-  return (
-    <button type="button" onClick={onClick} aria-expanded={open} className="mt-elevated flex min-w-0 items-center gap-2 rounded-2xl px-3 py-2 text-sm font-medium transition-transform active:scale-[0.98]">
-      {icon}
-      <span className={cn("truncate", max)}>{label}</span>
-      <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
-    </button>
-  );
-}
-
-function MenuItem({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button type="button" role="menuitemradio" aria-checked={selected} onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-[var(--mt-surface-elevated)]">
-      {children}
-      {selected && <Check className="size-4 shrink-0 text-primary" />}
-    </button>
-  );
-}
-
-function OrgPicker() {
+function LevelRow({
+  level,
+  current,
+  options,
+  loading,
+  empty,
+  expanded,
+  onToggle,
+  onPick,
+  onClear,
+}: {
+  level: Level;
+  current: Option | null;
+  options: Option[];
+  loading: boolean;
+  empty: string;
+  expanded: boolean;
+  onToggle: () => void;
+  onPick: (id: string | null) => void;
+  onClear?: () => void;
+}) {
   const t = useT("modules/mytime");
-  const { orgs, org, setOrgId } = useMyTimeContext();
-  const [open, setOpen] = useState(false);
-  const pick = (id: string | null) => {
-    setOrgId(id);
-    setOpen(false);
-  };
-  return (
-    <Dropdown
-      open={open}
-      setOpen={setOpen}
-      trigger={
-        <PickerButton
-          open={open}
-          onClick={() => setOpen(!open)}
-          icon={org ? <EntityBadge name={org.name} image={org.image} className="size-5 rounded-md text-[10px]" /> : <Globe className="size-4 shrink-0" />}
-          label={org?.name ?? t("header.allContexts")}
-          max="max-w-[110px]"
-        />
-      }
-    >
-      <div role="menu">
-        <MenuItem selected={!org} onClick={() => pick(null)}>
-          <Globe className="size-4 text-muted-foreground" />
-          <span className="flex-1 text-sm font-medium">{t("header.allContexts")}</span>
-        </MenuItem>
-        <div className="border-t" />
-        {orgs.length === 0 && <p className="px-4 py-3 text-xs text-muted-foreground">{t("header.noOrganization")}</p>}
-        {orgs.map((o) => (
-          <MenuItem key={o.id} selected={o.id === org?.id} onClick={() => pick(o.id)}>
-            <EntityBadge name={o.name} image={o.image} className="size-7 rounded-lg text-xs" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{o.name}</p>
-              <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                <Building2 className="size-3" /> {t("header.organization")}
-              </p>
-            </div>
-          </MenuItem>
-        ))}
-      </div>
-    </Dropdown>
-  );
-}
+  const [query, setQuery] = useState("");
+  const label = t(`header.levels.${level}`);
+  const q = query.trim().toLowerCase();
+  const shown = q ? options.filter((o) => o.name.toLowerCase().includes(q)) : options;
+  const Icon = LEVEL_ICONS[level];
 
-function ProjectPicker() {
-  const t = useT("modules/mytime");
-  const { projects, project, setProjectId, navigate } = useMyTimeContext();
-  const [open, setOpen] = useState(false);
   return (
-    <Dropdown
-      open={open}
-      setOpen={setOpen}
-      align="right"
-      trigger={
-        <PickerButton
-          open={open}
-          onClick={() => setOpen(!open)}
-          icon={project ? <EntityBadge name={project.name} image={project.image} className="size-5 rounded-md text-[10px]" /> : <Folder className="size-4 shrink-0" />}
-          label={project?.name ?? t("header.noProject")}
-          max="max-w-[90px]"
-        />
-      }
-    >
-      <div role="menu">
-        {projects.length === 0 && <p className="px-4 py-3 text-xs text-muted-foreground">{t("header.noProjectInContext")}</p>}
-        {projects.map((p) => (
-          <MenuItem
-            key={p.id}
-            selected={p.id === project?.id}
-            onClick={() => {
-              setProjectId(p.id);
-              setOpen(false);
-            }}
-          >
-            <EntityBadge name={p.name} image={p.image} className="size-8 rounded-xl text-sm" />
-            <span className="flex-1 truncate text-sm font-medium">{p.name}</span>
-          </MenuItem>
-        ))}
+    <div>
+      <div className="flex min-h-11 items-center gap-1">
         <button
           type="button"
-          onClick={() => {
-            setOpen(false);
-            navigate("projects");
-          }}
-          className="flex w-full items-center justify-center gap-2 border-t px-4 py-3 text-xs font-medium text-primary hover:bg-[var(--mt-surface-elevated)]"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          aria-label={current ? `${t(`header.change.${level}`)} : ${current.name}` : t(`header.choose.${level}`)}
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-2 text-left text-sm hover:bg-[var(--mt-surface-elevated)]"
         >
-          <FolderKanban className="size-3.5" /> {t("header.manageProjects")}
+          <span className="w-[5.25rem] shrink-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label}</span>
+          {current ? (
+            <span className="min-w-0 flex-1 truncate font-medium">{current.name}</span>
+          ) : loading ? (
+            <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-muted-foreground">
+              <Spinner /> {t(LOADING_KEYS[level])}
+            </span>
+          ) : (
+            <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-muted-foreground">
+              <Icon className="size-3.5 shrink-0" /> {t(`header.choose.${level}`)}
+            </span>
+          )}
+          <ChevronDown className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-180")} />
         </button>
+        {onClear && (
+          <button
+            type="button"
+            onClick={onClear}
+            aria-label={t(`header.clear.${level}`)}
+            title={t(`header.clear.${level}`)}
+            className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-[var(--mt-surface-elevated)] hover:text-foreground"
+          >
+            <X className="size-3.5" />
+          </button>
+        )}
       </div>
-    </Dropdown>
+
+      {expanded && (
+        <div className="mb-1 ml-1 rounded-xl bg-[var(--mt-surface)] p-1">
+          {loading ? (
+            <OptionsSkeleton count={level === "milestone" ? 3 : 4} badge={level !== "milestone"} label={t(LOADING_KEYS[level])} />
+          ) : (
+            <>
+              {options.length > SEARCH_THRESHOLD && (
+                <input
+                  autoFocus
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t(`header.search.${level}`)}
+                  className="mb-1 w-full rounded-lg bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-muted-foreground"
+                />
+              )}
+              <ul role="listbox" aria-label={label} className="max-h-60 overflow-y-auto">
+                {shown.length === 0 && <li className="px-2.5 py-2 text-xs text-muted-foreground">{options.length === 0 ? empty : t("header.noResult")}</li>}
+                {shown.map((o) => {
+                  const selected = o.id === (current?.id ?? null);
+                  return (
+                    <li key={o.id ?? "all"} role="option" aria-selected={selected}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuery("");
+                          if (!selected) onPick(o.id);
+                          else onToggle();
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-[var(--mt-surface-elevated)]"
+                      >
+                        {o.id === null ? (
+                          <Globe className="size-4 shrink-0 text-muted-foreground" />
+                        ) : level === "milestone" ? (
+                          <Flag className="size-4 shrink-0 text-muted-foreground" />
+                        ) : (
+                          <EntityBadge name={o.name} image={o.image ?? null} className="size-6 rounded-lg text-[10px]" />
+                        )}
+                        <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                        {selected && <Check className="size-4 shrink-0 text-primary" />}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
+
+const LEVEL_ICONS = { organization: Building2, project: Folder, milestone: Flag } as const;
+const LOADING_KEYS = { organization: "loading.organizations", project: "loading.projects", milestone: "loading.milestones" } as const;
 
 const NAV: { tab: MyTimeTab; icon: typeof Timer }[] = [
   { tab: "track", icon: Timer },
