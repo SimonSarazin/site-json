@@ -43,6 +43,7 @@ import { ActionContextLine, type ActionDialogContext } from "./actionFields/Acti
 import { ActionDialogHeader } from "./actionFields/ActionDialogHeader";
 import {
   ActionContributorsField,
+  contributorUsernames,
   ActionFormAlerts,
   ActionMaxField,
   ActionScheduleSection,
@@ -232,12 +233,7 @@ export function ActionCreateDialog({
   };
 
   const onValid = (data: ActionCreateFormData) => {
-    // Le backend résout `mentions: usernames[]` en `links.contributors.{userId}` ; les
-    // Organizations n'ont pas d'username.
-    const contributorUsernames = data.contributors
-      .filter((c) => c.type === "citoyens" && typeof c.username === "string")
-      .map((c) => c.username as string)
-      .filter((u) => u.length > 0);
+    const usernames = contributorUsernames(data.contributors);
     // Créée close sans temps saisi : la durée des dates en tient lieu.
     const closing = data.status === "totest" || data.status === "done";
     const derived = closing ? fillTimeFromDates({ start: "", end: "" }, { start: data.startDate, end: data.endDate }) : null;
@@ -269,7 +265,7 @@ export function ActionCreateDialog({
         status: data.status,
         milestoneId: data.milestoneId,
         tags: statusOwnsTags ? withoutStatusTags(data.tags) : data.tags,
-        contributorUsernames,
+        contributorUsernames: usernames,
         startDate: data.startDate,
         endDate: data.endDate,
         ...(withImportance && data.importance ? { importance: data.importance } : {}),

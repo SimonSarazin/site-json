@@ -262,6 +262,17 @@ interface ActionContributorsFieldProps {
   disabled: boolean;
 }
 
+/**
+ * Contributeurs à envoyer à la création : le backend résout `mentions: usernames[]` en
+ * `links.contributors.{userId}` ; les Organizations n'ont pas d'username.
+ */
+export function contributorUsernames(contributors: readonly SelectMemberValue[]): string[] {
+  return contributors
+    .filter((c) => c.type === "citoyens" && typeof c.username === "string")
+    .map((c) => c.username as string)
+    .filter((u) => u.length > 0);
+}
+
 /** Contributeurs assignés, choisis parmi les membres du projet. */
 export function ActionContributorsField({ idPrefix, project, value, onChange, disabled }: ActionContributorsFieldProps) {
   const t = useT("modules/cagnotte");

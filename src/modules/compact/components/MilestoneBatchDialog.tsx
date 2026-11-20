@@ -6,7 +6,14 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useCocolight } from "@/hooks/useCocolight";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
-import { createProjectAction, generateTaskId, useProjectActionPermissions } from "@/modules/cagnotte/components/editors";
+import type { SelectMemberValue } from "@/components/form/SelectMember";
+import {
+  ActionContributorsField,
+  contributorUsernames,
+  createProjectAction,
+  generateTaskId,
+  useProjectActionPermissions,
+} from "@/modules/cagnotte/components/editors";
 import { batchToText, parseBatch, stageTags, type BatchItem, type BatchStage } from "../lib/batchActions";
 
 export interface BatchTarget {
@@ -26,8 +33,9 @@ interface Report {
 /**
  * Ajout en lot d'actions sur un jalon (legacy) : on colle une liste à puces,
  * on voit ce qui sera créé, on règle statut, priorité et crédits pour tout le
- * lot. Les créations partent une par une par le même chemin que la création à
- * l'unité (createProjectAction : sous-tâches écrites par chemin, jamais par
+ * lot, ainsi que les personnes à assigner à chaque action. Les créations
+ * partent une par une par le même chemin que la création à l'unité
+ * (createProjectAction : sous-tâches écrites par chemin, jamais par
  * editaction). Pendant l'envoi, la fenêtre ne se ferme pas — on perdrait le
  * compte rendu — et à la fin seules les lignes en échec restent à relancer.
  */
@@ -60,6 +68,8 @@ function BatchView({ target, running, setRunning, onClose }: { target: BatchTarg
   const [stage, setStage] = useState<BatchStage>("todo");
   const [priority, setPriority] = useState<(typeof PRIORITIES)[number]>("low");
   const [credits, setCredits] = useState("1");
+  // Assignées à chaque action du lot, comme le champ « Contributeurs » de la création à l'unité.
+  const [contributors, setContributors] = useState<SelectMemberValue[]>([]);
   const [progress, setProgress] = useState<{ index: number; name: string } | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   const parsed = parseBatch(text);
@@ -70,6 +80,7 @@ function BatchView({ target, running, setRunning, onClose }: { target: BatchTarg
     setRunning(true);
     setReport(null);
     const result: Report = { total: parsed.items.length, created: 0, partial: [], failed: [] };
+    const usernames = contributorUsernames(contributors);
     for (const [index, item] of parsed.items.entries()) {
       setProgress({ index: index + 1, name: item.name });
       try {
@@ -80,6 +91,7 @@ function BatchView({ target, running, setRunning, onClose }: { target: BatchTarg
           milestoneId: target.milestoneId,
           importance: priority,
           tags: stageTags(stage),
+          contributorUsernames: usernames,
           subtasks: item.tasks.map((task) => ({ taskId: generateTaskId(), task, checked: false, timeSpent: 0 })),
           userId: me?.id ?? "",
         });
@@ -157,6 +169,7 @@ function BatchView({ target, running, setRunning, onClose }: { target: BatchTarg
             <input type="number" min={0} step={1} value={credits} onChange={(e) => setCredits(e.target.value)} disabled={running} className="h-8 rounded-md border bg-background px-2 font-mono text-sm tabular-nums" />
           </label>
         </div>
+        <ActionContributorsField idPrefix="compact-batch" project={project} value={contributors} onChange={setContributors} disabled={running} />
 
         <section aria-label={t("batch.preview")} className="flex flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-2">
