@@ -7,10 +7,7 @@
         "project": "add-project",
         "event": "add-event",
         "poi": "add-poi"
-      },
-      "customs": [
-        "add-parent62-partenaire"
-      ]
+      }
     },
     "organizations": {
       "builtins": {
@@ -32,16 +29,22 @@
     "poi": "add-poi"
   },
   "editModals": {
+    "citoyens": {
+      "vierge": "edit-profile",
+      "routes": [
+        {
+          "declare": "edit-parent62-citoyen",
+          "native": "edit-profile",
+          "horsPerimetre": "edit-profile",
+          "nativeVuParUnTiers": "edit-profile"
+        }
+      ]
+    },
     "organizations": {
       "vierge": "edit-profile",
       "routes": [
         {
           "declare": "edit-parent62-acteur",
-          "native": "edit-parent62-acteur",
-          "horsPerimetre": "edit-profile"
-        },
-        {
-          "declare": "edit-parent62-partenaire",
           "native": "edit-parent62-acteur",
           "horsPerimetre": "edit-profile"
         }
@@ -281,22 +284,6 @@
         "enabled": true,
         "modalName": null
       }
-    },
-    "partenaires/organizations": {
-      "source": {
-        "defaultSortBy": {
-          "created": -1
-        },
-        "costumSlug": "parent62",
-        "sourceKey": [
-          "parent62"
-        ]
-      },
-      "create": "add-parent62-partenaire",
-      "edit": {
-        "enabled": true,
-        "modalName": null
-      }
     }
   },
   "pages": {
@@ -501,6 +488,56 @@
     "/territoire/arrageois/searchProStatic": {
       "baseParams": {
         "defaultTypes": [
+          "organizations"
+        ],
+        "sourceKey": [
+          "parent62"
+        ],
+        "costumSlug": "parent62",
+        "defaultFilters": {
+          "territoires": {
+            "$in": [
+              "Arrageois"
+            ]
+          }
+        },
+        "defaultFields": [
+          "name",
+          "slug",
+          "type",
+          "collection",
+          "source",
+          "reference",
+          "shortDescription",
+          "description",
+          "email",
+          "telephone",
+          "url",
+          "address",
+          "geo",
+          "geoPosition",
+          "territoires",
+          "categoryThematic",
+          "typeAction",
+          "publicCible",
+          "profilThumbImageUrl",
+          "profilMediumImageUrl",
+          "profilImageUrl"
+        ],
+        "searchBy": [
+          "name",
+          "shortDescription",
+          "description"
+        ],
+        "defaultSortBy": {
+          "name": 1
+        },
+        "indexStepList": 4
+      }
+    },
+    "/territoire/arrageois/searchProStatic#1": {
+      "baseParams": {
+        "defaultTypes": [
           "poi"
         ],
         "sourceKey": [
@@ -541,7 +578,7 @@
         "indexStepList": 3
       }
     },
-    "/territoire/arrageois/searchProStatic#1": {
+    "/territoire/arrageois/searchProStatic#2": {
       "baseParams": {
         "defaultTypes": [
           "projects"
@@ -595,6 +632,56 @@
     "/territoire/artois/searchProStatic": {
       "baseParams": {
         "defaultTypes": [
+          "organizations"
+        ],
+        "sourceKey": [
+          "parent62"
+        ],
+        "costumSlug": "parent62",
+        "defaultFilters": {
+          "territoires": {
+            "$in": [
+              "Artois"
+            ]
+          }
+        },
+        "defaultFields": [
+          "name",
+          "slug",
+          "type",
+          "collection",
+          "source",
+          "reference",
+          "shortDescription",
+          "description",
+          "email",
+          "telephone",
+          "url",
+          "address",
+          "geo",
+          "geoPosition",
+          "territoires",
+          "categoryThematic",
+          "typeAction",
+          "publicCible",
+          "profilThumbImageUrl",
+          "profilMediumImageUrl",
+          "profilImageUrl"
+        ],
+        "searchBy": [
+          "name",
+          "shortDescription",
+          "description"
+        ],
+        "defaultSortBy": {
+          "name": 1
+        },
+        "indexStepList": 4
+      }
+    },
+    "/territoire/artois/searchProStatic#1": {
+      "baseParams": {
+        "defaultTypes": [
           "poi"
         ],
         "sourceKey": [
@@ -635,7 +722,7 @@
         "indexStepList": 3
       }
     },
-    "/territoire/artois/searchProStatic#1": {
+    "/territoire/artois/searchProStatic#2": {
       "baseParams": {
         "defaultTypes": [
           "projects"
@@ -689,6 +776,56 @@
     "/territoire/audomarois/searchProStatic": {
       "baseParams": {
         "defaultTypes": [
+          "organizations"
+        ],
+        "sourceKey": [
+          "parent62"
+        ],
+        "costumSlug": "parent62",
+        "defaultFilters": {
+          "territoires": {
+            "$in": [
+              "Audomarois"
+            ]
+          }
+        },
+        "defaultFields": [
+          "name",
+          "slug",
+          "type",
+          "collection",
+          "source",
+          "reference",
+          "shortDescription",
+          "description",
+          "email",
+          "telephone",
+          "url",
+          "address",
+          "geo",
+          "geoPosition",
+          "territoires",
+          "categoryThematic",
+          "typeAction",
+          "publicCible",
+          "profilThumbImageUrl",
+          "profilMediumImageUrl",
+          "profilImageUrl"
+        ],
+        "searchBy": [
+          "name",
+          "shortDescription",
+          "description"
+        ],
+        "defaultSortBy": {
+          "name": 1
+        },
+        "indexStepList": 4
+      }
+    },
+    "/territoire/audomarois/searchProStatic#1": {
+      "baseParams": {
+        "defaultTypes": [
           "poi"
         ],
         "sourceKey": [
@@ -729,7 +866,7 @@
         "indexStepList": 3
       }
     },
-    "/territoire/audomarois/searchProStatic#1": {
+    "/territoire/audomarois/searchProStatic#2": {
       "baseParams": {
         "defaultTypes": [
           "projects"
@@ -783,6 +920,56 @@
     "/territoire/boulonnais/searchProStatic": {
       "baseParams": {
         "defaultTypes": [
+          "organizations"
+        ],
+        "sourceKey": [
+          "parent62"
+        ],
+        "costumSlug": "parent62",
+        "defaultFilters": {
+          "territoires": {
+            "$in": [
+              "Boulonnais"
+            ]
+          }
+        },
+        "defaultFields": [
+          "name",
+          "slug",
+          "type",
+          "collection",
+          "source",
+          "reference",
+          "shortDescription",
+          "description",
+          "email",
+          "telephone",
+          "url",
+          "address",
+          "geo",
+          "geoPosition",
+          "territoires",
+          "categoryThematic",
+          "typeAction",
+          "publicCible",
+          "profilThumbImageUrl",
+          "profilMediumImageUrl",
+          "profilImageUrl"
+        ],
+        "searchBy": [
+          "name",
+          "shortDescription",
+          "description"
+        ],
+        "defaultSortBy": {
+          "name": 1
+        },
+        "indexStepList": 4
+      }
+    },
+    "/territoire/boulonnais/searchProStatic#1": {
+      "baseParams": {
+        "defaultTypes": [
           "poi"
         ],
         "sourceKey": [
@@ -823,7 +1010,7 @@
         "indexStepList": 3
       }
     },
-    "/territoire/boulonnais/searchProStatic#1": {
+    "/territoire/boulonnais/searchProStatic#2": {
       "baseParams": {
         "defaultTypes": [
           "projects"
@@ -877,6 +1064,56 @@
     "/territoire/calaisis/searchProStatic": {
       "baseParams": {
         "defaultTypes": [
+          "organizations"
+        ],
+        "sourceKey": [
+          "parent62"
+        ],
+        "costumSlug": "parent62",
+        "defaultFilters": {
+          "territoires": {
+            "$in": [
+              "Calaisis"
+            ]
+          }
+        },
+        "defaultFields": [
+          "name",
+          "slug",
+          "type",
+          "collection",
+          "source",
+          "reference",
+          "shortDescription",
+          "description",
+          "email",
+          "telephone",
+          "url",
+          "address",
+          "geo",
+          "geoPosition",
+          "territoires",
+          "categoryThematic",
+          "typeAction",
+          "publicCible",
+          "profilThumbImageUrl",
+          "profilMediumImageUrl",
+          "profilImageUrl"
+        ],
+        "searchBy": [
+          "name",
+          "shortDescription",
+          "description"
+        ],
+        "defaultSortBy": {
+          "name": 1
+        },
+        "indexStepList": 4
+      }
+    },
+    "/territoire/calaisis/searchProStatic#1": {
+      "baseParams": {
+        "defaultTypes": [
           "poi"
         ],
         "sourceKey": [
@@ -917,7 +1154,7 @@
         "indexStepList": 3
       }
     },
-    "/territoire/calaisis/searchProStatic#1": {
+    "/territoire/calaisis/searchProStatic#2": {
       "baseParams": {
         "defaultTypes": [
           "projects"
@@ -971,6 +1208,56 @@
     "/territoire/entre-mer-et-terres/searchProStatic": {
       "baseParams": {
         "defaultTypes": [
+          "organizations"
+        ],
+        "sourceKey": [
+          "parent62"
+        ],
+        "costumSlug": "parent62",
+        "defaultFilters": {
+          "territoires": {
+            "$in": [
+              "Entre Mer et Terres"
+            ]
+          }
+        },
+        "defaultFields": [
+          "name",
+          "slug",
+          "type",
+          "collection",
+          "source",
+          "reference",
+          "shortDescription",
+          "description",
+          "email",
+          "telephone",
+          "url",
+          "address",
+          "geo",
+          "geoPosition",
+          "territoires",
+          "categoryThematic",
+          "typeAction",
+          "publicCible",
+          "profilThumbImageUrl",
+          "profilMediumImageUrl",
+          "profilImageUrl"
+        ],
+        "searchBy": [
+          "name",
+          "shortDescription",
+          "description"
+        ],
+        "defaultSortBy": {
+          "name": 1
+        },
+        "indexStepList": 4
+      }
+    },
+    "/territoire/entre-mer-et-terres/searchProStatic#1": {
+      "baseParams": {
+        "defaultTypes": [
           "poi"
         ],
         "sourceKey": [
@@ -1011,7 +1298,7 @@
         "indexStepList": 3
       }
     },
-    "/territoire/entre-mer-et-terres/searchProStatic#1": {
+    "/territoire/entre-mer-et-terres/searchProStatic#2": {
       "baseParams": {
         "defaultTypes": [
           "projects"
@@ -1065,6 +1352,56 @@
     "/territoire/familles-en-sol-mineur-henin-carvin/searchProStatic": {
       "baseParams": {
         "defaultTypes": [
+          "organizations"
+        ],
+        "sourceKey": [
+          "parent62"
+        ],
+        "costumSlug": "parent62",
+        "defaultFilters": {
+          "territoires": {
+            "$in": [
+              "Familles en sol mineur Hénin Carvin"
+            ]
+          }
+        },
+        "defaultFields": [
+          "name",
+          "slug",
+          "type",
+          "collection",
+          "source",
+          "reference",
+          "shortDescription",
+          "description",
+          "email",
+          "telephone",
+          "url",
+          "address",
+          "geo",
+          "geoPosition",
+          "territoires",
+          "categoryThematic",
+          "typeAction",
+          "publicCible",
+          "profilThumbImageUrl",
+          "profilMediumImageUrl",
+          "profilImageUrl"
+        ],
+        "searchBy": [
+          "name",
+          "shortDescription",
+          "description"
+        ],
+        "defaultSortBy": {
+          "name": 1
+        },
+        "indexStepList": 4
+      }
+    },
+    "/territoire/familles-en-sol-mineur-henin-carvin/searchProStatic#1": {
+      "baseParams": {
+        "defaultTypes": [
           "poi"
         ],
         "sourceKey": [
@@ -1105,7 +1442,7 @@
         "indexStepList": 3
       }
     },
-    "/territoire/familles-en-sol-mineur-henin-carvin/searchProStatic#1": {
+    "/territoire/familles-en-sol-mineur-henin-carvin/searchProStatic#2": {
       "baseParams": {
         "defaultTypes": [
           "projects"
@@ -1159,6 +1496,56 @@
     "/territoire/familles-en-sol-mineur-lens-lievin/searchProStatic": {
       "baseParams": {
         "defaultTypes": [
+          "organizations"
+        ],
+        "sourceKey": [
+          "parent62"
+        ],
+        "costumSlug": "parent62",
+        "defaultFilters": {
+          "territoires": {
+            "$in": [
+              "Familles en sol mineur Lens Liévin"
+            ]
+          }
+        },
+        "defaultFields": [
+          "name",
+          "slug",
+          "type",
+          "collection",
+          "source",
+          "reference",
+          "shortDescription",
+          "description",
+          "email",
+          "telephone",
+          "url",
+          "address",
+          "geo",
+          "geoPosition",
+          "territoires",
+          "categoryThematic",
+          "typeAction",
+          "publicCible",
+          "profilThumbImageUrl",
+          "profilMediumImageUrl",
+          "profilImageUrl"
+        ],
+        "searchBy": [
+          "name",
+          "shortDescription",
+          "description"
+        ],
+        "defaultSortBy": {
+          "name": 1
+        },
+        "indexStepList": 4
+      }
+    },
+    "/territoire/familles-en-sol-mineur-lens-lievin/searchProStatic#1": {
+      "baseParams": {
+        "defaultTypes": [
           "poi"
         ],
         "sourceKey": [
@@ -1199,7 +1586,7 @@
         "indexStepList": 3
       }
     },
-    "/territoire/familles-en-sol-mineur-lens-lievin/searchProStatic#1": {
+    "/territoire/familles-en-sol-mineur-lens-lievin/searchProStatic#2": {
       "baseParams": {
         "defaultTypes": [
           "projects"
@@ -1253,6 +1640,56 @@
     "/territoire/ternois-bruaysis/searchProStatic": {
       "baseParams": {
         "defaultTypes": [
+          "organizations"
+        ],
+        "sourceKey": [
+          "parent62"
+        ],
+        "costumSlug": "parent62",
+        "defaultFilters": {
+          "territoires": {
+            "$in": [
+              "Ternois Bruaysis"
+            ]
+          }
+        },
+        "defaultFields": [
+          "name",
+          "slug",
+          "type",
+          "collection",
+          "source",
+          "reference",
+          "shortDescription",
+          "description",
+          "email",
+          "telephone",
+          "url",
+          "address",
+          "geo",
+          "geoPosition",
+          "territoires",
+          "categoryThematic",
+          "typeAction",
+          "publicCible",
+          "profilThumbImageUrl",
+          "profilMediumImageUrl",
+          "profilImageUrl"
+        ],
+        "searchBy": [
+          "name",
+          "shortDescription",
+          "description"
+        ],
+        "defaultSortBy": {
+          "name": 1
+        },
+        "indexStepList": 4
+      }
+    },
+    "/territoire/ternois-bruaysis/searchProStatic#1": {
+      "baseParams": {
+        "defaultTypes": [
           "poi"
         ],
         "sourceKey": [
@@ -1293,7 +1730,7 @@
         "indexStepList": 3
       }
     },
-    "/territoire/ternois-bruaysis/searchProStatic#1": {
+    "/territoire/ternois-bruaysis/searchProStatic#2": {
       "baseParams": {
         "defaultTypes": [
           "projects"
@@ -1362,7 +1799,7 @@
         "costumSlug": "parent62"
       }
     },
-    "/annuaire/searchProStatic": {
+    "/annuaire-acteurs-parentalite/searchProStatic": {
       "baseParams": {
         "defaultTypes": [
           "organizations"
@@ -1371,9 +1808,6 @@
           "parent62"
         ],
         "costumSlug": "parent62",
-        "defaultTags": [
-          "Partenaires"
-        ],
         "defaultFields": [
           "name",
           "slug",
@@ -1390,54 +1824,6 @@
           "geo",
           "geoPosition",
           "territoires",
-          "publics",
-          "themes",
-          "profilThumbImageUrl",
-          "profilMediumImageUrl",
-          "profilImageUrl"
-        ],
-        "searchBy": [
-          "name",
-          "shortDescription",
-          "description"
-        ],
-        "defaultSortBy": {
-          "name": 1
-        },
-        "indexStepList": 24
-      }
-    },
-    "/annuaire-acteurs-parentalite/searchProStatic": {
-      "baseParams": {
-        "defaultTypes": [
-          "organizations"
-        ],
-        "sourceKey": [
-          "parent62"
-        ],
-        "costumSlug": "parent62",
-        "defaultFilters": {
-          "tags": {
-            "$nin": [
-              "Partenaires"
-            ]
-          }
-        },
-        "defaultFields": [
-          "name",
-          "slug",
-          "type",
-          "collection",
-          "source",
-          "reference",
-          "shortDescription",
-          "description",
-          "email",
-          "telephone",
-          "url",
-          "address",
-          "geo",
-          "geoPosition",
           "categoryThematic",
           "typeAction",
           "publicCible",
@@ -1456,17 +1842,6 @@
         "indexStepList": 200
       }
     }
-  },
-  "stamps": {
-    "parent62-partenaire": [
-      {
-        "field": "tags",
-        "value": "Partenaires",
-        "op": "append",
-        "on": "both",
-        "channel": "payload"
-      }
-    ]
   },
   "referencement": {},
   "membership": {

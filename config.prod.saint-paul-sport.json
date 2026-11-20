@@ -529,8 +529,8 @@
               {
                 "id": "type",
                 "label": {
-                  "fr": "Catégorie",
-                  "en": "Category"
+                  "fr": "Type d'équipement",
+                  "en": "Equipment type"
                 },
                 "field": "equip_type_name",
                 "multiple": true,
@@ -1410,6 +1410,93 @@
                 ]
               },
               {
+                "id": "categorie",
+                "label": {
+                  "fr": "Catégorie",
+                  "en": "Category"
+                },
+                "field": "categorie",
+                "multiple": true,
+                "options": [
+                  {
+                    "id": "structurant",
+                    "value": "structurant",
+                    "label": {
+                      "fr": "Structurant",
+                      "en": "Major facility"
+                    }
+                  },
+                  {
+                    "id": "proximite",
+                    "value": "proximité",
+                    "label": {
+                      "fr": "Proximité",
+                      "en": "Local facility"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "particularite",
+                "label": {
+                  "fr": "Type de particularité",
+                  "en": "Particularity type"
+                },
+                "field": "inst_part_type",
+                "multiple": true,
+                "match": "token",
+                "options": [
+                  {
+                    "id": "etablissement-scolaire",
+                    "value": "Etablissement scolaire",
+                    "label": {
+                      "fr": "Établissement scolaire",
+                      "en": "School"
+                    }
+                  },
+                  {
+                    "id": "complexe-sportif",
+                    "value": "Complexe sportif",
+                    "label": {
+                      "fr": "Complexe sportif",
+                      "en": "Sports complex"
+                    }
+                  },
+                  {
+                    "id": "piscine",
+                    "value": "Piscine",
+                    "label": {
+                      "fr": "Piscine",
+                      "en": "Swimming pool"
+                    }
+                  },
+                  {
+                    "id": "base-plein-air-loisirs",
+                    "value": "Base de plein air et/ou de loisirs",
+                    "label": {
+                      "fr": "Base de plein air et/ou de loisirs",
+                      "en": "Outdoor / leisure centre"
+                    }
+                  },
+                  {
+                    "id": "creps-ecole-nationale",
+                    "value": "CREPS ou Ecole nationale",
+                    "label": {
+                      "fr": "CREPS ou École nationale",
+                      "en": "CREPS or national school"
+                    }
+                  },
+                  {
+                    "id": "aerodrome-aeroport",
+                    "value": "Aérodrome/aéroport",
+                    "label": {
+                      "fr": "Aérodrome / aéroport",
+                      "en": "Airfield / airport"
+                    }
+                  }
+                ]
+              },
+              {
                 "id": "poi-amenities",
                 "label": {
                   "fr": "Aménagements",
@@ -1585,6 +1672,7 @@
                 },
                 "field": "equip_utilisateur",
                 "multiple": true,
+                "match": "token",
                 "options": [
                   {
                     "id": "individuels",
@@ -1668,6 +1756,7 @@
                 },
                 "field": "equip_loc_type",
                 "multiple": true,
+                "match": "token",
                 "options": [
                   {
                     "id": "reception-accueil",
@@ -1720,6 +1809,10 @@
                   {
                     "id": "salle-reunion-cours",
                     "value": "Salle(s) de réunion / cours",
+                    "values": [
+                      "Salle(s) de réunion/cours",
+                      "Salle(s) de réunion / cours"
+                    ],
                     "label": {
                       "fr": "Salle(s) de réunion / cours",
                       "en": "Meeting / class rooms"
@@ -1770,7 +1863,82 @@
                   }
                 }
               }
-            ]
+            ],
+            "slotFilter": {
+              "id": "creneau",
+              "label": {
+                "fr": "Créneau disponible",
+                "en": "Available slot"
+              },
+              "reservations": {
+                "form": "6a4e4e4105e5972f7b4b1823",
+                "step": "equipementsSportifs974872026_1619_0",
+                "fields": {
+                  "finder": "mrc3ungb2a9vu945ik8",
+                  "user": "mrc3w4o7rguvxc2vkyq",
+                  "userOrga": "n0a7usagerorga1k9z",
+                  "activity": "mrc3xumnggn5f530i9",
+                  "slots": "mrc40jaxu06fjaa6ngn",
+                  "periodStart": "mrc41scujf3aq9ppw1l",
+                  "periodEnd": "mrc4259ir2xnu4vp2fq",
+                  "bookingType": "mrc3zgl902y2fpfcby3y",
+                  "userType": "mrc3wx4wnlp9ltnpw6d"
+                }
+              },
+              "amplitude": {
+                "startHour": 8,
+                "endHour": 22
+              }
+            },
+            "usageFilter": {
+              "id": "statut",
+              "label": {
+                "fr": "Statut d'ouverture",
+                "en": "Opening status"
+              },
+              "reservations": {
+                "form": "6a4e4e4105e5972f7b4b1823",
+                "step": "equipementsSportifs974872026_1619_0",
+                "fields": {
+                  "finder": "mrc3ungb2a9vu945ik8",
+                  "user": "mrc3w4o7rguvxc2vkyq",
+                  "userOrga": "n0a7usagerorga1k9z",
+                  "activity": "mrc3xumnggn5f530i9",
+                  "slots": "mrc40jaxu06fjaa6ngn",
+                  "periodStart": "mrc41scujf3aq9ppw1l",
+                  "periodEnd": "mrc4259ir2xnu4vp2fq",
+                  "bookingType": "mrc3zgl902y2fpfcby3y",
+                  "userType": "mrc3wx4wnlp9ltnpw6d"
+                },
+                "usage": {
+                  "referenceAmplitude": {
+                    "startHour": 8,
+                    "endHour": 22,
+                    "days": 7
+                  },
+                  "schoolUserTypes": [
+                    "Etablissement scolaire",
+                    "Association sportive scolaire"
+                  ],
+                  "schoolOrgTypes": [
+                    "GovernmentOrganization"
+                  ],
+                  "bands": {
+                    "rate": [
+                      0,
+                      25,
+                      50,
+                      75
+                    ],
+                    "clubHours": [
+                      0,
+                      5,
+                      15
+                    ]
+                  }
+                }
+              }
+            }
           }
         },
         {
@@ -1845,7 +2013,10 @@
                 "geoPosition",
                 "parent",
                 "source",
-                "reference"
+                "reference",
+                "equip_numero",
+                "inst_siret",
+                "inst_uai"
               ],
               "searchBy": [
                 "name",
@@ -1853,6 +2024,9 @@
                 "equip_type_name",
                 "categorie"
               ]
+            },
+            "usageSort": {
+              "id": "tri"
             },
             "list": {
               "columns": {
@@ -1866,10 +2040,14 @@
                 "detailsMode": "dialog",
                 "installationFilter": {
                   "groupKey": "inst_numero"
+                },
+                "slotsBand": {
+                  "color": "accent"
                 }
               },
               "preview": {
                 "type": "poi-amenities",
+                "equipmentDetails": true,
                 "reservations": {
                   "form": "6a4e4e4105e5972f7b4b1823",
                   "step": "equipementsSportifs974872026_1619_0",
@@ -1881,16 +2059,47 @@
                     "slots": "mrc40jaxu06fjaa6ngn",
                     "periodStart": "mrc41scujf3aq9ppw1l",
                     "periodEnd": "mrc4259ir2xnu4vp2fq",
-                    "bookingType": "mrc3zgl902y2fpfcby3y"
+                    "bookingType": "mrc3zgl902y2fpfcby3y",
+                    "userType": "mrc3wx4wnlp9ltnpw6d"
                   },
+                  "periods": true,
                   "booking": {
                     "startHour": 8,
                     "endHour": 22,
                     "slotMinutes": 60,
-                    "adminOnly": true
+                    "adminOnly": true,
+                    "editHours": true
                   },
+                  "hours": true,
                   "orgaLink": {
                     "path": "/annuaire"
+                  },
+                  "usage": {
+                    "referenceAmplitude": {
+                      "startHour": 8,
+                      "endHour": 22,
+                      "days": 7
+                    },
+                    "schoolUserTypes": [
+                      "Etablissement scolaire",
+                      "Association sportive scolaire"
+                    ],
+                    "schoolOrgTypes": [
+                      "GovernmentOrganization"
+                    ],
+                    "bands": {
+                      "rate": [
+                        0,
+                        25,
+                        50,
+                        75
+                      ],
+                      "clubHours": [
+                        0,
+                        5,
+                        15
+                      ]
+                    }
                   }
                 },
                 "installationDashboard": {
@@ -2687,8 +2896,8 @@
           "props": {
             "customHeader": {
               "title": {
-                "fr": "Toutes les associations",
-                "en": "All associations"
+                "fr": "Tous les usagers",
+                "en": "All users"
               }
             },
             "showSearch": false,
@@ -2758,7 +2967,8 @@
                 "showDescription": true,
                 "showAddress": true,
                 "showStats": false,
-                "detailsMode": "dialog"
+                "detailsMode": "dialog",
+                "bookedHours": true
               },
               "preview": {
                 "type": "structure",
@@ -2775,12 +2985,18 @@
                     "periodEnd": "mrc4259ir2xnu4vp2fq",
                     "bookingType": "mrc3zgl902y2fpfcby3y"
                   },
-                  "maxAnswers": 500
+                  "maxAnswers": 500,
+                  "periods": true,
+                  "booking": {
+                    "adminOnly": true,
+                    "editHours": true
+                  }
                 },
                 "bookedResources": {
                   "link": {
                     "path": "/equipements-sportifs"
-                  }
+                  },
+                  "hours": true
                 }
               },
               "itemAction": {
@@ -2885,7 +3101,9 @@
                 "geoPosition",
                 "parent",
                 "source",
-                "reference"
+                "reference",
+                "inst_siret",
+                "inst_uai"
               ]
             },
             "dimensions": {
@@ -3058,6 +3276,103 @@
                   "fr": "Handi.",
                   "en": "Disability"
                 }
+              },
+              "statut": {
+                "paths": [
+                  "__usage.status"
+                ],
+                "label": {
+                  "fr": "Statut d'ouverture",
+                  "en": "Opening status"
+                }
+              },
+              "planifie": {
+                "paths": [
+                  "__usage.planned"
+                ],
+                "kind": "anyTrue",
+                "label": {
+                  "fr": "Avec créneaux",
+                  "en": "With slots"
+                }
+              },
+              "ouvert": {
+                "paths": [
+                  "__usage.open"
+                ],
+                "kind": "anyTrue",
+                "label": {
+                  "fr": "Ouvert aux clubs",
+                  "en": "Open to clubs"
+                }
+              },
+              "ouverts": {
+                "paths": [
+                  "__usage.openCount"
+                ],
+                "kind": "number",
+                "label": {
+                  "fr": "Ouverts aux clubs",
+                  "en": "Open to clubs"
+                }
+              },
+              "heuresClubs": {
+                "paths": [
+                  "__usage.clubHours"
+                ],
+                "kind": "number",
+                "label": {
+                  "fr": "Heures clubs / semaine",
+                  "en": "Club hours / week"
+                }
+              },
+              "heuresScolaires": {
+                "paths": [
+                  "__usage.schoolHours"
+                ],
+                "kind": "number",
+                "label": {
+                  "fr": "Heures scolaires / semaine",
+                  "en": "School hours / week"
+                }
+              },
+              "heuresLibres": {
+                "paths": [
+                  "__usage.freeHours"
+                ],
+                "kind": "number",
+                "label": {
+                  "fr": "Heures disponibles / semaine",
+                  "en": "Available hours / week"
+                }
+              },
+              "taux": {
+                "paths": [
+                  "__usage.rate"
+                ],
+                "kind": "number",
+                "label": {
+                  "fr": "Taux d'occupation",
+                  "en": "Occupancy rate"
+                }
+              },
+              "trancheTaux": {
+                "paths": [
+                  "__usage.rateBand"
+                ],
+                "label": {
+                  "fr": "Taux d'occupation",
+                  "en": "Occupancy rate"
+                }
+              },
+              "trancheClubs": {
+                "paths": [
+                  "__usage.clubHoursBand"
+                ],
+                "label": {
+                  "fr": "Heures clubs / semaine",
+                  "en": "Club hours / week"
+                }
               }
             },
             "filters": [
@@ -3071,6 +3386,18 @@
                 "dependsOn": "epci"
               },
               {
+                "dimension": "statut",
+                "multiple": true
+              },
+              {
+                "dimension": "trancheTaux",
+                "multiple": true
+              },
+              {
+                "dimension": "trancheClubs",
+                "multiple": true
+              },
+              {
                 "dimension": "type",
                 "multiple": true
               },
@@ -3079,6 +3406,7 @@
                 "multiple": true
               },
               "pmr",
+              "pshs",
               {
                 "dimension": "prop",
                 "multiple": true
@@ -3529,10 +3857,70 @@
                     "fr": "Dernière mise à jour",
                     "en": "Last update"
                   }
+                },
+                {
+                  "paths": [
+                    "__usage.status"
+                  ],
+                  "label": {
+                    "fr": "Statut d'ouverture",
+                    "en": "Opening status"
+                  }
+                },
+                {
+                  "paths": [
+                    "__usage.schoolHours"
+                  ],
+                  "kind": "number",
+                  "label": {
+                    "fr": "Heures scolaires / semaine",
+                    "en": "School hours / week"
+                  }
+                },
+                {
+                  "paths": [
+                    "__usage.clubHours"
+                  ],
+                  "kind": "number",
+                  "label": {
+                    "fr": "Heures clubs / semaine",
+                    "en": "Club hours / week"
+                  }
+                },
+                {
+                  "paths": [
+                    "__usage.unknownHours"
+                  ],
+                  "kind": "number",
+                  "label": {
+                    "fr": "Heures non précisées / semaine",
+                    "en": "Unspecified hours / week"
+                  }
+                },
+                {
+                  "paths": [
+                    "__usage.freeHours"
+                  ],
+                  "kind": "number",
+                  "label": {
+                    "fr": "Heures disponibles / semaine",
+                    "en": "Available hours / week"
+                  }
+                },
+                {
+                  "paths": [
+                    "__usage.rate"
+                  ],
+                  "kind": "number",
+                  "label": {
+                    "fr": "Taux d'occupation (%)",
+                    "en": "Occupancy rate (%)"
+                  }
                 }
               ]
             },
             "drilldown": true,
+            "kpiColumns": 5,
             "kpis": [
               {
                 "kind": "count",
@@ -3561,7 +3949,10 @@
                   "en": "PMR Accessible"
                 },
                 "icon": "accessibility",
-                "accent": "chart-2"
+                "accent": "chart-2",
+                "filter": {
+                  "dimension": "pmr"
+                }
               },
               {
                 "kind": "percentTrue",
@@ -3571,7 +3962,10 @@
                   "en": "PSHS Accessible"
                 },
                 "icon": "eye",
-                "accent": "chart-4"
+                "accent": "chart-4",
+                "filter": {
+                  "dimension": "pshs"
+                }
               },
               {
                 "kind": "valueSplit",
@@ -3582,7 +3976,10 @@
                   "en": "Indoor"
                 },
                 "icon": "home",
-                "accent": "chart-3"
+                "accent": "chart-3",
+                "filter": {
+                  "dimension": "nature"
+                }
               },
               {
                 "kind": "top",
@@ -3592,7 +3989,10 @@
                   "en": "Top type"
                 },
                 "icon": "trophy",
-                "accent": "chart-5"
+                "accent": "chart-5",
+                "filter": {
+                  "dimension": "type"
+                }
               },
               {
                 "kind": "sum",
@@ -3604,6 +4004,108 @@
                 },
                 "icon": "ruler",
                 "accent": "chart-1"
+              },
+              {
+                "kind": "sum",
+                "dimension": "ouverts",
+                "label": {
+                  "fr": "Ouverts aux clubs",
+                  "en": "Open to clubs"
+                },
+                "icon": "door-open",
+                "accent": "chart-2",
+                "filter": {
+                  "dimension": "statut",
+                  "where": "ouvert"
+                }
+              },
+              {
+                "kind": "percentTrue",
+                "dimension": "ouvert",
+                "label": {
+                  "fr": "Part des équipements ouverts",
+                  "en": "Share of open facilities"
+                },
+                "icon": "percent",
+                "accent": "chart-3",
+                "filter": {
+                  "dimension": "statut"
+                }
+              },
+              {
+                "kind": "reservationHours",
+                "period": "weekly",
+                "unit": "h",
+                "label": {
+                  "fr": "Heures réservées / semaine",
+                  "en": "Booked hours / week"
+                },
+                "icon": "clock",
+                "accent": "chart-2",
+                "filter": {
+                  "dimension": "statut",
+                  "where": "planifie"
+                }
+              },
+              {
+                "kind": "reservationHours",
+                "period": "cumulative",
+                "unit": "h",
+                "label": {
+                  "fr": "Heures réservées cumulées",
+                  "en": "Cumulative booked hours"
+                },
+                "icon": "calendar-clock",
+                "accent": "chart-4",
+                "filter": {
+                  "dimension": "statut",
+                  "where": "planifie"
+                }
+              },
+              {
+                "kind": "sum",
+                "dimension": "heuresClubs",
+                "unit": "h",
+                "label": {
+                  "fr": "Heures clubs / semaine",
+                  "en": "Club hours / week"
+                },
+                "icon": "users",
+                "accent": "chart-1",
+                "filter": {
+                  "dimension": "statut",
+                  "where": "planifie"
+                }
+              },
+              {
+                "kind": "sum",
+                "dimension": "heuresLibres",
+                "unit": "h",
+                "label": {
+                  "fr": "Heures disponibles / semaine",
+                  "en": "Available hours / week"
+                },
+                "icon": "calendar-check",
+                "accent": "chart-5",
+                "filter": {
+                  "dimension": "statut",
+                  "where": "planifie"
+                }
+              },
+              {
+                "kind": "avg",
+                "dimension": "taux",
+                "unit": "%",
+                "label": {
+                  "fr": "Taux d'occupation moyen",
+                  "en": "Average occupancy rate"
+                },
+                "icon": "gauge",
+                "accent": "primary",
+                "filter": {
+                  "dimension": "statut",
+                  "where": "planifie"
+                }
               }
             ],
             "charts": [
@@ -3663,6 +4165,68 @@
                   "en": "Equipment by commune"
                 },
                 "layout": "full"
+              },
+              {
+                "kind": "pie",
+                "dimension": "statut",
+                "label": {
+                  "fr": "Statut d'ouverture",
+                  "en": "Opening status"
+                },
+                "layout": "half",
+                "colors": {
+                  "Ouvert": "chart-2",
+                  "Non ouvert": "chart-4",
+                  "Sans planning": "muted",
+                  "Open": "chart-2",
+                  "Not open": "chart-4",
+                  "No schedule": "muted"
+                }
+              },
+              {
+                "kind": "pie",
+                "dimension": "trancheTaux",
+                "label": {
+                  "fr": "Taux d'occupation",
+                  "en": "Occupancy rate"
+                },
+                "layout": "half"
+              },
+              {
+                "kind": "bars",
+                "dimension": "commune",
+                "value": {
+                  "kind": "sum",
+                  "dimension": "heuresClubs"
+                },
+                "label": {
+                  "fr": "Heures occupées par les clubs, par commune (h / semaine)",
+                  "en": "Hours used by clubs, by municipality (h / week)"
+                }
+              },
+              {
+                "kind": "bars",
+                "dimension": "commune",
+                "value": {
+                  "kind": "sum",
+                  "dimension": "heuresLibres"
+                },
+                "label": {
+                  "fr": "Heures disponibles, par commune (h / semaine)",
+                  "en": "Available hours, by municipality (h / week)"
+                }
+              },
+              {
+                "kind": "bars",
+                "dimension": "commune",
+                "value": {
+                  "kind": "avg",
+                  "dimension": "taux"
+                },
+                "label": {
+                  "fr": "Taux d'occupation moyen, par commune (%)",
+                  "en": "Average occupancy rate, by municipality (%)"
+                }
               }
             ],
             "rowAction": {
@@ -3670,6 +4234,7 @@
               "detailsMode": "dialog",
               "preview": {
                 "type": "poi-amenities",
+                "equipmentDetails": true,
                 "reservations": {
                   "form": "6a4e4e4105e5972f7b4b1823",
                   "step": "equipementsSportifs974872026_1619_0",
@@ -3681,16 +4246,47 @@
                     "slots": "mrc40jaxu06fjaa6ngn",
                     "periodStart": "mrc41scujf3aq9ppw1l",
                     "periodEnd": "mrc4259ir2xnu4vp2fq",
-                    "bookingType": "mrc3zgl902y2fpfcby3y"
+                    "bookingType": "mrc3zgl902y2fpfcby3y",
+                    "userType": "mrc3wx4wnlp9ltnpw6d"
                   },
+                  "periods": true,
                   "booking": {
                     "startHour": 8,
                     "endHour": 22,
                     "slotMinutes": 60,
-                    "adminOnly": true
+                    "adminOnly": true,
+                    "editHours": true
                   },
+                  "hours": true,
                   "orgaLink": {
                     "path": "/annuaire"
+                  },
+                  "usage": {
+                    "referenceAmplitude": {
+                      "startHour": 8,
+                      "endHour": 22,
+                      "days": 7
+                    },
+                    "schoolUserTypes": [
+                      "Etablissement scolaire",
+                      "Association sportive scolaire"
+                    ],
+                    "schoolOrgTypes": [
+                      "GovernmentOrganization"
+                    ],
+                    "bands": {
+                      "rate": [
+                        0,
+                        25,
+                        50,
+                        75
+                      ],
+                      "clubHours": [
+                        0,
+                        5,
+                        15
+                      ]
+                    }
                   }
                 },
                 "installationDashboard": {
@@ -3821,7 +4417,9 @@
                 "geoPosition",
                 "parent",
                 "source",
-                "reference"
+                "reference",
+                "inst_siret",
+                "inst_uai"
               ]
             },
             "dimensions": {
@@ -4094,6 +4692,7 @@
                 "detailsMode": "dialog",
                 "preview": {
                   "type": "poi-amenities",
+                  "equipmentDetails": true,
                   "reservations": {
                     "form": "6a4e4e4105e5972f7b4b1823",
                     "step": "equipementsSportifs974872026_1619_0",
@@ -4105,16 +4704,47 @@
                       "slots": "mrc40jaxu06fjaa6ngn",
                       "periodStart": "mrc41scujf3aq9ppw1l",
                       "periodEnd": "mrc4259ir2xnu4vp2fq",
-                      "bookingType": "mrc3zgl902y2fpfcby3y"
+                      "bookingType": "mrc3zgl902y2fpfcby3y",
+                      "userType": "mrc3wx4wnlp9ltnpw6d"
                     },
+                    "periods": true,
                     "booking": {
                       "startHour": 8,
                       "endHour": 22,
                       "slotMinutes": 60,
-                      "adminOnly": true
+                      "adminOnly": true,
+                      "editHours": true
                     },
+                    "hours": true,
                     "orgaLink": {
                       "path": "/annuaire"
+                    },
+                    "usage": {
+                      "referenceAmplitude": {
+                        "startHour": 8,
+                        "endHour": 22,
+                        "days": 7
+                      },
+                      "schoolUserTypes": [
+                        "Etablissement scolaire",
+                        "Association sportive scolaire"
+                      ],
+                      "schoolOrgTypes": [
+                        "GovernmentOrganization"
+                      ],
+                      "bands": {
+                        "rate": [
+                          0,
+                          25,
+                          50,
+                          75
+                        ],
+                        "clubHours": [
+                          0,
+                          5,
+                          15
+                        ]
+                      }
                     }
                   },
                   "installationDashboard": {
@@ -4991,6 +5621,7 @@
         "detailsMode": "dialog",
         "preview": {
           "type": "poi-amenities",
+          "equipmentDetails": true,
           "reservations": {
             "form": "6a4e4e4105e5972f7b4b1823",
             "step": "equipementsSportifs974872026_1619_0",
@@ -5002,13 +5633,47 @@
               "slots": "mrc40jaxu06fjaa6ngn",
               "periodStart": "mrc41scujf3aq9ppw1l",
               "periodEnd": "mrc4259ir2xnu4vp2fq",
-              "bookingType": "mrc3zgl902y2fpfcby3y"
+              "bookingType": "mrc3zgl902y2fpfcby3y",
+              "userType": "mrc3wx4wnlp9ltnpw6d"
             },
+            "periods": true,
             "booking": {
               "startHour": 8,
               "endHour": 22,
               "slotMinutes": 60,
-              "adminOnly": true
+              "adminOnly": true,
+              "editHours": true
+            },
+            "hours": true,
+            "orgaLink": {
+              "path": "/annuaire"
+            },
+            "usage": {
+              "referenceAmplitude": {
+                "startHour": 8,
+                "endHour": 22,
+                "days": 7
+              },
+              "schoolUserTypes": [
+                "Etablissement scolaire",
+                "Association sportive scolaire"
+              ],
+              "schoolOrgTypes": [
+                "GovernmentOrganization"
+              ],
+              "bands": {
+                "rate": [
+                  0,
+                  25,
+                  50,
+                  75
+                ],
+                "clubHours": [
+                  0,
+                  5,
+                  15
+                ]
+              }
             }
           },
           "installationDashboard": {

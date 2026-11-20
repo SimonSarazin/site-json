@@ -38,7 +38,7 @@ function* parcourir(o: unknown): Generator<Json> {
 function ecartsDetail(cfg: unknown): string[] {
   const fiche = new Map<string, Json>();
   // Liste et non dictionnaire : plusieurs sections annuaire peuvent déclarer le même formulaire
-  // (`/annuaire-ressources` et `/reservation`) — chacune est vérifiée.
+  // (`/services` et `/reservation`) — chacune est vérifiée.
   const annuaire: Array<{ section: string; formId: string; suffixes: Json }> = [];
   for (const node of parcourir(cfg)) {
     if (node.type === "profile-about-tl") {
@@ -88,8 +88,8 @@ describe("Préflight — détail des ressources : annuaire = fiche du lieu", () 
     };
     expect(ecartsDetail(cfg)).toEqual([
       "s1/F.equipments : fiche=AAA annuaire=BBB",
-      "s1/F.about : fiche=∅ annuaire=X",
       "s1/F.tip : fiche=TIP annuaire=∅",
+      "s1/F.about : fiche=∅ annuaire=X",
     ]);
   });
 });

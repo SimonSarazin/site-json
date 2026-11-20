@@ -1,6 +1,7 @@
 import { T } from "@/components/ui/T";
 import { useLocalization } from "@/hooks/useLocalization";
 import { useState, useRef, useEffect, useMemo } from "react";
+import type { CSSProperties } from "react";
 import { Loader2 } from "lucide-react";
 import { HeroBackgroundImage } from "./HeroBackgroundImage";
 
@@ -14,6 +15,8 @@ import type { SearchBaseParamsInput } from "@/modules/search/lib/buildSearchPayl
 import { searchByFieldsToQuery } from "@/modules/search/lib/searchByFieldsToQuery";
 import { canonicalSearchProStaticBaseParams } from "@/modules/search/lib/canonicalBaseParams";
 import { usePageFiltersUrlSync } from "@/modules/search/hooks/usePageFiltersUrlSync";
+import { buildViewAllHref } from "@/modules/search/lib/viewAllHref";
+import { useServiceSuggestions } from "@/modules/search/hooks/useServiceSuggestions";
 import { getEntityIcon } from "@/lib/entityIcons";
 
 const getEntityTitle = (entity: SearchEntity): string => {
@@ -71,6 +74,21 @@ const buttonMatchesParams = (btn: HeroSearchCtaButton, searchParams: URLSearchPa
     return f.values.every((v) => present.includes(v));
   });
 };
+
+/**
+ * Illustration en mode `overlapNextSection` : ENTIÈRE, dans le flux, à sa hauteur naturelle (`h-auto`),
+ * jamais recadrée par une hauteur fixe. `-mt-14` la glisse SOUS le bloc de recherche (positionné `z-10`),
+ * et la section suivante en recouvre le bas (`overlapNextSectionDepth`) : l'image est entre les deux.
+ */
+function OverlapIllustration({ src }: { src: string }) {
+  return (
+    <div className="pointer-events-none w-full -mt-14">
+      {/* `priority` : entière et en flux, c'est la plus grande image du premier écran (LCP), préchargée
+          par extractCriticalResources (`isOverlapHeroSearch`). */}
+      <HeroBackgroundImage src={src} priority className="block w-full h-auto" />
+    </div>
+  );
+}
 
 export function HeroSearch({ id, props }: HeroSearchProps) {
   const { t } = useLocalization();
@@ -180,10 +198,27 @@ export function HeroSearch({ id, props }: HeroSearchProps) {
     indexMax: 8,
   }), [mergedBaseParams, props.searchVariant, activeTags]);
 
-  const { suggestions, isLoading } = useAutocomplete(search, autocompleteOptions);
+  // Suggestions de services (`serviceSuggestions`) : elles REMPLACENT celles des fiches — la requête
+  // de fiches reçoit alors une saisie vide et ne part pas.
+  const services = useServiceSuggestions(props.serviceSuggestions, search);
+  const serviceMode = services.enabled;
+  const { suggestions, isLoading: fichesLoading } = useAutocomplete(serviceMode ? "" : search, autocompleteOptions);
+  const isLoading = serviceMode ? services.isLoading : fichesLoading;
+  const suggestionCount = serviceMode ? services.suggestions.length : suggestions.length;
 
-  const isAutocompleteOpen = !dismissed && suggestions.length > 0 && search.length >= 2;
+  const isAutocompleteOpen = !dismissed && suggestionCount > 0 && search.length >= 2;
 
+  const overlapNext = !!(props.overlapNextSection && props.backgroundImage);
+  // Remontée de la section suivante sur l'illustration, en variables CSS : une classe Tailwind construite
+  // à partir d'une valeur de config ne serait pas générée. La profondeur de config vaut à 1280 px ;
+  // l'illustration (`w-full h-auto`) suit la largeur, donc la remontée aussi (`--overlap-next-fluid`,
+  // un % de marge se rapporte à la largeur), plafonnée à la valeur de config. Dès `lg` seulement : en
+  // dessous, l'illustration est trop basse et la section suivante passerait sous la carte de recherche.
+  const overlapDepth = props.overlapNextSectionDepth ?? 192;
+  const overlapStyle = overlapNext
+    ? ({ "--overlap-next": `${overlapDepth}px`, "--overlap-next-fluid": `${overlapDepth / 12.8}%` } as CSSProperties)
+    : undefined;
+  const overlapClass = overlapNext && "pt-28 lg:mb-[calc(-1*min(var(--overlap-next),var(--overlap-next-fluid)))]";
   const isFullStyle = props.ctaButtons && props.ctaButtons.length > 0 && props.subhead;
 
   useEffect(() => {
@@ -203,12 +238,17 @@ export function HeroSearch({ id, props }: HeroSearchProps) {
   }, []);
 
   /**
-   * Lance la recherche : pousse le texte saisi dans le contexte `PageFilters`
-   * (→ le `searchProStatic` de la page filtre la liste) puis scrolle vers
-   * `props.scrollTarget` (id de la section résultats — pas de scroll si absent).
+   * Lance la recherche. Avec `props.searchHref` : ouvre cette page avec le texte saisi et les filtres
+   * actifs (même construction que le lien « voir tous » des listes, `buildViewAllHref`). Sinon : pousse
+   * le texte dans le contexte `PageFilters` (→ le `searchProStatic` de la page filtre la liste) puis
+   * scrolle vers `props.scrollTarget` (pas de scroll si absent).
    * Déclenché par le bouton « Rechercher » et par Entrée.
    */
   const triggerSearch = () => {
+    if (props.searchHref) {
+      navigate(buildViewAllHref(props.searchHref, searchParams, search.trim()));
+      return;
+    }
     pageFilters?.setSearchQuery(search);
     setDismissed(true);
     if (props.scrollTarget && typeof document !== "undefined") {
@@ -230,16 +270,24 @@ export function HeroSearch({ id, props }: HeroSearchProps) {
       case "ArrowDown":
         e.preventDefault();
         setHighlightedIndex((prev) =>
-          prev < suggestions.length - 1 ? prev + 1 : prev
+          prev < suggestionCount - 1 ? prev + 1 : prev
         );
         break;
       case "ArrowUp":
         e.preventDefault();
-        setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0));
+        // Mode services : remonter au-dessus de la 1re ligne rend « aucune sélection » (-1), où Entrée
+        // lance la recherche au lieu d'ouvrir le 1er service.
+        setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : serviceMode ? -1 : 0));
         break;
       case "Enter":
         e.preventDefault();
-        if (suggestions[highlightedIndex]) {
+        if (serviceMode) {
+          // Aucune ligne choisie (index -1 après chaque frappe, cf. `handleSearchChange`) : Entrée lance
+          // la recherche, comme le bouton « Rechercher » — et n'ouvre pas d'office le 1er service.
+          const service = services.suggestions[highlightedIndex];
+          if (service) navigate(service.href);
+          else triggerSearch();
+        } else if (suggestions[highlightedIndex]) {
           handleSelectSuggestion(suggestions[highlightedIndex]);
         }
         break;
@@ -257,10 +305,32 @@ export function HeroSearch({ id, props }: HeroSearchProps) {
     setDismissed(true);
   };
 
+  // Lignes de suggestions de services : nom du service, lieu porteur · ville ; ouvre son détail.
+  const renderServiceRows = () =>
+    services.suggestions.map((service, index) => (
+      <button
+        key={service.id}
+        type="button"
+        onClick={() => navigate(service.href)}
+        onMouseEnter={() => setHighlightedIndex(index)}
+        className={cn(
+          "w-full px-4 py-3 flex items-start gap-3 hover:bg-accent transition-colors text-left border-b border-border last:border-b-0",
+          highlightedIndex === index && "bg-accent"
+        )}
+      >
+        <div className="flex-1 min-w-0">
+          <div className="font-medium text-popover-foreground truncate">{service.title}</div>
+          {service.subtitle && <div className="text-sm text-muted-foreground truncate">{service.subtitle}</div>}
+        </div>
+      </button>
+    ));
+
   const handleSearchChange = (value: string) => {
     setSearch(value);
     setDismissed(false);
-    setHighlightedIndex(0);
+    // Mode services : aucune ligne présélectionnée — Entrée lance la recherche tant que la sélection
+    // n'a pas été déplacée (flèches, survol). Mode fiches : 1re suggestion, comme avant.
+    setHighlightedIndex(serviceMode ? -1 : 0);
     // Champ vidé → on réinitialise la recherche de la liste (sinon elle reste
     // filtrée sur l'ancien texte tant qu'on ne reclique pas « Rechercher »).
     if (value === "" && pageFilters?.searchQuery) {
@@ -270,7 +340,12 @@ export function HeroSearch({ id, props }: HeroSearchProps) {
 
   if (!isFullStyle) {
     return (
-      <section id={id} className="relative min-h-112.5 md:min-h-125 flex flex-col -mt-10">
+      <section
+        id={id}
+        data-overlap-next={overlapNext || undefined}
+        style={overlapStyle}
+        className={cn("relative min-h-112.5 md:min-h-125 flex flex-col -mt-10", overlapClass)}
+      >
         <div className="relative z-10 flex-1 flex items-center justify-center">
           <div className="container mx-auto px-4 sm:px-6">
             <div className="max-w-6xl mx-auto">
@@ -346,12 +421,12 @@ export function HeroSearch({ id, props }: HeroSearchProps) {
                     </button>
                   </div>
 
-                  {isAutocompleteOpen && suggestions.length > 0 && (
+                  {isAutocompleteOpen && (
                     <div
                       ref={dropdownRef}
                       className="absolute top-full left-0 right-0 mt-2 bg-popover rounded-xl shadow-2xl border border-border max-h-96 overflow-y-auto z-50"
                     >
-                      {suggestions.map((item, index) => {
+                      {serviceMode ? renderServiceRows() : suggestions.map((item, index) => {
                         const title = getEntityTitle(item);
                         const address = getEntityAddress(item);
                         const id = getEntityId(item, index);
@@ -391,13 +466,17 @@ export function HeroSearch({ id, props }: HeroSearchProps) {
         </div>
 
         {props.backgroundImage && (
-          <div className="absolute bottom-0 left-0 right-0 h-64 overflow-hidden">
-            <HeroBackgroundImage
-              src={props.backgroundImage}
-              position="top"
-              className="w-full h-full object-cover"
-            />
-          </div>
+          overlapNext ? (
+            <OverlapIllustration src={props.backgroundImage} />
+          ) : (
+            <div className="absolute bottom-0 left-0 right-0 h-64 overflow-hidden">
+              <HeroBackgroundImage
+                src={props.backgroundImage}
+                position="top"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )
         )}
       </section>
     );
@@ -406,7 +485,19 @@ export function HeroSearch({ id, props }: HeroSearchProps) {
   return (
     // `mb-10` : l'illustration déborde de 40 px sous la section (`-bottom-10`) ; sans cette
     // réserve, elle recouvre le haut de la section suivante (titre de liste de la home).
-    <section id={id} className={cn("relative min-h-112.5 md:min-h-125 flex flex-col -mt-10", props.backgroundImage && "mb-10")}>
+    // `overlapNextSection` : l'illustration est rendue entière dans le flux (voir plus bas), `pt-28`
+    // rend la marge haute que `min-h` ne donne plus, et la section suivante remonte sur
+    // l'illustration dès `lg` (`overlapNextSectionDepth`, passe au-dessus de l'illustration mais sous la
+    // recherche : règle `data-overlap-next` dans styles/shared.css).
+    <section
+      id={id}
+      data-overlap-next={overlapNext || undefined}
+      style={overlapStyle}
+      className={cn(
+        "relative min-h-112.5 md:min-h-125 flex flex-col -mt-10",
+        props.backgroundImage && (overlapClass || "mb-10"),
+      )}
+    >
       <div className="relative z-10 flex-1 flex items-center justify-center">
         <div className="container mx-auto px-4 sm:px-6">
           <div className="max-w-6xl mx-auto">
@@ -477,12 +568,12 @@ export function HeroSearch({ id, props }: HeroSearchProps) {
                   </button>
                 </div>
 
-                {isAutocompleteOpen && suggestions.length > 0 && (
+                {isAutocompleteOpen && (
                   <div
                     ref={dropdownRef}
                     className="absolute top-full left-0 right-0 mt-2 bg-popover rounded-xl shadow-2xl border border-border max-h-96 overflow-y-auto z-50"
                   >
-                    {suggestions.map((item, index) => {
+                    {serviceMode ? renderServiceRows() : suggestions.map((item, index) => {
                       const title = getEntityTitle(item);
                       const address = getEntityAddress(item);
                       const id = getEntityId(item, index);
@@ -522,13 +613,17 @@ export function HeroSearch({ id, props }: HeroSearchProps) {
       </div>
 
       {props.backgroundImage && (
-        <div className="absolute -bottom-10 left-0 right-0 h-64 overflow-hidden">
-          <HeroBackgroundImage
-            src={props.backgroundImage}
-            position="top"
-            className="w-full h-full object-cover"
-          />
-        </div>
+        overlapNext ? (
+          <OverlapIllustration src={props.backgroundImage} />
+        ) : (
+          <div className="absolute -bottom-10 left-0 right-0 h-64 overflow-hidden">
+            <HeroBackgroundImage
+              src={props.backgroundImage}
+              position="top"
+              className="w-full h-full object-cover"
+            />
+          </div>
+        )
       )}
     </section>
   );

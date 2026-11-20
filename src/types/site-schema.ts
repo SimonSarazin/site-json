@@ -174,6 +174,11 @@ export const HeroSearchSchema = z.object({
     headline: LocalizedString,
     subhead: LocalizedString.optional(),
     backgroundImage: z.string().optional(),
+    // Opt-in : `backgroundImage` est affichée ENTIÈRE (hauteur naturelle, sans recadrage) sous la
+    // recherche, et la section suivante remonte dessus (titre sur l'image, cartes sur son bas).
+    overlapNextSection: z.boolean().optional(),
+    // Remontée (px) de la section suivante sur l'illustration, avec `overlapNextSection`. Défaut 192.
+    overlapNextSectionDepth: z.number().int().nonnegative().optional(),
     // Boutons de catégorie AUTO-PORTEURS : chaque bouton déclare son effet —
     // `filters` pose des query params (?param=v1,v2 — format pluriel de
     // `computeFiltersFromUrl`, identique à la sidebar /lieux), `href` navigue,
@@ -207,6 +212,14 @@ export const HeroSearchSchema = z.object({
     // Id de la section vers laquelle scroller au lancement d'une recherche
     // (ex. la liste `searchProStatic` de la page). Pas de scroll si absent.
     scrollTarget: z.string().optional(),
+    // Page de recherche complète (ex. `/lieux`) : renseignée, « Rechercher » / Entrée y mènent avec le
+    // texte saisi (`?search=`) et les filtres actifs de la page, au lieu de filtrer la liste de la page
+    // (souvent un aperçu de quelques résultats) — même champ vide. Absent : comportement historique.
+    searchHref: z.string().optional(),
+    // Suggestions de SERVICES (au lieu des fiches) pendant la saisie : l'annuaire de ressources désigné
+    // par sa page et l'id de sa section `coform-resource-directory` (sa config est reprise). Une
+    // suggestion ouvre le détail du service dans cet annuaire. Absent : suggestions de fiches.
+    serviceSuggestions: z.object({ page: z.string(), sectionId: z.string() }).optional(),
     placeholder: LocalizedString.optional(),
     searchButtonText: LocalizedString.optional(),
     // Scope de l'autocomplétion du hero — aligner sur le `searchProStatic` de la page
@@ -1307,11 +1320,15 @@ const CookieConsentSectionSchema = z.object({
     settingsLabel: LocalizedString.optional(),
     policyUrl: z.string().optional(),
     position: z.enum(["bottom", "top", "bottom-left", "bottom-right"]).default("bottom"),
+    /** `true` : panneau de préférences DANS le flux de la page (page cookies, opposition), toujours affiché ; sinon bandeau flottant, caché dès qu'un choix est enregistré. */
+    inline: z.boolean().optional(),
     categories: z.array(z.object({
       id: z.string(),
       label: LocalizedString,
       description: LocalizedString,
       required: z.boolean().default(false),
+      /** Pré-cochée tant qu'aucun choix n'est enregistré — pour une catégorie en OPPOSITION (mesure d'audience exemptée, `consent: "opt-out"`), afin que le panneau reflète la mesure active. */
+      defaultOn: z.boolean().optional(),
     })).optional(),
   }),
 });
@@ -1714,6 +1731,7 @@ import {
   AacDirectorySectionSchema,
   AacHighlightSectionSchema,
 } from "@/modules/aac/schema";
+import { KanbanConfigSchema } from "@/modules/kanban/schema";
 import {
   LoginFormSectionSchema,
   RegisterFormSectionSchema,
@@ -2064,6 +2082,11 @@ export const Header = z.object({
   // (plateforme communecter `transparentCommune`). Désactivé par défaut → le
   // header ne dépend d'aucune logique de site sans cette option.
   entityLogoOverride: z.boolean().optional(),
+  // Taille du texte de la nav de premier niveau du header `type: "stacked"` — "lg" = défaut
+  // historique (text-2xl, text-xl une fois `stuck`), "md"/"sm" la réduisent (HeaderStacked.tsx) ;
+  // opt-in, ignorée par les autres variantes de header. Sert à faire rentrer une barre pleine
+  // (budget de largeur) sans raccourcir les libellés.
+  navFontSize: z.enum(["sm", "md", "lg"]).optional(),
   path: z.string().min(1).optional(),
   nav: z.array(EnhancedNavItem),
   navVisibleOnlyForListedPages: z.boolean().optional(),
@@ -2204,9 +2227,28 @@ export type Footer = z.infer<typeof Footer>;
 /*───────────────────────────────────────────────────────────────*/
 /* 6. Intégrations externes & features                           */
 /*───────────────────────────────────────────────────────────────*/
+/**
+ * Mesure d'audience, chargée côté client par `IntegrationsLoader` (jamais au SSR).
+ * Providers CÂBLÉS : `matomo` et `ga4` ; les autres valeurs sont acceptées par le
+ * schéma mais ignorées (avertissement console en dev). Les replis indiqués sont
+ * ceux DU CODE — la config n'est jamais parsée par Zod au runtime (gotcha #13).
+ */
 const AnalyticsIntegration = z.object({
   provider: z.enum(["ga4", "matomo", "plausible", "posthog", "mixpanel", "amplitude"]),
+  /** Matomo : `idSite` numérique ; GA4 : identifiant de mesure `G-…`. Un id Matomo non numérique désactive la mesure. */
   id: z.string(),
+  /** Matomo : URL de l'instance, slash final compris (`https://communecter.matomo.cloud/`). */
+  url: z.string().optional(),
+  /** Matomo : URL du script si elle diffère de `${url}matomo.js` — une instance `*.matomo.cloud` est servie depuis `cdn.matomo.cloud` sans rien préciser. */
+  scriptUrl: z.string().optional(),
+  /** Matomo : cookies de suivi. Repli code `false` = sans cookie (mesure exemptée de consentement au sens CNIL, avec IP anonymisée côté instance). */
+  cookies: z.boolean().optional(),
+  /** Honorer l'en-tête Do Not Track du navigateur. Repli code `true`. */
+  respectDnt: z.boolean().optional(),
+  /** `opt-out` (repli code) : mesure active jusqu'au refus explicite de la catégorie `analytics` ; `opt-in` : rien tant qu'elle n'est pas acceptée (bandeau `consent` requis). */
+  consent: z.enum(["opt-out", "opt-in"]).optional(),
+  /** Ne mesurer que sur l'hôte de `VITE_SITE_PUBLIC_URL` (repli code `true`) : exclut le dev, l'amorce `*.00.re` et tout hôte jumeau. */
+  publicHostOnly: z.boolean().optional(),
   config: z.record(z.string(), z.any()).optional(),
 });
 
@@ -2418,6 +2460,8 @@ const CagnotteModuleConfig = z.object({
     defaultType: z.enum(["standard", "aac"]).optional().default("standard"),
     predefinedAmounts: z.array(z.number()).optional(),
     context: z.string().optional(),
+    // Bouton « Retirer » d'une promesse sans versement (fiche commun, « Mes promesses ») ; OFF par défaut.
+    pledgeRetraction: z.boolean().optional(),
     /** Champs de la modale d'action de l'AAC et des sections cagnotte ; défaut : contributeurs, tags, dates, statut. */
     actionFields: z.array(z.enum(CAGNOTTE_ACTION_FIELD_VALUES)).optional(),
     /** Garde de clôture de cette modale : « À tester » et « Terminé » exigent échéance et temps déclaré. */
@@ -2463,6 +2507,12 @@ export const SiteConfig = z.object({
     }),
   footer: Footer,
   integrations: Integrations.optional(),
+  /**
+   * Bandeau de consentement GLOBAL (mêmes props que la section `cookieConsent`), monté par
+   * `SiteShell` sur toutes les pages après hydratation. Son choix pour la catégorie `analytics`
+   * pilote `integrations.analytics` (clé `cookie-consent` du localStorage, `src/lib/consent.ts`).
+   */
+  consent: CookieConsentSectionSchema.shape.props.optional(),
   features: z.array(FeatureFlag).optional(),
   theme: ThemeConfig.optional(),
   performance: PerformanceConfig.optional(),
@@ -2481,6 +2531,8 @@ export const SiteConfig = z.object({
   // Contexte costum du déploiement. Le SLUG du costum vient de l'entité porteuse
   // (useCocolight().entity = VITE_SLUG, constant) ; costumId/costumType viennent du registry de la lib
   // via `me.costum(slug)`. Ce bloc ne sert donc plus qu'aux TAGS observatoire (mainTag/compagnon).
+  // Un champ de profil citoyen réservé à un seul costum se déclare en backend (`costum.typeObj.<clé>.
+  // dynFormCostum`) + un costumForm dédié (`profiles.citoyens.editModals`), PAS ici — cf. editProfile.tsx.
   costum: z.object({
     mainTag: z.string().optional(),
     compagnon: z.string().optional(),
@@ -2518,6 +2570,9 @@ export const SiteConfig = z.object({
   // les sections `aac-directory`/`aac-highlight` et les routes `/aac` le lisent
   // depuis ici (les routes ne sont montées que si ce bloc existe). cf. modules/aac.
   aac: AacConfigSchema.optional(),
+  // Module kanban (le kanban de co-kanban sur l'élément porteur du site) : sa présence monte `/kanban`,
+  // `/kanban/actions` et `/kanban/roles` ; `boards` restreint et ordonne les kanbans proposés. cf. modules/kanban.
+  kanban: KanbanConfigSchema.optional(),
   // Config site-level des formulaires coform. `finderAddNew` : la modale d'AJOUT qu'ouvre le bouton
   // « Ajouter » d'un finder (réglage `addNew` du legacy). Clé = la QUESTION (`finder<étape><id>`) ou le
   // TYPE cherché (`organizations`…) ; valeur = une modale du ModalRegistry (`add-organization`,

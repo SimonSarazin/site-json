@@ -20,7 +20,11 @@
   "MembersSection": {
     "invite": "Invite",
     "invitedTab": "Invited ({{count}})",
-    "noCarrier": "No carrier entity: member management requires a carrier costum."
+    "noCarrier": "No carrier entity: member management requires a carrier costum.",
+    "mail": "Send an email",
+    "selectHint": "Tick the recipient members, then click “Send an email”.",
+    "selectedCount": "{{count}} selected",
+    "cancelSelection": "Clear selection"
   },
   "AdminResourceTable": {
     "preview": "Preview",
@@ -33,6 +37,9 @@
     "badgePending": "Pending",
     "badgeValidated": "Validated",
     "edit": "Edit",
+    "duplicate": "Duplicate",
+    "duplicateNamePrefix": "Copy of {{name}}",
+    "duplicateFilesPartial": "Entry duplicated, but {{failed}} out of {{total}} file(s) could not be copied over — add them manually.",
     "validate": "Validate",
     "invalidate": "Invalidate",
     "reference": "Reference",
@@ -72,7 +79,9 @@
     "statusUnset": "Not set",
     "statusSuccess": "Status updated: {{state}}",
     "statusError": "Status update failed",
-    "bulkTransfer": "Transfer ownership"
+    "bulkTransfer": "Transfer ownership",
+    "bulkMail": "Send an email",
+    "bulkMailNoEmail": "{{count}} item(s) without an email address will not receive the message."
   },
   "AdminExportSection": {
     "title": "CSV export",
@@ -138,7 +147,12 @@
     "colAction": "Action",
     "attachAs": "Attach as",
     "colSubType": "Sub-type",
-    "unclassified": "Unclassified"
+    "unclassified": "Unclassified",
+    "tabSourced": "Sourced",
+    "emptySourced": "No element sourced by this site.",
+    "removeSource": "Remove source",
+    "removeSourceTitle": "Remove the source of “{{label}}”?",
+    "removeSourceDescription": "The element will no longer be attached to this site and will disappear from its pages. This site cannot set the source again: the element can only come back through referencing."
   },
   "AdminModerationSection": {
     "title": "Moderation",
@@ -209,7 +223,8 @@
   "DashboardKpis": {
     "trendMonthly": "+{{added}} this month · {{delta}} vs last month",
     "membersPending": "awaiting validation",
-    "analyticsPending": "Audience analytics to be connected (GDPR-compliant tool pending)"
+    "analyticsPending": "Audience analytics to be connected (GDPR-compliant tool pending)",
+    "openLink": "Open"
   },
   "AdminOwnershipMigration": {
     "title": "Ownership migration",
@@ -277,6 +292,28 @@
     "selectionIds": "{{count}} selected record(s)",
     "subTypeSuggestions": "Types found in the selection:"
   },
+  "AdminFormCoverageSection": {
+    "title": "Form responses",
+    "colName": "Organization",
+    "colEmail": "Email",
+    "answered": "Answered",
+    "notAnswered": "No response",
+    "searchPlaceholder": "Search an organization…",
+    "count": "{{count}} organizations",
+    "loadingAnswers": "Reading responses…",
+    "answersError": "Responses could not all be read: statuses are not shown.",
+    "empty": "No organization.",
+    "selectAll": "Select all",
+    "select": "Select {{name}}",
+    "selectHint": "Tick the organizations to write to.",
+    "selectedCount": "{{count}} selected",
+    "mail": "Send an email",
+    "clearSelection": "Clear selection",
+    "filtersLabel": "Filter by form answers",
+    "filterAll": "All",
+    "clearFilters": "Clear filters",
+    "countFiltered": "{{count}} / {{total}} organizations"
+  },
   "AdminAnswerCopySection": {
     "preview": "Preview",
     "title": "Answer copy",
@@ -308,5 +345,23 @@
     "error": "Failed to copy “{{name}}”",
     "noApi": "API not initialised",
     "badResponse": "Unexpected server response"
+  },
+  "AdminMailing": {
+    "title": "Send an email",
+    "subtitle": "The message is sent separately to each selected recipient.",
+    "recipients": "Recipients",
+    "noRecipient": "No recipient selected",
+    "remove": "Remove {{name}}",
+    "tooMany": "At most {{max}} recipients per send.",
+    "subject": "Subject",
+    "subjectPlaceholder": "Email subject",
+    "message": "Message",
+    "unsubscribeNote": "An “unsubscribe” link is automatically added at the bottom of the message.",
+    "cancel": "Cancel",
+    "send": "Send",
+    "sending": "Sending…",
+    "sent": "Your email was sent to {{count}} recipient(s)",
+    "error": "Could not send",
+    "failed": "Something went wrong, the email was not sent."
   }
 }

@@ -12,13 +12,90 @@
 > [Module Search](../doc/07-module-search.md) · [Module formEngine](../doc/28-module-formengine.md) ·
 > [Système de visibilité](../doc/19-visibility-system.md) · [Module Agenda](../doc/29-module-agenda.md) ·
 > [Composants média](../doc/33-media-components.md) · [Module Admin](../doc/30-module-admin.md).
-> Mémoire : `[[project-parent62]]`
-> (`.claude/memory/project-parent62.md`) — slug corrigé le 25/07 (`parents62` avec **s** est abandonné, cf. §1).
+> Slug : `parents62` avec **s** est abandonné (cf. §1).
 
-Dernière mise à jour : **2026-10-13** — annuaire des acteurs du soutien à la parentalité
-(`/annuaire-acteurs-parentalite`, 38 organisations importées), fiche profil et formulaire d'édition dédié
-`parent62-acteur` sur les vrais champs du formulaire, correctif admin (colonnes « Année »/INFORESO et
-« Type »/Ressources invisibles) — détail en §9septquadragies. Précédemment : **2026-10-08** — relecture de la MR `parents62` : 12 constats corrigés (régressions,
+Dernière mise à jour : **2026-11-17** — libellé du menu « Du REAAP au Réseau Parentalité » aligné sur
+« Le Réseau parentalité » — détail §9novodecies.
+
+**2026-11-10** — reprise éditoriale `/reseau`/`/equipe`/`/charte` sur PDF de
+relecture client, page « Nos champs d'actions » retirée, retrait du bloc CAF sur `/equipe` — détail
+§9novodecies.
+
+**2026-11-09** — renommage admin « Actualités » → « Article », décalage de la
+bulle « Ternois Bruaysis » sur la carte (chevauchement de label à 150 % de zoom) et activation du
+bouton **export PDF** sur `/agenda` (`agenda.showPdfExport`) — détail §9octodecies. Même jour :
+mesure d'audience **Matomo en production** sur `www.parent62.org` : branche `feat/analytics-matomo`
+fusionnée dans `main` (`b8bfa570`), puis correctif `da7e244c` (après le premier déploiement, seule la
+première page vue partait : `matomo.js` remplace `window._paq` par son proxy) ; vérification
+navigateur du 09/11 : un hit `matomo.php` par navigation client (URL, titre, référent), aucun cookie,
+`parent62.00.re` muet — détail §10bis. Anonymisation des IP activée sur l'instance par Thomas le 09/11.
+Même jour : les trois pages légales étaient illisibles en mode sombre (`prose-slate` fige un gris
+foncé ; le plugin typography EST chargé, contrairement au commentaire du CSS) → variables
+`--tw-prose-*` rebranchées sur les tokens du thème dans `src/index-parent62.css`, palette retirée de
+la config ; `/mentions-legales` et `/confidentialite` rédigées (FR/EN), avec 5 marqueurs ambre à
+compléter par le réseau (éditeur, siège, téléphone, direction de publication, responsable de
+traitement ; hébergeur OVH posé, durées exprimées en critères sans chiffre sur décision de Thomas) —
+détail §10ter. SDK monté en `1.0.207` (`44f62a80`, 06/11). **2026-11-05** : bouton **« Dupliquer »**
+sur les tableaux admin Actualités et Agenda (ouvre la création pré-remplie, nom préfixé « Copie
+de … », rien écrit tant que rien n'est soumis) — champs simples, adresse et horaires couverts
+nativement ; galerie/documents recopiés en best-effort post-création (point CORS non vérifiable ici) —
+détail §9septdecies. **03/11** : « Ajouter un acteur » corrigé : champs `type`/`role` manquants au
+contrat `ADD_ORGANIZATION`, injectés via `mutation.inject.extraFields` (patron déjà en usage,
+`federationDesCae`/`cae`) pour ne pas casser le discriminant de sous-type costum — détail §9sedecies.
+Plus tôt le même jour : retrait complet du
+concept « partenaire » (page `/annuaire`, formulaire costum, onglet admin, tag) au profit de
+l'annuaire des acteurs du soutien à la parentalité, déjà doté du filtre territoire — détail
+§9quindecenties. Plus tôt encore :
+`costum.typeObj.persons` posé en base PROD (et locale), vérification navigateur faite en local
+(login, écriture, relecture après reload) ; les deux correctifs PHP devenus inutiles
+(`Person::$dataBinding`/`Element::updateBlock`) retirés du backend.
+**2026-10-30** —
+employeur et territoire (`structureRegister`/`territoires`) migrés vers un `costumForm` citoyen
+dédié (`parent62-citoyen`), même recette que SSBE/Ekilib.re : plus de correctif backend PHP global
+ni de bricolage `readOnly`/`updateField` séparé, le champ costum passe nativement par
+`User._update()` — détail §9quattuordecenties (remplace le §9duodecenties). Précédemment,
+**2026-10-26** — entrée
+« Chat » du menu avatar (moteur, tout le parc, ACTIVE PAR DÉFAUT), lien nouvel onglet vers l'instance
+Rocket.Chat séparée de la plateforme, et libellé nav parent62 (« Contenus » → « Actualités et
+Ressources ») qui a fait déborder la barre à 1280px — corrigé par une nouvelle option de design
+`header.navFontSize` (moteur, opt-in) plutôt qu'en reformulant les libellés ; 4 échecs e2e préexistants,
+sans rapport avec ce lot — détail §9tredecenties. Même jour, plus tôt : employeur et territoire
+d'abord rendus éditables depuis le profil générique (mécanisme depuis remplacé, voir ci-dessus) ; deux
+correctifs backend préalables
+PLUS une 3e porte de validation côté SDK (`[DraftProxy]`), corrigée par `readOnly` + écriture séparée
+(`entity.updateField`) — détail §9duodecenties, vérification navigateur réelle non faite (pas de
+session authentifiée disponible). Précédemment, le 23/10 : 4 correctifs de relecture MR (dont
+3 bloquants), moteur, tout le parc : doublon de bouton « Carte »/« Voir en liste » en vue carte (20
+sections dans 9 configs) et vignette `articleTeaser` changée en dur sans l'annoncer (`imageFit` rendu
+opt-in), détail §9centies ; carte acteurs disparue sur mobile (`fillParent` sans voisin de rangée sous
+`sm` — plancher `min-h-[20rem]`, détail §9nonagies) ; focus à l'ouverture d'un détail en `dialog` parti
+nulle part (`onOpenAutoFocus`/`preventDefault` désarme le repli de focus de Radix — corrigé,
+couverture de test rouverte, détail §9octogies). Précédemment : **2026-10-22** — section « Les communes du territoire » reprend la couleur
+pleine du bandeau hero (`--page-accent`, déjà réglé par territoire), « Les actions sur le
+territoire » reprend l'ancien alplat des communes (`page-accent`) ; conteneur de l'agenda territoire
+aligné (rayon+ombre) sur la carte acteurs voisine (découverte en vérifiant : `--radius` de ce thème
+vaut 1rem, pas le défaut Tailwind — une règle CSS précédente divergeait, corrigée en
+`var(--radius)`) ; communes du territoire remontées juste sous le bandeau hero ; couleurs des tuiles
+accueil « Vous êtes… » inversées (Parent/Professionnel·le) — détail en §9septuagies. Précédemment : **2026-10-21** — sur les 9 pages
+`/territoire/*`, l'agenda du territoire est désormais accolé (gridLayout 2 colonnes) à une carte des
+acteurs du soutien à la parentalité du même territoire, avec lien vers
+`/annuaire-acteurs-parentalite?territoire=<nom>` ; agenda plafonné à 6 événements, carte acteurs
+alignée EXACTEMENT sur la hauteur de l'agenda (`fillParent`, nouvelle prop moteur opt-in sur
+`searchProStatic`) et visible même vide (« Aucun résultat » — `hideWhenEmpty` ajoutée puis retirée
+le même jour, choix final = ne rien masquer) — détail en §9sexagies.
+Précédemment : **2026-10-20** — filtre « Territoires » ajouté sur `/annuaire-acteurs-parentalite`
+(repris de `/annuaire`, 9 options ; réimport confirmé : les 38 fiches acteur ont maintenant `territoires`
+peuplé) et variantes genrées (« Coordonnateur »/« Coordonnatrice ») ajoutées aux 10 `roles` des sections
+`member` (3 membres locaux invisibles trouvés par coquille proche, non corrigée) — détail en §9quinquagies
+et §9novoquadragies. Précédemment : **2026-10-16** — différenciation acteurs/partenaires par tag
+(`"Partenaires"`, `mutation.stamps`), deux passages de relecture avant merge (routage d'édition, scope réel
+des annuaires, réseaux sociaux, i18n, `HeaderStacked`, lightbox), pastilles d'accueil illisibles en mode
+sombre corrigées (`--p62-pastille-encre`) et titre « Zoom sur le réseau » en Open Sans — détail en
+§9septquadragies.6 à .12 et §9octoquadragies. Précédemment : **2026-10-13** — annuaire des acteurs du
+soutien à la parentalité (`/annuaire-acteurs-parentalite`, 38 organisations importées), fiche profil et
+formulaire d'édition dédié `parent62-acteur` sur les vrais champs du formulaire, correctif admin (colonnes
+« Année »/INFORESO et « Type »/Ressources invisibles) — détail en §9septquadragies. Précédemment :
+**2026-10-08** — relecture de la MR `parents62` : 12 constats corrigés (régressions,
 dette pré-existante étendue, bonnes pratiques) sur la gestion des rôles, l'export PDF, la grille équipe,
 la pagination numérotée (troncature `1 … 30 31 32 33 34`, bug « Previous »/« Next » resté en anglais, et
 l'annonce d'accessibilité qui disait « sur 2 » au lieu du total réel « sur 537 » — les trois trouvés en
@@ -122,9 +199,8 @@ décision produit actée avec l'utilisateur). Revue de code passée (`/code-revi
 réels trouvés et corrigés (virgule littérale cassant le round-trip URL ; retour arrière navigateur
 ne vidant pas un filtre appliqué — décision d'hydratation extraite en fonction pure testée,
 `resolveFilterHydration`) ; 3 points identifiés et documentés sans code (impact site entier sur les
-facettes hors nav, highlighting actif mobile, Ctrl+K). Détail complet : §9decies. Document de spec
-séparé (racine du monorepo) : `Document de spécification — Menu dynamique costum.lists dans le
-header.md`. Gates : typecheck/lint propres, `config:validate` **46 pages/160 sections**,
+facettes hors nav, highlighting actif mobile, Ctrl+K). Détail complet : §9decies.
+Gates : typecheck/lint propres, `config:validate` **46 pages/160 sections**,
 `audit:config` RAS, `test:unit` **2909/2909** ✅ (+17 tests). `test:e2e` non rejoué (pas de
 `.env.test` dans cet environnement) — à faire avant fusion `main`. Non commité à ce stade.
 Précédemment (même jour) : **2026-08-25** (section admin générique « Listes » — édition de
@@ -462,6 +538,8 @@ Embarqué dans le document de l'orga (`organizations.costum`). Au 20/07, `typeOb
 | **Double entrée parents / pro rétablie sur l'accueil (02/09)** | `config.prod.parent62.json` (section `action-tiles` `home-double-entree` réinsérée sur `pages[/].sections[1]`) ; `.claude/skills/config-assistant/page-recipes.json` (recette `home-a-la-une` resynchronisée : séquence + `titre`/`quand`/`rythme`) — gate `tests/preflight/page-recipes.test.ts` (§9septendecies) |
 | **Types de ressources — 2 ajouts + renommage (03/09)** | `config.prod.parent62.json` : `costumForms.parent62-recovery-center.fields.category.enum` (6 → 8 valeurs) et les 3 blocs `list.resource.badge` (`/ressources`, `/recherche` via `itemRules[2]`, `commandPalette.entitySearch.itemActionBySubType.recoveryCenter`) ; snapshots `.claude/skills/config-assistant/examples/{command-palette,list-item-rules,list-resource}.json` resynchronisés (§9octodecies) |
 | **Annuaire des partenaires + filtre « Villes » (22/09)** | `config.prod.parent62.json` : page `/annuaire`, `costumForms.parent62-partenaire`, `profiles.organizations.editModals`, onglet `admin.tabs` « partenaires », entrée de menu, page `/communaute` et son entrée de menu retirées, case « Rejoindre le réseau » de `/pro` vers `/annuaire`, villes au survol de « Entre Mer et Terres », `costumSlug` sur la liste de `/recherche`, champ `villes` de `parent62-article` et filtre de `/blog` ; `tests/preflight/filter-form-values.test.ts` (neuf) ; `e2e/parent62.spec.ts` ; skill `config-assistant` : `page-recipes.json` (recette `page-communaute-onglets` → eXtremeDefiAdeme), exemples `admin.json` et `list-item-rules.json` ; instantané `tests/preflight/__effective__/parent62.json` ; base locale : `costum.typeObj.organizations` et `typeObj.article.villes` (§9octotricies) |
+| **Mesure d'audience Matomo (06/11)** | **Moteur** (générique) : `src/lib/consent.ts` (+ `.test`), `src/lib/analytics/matomo.ts` (+ `.test`), `src/lib/analytics/ga4.ts` (+ `.test`), `src/components/layout/IntegrationsLoader.tsx` (+ `.test.tsx`), `src/components/sections/CookieConsentSection.tsx` (mode `inline`, `defaultOn`), `src/RootLayout.tsx` (bandeau global `config.consent`), `src/types/site-schema.ts` (`AnalyticsIntegration`, `consent`), `src/lib/constant/common.ts` (`getSitePublicUrlConfigured`) ; **config** : `integrations.analytics`, page `/politique-cookies`, `footer.bottomLinks` ; doc moteur `doc/03`, `doc/04`, `doc/06` (§10bis) |
+| **Pages légales (09/11)** | `src/index-parent62.css` (bloc `.prose` → tokens), `config.prod.parent62.json` (pages `/mentions-legales`, `/confidentialite`, `/politique-cookies`) (§10ter) |
 | **Tests** | `e2e/parent62.spec.ts`, `src/modules/search/lib/colorBy.test.ts`, `src/modules/profil/forms/costum/__fixtures__/configCostum.ts` |
 | **Déploiement** | `server/prod-server.js`, `server/lib/sitemap.js`, `.env` (`VITE_SLUG`, `VITE_BASE_URL_BACKEND`, `SITE_CONFIG_PATH`, `VITE_SITE_PUBLIC_URL`) — dérivable via `npm run deploy:env` (`scripts/lib/sites.ts`) |
 
@@ -890,15 +968,12 @@ reste **à confirmer**, comme les autres lignes « 0 donnée » de ce document (
 1. **Matching récurrent par jour de semaine (mode CALENDRIER)** : `searchEventsCostum` (avec
    `startDateUTC`/`endDateUTC`) ne comparait que le jour de semaine de `startDateUTC` **lui-même** à
    `openingHours`, sans balayer toute la plage demandée — un événement récurrent n'apparaissait que
-   les jours où « aujourd'hui » tombait pile sur son jour configuré. Documenté dans `Document de
-   spécification — Agenda événements récurrents invisibles (AgendaAction.php).md` (racine du
-   monorepo, 14/08). **Corrigé** (vérifié : 418 occurrences hebdomadaires correctement dépliées sur
-   une fenêtre de 12 mois après le fix).
+   les jours où « aujourd'hui » tombait pile sur son jour configuré (14/08). **Corrigé** (vérifié :
+   418 occurrences hebdomadaires correctement dépliées sur une fenêtre de 12 mois après le fix).
 2. **Mode LISTE excluant les récurrents** : `searchEventsCostum` sans dates (flux paginé) ne
-   renvoyait que les événements ponctuels. Évolution proposée puis **implémentée** : le mode LISTE
-   inclut désormais les récurrents, une ligne chacun (leur prochaine occurrence,
-   `startDateSort`/`startDateSortFormat`). Documenté dans `Document de spécification — Pagination
-   des événements récurrents dans l'agenda (AgendaAction.php).md` (racine du monorepo, 19/08).
+   renvoyait que les événements ponctuels. Évolution proposée puis **implémentée** (19/08) : le mode
+   LISTE inclut désormais les récurrents, une ligne chacun (leur prochaine occurrence,
+   `startDateSort`/`startDateSortFormat`).
 3. **« Prochaine occurrence » sautant le créneau du jour en cours** : la première version de
    l'évolution ci-dessus calculait toujours le prochain **futur** début, jamais « aujourd'hui, déjà
    commencé » — un récurrent activement dans son créneau ne remontait jamais daté du jour même, donc
@@ -1137,10 +1212,7 @@ valider avant de considérer ces trois opérations fiables sur les listes réell
 > à l'entrée « Thèmes » du header de parent62 — seul site du parc à l'utiliser à ce jour. Fait suite
 > au constat (`useDynamicFilterOptions`/`optionsKey` déjà câblés sur 22 blocs de filtres via
 > `costum.lists.themes`, §9septies) que le menu de nav, lui, restait une copie figée à 8 entrées,
-> découplée de la vraie liste (18 valeurs). Document de spec dédié (racine du monorepo) :
-> `Document de spécification — Menu dynamique costum.lists dans le header.md` (historique complet
-> du chantier, y compris les itérations intermédiaires — ce paragraphe ne documente que l'état
-> final retenu).
+> découplée de la vraie liste (18 valeurs). Ce paragraphe documente l'état final retenu.
 
 ### 9decies.1 Ce qui a changé côté moteur (générique, tout site)
 
@@ -4186,9 +4258,8 @@ seule source de vérité pour les boutons et leurs bornes (`goToPage`). Vérifi�
 
 ## 9quinquadragies. SDK 1.0.196 : rôles de membre modifiables, export PDF de l'agenda via le SDK
 
-**Contexte** : le SDK publié le jour même (`@communecter/cocolight-api-client@1.0.196`) livre exactement
-ce que décrivaient `Document de spécification — Rôles de membre sur les liens` et `Document de
-spécification — Endpoint SDK PDF imprimable agenda` : `User.setRoles(roles)` (endpoint `LINK_SET_ROLES`,
+**Contexte** : le SDK publié le jour même (`@communecter/cocolight-api-client@1.0.196`) livre
+`User.setRoles(roles)` (endpoint `LINK_SET_ROLES`,
 remplacement intégral), `sendRequestToJoinParent({ admin, roles })`, et `endpointApi.agendaGetPdf(data)`
 (réponse binaire `arraybuffer`, gérée nativement par `ApiClient.callEndpoint`). Mise à jour :
 `cocolight-api-client` (dépôt local, fast-forward sur `origin/master`) puis `site-json` (`package.json`/lock,
@@ -4216,22 +4287,20 @@ supplémentaire, le backend n'exposant toujours pas d'endpoint de suggestions au
 reste possible.
 
 **⚠️ Limite connue, non corrigée (hors périmètre SDK/site-json)** : `Costumize::connectElement`
-(backend PHP, `Document de spécification — Rôles attribués au mauvais membre`) écrit encore le rôle sur
-le lien de l'ADMIN qui invite, pas sur celui de l'invité, pour toute invitation **CRÉANT** un lien neuf
-(chemin `CONNECT`) sur un costum routé par `Costumize` — le cas de parent62. Ce bug est **indépendant**
-du lot ci-dessus : **« Gérer les rôles »** passe par `removerole`/`Link::removeRole`, jamais par
-`Costumize::connectElement` — non affecté. Seul « poser un rôle à l'invitation » (onglets « users » et
-« emails ») en hérite. Non re-testé en conditions réelles (pas de session admin dans cette session) :
-à vérifier au premier usage réel.
+(backend PHP) écrit encore le rôle sur le lien de l'ADMIN qui invite, pas sur celui de l'invité, pour
+toute invitation **CRÉANT** un lien neuf (chemin `CONNECT`) sur un costum routé par `Costumize` — le cas
+de parent62. Ce bug est **indépendant** du lot ci-dessus : **« Gérer les rôles »** passe par
+`removerole`/`Link::removeRole`, jamais par `Costumize::connectElement` — non affecté. Seul « poser un
+rôle à l'invitation » (onglets « users » et « emails ») en hérite. Non re-testé en conditions réelles
+(pas de session admin disponible) : à vérifier au premier usage réel.
 
 **Export PDF de l'agenda** — nouvelle prop opt-in `agenda.showPdfExport` (défaut `false`), hook
 `useAgendaPdfExport` (`endpointApi.agendaGetPdf`, scope le costum PORTEUR entier via
 `getSiteCostumContext({contextId, contextType})` — jamais les filtres de la vue). Téléchargement par
 `Blob` + `<a download>` transitoire (aucun pattern de blob-download réutilisable trouvé — `downloadCsv.ts`
-est CSV-only, non généralisé pour un seul 2ᵉ usage). **Non activé sur `/agenda`** : la prop reste à son
-défaut `false`, conformément à la convention moteur (nouveauté = option, jamais un nouveau défaut pour
-un site en marche) — vérifié en direct dans cette session avec l'option forcée à `true`, qui a ensuite
-été retirée du config.
+est CSV-only, non généralisé pour un seul 2ᵉ usage). **Activé sur `/agenda` le 09/11** (demande client) :
+`showPdfExport: true` posé sur la section `agenda-parent62` dans `config.prod.parent62.json` — seule
+cette config change, le défaut moteur reste `false` pour tout le reste du parc.
 
 ### 9quinquadragies.1 Vérifications
 
@@ -4240,9 +4309,9 @@ un site en marche) — vérifié en direct dans cette session avec l'option forc
 | `validate-config` | ✅ 51 pages · 182 sections |
 | `typecheck` · `lint` (fichiers touchés) | ✅ 0 erreur |
 | `test:unit` | ✅ suite complète (5528/5531, 2 échecs non liés à ce lot — snapshot archétype `agenda` resynchronisé, budget `bundle-size` pré-existant) ; `rolesExistantsDeLEntite` testé (9 cas, `memberRoles.test.ts`) — les mutations elles-mêmes restent sans test (React Query + mock SDK absents de ce module), le PDF n'a pas de test automatisé non plus |
-| Export PDF | ✅ **vérifié en direct, vrai navigateur (Playwright/Chromium), contre le backend réel** : clic → requête `AGENDA_GET_PDF` → fichier `agenda-parent62.pdf` de 150 519 octets, magic header `%PDF-` confirmé. Le blocage CORS documenté dans la spec est bien levé |
+| Export PDF | ✅ **vérifié en direct, vrai navigateur (Playwright/Chromium), contre le backend réel** : clic → requête `AGENDA_GET_PDF` → fichier `agenda-parent62.pdf` de 150 519 octets, magic header `%PDF-` confirmé. Le blocage CORS est bien levé |
 | Mobile 390 px / sombre (`/agenda`) | ✅ bouton PDF en icône seule, aucun débordement horizontal, lisible en sombre |
-| Gestion des rôles | 🟡 **non vérifiée en conditions réelles** — aucune session admin disponible dans cette session ; typecheck/lint seuls |
+| Gestion des rôles | 🟡 **non vérifiée en conditions réelles** — aucune session admin disponible ; typecheck/lint seuls |
 
 ## 9sexquadragies. Footer : « Appels à projets »/« Offres d'emploi » retirés
 
@@ -4469,8 +4538,8 @@ l'utilisait déjà.
 - `doc/08-module-profil.md` : table des sections de profil ne listait pas `profile-parent62-about`
   et le compteur était resté à 21 au lieu de 22. Ajoutés.
 - `TYPE_LABELS` (doublon de l'enum du formulaire) signalé en relecture : déjà absent du code, retiré
-  dans un lot antérieur de cette session (sélecteur « Type de structure » supprimé avec le reste de
-  la carte, §9septquadragies.3) — rien à faire.
+  dans un lot antérieur (sélecteur « Type de structure » supprimé avec le reste de la carte,
+  §9septquadragies.3) — rien à faire.
 
 | Gate | Résultat |
 |---|---|
@@ -4480,8 +4549,1025 @@ l'utilisait déjà.
 
 **Hors parent62, trouvé dans la même relecture** : `PreviewTestimonialBubble.tsx` (module `search`,
 preview « parole de parent ») — le bouton « agrandir l'image » devenait le premier focusable du
-dialogue Radix à l'ouverture (annoncé avant le titre, Entrée ouvrait la lightbox par-dessus). Corrigé
-par `tabIndex={-1}`, régression testée (`PreviewTestimonialBubble.test.tsx`).
+dialogue Radix à l'ouverture (annoncé avant le titre, Entrée ouvrait la lightbox par-dessus). Un premier
+correctif local (`tabIndex={-1}` sur le bouton) a été posé puis **annulé** : il traitait le symptôme en
+rendant le bouton inatteignable au clavier, un lecteur d'écran n'y accédait alors plus jamais. Corrigé à
+la racine en §9septquadragies.12 (`DetailsModeDialog.tsx`, `onOpenAutoFocus`).
+
+### 9septquadragies.12 Second passage de relecture (avant merge)
+
+- **`defaultTags` écrasait les tags choisis par le visiteur** — `buildSearchPayload.ts` pose
+  `param.searchTags = defaultTags` APRÈS les tags de l'utilisateur (`options.tags.verb:"$all"` restant
+  posé, désormais incohérent) : un clic sur un mot-clé de carte ou un `?tags=X` sur `/annuaire`
+  envoyait `["Partenaires"]` à la place de `X`. Corrigé : `/annuaire` bascule sur
+  `defaultFilters:{"tags":{"$in":["Partenaires"]}}`, symétrique du `$nin` déjà posé côté acteurs — se
+  compose avec les facettes au lieu de les écraser (mécanisme `filters`, pas `searchTags`).
+- **Le tag `"Partenaires"` s'affichait comme un mot-clé public cliquable** sur la fiche profil
+  (section `profile-tags`) — ajout de `hideTags:["Partenaires"]` (prévu par le schéma pour exactement
+  ce cas).
+- **Trois lectures non gardées pouvaient faire planter la section** :
+  - `profileParent62Social.ts` : le repli imbriqué (`flat.socialNetwork[platform]`) n'était pas
+    typé-gardé comme la branche plate — un objet/nombre y aurait fait planter `.trim()`. Signature
+    passée en `unknown`, garde `typeof === "string"` sur les deux branches.
+  - `ProfileParent62About.tsx` : `contact`/`note`/`accessibility`/`provisionResources` castés
+    `as string` et rendus en `<p>{value}</p>` — un objet aurait levé « Objects are not valid as a React
+    child ». `ProfileSsbeAbout` gardait ça avec un `toText()` local, perdu dans la réécriture ; repris
+    ici (même patron, pas encore mutualisé — 2ᵉ occurrence).
+- **Lightbox parole, focus Radix (racine, pas symptôme)** : le `tabIndex={-1}` posé en premier passage
+  rendait le bouton image inatteignable au clavier. Annulé ; corrigé dans `DetailsModeDialog.tsx`
+  (`onOpenAutoFocus={(e) => e.preventDefault()}` sur `DialogContent`) — même geste déjà posé 3× ailleurs
+  dans le repo (`CommonTableField`, `MentionInput`, `TagsInput`), bénéficie à TOUTES les previews en
+  mode dialog, pas seulement « parole de parent ».
+- **`HeaderStacked` : la boîte du logo restait dans le flux même sans logo** (`HeaderLogo` rend `null`
+  sans image ni `logoIcon`, mais sa boîte 44×44 + le `gap` du conteneur restaient) — conditionné au
+  même calcul que `HeaderLogo` (`resolveHeaderLogo` + `logoIcon`). Non visible sur parent62 (logo
+  configuré), prudence pour un futur site sans logo sur ce header.
+- **Ligne parasite** (`config.prod.parent62.json`, bloc `label` de `parent62-article.fields.documents`)
+  — 12 espaces entre `fr`/`en`, retirée.
+- **`detailsMode` `/annuaire` passé en `drawer`** : confirmé intentionnel — demande explicite de
+  l'utilisateur en session (cohérence avec `/annuaire-acteurs-parentalite`, tiroir à droite).
+
+**Point laissé OUVERT, à trancher avant merge (pas une question de code)** : les organisations déjà
+référencées via `/annuaire` AVANT ce lot n'ont pas le tag `"Partenaires"` — elles disparaîtraient de
+`/annuaire` et basculeraient sur le formulaire acteur (qui ne pose pas le tag, pas d'auto-réparation).
+Un seul « Partenaire » existe en base LOCALE (« DEMAIN », cf. §9septquadragies.6) et ressemble à une
+fiche de test. **Aucune vérification possible sur les données de PRODUCTION depuis ce poste** — à
+trancher avec l'équipe : soit confirmer qu'aucune organisation réelle n'est dans ce cas en prod, soit
+prévoir un passage unique en base (poser le tag sur les organisations `source.key:"parent62"`
+antérieures à ce lot et non issues de l'import `youthCare`).
+
+**Résolu (23/10/2026, confirmé par l'utilisateur)** : avant ce lot, aucune organisation n'était
+référencée via `/annuaire` — le point ci-dessus est donc sans objet, rien à trancher ni à corriger en
+base avant déploiement.
+
+| Gate | Résultat |
+|---|---|
+| `typecheck` / `lint` | ✅ |
+| `config:validate` / `audit:config` | ✅ 52 pages · 183 sections / RAS |
+| Tests ciblés (profil parent62, testimonial, detailsMode, header) | ✅ 57/57 |
+| `tests/preflight/` (hors `bundle-size.test.ts`) | ✅ 848/849 |
+
+## 9octoquadragies. Pastilles « texte » illisibles en mode sombre (accueil)
+
+Les trois pastilles sans fond en marine (`accentColor`/`badgeColor: var(--p62-marine)`) — « Vous êtes… »,
+badge territoires, « À la une » — devenaient quasi invisibles en mode sombre : `--p62-marine` (#2c3e50) est
+documenté **fixe clair/sombre** (couleur de marque), et le fond de page sombre (`oklch(0.22 0.035 250)`)
+est quasiment la même teinte marine. Nouveau token `--p62-pastille-encre` (`index-parent62.css`) : hérite
+de `--p62-marine` en clair, bascule blanc en sombre — les trois usages de config pointent dessus au lieu
+du token de marque directement, qui reste inchangé partout ailleurs (fonds pleins, bandeaux territoire).
+
+| Gate | Résultat |
+|---|---|
+| `typecheck` | ✅ |
+| `config:validate` / `audit:config` | ✅ 52 pages · 183 sections / RAS |
+| `test:unit` complet (garde RAM) | ✅ sans régression (aucun fichier `.ts`/`.tsx` touché — CSS + config seuls) |
+
+### 9octoquadragies.2 Thème en Open Sans / Playpen Sans, titre « Zoom sur le réseau » et badge toujours blanc
+
+**Changement de police du THÈME, voulu et confirmé** : `theme.typography.fontFamily` (sans/mono →
+Open Sans, serif → Playpen Sans) — remplace Hanken Grotesk/Patrick Hand/Spline Sans Mono sur tout le
+site. Snapshot de garde resynchronisé (`npm run config:example -- theme --write`,
+`.claude/skills/config-assistant/examples/theme.json`), `tests/preflight/archetypes.test.ts` repasse au
+vert. Le `h2` de la section « Zoom sur le réseau » (`sectionBadgeClass`, classe `font-serif`) garde en
+plus une règle scopée à son seul `id` (`#zoom-reseau h2 { font-family: "Open Sans", sans-serif; }`,
+`index-parent62.css`) — demande explicite sur ce titre précis, qui bascule sur `sans` plutôt que le
+nouveau `serif` (Playpen Sans) que les autres titres en badge gardent. Même règle étendue au `h3` de chaque carte
+d'actualité (`TeaserCard`) : il héritait déjà d'Open Sans via `--font-sans` (pas de classe de police
+propre), posé ici en EXPLICITE pour ne plus en dépendre si `theme.typography.sans` change un jour. Le
+`id` de `articleTeaser` est déjà rendu tel quel sur le `<section>` DOM (`ArticleTeaser.tsx`), ciblable
+sans toucher au composant.
+
+**`accentTextColor` du badge « Zoom sur le réseau »** — la même édition concurrente avait posé
+`var(--color-white)`, variable qui n'existe nulle part dans `index-parent62.css` (n'aurait rien résolu).
+Confirmé : le badge doit rester blanc en toute circonstance (pas une bascule clair/sombre comme
+§9octoquadragies.1, un blanc FIXE) → `"#ffffff"`.
+
+⚠️ **Contraste à noter, pas corrigé** : `accentTextColor` valait jusqu'ici `var(--p62-marine)`
+**délibérément**, documenté à DEUX endroits (`src/lib/accentStyle.ts` et
+`ArticleTeaserSectionSchema`, `src/modules/blog/schema.ts`) — « blanc sur la turquoise de parent62
+(`accentColor`) ne tient que 1,93:1, contre 5,68:1 pour le marine » (WCAG, seuil AA texte normal : 4,5:1).
+Le badge reste blanc sur demande explicite malgré ce contraste sous le seuil — décision produit assumée,
+pas un oubli.
+
+| Gate | Résultat |
+|---|---|
+| `typecheck` | ✅ |
+| `tests/preflight/archetypes.test.ts` (snapshot `theme` resynchronisé, `config:example -- theme --write`) | ✅ 3/3 |
+| `config:validate` / `audit:config` | ✅ 52 pages · 183 sections / RAS |
+| `tests/preflight/` (hors `bundle-size.test.ts`) | ✅ 855/856 |
+
+### 9octoquadragies.3 Couleur dédiée du bouton « En savoir plus » de « Zoom sur le réseau »
+
+Le bouton par carte (« En savoir plus », `TeaserCard`) partageait `accentColor` avec le badge de titre
+du bandeau — même couleur forcément. Nouvelles props `itemAccentColor`/`itemAccentTextColor`
+(`ArticleTeaserSectionSchema`, `src/modules/blog/schema.ts`), repli sur `accentColor`/`accentTextColor`
+si absentes (comportement historique inchangé partout où elles ne sont pas posées).
+`itemAccentColor:"#f1887b"` (corail) sur `zoom-reseau` — le badge de titre reste turquoise.
+
+⚠️ **Contraste non vérifié par défaut** : `itemAccentTextColor` n'a pas été fourni, l'encre retombe donc
+sur le blanc par défaut (`accentStyle`) — **1,93:1 sur `#f1887b`**, sous le seuil AA (4,5:1 texte normal).
+Le marine (`--p62-marine`) y tiendrait 4,47:1 — toujours sous le seuil mais plus proche. À trancher si
+ce point compte pour cette page.
+
+| Gate | Résultat |
+|---|---|
+| `typecheck` / `lint` | ✅ |
+| `config:validate` / `audit:config` | ✅ 52 pages · 183 sections / RAS |
+
+## 9novoquadragies. Rôles « Coordonnateur(trice) » : variantes genrées manquantes aux sections `member`
+
+Les 10 sections `member` qui filtrent par `roles:["Coordonnateur(trice)"]` (9 cartes « coordination du
+territoire » + `equipe-terr` sur `/equipe`) et la section `equipe-dep` (rôle départemental long) ne
+matchent le membre que si son rôle est saisi EXACTEMENT sous la forme combinée — le filtre `roles` est une
+égalité stricte côté backend (`EntityMembers.tsx`, cf. `[[project_parent62_equipe_roles_membres]]`, « le
+rôle est le texte du LIEN »). Un membre dont le rôle est saisi au masculin ou au féminin SEUL
+(« Coordonnateur » / « Coordonnatrice ») n'apparaît donc NULLE PART — ni sur `/equipe`, ni sur la page de
+son propre territoire.
+
+**Recherché en base LOCALE** (`prod270726`, org `Parent 62` = `6a450f0ac34c7070327d2a64`) : aucun membre
+n'a les variantes exactes données (« Coordonnateur »/« Coordonnatrice » seuls, ou la forme longue
+départementale genrée) — mais **3 membres** (`bakoly rabibisoa`, `Laëtitia DUMOULIN`,
+`gtgt@gmail.com`) portent une coquille proche, `"Coordinnateur(trice)"` (un « n » en trop), qui tombe
+dans le même piège — invisibles sur `/equipe` et leur page territoire pour la même raison. **Pas corrigé
+en base** (donnée, pas du code — à corriger côté saisie/admin si confirmé réel). À vérifier sur les
+données de PRODUCTION, hors d'atteinte depuis ce poste : la coquille locale suggère que la saisie libre du
+rôle est une source d'erreur réelle, pas seulement théorique.
+
+**Correctif appliqué** (config seule, additif, `roles` est déjà un tableau — zéro changement moteur) :
+chaque `roles` étendu aux 2 variantes genrées en plus de la forme combinée —
+`["Coordonnateur(trice)", "Coordonnateur", "Coordonnatrice"]` (et l'équivalent long pour `equipe-dep`).
+La coquille « Coordinnateur(trice) » n'est PAS couverte (c'est une faute de frappe, pas une variante
+grammaticale légitime à anticiper en config) — à corriger en base si confirmée en production.
+
+| Gate | Résultat |
+|---|---|
+| `config:validate` / `audit:config` | ✅ 52 pages · 183 sections / RAS |
+
+## 9quinquagies. Filtre « Territoires » sur `/annuaire-acteurs-parentalite`
+
+La page `/annuaire-acteurs-parentalite` n'avait que le filtre `categoryThematic` ; `/annuaire` (acteurs +
+partenaires) avait déjà un `filterGroup` territoire à 9 options (`field:"territoires"`, couleurs
+`var(--territoire-*)`). Le même bloc est repris tel quel (même `id`, mêmes 9 options) comme PREMIER groupe
+de `annuaire-acteurs-parentalite-filters` (`order:0`, `categoryThematic` passe en `order:1`), ajouté à
+`defaultOpenGroups`, et `"territoires"` ajouté à `baseParams.defaultFields` de
+`annuaire-acteurs-parentalite-search` pour que le champ remonte dans les résultats.
+
+**Vérifié en base locale avant d'implémenter** (le dernier état connu dans ce document disait
+« `territoires` n'existe sur aucune des 38 fiches acteur », devenu FAUX depuis) : un réimport a eu lieu,
+les 38 organisations `reference.costum:"parent62"` ont maintenant toutes le champ `territoires` peuplé —
+une seule valeur distincte en local pour l'instant (`"Arrageois"`), réimport probablement partiel/par
+lots côté production.
+
+| Gate | Résultat |
+|---|---|
+| `config:validate` / `audit:config` | ✅ RAS |
+| `tests/preflight/effective-config.test.ts` | ✅ (fixture `__effective__/parent62.json` régénérée : 1 ligne, `"territoires"` dans `defaultFields`) |
+| `tests/preflight/` (suite complète) | ✅ sauf `bundle-size.test.ts` / `lazy-entry-facades.test.ts`, confirmés PRÉEXISTANTS et sans rapport (bundle `dist/` non reconstruit) |
+| `npm run typecheck` | 7 erreurs PRÉEXISTANTES dans `src/modules/auth/` (`mode`/`fields` absents du type `register()` du SDK), confirmées sans rapport avec ce lot ni avec aucun fichier modifié ici — à traiter séparément |
+
+## 9sexagies. Acteurs du territoire à côté de l'agenda (9 pages `/territoire/*`)
+
+Sur chacune des 9 pages de territoire, l'agenda du territoire (section `agenda` de premier niveau, tous
+événements `type:others` filtrés `territoires`) était seul dans sa propre rangée. Demande : y associer, à
+droite, une carte listant les acteurs du soutien à la parentalité DU MÊME territoire — agenda à gauche,
+acteurs à droite.
+
+Implémenté en enveloppant l'agenda (inchangé) et un nouveau `searchProStatic` dans un second `gridLayout`
+à 2 colonnes (`columns:2, align:"start"`), même patron que la première rangée (comité local/coordination/
+comptes-rendus) déjà présente plus haut sur la page. Le nouveau `searchProStatic` reprend le filtre des
+acteurs de `/annuaire-acteurs-parentalite` (`defaultTypes:["organizations"]`, `tags:{$nin:["Partenaires"]}`,
+sourceKey `parent62`) et y ajoute `territoires:{$in:[<nom EXACT>]}` ; compact (`indexStepList:4`,
+`showDescription:false`, 1-2 colonnes), `linkHref` vers `/annuaire-acteurs-parentalite?territoire=<nom>`.
+
+**Valeur de query choisie par NOM, pas par id d'option — piège trouvé en vérifiant** : les `filterGroup`
+« territoire » de `/annuaire` et `/annuaire-acteurs-parentalite` donnent aux 2 territoires « Familles en
+sol mineur… » des ids COURTS (`fsm-henin-carvin`/`fsm-lens-lievin`), différents du slug de page
+(`familles-en-sol-mineur-henin-carvin`/`-lens-lievin`) — un `linkHref` construit sur le slug de page
+n'aurait pas matché l'option sur ces 2 territoires. `computeFiltersFromUrl.ts` matche par `option.name`
+OU `option.id` : le nom complet (`"Familles en sol mineur Hénin Carvin"`, espaces non encodés) fonctionne
+pour les 9, et c'est déjà la convention en place sur les `linkHref` de `/recherche` de ce même fichier
+(vérifié avant d'écrire, pas deviné) — suivie ici plutôt qu'une nouvelle convention par id.
+
+**Fixture de skill mise à jour** (`page-recipes.json`, PAS un gate automatisé — recette éditoriale relue à
+la main) : les recettes `page-annuaire-grille` et `page-territoire` décrivaient la 2ᵉ rangée comme une
+section `agenda` nue ; corrigées pour refléter le nouveau `gridLayout` à 2 colonnes.
+
+| Gate | Résultat |
+|---|---|
+| `config:validate` / `audit:config` | ✅ 52 pages · 183 sections / RAS |
+| `tests/preflight/` (suite complète) | ✅ sauf les 2 fichiers préexistants déjà connus (`bundle-size.test.ts`, `lazy-entry-facades.test.ts`) ; `page-recipes.test.ts` et `effective-config.test.ts` (fixture régénérée, 9 territoires) repassés au vert après mise à jour des recettes |
+| `npm run typecheck` / `npm run lint` | mêmes 7 erreurs préexistantes `src/modules/auth/` (sans rapport) ; lint 0 erreur |
+
+**21/10/2026, correctif demandé en relecture** : deux ajustements sur cette même rangée, sur les 9
+territoires.
+- **Fond commun à toute la rangée** : `bg:"page-accent"` vivait sur la section `agenda` seule (donc visible
+  seulement sous la moitié gauche) — déplacé sur le `gridLayout` englobant (seul niveau qui porte un `bg`
+  dans son schéma, `GridLayoutSectionPropsSchema`), retiré de l'`agenda` pour éviter la redondance. Le fond
+  couvre maintenant les deux colonnes.
+- **Carte acteurs en mode carte, pas liste** : `enableMap:false` remplacé par `enableMap:true` +
+  `showMap:true` + `defaultViewMode:"map"` (mêmes props que la carte/liste principale de
+  `/annuaire-acteurs-parentalite`).
+
+| Gate | Résultat |
+|---|---|
+| `config:validate` | ✅ 52 pages · 183 sections |
+| `tests/preflight/` (suite complète) | ✅ sauf les 2 fichiers préexistants déjà connus ; aucune fixture à régénérer cette fois (`effective-config`/`page-recipes` ne portent pas sur `bg`/`enableMap`) |
+| `npm run typecheck` / `npm run lint` | inchangé (mêmes 7 erreurs préexistantes, lint 0 erreur) |
+
+**21/10/2026, 2 props moteur ajoutées (opt-in, `src/modules/search/`)** : deux demandes
+supplémentaires sur cette rangée (limiter l'agenda à 6, aligner la hauteur de la carte sur l'agenda,
+masquer la colonne si vide) n'avaient AUCUN hook de config existant pour les 2 dernières — vérifié en
+lisant `SearchProStatic.tsx` avant de proposer quoi que ce soit, impact analysé et accord explicite
+demandé AVANT d'y toucher (fichier moteur partagé par tous les sites).
+- `agenda.props.limit: 6` — prop déjà existante (`AgendaSectionSchema`), aucune modif moteur ; posé
+  sur les 9 agendas (plafond PAR bucket À venir/Passés, pas un total — cf. doc `limit` du schéma).
+- `searchProStatic.props.map.fillParent` (NOUVEAU, `MapConfSchema`, défaut `false`) — la vue carte
+  plein écran (`MAP_VIEW_HEIGHT`, calc viewport) est remplacée par `flex-1 min-h-0`, qui suit la
+  hauteur réelle imposée par le parent au lieu de l'écran. Combiné à `gridLayout.align:"stretch"`
+  (déjà existant, pousse `h-full` jusqu'à la `<section>` de chaque colonne via
+  `[&>*>section]:h-full`), la carte acteurs prend EXACTEMENT la hauteur de l'agenda voisin — pas une
+  valeur fixe approchée.
+- `searchProStatic.props.hideWhenEmpty` (NOUVEAU, défaut `false`) — la section retourne `null` une
+  fois le chargement terminé si le périmètre est vide, au lieu d'afficher « Aucun résultat » ; ne se
+  déclenche jamais pendant le chargement (`!isPending && !loadingMap`). **Retiré le 21/10/2026, même
+  jour** : décision finale = laisser la carte acteurs visible même vide (« Aucun résultat »), plutôt
+  que de la masquer. Prop ET son usage entièrement retirés (schema + composant) puisque plus aucun
+  appelant ne la pose — pas de dette opt-in qui ne sert personne.
+- `map.fillParent` reste en place (toujours utile : la carte garde la hauteur de l'agenda même vide).
+  Seule `hideWhenEmpty` est repartie. Les props actives sont `.optional()`, absentes par défaut :
+  **aucun site existant n'est affecté** sans les activer explicitement — posées uniquement sur les 9
+  sections `-acteurs`.
+- Pas de nouveau fichier de test : `SearchProStatic.tsx` n'a aujourd'hui aucun test unitaire dédié
+  (composant lourd, dépend de nombreux hooks data/carte) — en créer un pour 2 lignes isolées aurait
+  dépassé le périmètre demandé ; vérifié par `typecheck`/`lint`/les 786 tests existants du module
+  `search` (tous verts) plutôt qu'un test nouveau.
+
+| Gate | Résultat |
+|---|---|
+| `npm run typecheck` / `npm run lint` (ciblé `src/modules/search/`) | ✅ 0 erreur, 0 nouveau warning |
+| `npx vitest run src/modules/search` | ✅ 786 tests, 68 fichiers, tous verts |
+| `config:validate` / `audit:config` | ✅ 52 pages · 183 sections / RAS |
+| `tests/preflight/` (suite complète) | ✅ sauf les 2 fichiers préexistants déjà connus |
+
+**21/10/2026, 2 derniers ajustements** :
+- **Titre de la carte** : `customHeader.title` de la section acteurs renommé « Les acteurs du
+  territoire » → **« La carte des acteurs »** (reflète que le mode par défaut est désormais la
+  carte, pas une liste).
+- **Hauteur fixée aussi en mode liste** : la section acteurs expose un bouton « Carte »/liste
+  (visible dès que `customHeader` est posé, indépendamment de `showViewToggle`) — en liste, la
+  hauteur grandissait librement avec le contenu au lieu de suivre celle de l'agenda voisin. `fillParent`
+  **déplacé** de `map.fillParent` vers la racine des props (`searchProStatic.props.fillParent`,
+  `MapConfSchema` n'en a plus) pour couvrir LES DEUX vues avec un seul flag : la vue carte (div
+  `MAP_VIEW_HEIGHT` → `flex-1 min-h-0`, comme avant) ET la vue liste (div
+  `p-4 mx-auto w-full max-w-[1536px] overflow-y-auto`, qui gagne `flex-1 min-h-0` en plus de son
+  `overflow-y-auto` existant — elle défile dans sa hauteur désormais contrainte au lieu de pousser la
+  page). Config : `"map": {"fillParent": true}` → `"fillParent": true` au même niveau que
+  `enableMap`/`showMap`/`defaultViewMode` sur les 9 sections.
+
+| Gate | Résultat |
+|---|---|
+| `npm run typecheck` / `npm run lint` (ciblé `src/modules/search/`) | ✅ 0 erreur |
+| `npx vitest run src/modules/search` | ✅ 786 tests, 68 fichiers, tous verts |
+| `config:validate` / `audit:config` | ✅ 52 pages · 183 sections / RAS |
+| `tests/preflight/` (suite complète) | ✅ sauf les 2 fichiers préexistants déjà connus |
+
+**21/10/2026, border-radius de l'agenda aligné sur celui de la carte** : les cartes événement de
+l'agenda (`CardEvent.tsx`, `rounded-xl`, 0,75rem) tranchaient avec le rayon de la carte acteurs
+voisine (`rounded`, 0,25rem, Tailwind par défaut sur `MAP_FILL`). `CardEvent.tsx` est **partagé par
+tout le site** (toute page agenda/événement du parc) — demande scopée confirmée avec l'utilisateur
+(3 options proposées : scoper / modifier le composant global / laisser tel quel → scoper retenu).
+Implémenté en CSS, SANS toucher au composant : `src/index-parent62.css`, sélecteur par attribut
+`section[id^="/territoire/"][id$="-agenda"] .h-72.rounded-xl { border-radius: 0.25rem; }` — cible
+les 9 sections agenda de territoire (seules dont l'id commence par `/territoire/` ET finit par
+`-agenda`) et, à l'intérieur, UNIQUEMENT le bloc carte événement (combinaison `.h-72.rounded-xl`
+propre à `CardEvent.tsx`, vérifiée unique dans tout `src/modules/agenda`+`src/modules/search`).
+
+| Gate | Résultat |
+|---|---|
+| `npm run lint` | ✅ 0 erreur (identique à avant, CSS non couvert par ESLint) |
+| `tests/preflight/` (suite complète) | ✅ sauf les 2 fichiers préexistants déjà connus |
+
+**21/10/2026, 3 anomalies trouvées EN VÉRIFIANT DANS LE NAVIGATEUR** (`npm run dev` + Playwright
+scripté, captures carte/liste/clair/sombre/mobile) les 3 points précédents — les 2 premiers
+n'avaient en réalité PAS d'effet malgré les gates verts :
+
+1. **Titre invisible en mode carte** : `customHeader` (titre + boutons) ne vivait QUE dans la
+   branche liste de `SearchProStatic.tsx` — un vrai manque moteur préexistant (vérifié : même
+   défaut en mode `split`/`observatory`/`graph`, pas touché ici, hors périmètre). Corrigé en
+   extrayant ce bloc en une variable `customHeaderBar` (source unique), rendue dans la branche liste
+   ET, nouvellement, au-dessus de la carte.
+2. **Border-radius toujours pas aligné** : ma 1ʳᵉ règle CSS (`.h-72.rounded-xl`) ciblait la carte
+   événement AVEC PHOTO (`CardEvent.tsx`) — les événements de test n'en ont PAS, ils rendent par
+   `EventCardPlain` (shadcn `<Card>`, `data-slot="card"`, `rounded-xl` posé par le composant de
+   base). Règle CSS étendue pour couvrir LES DEUX variantes (`[data-slot="card"]` ajouté) — vérifié
+   à 4px (`0.25rem`) par `getComputedStyle` après correctif.
+3. **Hauteur toujours libre en liste** : `flex-1 min-h-0` fonctionne pour la carte (son contenu est
+   `position:absolute`, donc ne compte pas dans le calcul de la rangée) mais PAS pour la liste (en
+   flux normal) : une grille CSS à rangées implicites (`auto`, le cas de `gridLayout`) se
+   dimensionne sur le contenu le plus haut de la rangée — une liste de 38 organisations faisait donc
+   grandir TOUTE la rangée (agenda inclus) au lieu d'être plafonnée. Plafonnée à `max-h-[32rem]`
+   (mesuré : l'agenda à 6 événements fait ~512px) — approximatif, pas un miroir pixel-perfect du
+   voisin (CSS seul ne lit pas la hauteur rendue d'un frère sans JS), mais fixe et scrollable comme
+   demandé.
+
+Vérifié en plus (checklist de relecture) : mode sombre (`document.documentElement.classList.add
+("dark")`) et mobile (390×844) — RAS sur les deux, aucune régression visuelle trouvée.
+
+| Gate | Résultat |
+|---|---|
+| `npm run typecheck` / `npm run lint` (ciblé `src/modules/search/`) | ✅ 0 erreur |
+| `npx vitest run src/modules/search` | ✅ 786 tests, 68 fichiers, tous verts |
+| `tests/preflight/` (suite complète) | ✅ sauf les 2 fichiers préexistants déjà connus |
+| Vérification navigateur (Playwright scripté, nettoyé après coup) | ✅ carte/liste, clair/sombre, desktop/mobile |
+
+## 9septuagies. Radius+ombre du conteneur agenda, communes remontées, tuiles « Vous êtes… » inversées
+
+**Border-radius + ombre sur le conteneur de l'agenda** (demande : même traitement que la carte
+acteurs voisine, pas seulement ses cartes événement). Posé sur le `gridLayout` englobant via
+`leftWrapperClass: "[&>*>section]:rounded [&>*>section]:shadow-sm [&>*>section]:overflow-hidden"`
+— même patron de sélecteur que le `[&>*>section]:h-full` déjà en place pour `align:"stretch"` (2
+niveaux ciblés : le wrapper intermédiaire de `SectionRenderer`, puis la `<section>` elle-même, qui
+porte le fond `bg-background` visible). S'applique aux DEUX colonnes (agenda ET acteurs) puisque
+`leftWrapperClass` est réutilisé pour tous les éléments en mode « rangée » — cohérent visuellement,
+aucun des deux n'a de raison de ne pas l'avoir.
+
+**Découverte en vérifiant** (`getComputedStyle`, pas une supposition) : le rayon réel du site n'est
+PAS le défaut Tailwind. `theme.borderRadius.base` de CETTE config vaut `"1rem"` (→ `--radius: 1rem`,
+posé par `SiteTheme.tsx`), donc la classe Tailwind `rounded` (sans suffixe) résout bien à 16px sur
+parent62 — mais ma règle CSS précédente pour les cartes événement (§9sexagies) avait posé un
+`border-radius: 0.25rem` EN DUR, qui ne suivait pas ce jeton et divergeait donc du reste (16px
+partout ailleurs). **Corrigée** : `border-radius: var(--radius)` dans `src/index-parent62.css`, qui
+suit le thème si la valeur change un jour — vérifié à nouveau 16px partout (conteneur, carte, cartes
+événement) après correctif.
+
+**Communes du territoire remontées** : la section `accordion` (« Les communes du territoire »)
+passe de fin de page à 2ᵉ section, juste sous le bandeau hero `html`, sur les 9 pages. Déplacement
+de bloc en texte brut (pas de `json.dump`), vérifié sur les 9 — nouvel ordre :
+`html, accordion, gridLayout, gridLayout, searchProStatic, searchHeader, articleFeed,
+searchProStatic, cta`.
+
+**Couleurs « Vous êtes… » inversées** (accueil, `home-double-entree`, PAS les pages territoire —
+vérifié qu'aucune couleur par public n'existe sur les 9 configs territoire avant de demander
+confirmation à l'utilisateur) : tuile « Parent » passe de `var(--p62-turquoise)` à
+`rgb(241, 136, 123)` (même couleur que l'actuel bouton « En savoir plus » de Zoom sur le réseau,
+§9octoquadragies.3 — contraste blanc déjà signalé there, inchangé, juste déplacé de tuile) ; tuile
+« Professionnel·le ou bénévole » prend l'ancienne couleur de Parent (`var(--p62-turquoise)`).
+
+Fixtures de skill mises à jour (`page-recipes.json`, PAS un gate automatisé) : recettes
+`page-annuaire-grille` et `page-territoire` reflètent le nouvel ordre `html, accordion, …`.
+
+| Gate | Résultat |
+|---|---|
+| `config:validate` / `audit:config` | ✅ 52 pages · 183 sections / RAS |
+| `tests/preflight/` (suite complète) | ✅ sauf les 2 fichiers préexistants déjà connus ; `page-recipes.test.ts` repassé au vert après mise à jour des recettes |
+| `npm run typecheck` | 134 erreurs PRÉEXISTANTES sur la branche (`src/modules/auth/` + désormais `src/modules/comment/`), confirmées sans rapport avec ce lot par `git stash` (mêmes erreurs arbre vide) — phénomène déjà documenté §9quinquagies, qui s'étend (7→134, fichiers non modifiés) |
+| Vérification navigateur (Playwright scripté, nettoyé après coup) | ✅ radius/ombre cohérents (16px), communes bien repositionnées, tuiles inversées |
+
+**22/10/2026, couleurs communes ⇄ actions échangées.** Demande : la section « Les communes du
+territoire » prend la couleur du bandeau hero (1ʳᵉ section) ; « Les actions sur le territoire »
+prend l'ancienne couleur des communes (`page-accent`).
+
+`bg:"page-accent"` (accordéon) ne pose qu'un ALPLAT LÉGER (`--page-accent-soft`, mélangé à 16 % au
+fond du thème) — pas la couleur PLEINE du bandeau hero (fond solide `var(--territoire-<slug>)`, posé
+en HTML brut). Comme `AccordionSectionSchema` n'offre qu'un `bg` en jetons sémantiques (pas de
+couleur arbitraire), traité en CSS scopé plutôt qu'en nouvelle prop moteur : chaque accordéon
+communes reçoit un `id` (`/territoire/<slug>-communes`), et une seule règle CSS
+(`section[id^="/territoire/"][id$="-communes"] { background: var(--page-accent); }`) suffit pour
+les 9 — `--page-accent` est déjà posé sur le `<main>` par `pageAccentVars` (`page.accent`, lui-même
+réglé à `var(--territoire-<slug>)` sur ces 9 pages) : un seul sélecteur, pas 9 couleurs en dur. Le
+titre de l'accordéon vit sur `bg-card` (carte blanche) à l'intérieur, jamais directement sur ce
+fond : aucun ajustement de contraste nécessaire. « Les actions sur le territoire »
+(`searchProStatic`, dernière section avant le `cta`) récupère simplement `bg:"page-accent"`
+(prop déjà existante, aucun changement moteur).
+
+| Gate | Résultat |
+|---|---|
+| `config:validate` / `audit:config` | ✅ 52 pages · 183 sections / RAS |
+| `npm run lint` | ✅ 0 erreur |
+| `tests/preflight/` (suite complète) | ✅ sauf les 2 fichiers préexistants déjà connus |
+| Vérification navigateur (Playwright scripté, nettoyé après coup) | ✅ bandeau hero et section communes visuellement fondus (même violet), « Les actions sur le territoire » reprend l'ancien alplat des communes |
+
+**22/10/2026, padding-top réduit.** Même couleur ne suffisait pas à lire les deux sections comme
+une seule bande : le `py-16` (4rem) du composant accordéon en haut, cumulé au `py-14` (≈3,5rem) du
+bandeau hero juste au-dessus, laissait un vide qui les séparait visuellement malgré la couleur
+identique. `padding-top` réduit à `0.5rem` sur le même sélecteur scopé (`padding-bottom` INCHANGÉ —
+c'est lui qui sépare proprement cette section de la suivante, de couleur différente).
+
+| Gate | Résultat |
+|---|---|
+| `npm run lint` | ✅ 0 erreur |
+| `tests/preflight/` (suite complète) | ✅ sauf les 2 fichiers préexistants déjà connus |
+| Vérification navigateur | ✅ bandeau et communes lisibles comme une seule bande continue |
+
+## 9octogies. Focus à l'ouverture d'un détail en dialog (relecture MR, bloquant) — moteur, tout le parc
+
+Signalé en relecture de MR, **bloquant pour le merge** : `DetailsModeDialog.tsx` posait
+`onOpenAutoFocus={(e) => e.preventDefault()}` seul (commit `c7ee3189`, correctif « racine » du
+focus piégé derrière la croix). Ce `preventDefault` SEUL désarme aussi le repli de focus de Radix —
+dans son `FocusScope`, le repli (focus du conteneur à défaut d'un élément interne) vit dans un
+`if (!defaultPrevented)`. Résultat : à l'ouverture au clavier, le focus ne va NULLE PART — ni sur un
+élément de la preview, ni sur le dialogue — un lecteur d'écran n'annonce rien, la tabulation
+suivante part dans la page masquée sous l'overlay. **Les 3 précédents cités dans le commentaire du
+code (`MentionInput`, `TagsInput`, `CommonTableField`) ne sont PAS le bon modèle** : ce sont des
+popovers posés sur un champ qui doit garder SON focus, pas des dialogues modaux.
+
+Corrigé en reposant explicitement le focus sur le conteneur après le `preventDefault`
+(`event.currentTarget.focus()`), modèle repris de `DiscussionModalShell.tsx:54` — même geste, seul
+autre précédent MODAL (pas popover) du repo. `DetailsModeDialog` est partagé par TOUT le site
+(toute preview en `detailsMode:"dialog"`, 8 configs du parc d'après la relecture) — correctif
+moteur, pas une config parent62.
+
+**Couverture de test rouverte** : le commit `c7ee3189` avait retiré le test de
+`PreviewTestimonialBubble.test.tsx` qui vérifiait le symptôme (tabIndex -1 du bouton image, devenu
+obsolète) SANS le remplacer — plus aucun test ne disait où allait le focus à l'ouverture, ce qui
+aurait justement attrapé cette régression. Nouveau fichier `DetailsModeDialog.test.tsx`
+(`describe("DetailsModeDialog — focus à l'ouverture")`) : vérifie que `document.activeElement` est
+le dialogue (pas le premier bouton de la preview). **Vérifié en échec avant correctif** (`git diff`
+temporaire vers l'ancien `onOpenAutoFocus`, test rouge — focus parti sur le `focus-guard` interne
+de Radix, nulle part dans la boîte — puis restauré).
+
+| Gate | Résultat |
+|---|---|
+| `npm run typecheck` / `npm run lint` (ciblé) | ✅ 0 erreur |
+| `npx vitest run src/modules/search` | ✅ 817 tests, 74 fichiers, tous verts |
+| Nouveau test vérifié en échec sur l'ancien code, puis vert sur le correctif | ✅ |
+
+## 9nonagies. Carte acteurs invisible sur mobile (relecture MR, bloquant) — moteur, 9 territoires
+
+Signalé en relecture, **bloquant** : sur téléphone (sous `sm`, 640px), la carte des acteurs
+n'affichait plus rien — le titre et le bouton « Carte », puis directement la section suivante, sans
+carte. `fillParent` (`flex-1 min-h-0`, §9sexagies/9octoquadragies) suppose un voisin de MÊME RANGÉE
+qui lui donne une hauteur via `gridLayout.align:"stretch"` — mais `GridLayoutSection` EMPILE ses
+colonnes sous `sm` (`grid-cols-1` implicite, cf. `buildGridColsClass`) : chaque section devient alors
+SEULE dans sa propre rangée, sans personne à qui s'aligner. Le contenu de la carte étant en
+`position:absolute` (`MAP_FILL`), sa hauteur intrinsèque est nulle — `flex-1` sans base se résout à
+0px, exactement comme le décrivait déjà le commentaire du schéma SANS le traiter. Même mécanisme en
+cause, cas desktop à part, sur un territoire à l'agenda très court (aucun événement à venir) : la
+rangée entière se tassait sur la hauteur de l'état vide de l'agenda (`AgendaList.tsx`), quelques
+dizaines de pixels.
+
+**Corrigé** par un plancher `min-h-[20rem]` sur la boîte de la carte en `fillParent`, qui REMPLACE le
+`min-h-0` existant (lui-même insuffisant, pas en plus) — `src/modules/search/SearchProStatic.tsx`.
+Fonctionne dans les deux sens : en-dessous de `sm` (mobile) la carte garde ses 20rem même seule dans
+sa rangée ; au-dessus, `align:"stretch"` continue de l'aligner sur l'agenda voisin dès que celui-ci
+dépasse 20rem (vérifié : 404px mesurés sur un agenda vide, les deux colonnes toujours égales). Le
+mode LISTE n'était pas concerné (contenu en flux normal, pas absolu — sa hauteur intrinsèque n'est
+jamais nulle, confirmé en relisant le code, pas supposé).
+
+Pas de nouveau test unitaire (même choix que §9sexagies/9octoquadragies : `SearchProStatic.tsx` n'a
+aucun test dédié, une collision de classes Tailwind `min-h-0`/`min-h-[20rem]` n'est de toute façon
+pas détectable en jsdom, qui ne calcule pas de vraie mise en page) — vérifié par capture Playwright
+réelle à 390px (la carte s'affiche, mesurée à 320px = 20rem pile) et à 1280px avec un agenda vide
+(404px mesurés, colonnes toujours égales), scripts nettoyés après coup.
+
+| Gate | Résultat |
+|---|---|
+| `npm run typecheck` / `npm run lint` (ciblé) | ✅ 0 erreur |
+| `npx vitest run src/modules/search` | ✅ 817 tests, 74 fichiers, tous verts |
+| `config:validate` / `audit:config` | ✅ RAS |
+| `tests/preflight/` (suite complète) | ✅ sauf les 2 fichiers préexistants déjà connus |
+| Vérification navigateur (mobile 390px + desktop agenda vide) | ✅ carte visible dans les deux cas, scripts et captures nettoyés |
+
+## 9centies. Doublon « Carte »/« Voir en liste », vignette articleTeaser en dur (relecture MR, tout le parc)
+
+Deux constats supplémentaires de la même relecture, **non spécifiques à parent62** :
+
+**Doublon de bouton en vue carte.** `customHeaderBar` (§9octoquadragies/9sexagies), désormais rendu
+aussi en vue carte, embarque son propre bouton « Carte » (actif, qui ramène à la liste) alors que
+`panelViewSwitch("map")` pose DÉJÀ un bouton « Voir en liste » flottant dans le coin — deux chemins
+pour la même action, pas opt-in : **20 sections `searchProStatic` à `customHeader` + `enableMap`
+dans 9 configs du parc** héritaient du doublon (rezo-sante-reunion ×8, parent62 ×3,
+saint-paul-sport ×2, sport-sante-bien-etre ×2, equipements-Sportifs ×2, mss-le-tampon, relief,
+tiers-lieux). Corrigé en paramétrant `customHeaderBar` (devenue une fonction,
+`customHeaderBar(hideMapToggle?)`) : son propre bouton « Carte » est masqué dans la branche carte
+(où `panelViewSwitch` couvre déjà le retour), conservé dans la branche liste (son UNIQUE chemin vers
+la carte, pas de bouton flottant là). Vérifié en navigateur dans les deux sens (vue carte → un seul
+bouton « Voir en liste » ; vue liste → bouton « Carte » fonctionnel).
+
+**Vignette `articleTeaser` changée pour tout le moteur, en dur, sans l'annoncer.** Le commit
+`053fa84a` (hors de cette session, fait directement dans l'IDE) avait posé `object-contain` et
+`rounded-[0px]` (classe NO-OP) en DUR dans `ArticleTeaser.tsx` — un changement de DÉFAUT pour
+TOUTE section `articleTeaser` du parc, à la différence des props `itemAccentColor`/`accentColor` de
+la même section qui, elles, sont opt-in. Le commentaire au-dessus de la constante retirée affirmait
+en plus une découpe partagée avec `FeaturedCarouselSlide` devenue fausse (celui-ci garde sa découpe
+asymétrique `rounded-[0px_40px_0_40px]`). Corrigé : nouvelle prop `imageFit` opt-in
+(`ArticleTeaserSectionSchema`, défaut `cover` = comportement historique inchangé pour tout site qui
+ne la pose pas, même convention que `card.imageFit` des sections `search`) ; `imageFit:"contain"`
+posé explicitement sur `zoom-reseau` (parent62) pour garder le rendu voulu par `053fa84a` ; classe
+`rounded-[0px]` morte et commentaire faux retirés.
+
+**Point 5 de la relecture (organisations sans tag `"Partenaires"` avant ce lot)** : résolu, voir
+§9octoquadragies.6 — avant ce lot, aucune organisation n'était référencée via `/annuaire`.
+
+| Gate | Résultat |
+|---|---|
+| `npm run typecheck` / `npm run lint` (ciblé) | ✅ 0 erreur |
+| `npx vitest run src/modules/search src/modules/blog` | ✅ 817 + 68 tests, tous verts |
+| `config:validate` / `audit:config` | ✅ RAS |
+| `tests/preflight/` (suite complète) | ✅ sauf les 2 fichiers préexistants déjà connus |
+| Vérification navigateur | ✅ un seul bouton par sens de bascule carte/liste ; `zoom-reseau` inchangé visuellement (vignettes vides en local, pas de régression structurelle) |
+
+## 9unodecenties. Nettoyage de relecture (non bloquant)
+
+Deux derniers constats de la même relecture :
+
+- **`toText` dupliqué mot pour mot** entre `ProfileSsbeAbout.tsx` et `ProfileParent62About.tsx` (le
+  commentaire du second le disait déjà : « pas encore mutualisé, 2ᵉ occurrence »). Extrait en
+  `src/helpers/toText.ts`, à côté de `toStringArray` — même convention, nouveau test dédié
+  (`toText.test.ts`, règle du repo : un helper pur extrait d'un composant requiert un test).
+- **Commentaire neuf avec des numéros de ligne déjà faux** (`SearchProStatic.tsx`, renvoyait à
+  « lignes 580-601 » pour la colonne flex ambiante, en réalité ligne 691 à la tête de ce commentaire)
+  — remplacé par le nom de la classe (`"flex flex-col flex-1 w-full h-full overflow-hidden"`), qui ne
+  bouge pas au premier ajout de code. Espace final retiré d'une chaîne de classes dans
+  `ArticleTeaser.tsx`.
+
+| Gate | Résultat |
+|---|---|
+| `npm run typecheck` / `npm run lint` (ciblé) | ✅ 0 erreur |
+| `npx vitest run src/helpers/toText.test.ts src/modules/profil src/modules/search src/modules/blog` | ✅ 1836 tests, 179 fichiers, tous verts |
+| `config:validate` / `audit:config` | ✅ RAS |
+| `tests/preflight/` (suite complète) | ✅ sauf les 2 fichiers préexistants déjà connus |
+
+## 9duodecenties. Employeur et territoire éditables depuis le profil
+
+Demande client : pouvoir renseigner, depuis son propre profil, son employeur et son territoire, et les
+voir sur la carte de chaque coordinateur·rice de `/equipe`. Correctif backend PRÉALABLE
+(`Person.php`/`Element.php`) : le formulaire de profil générique
+passe par `POST /co2/element/updateblock/` → `Element::updateBlock()` (bloc `info`), qui n'accepte
+qu'une séquence codée en dur de champs (`if(isset($params["<champ>"])) … updateField(...)`, un par
+champ, sur le modèle des lignes `fixe`/`mobile` voisines) — ni `structureRegister` ni `territoires` n'y
+figuraient, donc silencieusement ignorés même soumis. Deux lignes ajoutées à ce dispatch pour les deux
+champs ; `territoires` en plus ajouté à `Person::$dataBinding` (liste blanche validée par
+`updateField()`, où `structureRegister` était déjà présent via le costum `nutritionMarmay`).
+
+**Les deux champs (`structureRegister` et `territoires`) sont RÉSERVÉS à parent62**, retirés du
+descripteur partagé. Aucun mécanisme n'existait pour qu'un champ du formulaire d'édition CITOYEN (contrairement à
+l'affichage de fiche, qui en a un via `ProfileSectionRenderer`) soit visible seulement sur un site —
+construit ici, RÉUTILISABLE pour tout futur champ du même genre :
+- `userProfileSchema` (`schemaForm.ts`) : les deux champs `z.string().optional()` — zod ne distingue
+  pas par site, c'est la vue (widget) qui porte la restriction, pas le schéma.
+- `PROFIL_DESCRIPTORS.citoyens.fields` (`editProfilePayload.ts`) : descripteur read/write GÉNÉRIQUE
+  pour les deux, posé une fois pour toutes, mais **`readOnly: true`** (cf. 3e porte ci-dessous) — exclu
+  du payload `element/save`, toujours seedé/affiché/éditable dans le form.
+- `editCitoyenDescriptor` (`editProfile.descriptor.ts`) : NE déclare NI l'un ni l'autre (exprès) → via
+  `mergeRenderPipeline`, les deux champs PIPELINE sans pendant de rendu atterrissent `widget:"hidden"`
+  dans le descripteur fusionné, jamais rendus ni soumis par défaut.
+- **Nouveau fichier `editProfileExtraCitizenFields.ts`** : `withExtraCitizenFields(descriptor,
+  fieldNames)` pose `widget:"select"` + les 9 options (`src/data/territoires62.ts`) sur `territoires`,
+  `widget:"text"` sur `structureRegister`, et insère les champs DEMANDÉS dans l'onglet « Contact » —
+  SANS toucher read/write (inchangés, donc `buildDefaults`/`buildSpec` n'ont pas besoin d'être
+  conditionnés, seule la VUE change). Gère aussi le cas où un seul champ est demandé ou n'existe pas
+  dans le pipeline.
+- **`editProfileConfig.descriptor`** (`editProfile.tsx`) : applique cette fonction avec la liste lue sur
+  `config.costum.citizenProfileFields` (`site-schema.ts`, bloc `costum`) — **PAS un slug en dur**,
+  gate par paramètre de config, comme toute option par site. `config.prod.parent62.json` déclare
+  `costum.citizenProfileFields: ["territoires", "structureRegister"]` ; tout autre site, n'ayant pas
+  cette clé, reçoit le descripteur et le comportement inchangés, byte pour byte.
+- `CardTeamMember.tsx` : `structureRegister` affiché dans le bloc contacts (icône `Building2`), lu
+  directement sur `donnees: sd` de `vueMembre()` — inchangé par ce revirement (l'affichage ne dépend
+  pas de qui peut éditer).
+
+**Une TROISIÈME porte de validation, découverte APRÈS les deux correctifs backend (navigateur,
+23/10/2026)** : le SDK (`cocolight-api-client`) valide aussi côté CLIENT, indépendamment du backend.
+Chaque clé assignée au payload `element/save` passe par un `DraftProxy` (`BaseEntity.ts`) qui la
+vérifie contre un schéma JSON bundlé (`UPDATE_BLOCK_INFO`) — rejet immédiat (avant tout appel réseau)
+pour un champ absent de ce schéma :
+```
+Uncaught (in promise) ApiValidationError: [DraftProxy] Le champ "structureRegister" n'est pas autorisé.
+```
+Le mécanisme costum/`typeObj` qui élargit normalement ce schéma pour les fiches (organisations/POI/
+projets/événements) **ne couvre pas `citoyens`** — `SCOPE_COLLECTIONS` (`runtime.ts:68`) =
+`["poi", "organizations", "projects", "events"]`, confirmé par lecture directe du SDK (registre bundlé
+ET cache live) : aucune déclaration backend n'aurait pu combler ce trou, une spec `typeObj` dans ce sens
+aurait été inutile — vérifié AVANT d'en écrire une. Correctif retenu, 100 % site-json : les deux champs
+sont `readOnly: true` dans le pipeline (exclus du payload schéma-validé) et écrits SÉPARÉMENT, après le
+save principal, via `entity.updateField(path, value)` — méthode publique de `BaseEntity`, confirmée par
+lecture complète : ne passe PAS par le `DraftProxy`, seulement par l'autorisation backend (même garde
+que `updateBlock`). Un hook `afterSubmit` dédié (`writeExtraCitizenFields`) fait cette écriture, car un
+stamp `channel:"pathValue"` classique ne peut PAS lire une valeur déjà exclue du payload construit.
+
+**Corrigé le 27/10/2026 (relecture) : le toast de succès et l'invalidation du cache partaient AVANT
+cette écriture, et un échec restait muet.** `EntityFormModal.commit()` appelait `afterSubmit` APRÈS
+`mutateAsync`, dont le `onSuccess` avait déjà posé le toast « Profil mis à jour » et invalidé le cache
+— un échec d'écriture de `territoires`/`structureRegister` (ex. backend pas encore corrigé) restait
+avalé dans un simple `console.warn`, pendant que l'utilisateur lisait un succès. `commit()` attend
+maintenant la promesse d'`afterSubmit`, réinvalide le cache une fois l'écriture terminée, et affiche un
+`toast.error` dédié si elle échoue ; `writeExtraCitizenFields` tente toujours chaque champ (best-effort)
+mais rejette si au moins un a échoué, au lieu de ne faire qu'avertir.
+
+- 14 tests dédiés (`editProfileExtraCitizenFields.test.ts`) : 7 sur `withExtraCitizenFields`
+  (options/widget, read/readOnly inchangés, insertion dans le bon groupe, liste vide → inchangé, un
+  seul champ activé, garde-fou champ absent du pipeline) + 7 sur `writeExtraCitizenFields` (écriture des
+  champs listés avec trim, liste restreinte n'écrit que ces champs-là, valeur vide → effacement, champ
+  absent ignoré, entité sans `updateField`, échec isolé non bloquant).
+
+**Config** : `"structureRegister"` ajouté aux `fields` des 12 sections `member` qui projetaient déjà
+`territoires` (remplacement textuel identique, pas de `json.dump`) — `territoires` y figurait déjà.
+`costum.citizenProfileFields: ["territoires", "structureRegister"]` ajouté (bloc `costum`, vide
+jusque-là) pour le gate par config du formulaire d'édition (26/10/2026).
+
+**Régression attendue et corrigée** : `seedProfileFormValues.test.ts` vérifiait l'objet COMPLET en
+égalité stricte (10 champs) — mis à jour à 12 champs, valeurs `structureRegister`/`territoires`
+ajoutées à la fixture et à l'attendu.
+
+| Gate | Résultat |
+|---|---|
+| `npm run typecheck` / `npm run lint` | ✅ 0 erreur |
+| `npx vitest run src/modules/profil` | ✅ 969 tests, 94 fichiers, tous verts, 1 skip |
+| `config:validate` / `audit:config` | ✅ RAS sur `config.prod.parent62.json` |
+| `tests/preflight/` (suite complète) | ✅ sauf 2 échecs préexistants, sans rapport (bundle `dist/client` périmé, aucun fichier de ce lot) |
+| `test:integration` (`SITE_CONFIG_PATH=config.prod.parent62.json`) | ✅ 1069 tests, 57 fichiers (26/10) |
+| `config:validate` des 19 configs du parc (brique partagée `editProfile*`/`site-schema.ts` touchée) | ✅ les 19 valident (26/10) |
+| Vérification navigateur en conditions réelles (login + édition profil, réseau local) | ⏳ **non faite** — confirmé seulement par lecture directe du SDK (`updateField` ne touche pas le `DraftProxy`) + tests unitaires des fonctions ; pas de session authentifiée disponible pour un aller-retour réel contre le backend local |
+
+## 9quattuordecenties. Employeur et territoire : migration vers un costumForm citoyen (remplace le §9duodecenties)
+
+**Le mécanisme du §9duodecenties (correctifs backend PHP globaux + `readOnly`/`updateField` séparé)
+est abandonné et remplacé.** `SCOPE_COLLECTIONS` (`cocolight-api-client/src/costum/runtime.ts:99`)
+inclut en réalité `"citoyens"` depuis le SDK `1.0.19x` (commit `3a4d7e1`, déjà présent dans la
+version `1.0.203` que site-json avait épinglée AVANT le §9duodecenties) — l'affirmation du
+§9duodecenties (« `SCOPE_COLLECTIONS` ne couvre pas `citoyens` ») provenait d'une confusion avec
+`ScopeCollection` (`runtime.ts:554`, périmètre de CRÉATION par costum seulement, lui effectivement
+sans `citoyens`). `User._update()` (`cocolight-api-client/src/api/User.ts`) sait nativement séparer
+les clés costum d'un `element/save` standard et les envoyer en un seul appel `SAVE_CITOYEN`, validé
+côté backend AVEC le costum posté — donc jamais rejeté par le `DraftProxy`, sans toucher
+`Person::$dataBinding` ni `Element::updateBlock()`.
+
+**Nouvelle recette, identique à `sport-sante-bienetre-citoyen`/`maison-sport-sante-la-tampon`
+(commit `2fe9e545`)** : un `costumForm` dédié `parent62-citoyen` (`entityType:"citoyens"`), routé par
+`profiles.citoyens.editModals` (`userContext:"own"`) — remplace ENTIÈREMENT le formulaire d'édition
+générique pour les citoyens de parent62 (identité, territoire & employeur, coordonnées + adresse,
+réseaux sociaux).
+
+**Correctif en cours de lot (28/10) : le `when` calqué sur SSBE (`sourceKeys`/`reference.costum`
+contient `parent62`) ne matchait pour PERSONNE** — constaté : l'onglet « Territoire & employeur »
+n'apparaissait jamais à l'édition. Cause : `source.key`/`reference.costum` d'un CITOYEN ne sont
+estampillés QUE par `UserApi.register({costumSlug})` à l'inscription, jamais rétroactivement — aucun
+coordinateur·rice déjà inscrit n'a ce marqueur. Remplacé par un prédicat d'ADHÉSION réelle :
+`links.memberOf.<id organisation « Réseau Parentalité 62 »>` (`6a450f0ac34c7070327d2a64`) existe ET
+`.toBeValidated` est faux (même garde que `useProfilMembersQuery.tsx`) — l'édition de ses propres
+champs réseau/employeur est ainsi réservée aux membres VALIDÉS de l'organisation porteuse, pas à
+n'importe quel citoyen connecté sur le site. `tests/preflight/edit-modal-scope.test.ts` (garde
+« route costum non bornée ») passe sans entrée `DETTE_CONNUE` grâce à ce `when` réel.
+
+**Retiré côté site-json** : `editProfileExtraCitizenFields.ts`/`.test.ts` (supprimés),
+`costum.citizenProfileFields` (`site-schema.ts`, bloc `costum`), les deux champs `readOnly` de
+`PROFIL_DESCRIPTORS.citoyens.fields` (`editProfilePayload.ts`), les deux champs optionnels de
+`userProfileSchema` (`schemaForm.ts`), les clés i18n `ProfileEdit.fields.{territoires,
+structureRegister}.*` (devenues orphelines, le costumForm porte ses propres libellés inline comme
+SSBE). `editProfile.tsx`/`EntityFormModal.commit()` retrouvent leur forme d'avant le §9duodecenties
+— le mécanisme générique `afterSubmit`/réinvalidation/`toast.error` ajouté dans `EntityFormModal.tsx`
+reste en place (utile à tout `afterSubmit` futur), mais n'est plus sollicité par ce cas précis.
+
+**Déclaration backend, posée en base LOCALE le 03/11 (relecture MR) ET en PROD** :
+`costum.typeObj.persons` du costum `parent62` (`sameAs:"person"`, résolu vers la collection
+`citoyens` — `cocolight-api-client/src/costum/liveDigest.ts` `TYPEKEY_TO_COLL`), sous
+`dynFormCostum.beforeBuild.properties` — même forme que pour une organisation/un POI costum,
+donnée de costum, pas du code :
+```json
+"persons": {
+  "name": "Réseau Parentalité 62",
+  "sameAs": "person",
+  "dynFormCostum": {
+    "beforeBuild": {
+      "properties": {
+        "territoires": { "inputType": "select", "label": "Territoire" },
+        "structureRegister": { "inputType": "text", "label": "Employeur" }
+      }
+    }
+  }
+}
+```
+`costum.typeObj` de `parent62` en PROD (`www.communecter.org`) porte désormais `persons` en plus
+des clés déjà présentes (`article`, `affiche`, `recoveryCenter`, `event`, `doc`, `intervenant`,
+`meeting`, `organizations`, `acteur`) — posé avec le même outil que pour sport-santé/Ekilib.re
+(`add-persons-node`). Sans cette déclaration, `_costumCtx` ne porterait aucun champ costum pour un
+citoyen parent62 et `[DraftProxy] Le champ "…" n'est pas autorisé` réapparaîtrait.
+
+**Les deux correctifs PHP du §9duodecenties, retirés le 03/11** : les deux lignes du dispatch
+`Element::updateBlock()` (`structureRegister`/`territoires`) et l'entrée `territoires` de
+`Person::$dataBinding` sont retirées (`structureRegister`, lui, précède ce lot et reste dans
+`$dataBinding` pour le costum `nutritionMarmay`, qui en dépend toujours par son propre chemin).
+Confirmé sans effet sur le flux `element/save` costum ci-dessus.
+
+✅ **Vérification navigateur faite en local (03/11)**, nœud `persons` posé en base locale : connecté
+avec un compte membre validé de Parent 62, « Modifier le profil » ouvre bien `edit-parent62-citoyen`
+(4 onglets, 9 territoires proposés) ; après « Enregistrer », un seul `co2/element/save` part avec
+`territoires`, `structureRegister` et le contexte costum, réponse 200, toast de succès ; après
+rechargement complet, le formulaire relit bien les valeurs saisies et la base locale les porte. Les
+réseaux sociaux déjà renseignés (lecture seule dans ce formulaire) n'ont pas été touchés.
+
+| Gate | Résultat |
+|---|---|
+| `npm run typecheck` / `npm run lint` | ✅ 0 erreur (23 avertissements pré-existants) |
+| `npx vitest run src/modules/profil tests/preflight` | ✅ 1848 tests, 0 échec |
+| `config:validate` / `audit:config` | ✅ RAS sur `config.prod.parent62.json` |
+| `tests/preflight/effective-config.test.ts` | ✅ (snapshot `__effective__/parent62.json` régénéré : nouvelle route `editModals.citoyens`) |
+| Vérification navigateur réelle (login, édition, écriture, relecture après reload) | ✅ faite en local le 03/11, `costum.typeObj.persons` posé en base locale |
+
+## 9tredecenties. Entrée « Chat » du menu avatar (moteur, tout le parc) + libellés nav
+
+**Chat** : nouvelle entrée « Chat » du menu avatar (`AuthMenu`), juste sous « Administration »,
+réservée aux admins du costum, **ACTIVE PAR DÉFAUT sur tout le parc** — décision pour le réseau
+entier, contraire à la convention habituelle opt-in/défaut false. Lien **nouvel onglet** (même
+pattern que Kanban) vers `getRocketChatUrl()` (`VITE_ROCKETCHAT_URL`, défaut
+`https://chat.communecter.org` — une instance Rocket.Chat SÉPARÉE de communecter :
+`<serverUrl>/co2/rocketchat` rouvre communecter, pas le chat). Lien externe, PAS un modal/iframe :
+le SDK cocolight n'expose pas de jeton de connexion pour authentifier une iframe Rocket.Chat — sans
+lui, l'iframe montrerait au mieux l'écran de connexion complet, au pire une page refusée par
+l'instance. Fichiers :
+`src/modules/admin/lib/{adminEntry.ts,platformRocketChatUrl.ts}`,
+`src/modules/auth/components/AuthMenu.tsx`, `src/modules/auth/schema.ts`, `src/lib/constant/common.ts`,
+`src/types/site-schema.ts`. Gate par **code** (générique moteur), pas par config — le flag
+`auth.menu.rocketChat` ne sert qu'à DÉSACTIVER sur un site qui ne le voudrait pas (`false` explicite).
+
+**Libellé nav** : « Contenus » → « Actualités et Ressources ». A fait déborder la barre à 1280px de
+~220px (zéro marge dès l'origine). Premier correctif (raccourcir ce libellé ET « Le Réseau
+parentalité ») **écarté** : les deux libellés restent EXACTEMENT comme voulus ; correctif retenu =
+**nouvelle option `header.navFontSize`**
+(`"sm"|"md"|"lg"`, défaut `"lg"` historique — `src/types/site-schema.ts`,
+`src/components/layout/header/HeaderStacked.tsx`), posée à `"sm"` pour parent62 (texte de nav réduit
+d'~25%, seul palier qui passe les deux gates de largeur) ; mesuré itérativement par script Playwright
+puis confirmé par l'e2e réel. Opt-in, aucun autre site du parc n'a cette clé.
+
+**4 échecs e2e rencontrés pendant cette passe, TOUS confirmés préexistants** (reproduits à l'identique
+sur la config d'ORIGINE, avant tout changement de ce lot, via `git stash`) :
+- centrage du menu sous le logo à 1440px (écart 70px sur la config d'origine) ;
+- teinte des communes sur `/territoire/boulonnais` ;
+- `/territoire/arrageois` (coordination inattendue) et `/equipe` (semis local absent) — dépendent du
+  "semis local" documenté §9septvicies.6, volatil par nature.
+
+| Gate | Résultat |
+|---|---|
+| `npm run typecheck` / `npm run lint` (JSON, fichiers du lot) | ✅ 0 erreur |
+| `npx vitest run src/modules/admin src/modules/auth` | ✅ 268 tests |
+| `tests/preflight/` (suite complète) | ✅ sauf 2 échecs préexistants (bundle périmé) — `prop-descriptions`/`runtime-env` cassés puis corrigés dans cette même passe (description >220 car., `VITE_ROCKETCHAT_URL` non injecté par `prod-server.js`/`dev-server.js`) |
+| `e2e/parent62.spec.ts` (suite complète, chromium) | ✅ 24/29, 4 échecs confirmés préexistants (ci-dessus), 1 skip |
+| `config:validate` des 19 configs du parc | ✅ les 19 valident |
+
+## 9quindecenties. Retrait complet du concept « partenaire » (annuaire dédié, formulaire, onglet admin)
+
+**Demande client (03/11)** : supprimer l'annuaire des partenaires et faire passer les structures
+qu'il listait par l'annuaire des acteurs du soutien à la parentalité, dont le filtre « Territoire »
+existait déjà (§9quinquagies). **Motif** : l'import des données Gogocarto a créé un DOUBLON entre les
+deux annuaires (mêmes structures listées dans `/annuaire` ET `/annuaire-acteurs-parentalite`) — d'où
+la décision de n'en garder qu'un seul plutôt que de réconcilier les deux listes. Le périmètre retenu
+est le retrait COMPLET du concept « partenaire » (formulaire, onglet admin, tag), pas seulement de la
+page publique — aucune organisation ne portait le tag `"Partenaires"` au moment du retrait (vérifié),
+donc aucune fiche existante n'est concernée par la bascule.
+
+**Retiré** :
+- La page `/annuaire` (« Annuaire des partenaires ») et son entrée de nav sous « Le Réseau
+  parentalité ».
+- Le `costumForm` `parent62-partenaire` (`organizations`), son onglet admin « Partenaires », l'entrée
+  « Ajouter un partenaire » du menu profil citoyen (`addConfig.custom`), et la route d'édition
+  `edit-parent62-partenaire` — toutes les organisations parent62 passent désormais par
+  `edit-parent62-acteur`/`add-parent62-acteur` (déjà doté d'un chrome `add`, réutilisable tel quel).
+- Le filtre `tags: {$nin: ["Partenaires"]}`, posé SUR `/annuaire-acteurs-parentalite` ET sur les 9
+  pages `/territoire/*` (§9sexagies) pour exclure les partenaires des listes « acteurs » — 10
+  occurrences retirées, ces listes ne discriminent plus par ce tag.
+- `hideTags: ["Partenaires"]` d'un `profile-tags` d'organisation — ce tag n'a plus de raison d'être
+  masqué publiquement.
+- Le stamp `mutation.stamps.parent62-partenaire` (tag `Partenaires` posé automatiquement à la
+  création) — disparu avec le `costumForm` qui le portait.
+
+**Retiré aussi (confirmé : aucune organisation ne portait le tag `"Partenaires"` à la livraison)** :
+le branchement `isPartenaire` de `ProfileParent62About.tsx` qui aurait affiché `publics`/`themes` à la
+place de `categoryThematic`/`typeAction`/`publicCible` — supprimé plutôt que gardé « au cas où »,
+aucune fiche réelle ne l'aurait jamais emprunté. `territoires` reste affiché (carte dédiée, 4ᵉ bloc à
+côté de `categoryThematic`/`typeAction`/`publicCible`) : ce champ n'est pas propre au partenariat, il
+sert aussi au filtre territoire de `/annuaire-acteurs-parentalite` — **ajouté à la section
+« Catégorisation » du formulaire `parent62-acteur`** (widget `multiselect`, 9 territoires, copié du
+même champ déjà déclaré sur `parent62-article`) pour qu'un acteur puisse désormais le renseigner à la
+création/édition, ce qu'aucun formulaire `organizations` ne permettait jusqu'ici.
+
+✅ **Dépendance backend posée en LOCAL et en PROD (03/11)** : `territoires` déclaré directement sur
+`typeObj.acteur` (`dynFormCostum.beforeBuild.properties.territoires`, `inputType:"selectMultiple"`,
+liste `territoires`), pas sur la racine `typeObj.organizations` — suffisant : la liste blanche du
+`DraftProxy` pour le sous-type `acteur` est l'UNION de la racine et du sous-type lui-même
+(`pickCostumOverlay`, `cocolight-api-client/src/costum/runtime.ts:539`), déclarer sur le sous-type
+seul couvre déjà le formulaire `parent62-acteur` sans toucher aux autres sous-types `organizations`
+du costum. ✅ Vérifié en navigateur le 04/11 (relecture MR, base locale portant `typeObj.acteur.territoires`) : « Ajouter un acteur » avec un territoire → document créé avec `territoires: ["Arrageois"]`, fiche « Territoires : Arrageois », valeur relue à l'édition.
+
+**Tuile d'accueil « Rejoindre le réseau »** (page `/pro`) : pointait vers `/annuaire`, redirigée vers
+`/annuaire-acteurs-parentalite`.
+
+**Nouveau bouton « Ajouter un acteur »** ajouté sur `/annuaire-acteurs-parentalite` (section
+`searchHeader`, absente de cette page jusqu'ici) — reprend le patron de l'ancien bouton
+`/annuaire` (`requiresAdmin:false`, modale costum), pointé sur `add-parent62-acteur`.
+
+**Nettoyage de gates associés** : `tests/preflight/stamps.test.ts` (inventaire des stamps du parc,
+entrée `parent62/parent62-partenaire` retirée), snapshot `.claude/skills/config-assistant/examples/
+admin.json` régénéré (`config:example -- admin --write`, il sourçait l'onglet « Partenaires »
+supprimé), snapshot `__effective__/parent62.json` régénéré. Trois commentaires de code (`schema.ts`,
+`ProfileParent62About.tsx`, `profileParent62Social.ts`) mentionnant encore `parent62-partenaire`
+mis à jour pour décrire l'état actuel (formulaire disparu, fiches historiques seules concernées).
+
+**Checklist** : la ligne « [AVANT MERGE] Partenaires déjà en prod sans tag "Partenaires" » (§10) est
+devenue SANS OBJET — elle décrivait un risque de bascule de routage entre `/annuaire` et
+`/annuaire-acteurs-parentalite` selon ce tag ; les deux n'existent plus en tant que routes distinctes,
+toute organisation parent62 s'édite désormais par le même formulaire quel que soit son tag.
+
+| Gate | Résultat |
+|---|---|
+| `npm run typecheck` / `npm run lint` | ✅ 0 erreur (23 avertissements pré-existants) |
+| `config:validate` / `audit:config` | ✅ 51 pages/182 sections, RAS (aucun lien mort) |
+| `tests/preflight/` (suite complète) | ✅ 906 tests, 0 échec |
+| `npx vitest run src/modules/profil` | ✅ 960/961 tests (1 flaky sous charge, confirmé propre isolément) |
+
+## 9sedecies. « Ajouter un acteur » : champs `type`/`role` manquants au contrat `ADD_ORGANIZATION`
+
+**Bug (03/11, remonté en navigateur par le client)** : la création via « Ajouter un acteur »
+(§9quindecenties) échouait côté client avec `ApiValidationError` — `"The root value is missing the
+required field 'type'."` et `"...'role'."` — le formulaire `parent62-acteur` ne déclarait ni l'un ni
+l'autre, alors que le contrat SDK `ADD_ORGANIZATION` les exige tous les deux (précédent générique :
+`addOrganization.descriptor.ts`, utilisé hors costum).
+
+**Piège évité** : `type` n'est pas qu'un champ du contrat de base — pour parent62 c'est AUSSI le
+discriminant de sous-type costum (`serverData.type === "acteur"` → résout `costum.typeObj.acteur`, cf.
+le commentaire de `ProfileParent62About.tsx`). Un précédent existe dans le parc
+(`rezo-sante-acteur`, `config.prod.rezo-sante-reunion.json`) où `type`/`role` sont des SELECTS
+VISIBLES — mais ce costum n'a pas de `typeObj` à discriminer ; recopier ce patron tel quel sur
+parent62 aurait écrit n'importe quelle valeur choisie par l'utilisateur (NGO/Association/…) dans
+`serverData.type`, cassant la résolution de `typeObj.acteur` à l'édition (les champs costum
+`territoires`/`categoryThematic`/… seraient devenus invisibles sur toute fiche créée ainsi).
+
+**Fix retenu** : `mutation.inject.extraFields: {type:"acteur", role:"admin"}` — le patron DÉJÀ en
+usage dans le parc pour ce besoin exact (`federationDesCae`/`cae` : `extraFields.type:"Cooperative"`,
+`role:"admin"`, aux côtés de son propre `subType`). `useEntityMutation.tsx` (`Object.assign(payload,
+spec.inject.extraFields)`) l'applique UNIQUEMENT dans la branche CRÉATION, après construction du
+payload depuis les valeurs du formulaire — aucun faux champ `fields`/section n'est nécessaire, et rien
+n'est injecté à l'édition (où `type`/`role` ne sont pas requis par `UPDATE_ORGANIZATION`). `type:
+"acteur"` fixe la valeur du discriminant de sous-type ; `role:"admin"` (la personne qui dépose la
+fiche doit pouvoir la modifier ensuite ; pas de cas d'usage « member » identifié à la création d'un
+acteur). `subType:"acteur"` reste posé au niveau du formulaire (orthogonal : il cible la variante
+costum `typeObj.acteur` pour la validation/les presets, indépendamment de la valeur réelle écrite dans
+le champ `type` — même double usage que `cae`).
+
+✅ Vérifié en navigateur le 04/11 (relecture MR, backend local) : « Ajouter un acteur » → `co2/element/save` en 200,
+document créé avec `type: "acteur"`, `role: "admin"`, `source.keys: ["parent62"]`, lien admin au créateur ; « Modifier le
+profil » rouvre « Modifier la fiche acteur » (le discriminant résout `typeObj.acteur`). Reste la confirmation du client
+sur le flux réel.
+
+| Gate | Résultat |
+|---|---|
+| `config:validate` | ✅ 51 pages/182 sections |
+| `npm run typecheck` / `npm run lint` | ✅ 0 erreur |
+| `tests/preflight/` (suite complète) | ✅ 906 tests, 0 échec |
+
+## 9septdecies. Bouton « Dupliquer » (actualités + agenda, tableaux admin)
+
+**Demande client (04-05/11)** : dupliquer une actualité ou un événement depuis l'admin — récupérer
+ses données SANS les enregistrer, ouvrir le formulaire de création pré-rempli (nom préfixé « Copie
+de … »), rien écrit tant que la création n'est pas soumise.
+
+**Mécanisme (moteur, opt-in par `rowActions:["duplicate"]`)** : `AdminResourceTable.tsx` recharge
+l'entité complète (même recette que « Éditer ») puis construit le seed via **le VRAI pipeline de
+lecture du formulaire** (`seedFromEntity`, `@/modules/formEngine`), appliqué au descripteur costum
+RÉELLEMENT compilé pour ce formulaire (résolu par id dans le registre `getDescriptor`/
+`getCostumModalSpec`, enregistré par `registerCostumForms.ts`) — pas une copie brute ni des cas
+particuliers maintenus à la main. Repli sur une copie brute (`seedBrut`, sans `id`/`_id`/`slug`)
+pour un type STANDARD sans costumForm (hors périmètre de ce lot). Injecté dans `createDefaults` de
+la modale de création — mécanisme DÉJÀ existant (jusque-là nourri seulement par une valeur STATIQUE
+de config), appliqué ici dynamiquement. `applyCreateDefaults` ne retient que les clés connues du
+formulaire : un champ absent du formulaire de création est silencieusement ignoré, jamais une erreur.
+
+**Révision du 09/11 (relecture)** : la 1ʳᵉ version (05/11) codait à la main 2 cas (`openingHours`,
+`address`) et copiait tout le reste tel quel — bug confirmé en relecture : `category`
+(`parent62-article`, `multiselect` au `write:"joinCsv"` SANS codec de lecture propre, donc
+`coerce:stringArray` par défaut de widget) est stocké en CSV serveur (`"appel-projet, offre-emploi"`)
+et aurait été semé TEL QUEL, lu par `ValueSelectField` comme une seule option bogue au lieu d'être
+splitté — le type d'actualité (et ses mots-clés dérivés) silencieusement perdu à la duplication, sans
+toucher à `openingHours`/`address` qui restaient corrects par hasard. Remplacé par l'appel au VRAI
+pipeline ci-dessus, qui couvre `category` ET tout champ futur à codec de lecture sans cas particulier
+à ajouter à la main. Testé (`AdminResourceTable.test.tsx`, costum RÉEL `parent62-article`/
+`parent62-event` enregistrés via `registerCostumForm`, pas une fixture synthétique).
+
+**3 autres constats de la relecture du 09/11, corrigés** :
+- La tuile KPI dashboard `type:"link"` (§9octodecies) rendait son `linkTo` via un `<Link>` brut
+  plutôt que `NavLink`/`classifyHref` (règle #20 des bonnes pratiques pour tout `href` venu de la
+  config) — un `linkTo` externe serait tombé sur le catch-all au lieu de s'ouvrir. `linkTo` posé
+  REQUIS (et non plus optionnel) pour ce type précis dans `AdminDashboardKpiSchema`.
+- Anti-double-clic sur « Dupliquer » (`isDuplicating`, bouton désactivé pendant l'attente réseau) :
+  sans lui, cliquer « Dupliquer » sur une 2ᵉ ligne avant la fin du 1ᵉʳ chargement aurait mélangé le
+  seed d'une ligne et la galerie de l'autre.
+- Défense supplémentaire : les champs d'identité (`id`/`_id`/`slug`) sont retirés du seed même après
+  le VRAI pipeline (`seedFromEntity`), qui ne les exclut pas lui-même — aucun des costumForms
+  dupliquables actuels ne déclare ces champs en écriture, mais rien ne le garantit pour un futur.
+
+**Champs composites, couverts au-delà des champs simples (05/11, révisé 09/11)** :
+- **Adresse** — **bug trouvé et corrigé le 05/11 : « le lieu n'est pas dupliqué » (retour client)**.
+  `serverData` ne porte PAS les champs plats `addressCountry`/`addressLocality`/`postalCode`/
+  `streetAddress`/`localityId` : le serveur stocke un objet composite UNIQUE `address`
+  (`serializeGroups.address`, `serverKey:"address"`), que `EditLocationTab` ne lit jamais
+  directement (il lit les champs plats via `form.watch`). Couvert nativement par `seedFromEntity`
+  (étape GROUPE du pipeline, `address:read`).
+- **Horaires** (`openingHours`, `parent62-event` seulement — `parent62-article` n'a pas ce champ) —
+  **affirmation du 05/11 corrigée le 09/11** : ce champ est `widget:"hidden"` SANS codec de lecture
+  (seule `eventOpeningHours:write` normalise à l'ÉCRITURE, selon `recurrency`) — AUCUN widget visible
+  n'attend un modèle 7 jours en lecture, contrairement à ce qu'affirmait la version précédente de
+  cette ligne. Le tableau brut (jours cochés, partiel) EST la forme correcte à semer ; `seedFromEntity`
+  le relaie inchangé (pas de `field.read` déclaré).
+- **Galerie/documents** (`parent62-article` seulement — `parent62-event` n'en a pas) : ce ne sont
+  PAS des champs de formulaire (uploadés APRÈS la création, qui exige un `id`) — recopiés via un
+  nouveau passage `onCreated` (déjà prévu par `EntityFormModal`, jusque-là inutilisé par l'admin) :
+  `fetch` de chaque fichier existant (`docPath`/`imagePath`) puis `uploadDocument` sur la fiche
+  neuve. **Best-effort, par fichier** : un échec individuel n'empêche jamais les autres ni la
+  création elle-même ; un toast résume `{{failed}}/{{total}}` si au moins un fichier a manqué.
+  ⚠️ **Point non vérifiable depuis cet environnement** : le `fetch` est CROISÉ (fichiers servis par
+  `www.communecter.org`, appelés depuis le domaine du site) — fonctionne seulement si ce serveur
+  envoie un en-tête CORS permissif sur `/upload/…`. Aucune session navigateur authentifiée
+  disponible ici pour le constater ; **à confirmer par un essai réel avec des pièces jointes**.
+
+| Gate | Résultat |
+|---|---|
+| `config:validate` | ✅ 51 pages/183 sections |
+| `npm run typecheck` / `npm run lint` | ✅ 0 erreur, 0 nouveau warning (hors `src/modules/kanban` et les 23 warnings React Compiler préexistants d'`EntityFormModal.tsx`, fichier non touché) |
+| `npm run test:unit` (suite complète) | ✅ 10 005 tests, 0 échec |
+| `AdminResourceTable.test.tsx` | ✅ 18 tests (seed sans id/slug, openingHours relayé tel quel [corrigé 09/11], dépliage adresse, **décodage `category` CSV→tableau [bug du 05/11, corrigé 09/11]**, copie galerie/documents, échec partiel non bloquant) |
+| `ContentSection.test.tsx` | ✅ 3 tests (externe, interne, **protocole-relatif `//hôte` [corrigé 09/11]**) |
+| Vérification navigateur réelle | ✅ **adresse confirmée en défaut par le client (05/11)**, corrigée depuis — reste à reconfirmer en réel, ainsi que `category` (bug du 05/11, jamais visible car non testé en réel avant ce lot) et le KPI `type:"link"`/l'anti-double-clic « Dupliquer » (09/11) ; le point CORS galerie/documents ci-dessus reste lui non vérifié |
+
+## 9octodecies. Renommage admin « Actualités » → « Article », carte à bulles, export PDF agenda
+
+**Admin (05/11)** : sur demande, le libellé de l'onglet admin et de sa section tableau passent
+d'« Actualités »/« News » à « Article »/« Article » (fr/en) — `admin.tabs[id="actualites"].label` et
+`admin.tabs[id="actualites"].sections[0].label` dans `config.prod.parent62.json`. Changement de
+libellé pur, sans impact fonctionnel (le `id` de l'onglet reste `actualites`).
+
+**Carte à bulles, chevauchement de labels (09/11)** : signalé par le client à 150 % de zoom
+navigateur — le label « Ternois Bruaysis » (texte long, bulle `size:19`) chevauchait celui de « FSM
+Lens-Liévin » (bulle `size:10`, proche en `x` : 50 contre 74, même `y:60`). Cause : dans
+`MapBubbles.tsx`, le label est ancré à droite du rond (`md:right-1/3`) sans détection de collision
+entre labels voisins — sa largeur suit la longueur du texte, pas la taille du rond. Le composant porte
+un avertissement explicite (commentaire) à ne pas retoucher les positions `x`/`y`/`size` pour
+compenser un AUTRE problème (chevauchement bloc titre/bulles sur carte étroite) ; ce nouveau cas est
+différent et le client a confirmé vouloir un décalage direct. **Corrigé en déplaçant uniquement
+`Ternois Bruaysis` vers le bas** (`y: 60 → 66`, `x`/`size` inchangés) dans `config.prod.parent62.json`
+— écarte verticalement son label de celui de FSM Lens-Liévin (resté à `y:60`).
+
+**Export PDF de l'agenda, activation (09/11)** — voir §9quinquadragies et checklist 2.4 : la prop
+opt-in `agenda.showPdfExport` (code déjà livré, SDK ≥ 1.0.196) est posée à `true` sur la section
+`agenda-parent62`.
+
+| Gate | Résultat |
+|---|---|
+| `config:validate` | ✅ 51 pages / 182 sections, après chacun des 3 changements |
+| `tests/preflight/` | ✅ 919 passés (2 échecs préexistants, non liés : snapshot archétype agenda à resynchroniser, dossier d'images non déclaré — hérités de lots antérieurs) |
+| Vérification navigateur réelle | ⬜ à faire : renommage admin, décalage de bulle à 150 % de zoom, bouton PDF agenda sur `/agenda` |
+
+## 9novodecies. Reprise éditoriale `/reseau`, `/equipe`, `/charte` ; page « Nos champs d'actions » retirée (09-10/11)
+
+**`/equipe` (09/11)** : retrait du bloc « Le contact à la CAF du Pas-de-Calais » (section `title`
+`equipe-caf-titre` + section `member` `equipe-caf`, rôle « Conseillère thématique Parentalité CAF ») ;
+`equipe-terr` (« L'équipe de Coordonnateurs (trices) »), devenue la dernière section de la page, reçoit
+`className: "mb-16"` pour conserver l'espacement bas que portait le bloc retiré. Les deux variables CSS
+`--p62-caf`/`--p62-caf-encre` (`src/index-parent62.css:326-327`) restent orphelines — non retirées, pas
+demandé.
+
+**`/reseau` (10/11, sur demande client avec PDF de relecture)** : titre de page « Du REAAP au Réseau
+Parentalité » → **« Le Réseau Parentalité »** (page + hero), sous-titre allégé (« 25 ans » au lieu de
+« Vingt-cinq ans », espace en trop corrigé) ; équipe du réseau → **« coordonnat·eurs·ices »** (au lieu
+de « coordonnatrices »), parenthèse « (ADS) Caf » recalée (avant : « ADS Caf) » fermait après Caf) ;
+carte « Les membres du Réseau » → sous-titre et cartes Professionnels/Institutions réécrits sur le texte
+du PDF (retrait UDAF/EPDEF/liste détaillée, ajout « l'État »/« la MSA ») ; section « 8 valeurs au
+service de la « cause des parents » » **remplacée par un lien direct** vers `/charte` (type `cta`, la
+page qui porte déjà le détail des 8 valeurs).
+
+**Alignement et mise en forme (10/11)** : les sections « Qu'est-ce que la parentalité ? » et
+« L'objectif du Réseau Parentalité 62 » étaient en type `title` (rendu texte brut, centré, sans gras ni
+puces possibles — `TitleSection.tsx` rend le sous-titre via `<T>`, un `<span>`/`<p>` sans parseur
+markdown). Passées en type `content` (comme le reste de la page, aligné à gauche, markdown) pour
+respecter les consignes du client : **pas de centrage**, et **« L'objectif »** porte désormais une
+vraie liste à puces markdown pour ses 4 axes (pauvreté, ruptures familiales, handicap, violences
+intra-familiales). Même conversion `title` → `content` pour « Adhérer à la Charte du REAAP 62, c'est : »
+sur `/charte`, afin de respecter le **gras** (phrases-clés du PDF) et les **sauts de ligne** entre
+paragraphes (qui peut adhérer / travail de réflexion en cours / adhésions suspendues) — impossibles en
+`title`. Les 4 sections `content` désormais consécutives de `/reseau` (histoire, parentalité, objectif,
+équipe) ont aussi reçu `className: "py-10"` (au lieu du `py-16` par défaut du composant) pour resserrer
+l'espacement entre elles, sur demande.
+
+**`/charte` (10/11)** : bloc « Votre dossier de candidature doit comporter » (3 étapes : courrier,
+délibération, statuts — section `steps` `charte-adherer-steps`) et bloc « Votre dossier doit être
+adressé à la CAF… » (section `cta` `charte-cta`, bouton « Écrire au service Action Sociale ») **retirés
+en totalité** — les nouvelles adhésions à la Charte sont temporairement suspendues (texte ajouté sur
+`charte-adherer-titre`).
+
+**Page « Nos champs d'actions » (10/11)** : **page retirée en totalité** (`/champs-actions`, présentait
+REAAP/CLAS/LAEP) ainsi que son entrée de nav (sous « Le Réseau parentalité »). Aucun autre lien interne
+ne pointait vers `/champs-actions` (vérifié par recherche texte et par l'audit `lien-mort`).
+
+**Libellé du menu (17/11)** : l'entrée de nav du dropdown « Le Réseau parentalité » pointant vers
+`/reseau` portait encore l'ancien intitulé « Du REAAP au Réseau Parentalité » (`header.nav[0].children[0].label`),
+resté en décalage avec le renommage de page du 10/11 ci-dessus. Alignée sur **« Le Réseau parentalité »**.
+
+| Gate | Résultat |
+|---|---|
+| `config:validate` | ✅ 50 pages / 174 sections (49/169 à mi-lot, le temps de retrouver la page `/equipe`) |
+| `audit:config` | ✅ RAS |
+| `tests/preflight/` | ✅ 920/928 passés (8 skip), recette `page-editoriale` (config-assistant) resynchronisée avec la nouvelle séquence de sections de `/reseau` |
+| `typecheck` | ✅ |
+| Vérification navigateur réelle | ⬜ à faire : `/reseau`, `/equipe`, `/charte`, disparition de `/champs-actions` |
 
 ## 10. Checklist d'avancement
 
@@ -4490,7 +5576,7 @@ par `tabIndex={-1}`, régression testée (`PreviewTestimonialBubble.test.tsx`).
 | # | Fonctionnalité | État | Détail |
 |---|---|---|---|
 | 1.1 | Site `reseau.parent62.org`, nav + graphisme proches du WP | 🟡 | config réconciliée (24/07) ; doublon nav `/blog` **résolu** (§9.5) ; **06/08 (committé sur `parents62`)** : accueil, header (`stacked`) et footer (`minimal-centered`) entièrement refondus, nav passée à 5 dropdowns dont un nouveau « Publics » (§9quater) ; double entrée `/parents`/`/pro` **rétablie le 02/09** (1.4, §9septendecies), la recette visuelle et le déploiement → 1.10. **09-10/09** : haut de page resserré — bandeau au quart de l'écran, « Territoires » et « à la une » côte à côte dans un `gridLayout` qui tient dans le premier écran jusqu'à **150 % de zoom** ; page `/contact` retirée au profit de `/equipe`, qui portait déjà la même section (§9sexvicies.1, §9sexvicies.6) |
-| 1.2 | Pages statiques réseau / charte / équipe / champs d'action | ✅ | `/reseau` `/charte` `/champs-actions` `/equipe` ; arbitrage éditorial réseau ouvert (§13). **10/09** : **deux pages reprises mot pour mot** à la source officielle — `/champs-actions` (5 valeurs du REAAP, charte et 5 objectifs du CLAS, âges du LAEP, 3 liens documentaires, actu d'Olhain tirée par son slug, §9sexvicies.3) et `/reseau` (l'équipe nommée, la définition intégrale du CNSP, les 3 familles de membres, la circulaire de 1999 et la plaquette du réseau en PDF ; frise chronologique retirée, §9sexvicies.5). **Reste à faire** : les 8 valeurs de `/charte` sont **tronquées** à leur première phrase alors que la source les donne en entier |
+| 1.2 | Pages statiques réseau / charte / équipe / champs d'action | ✅ | `/reseau` `/charte` `/equipe` ; arbitrage éditorial réseau ouvert (§13). **10/09** : **deux pages reprises mot pour mot** à la source officielle — `/champs-actions` (5 valeurs du REAAP, charte et 5 objectifs du CLAS, âges du LAEP, 3 liens documentaires, actu d'Olhain tirée par son slug, §9sexvicies.3) et `/reseau` (l'équipe nommée, la définition intégrale du CNSP, les 3 familles de membres, la circulaire de 1999 et la plaquette du réseau en PDF ; frise chronologique retirée, §9sexvicies.5). **10/11, relecture client sur PDF** : `/champs-actions` **retirée en totalité** (contenu obsolète) ; `/reseau` et `/charte` réécrites sur le texte du PDF — les 8 valeurs de `/charte` restent donc complètes (le point « tronquées » ci-dessus visait le texte d'origine, caduc depuis) (§9novodecies) |
 | 1.3 | Page par territoire : contact + **liste des communes** | ✅ | cards coordo + accordéon 887 communes + fil filtré + CTA ; navigation depuis l'accueil désormais via `map-bubbles` (carte à bulles, §9quater) au lieu des cartes d'accès rapide ; **03/09** : haut de page refondu — **3 prochaines réunions du comité local** juste après le bandeau, carte « Comptes rendus des réunions » (Drive) et **3 ressources du territoire** avec bouton « Voir toutes les ressources » ; carte « Le comité local » et blocs de liens externes retirés ; saisie des réunions par l'onglet `/admin` dédié (§9novodecies). Les deux blocs de données sont **câblés** ; leur remplissage dépend de la saisie côté costum (§9novodecies.5) ; **22-23/09** : coordination lue en UNE requête serveur (`filters`+`fields`, SDK 1.0.194), plus d'appel par carte, `card.rattachement` obligatoire, gate labels exacts (§9septvicies.6-7) |
 | 1.4 | Double entrée parents / pro | ✅ *(était 🟡, régression du 06/08)* | **Rétablie le 02/09** : la section `action-tiles` `home-double-entree` (« Vous êtes… » → `/parents` / `/pro`) est réinsérée sur l'accueil, en 2ᵉ position — juste après le carrousel « à la une », sa place d'origine dans le rythme de la page. Les deux pages existaient toujours mais **n'étaient liées de nulle part** depuis la refonte du 06/08 (vérifié : une seule occurrence de chaque chemin dans la config, sa propre déclaration de page). Elles coexistent avec le dropdown « Publics » (7 pages `/public/*`), qui ne les remplace donc pas — question §13 tranchée |
 | 1.5 | Moteur de recherche : types d'info, public, âges, dates, territoire coloré, carte, thèmes | 🟡 | `/recherche` : types d'info (**searchTargets 6** depuis le 25/07 — « Ressources » ajoutée —, défaut « Actualités »), public, thèmes, territoire coloré, **carte** (`enableMap:true`), `dateRange` **borne début seule**. **25/07** : chaque famille a désormais sa carte et son action au clic (`list.itemRules`, §9bis) ; tri `created:-1` et projection explicite ajoutés. **Âges : livré sur `/temoignages` + form affiche, mais PAS encore dans le groupe de filtres `/recherche`** (à ajouter — `ages` est projeté, il ne manque que le groupe). Borne de fin des dates = demande backend `$lt/$lte` (§11) |
@@ -4507,10 +5593,10 @@ par `tabIndex={-1}`, régression testée (`PreviewTestimonialBubble.test.tsx`).
 | 2.1 | Module actualités + interop WordPress | ✅ / 🟡 interop | 6 434 articles, `/blog`, `/actualites`, 9 `/theme/*`, admin, RSS, ⌘K. **Interop WP = import batch one-shot** (`tools/wp-migration/`), pas de sync live/webhook ; « ajout de post » = form `parent62-article` admin (le module `interop/` = Discourse/Mediawiki, pas WP). **06/08** : 2 pages de contenu tagué ajoutées sur le même patron, `/appels-a-projets` et `/offres-emploi` (`articleFeed` filtré par tag WordPress libre, zéro impact backend, §9quater). **02/09** : champ **« Type d'actualité »** (`category` : Article simple / Appel à projets / Offre d'emploi) dans le formulaire d'ajout d'article, avec un `mutation.stamps` `$mapLabels` qui pose le mot-clé public à la création ET à l'édition, + 2 onglets `/admin` filtrés par `defaultTags` (§9sexdecies). **09/09** : boutons **Modifier / Supprimer** sur la fiche `/blog/:slug`, gardés par `canEditProfile` (admin du costum ou auteur) et réutilisant la modale `edit-parent62-article` déjà en place — hérité par les **4 sites** déclarant une page `/blog`, à charge pour eux de router leur propre `editModals` (§9sexvicies.2). **17/09** : types **« À la une »** et **« Zoom sur le réseau »**, type en **choix multiple** ; le mot-clé suit désormais le type (codecs à la place du stamp) ; section d'accueil « Zoom sur le réseau » filtrée sur `Zoom` ; territoires/publics/thèmes facultatifs (§9octovicies.3-4). **22/09** : filtre **« Villes »** sur `/blog` (33 villes du survol des territoires, **23/09** : sur la ville de l'adresse) et champ adresse du formulaire (§9octotricies.1, §9novotricies). **30/09** : les 33 fils passent en **pagination numérotée** (12/page) au lieu du scroll infini, réglée une seule fois via `config.blog.defaultPagination` (§9tresquadragies) |
 | 2.2 | Actualités filtrables dans le moteur de recherche | ✅ *(était ✅ config, 🟡 UX)* | cible `searchTargets` « Actualités » (`type:article`) dans `/recherche` + filtres territoire/public/thème/dates. **25/07 — UX unifiée** : une actualité de `/recherche` rend une carte dédiée et son clic ouvre le **reader canonique** `/blog/:slug` (repli `/blog/id/:id`), plus un drawer générique |
 | 2.3 | Module événementiel (agenda) + affichage territoire | 🟡 *(diagnostiqué le 14-19/08)* | module agenda complet (calendrier + liste, filtre territoire) ; testé avec des **événements de test locaux** (dev, pas de la production — cf. §9sexies), a révélé 3 bugs backend, **tous corrigés** (§9sexies.1) ; **0 donnée `events` en production, toujours à confirmer** ; pas de carte agenda (`enableMap:false`) |
-| 2.4 | Impression de l'agenda | ✅ *(code prêt, non activé)* | export PDF via le SDK (`endpointApi.agendaGetPdf`, SDK ≥ 1.0.196), bouton opt-in `agenda.showPdfExport` (défaut `false`, vérifié en direct avec l'option forcée à `true` puis retirée — §9quinquadragies) — à activer sur `/agenda` quand souhaité |
+| 2.4 | Impression de l'agenda | ✅ activé | export PDF via le SDK (`endpointApi.agendaGetPdf`, SDK ≥ 1.0.196), bouton opt-in `agenda.showPdfExport` posé à `true` sur `/agenda` le 09/11 (défaut moteur resté `false` ailleurs, vérifié en direct — §9quinquadragies) |
 | 2.5 | Événements récurrents | ✅ *(était « config+code, non observable » le 24/07)* | `parent62-event` : `recurrency` + `openingHours` + `eventDates` + codecs/validators + calendrier « récurrents dépliés ». **Testé le 14-19/08 avec des événements de test locaux (dev, pas la production)** — a révélé 3 bugs backend dans `AgendaAction.php`, **tous corrigés** : matching par jour de semaine, mode LISTE excluant les récurrents, occurrence du jour en cours jamais renvoyée / onglet « En cours ». Front `site-json` entièrement corrigé et testé (899/899) — cf. §9sexies et les 2 documents de spécification à la racine du monorepo |
 | 2.6 | Ajout partenaires + **modération a priori** | ✅ *(était ❌, confirmé le 19/08)* | bouton public `requiresAdmin:false`, form injecte `preferences.toBeValidated:true`, onglet admin Agenda `validate` + « Proposé le ». `searchEventsCostum` masque bien les events *pending* côté public — confirmé (cf. §9sexies, §12) |
-| 2.7 | Annuaire partenaires (référencement + cartographie) | ✅ *(était 🟡)* | cible `searchTargets` « Structures & partenaires » (`organizations`) + carte + templates profils ; **25/07** : règle de rendu dédiée (`image-cover`, `imageFit:"contain"` pour des logos hétérogènes) ; **22/09** : page **`/annuaire`** (filtres territoire / type / public / thèmes, vue carte), formulaire `parent62-partenaire` modéré (dispense pour les admins du site), onglet admin « Partenaires » ; page « La communauté » retirée (§9octotricies.2). **0 organisation rattachée** à la livraison. **13/10** : page **`/annuaire-acteurs-parentalite`** distincte, 38 organisations importées (`source.key:"youthCare"`), preview et fiche profil sur les vrais champs du formulaire, formulaire d'édition dédié `parent62-acteur` (§9septquadragies) |
+| 2.7 | Annuaire partenaires (référencement + cartographie) | ✅ *(était 🟡)* | cible `searchTargets` « Structures & partenaires » (`organizations`) + carte + templates profils ; **25/07** : règle de rendu dédiée (`image-cover`, `imageFit:"contain"` pour des logos hétérogènes) ; **22/09** : page **`/annuaire`** (filtres territoire / type / public / thèmes, vue carte), formulaire `parent62-partenaire` modéré (dispense pour les admins du site), onglet admin « Partenaires » ; page « La communauté » retirée (§9octotricies.2). **0 organisation rattachée** à la livraison. **13/10** : page **`/annuaire-acteurs-parentalite`** distincte, 38 organisations importées (`source.key:"youthCare"`), preview et fiche profil sur les vrais champs du formulaire, formulaire d'édition dédié `parent62-acteur` (§9septquadragies). **03/11** : page `/annuaire`, formulaire `parent62-partenaire` et onglet admin « Partenaires » **RETIRÉS** — toute organisation passe désormais par `parent62-acteur`, bouton « Ajouter un acteur » posé sur `/annuaire-acteurs-parentalite` (§9quindecenties) |
 
 ### Partie 3 (2 000 €) — statuts revus par l'audit du 24/07
 
@@ -4524,10 +5610,111 @@ Hors périmètre engagé : publication RS, mailing, migration GoGoCarto, fiches 
 
 ---
 
+## 10bis. Impacts — mesure d'audience Matomo et politique de cookies (06/11, en production le 09/11)
+
+**Demande** : statistiques de fréquentation pour parent62. **Choix** : Matomo (l'instance du réseau,
+`https://communecter.matomo.cloud/`, déjà déclarée dans la config legacy de communecter) plutôt que
+Google Analytics — en mode **exempté de consentement** au sens CNIL (sans cookie, IP anonymisée,
+pas de recoupement, Do Not Track honoré), donc **pas de bandeau bloquant** : un droit d'opposition
+suffit, porté par la page `/politique-cookies`.
+
+**Ce que fait le code (partagé, `src/`)** — `IntegrationsLoader` ne câblait que GA4 et sans suivi
+des navigations ; il gère désormais `matomo` et `ga4`, n'émet rien au SSR, ne mesure que sur l'hôte
+de `VITE_SITE_PUBLIC_URL` (`www.parent62.org` — ni `parent62.00.re`, ni `parent62.org` avant sa
+redirection, ni le dev), envoie **une page vue par navigation client** (URL du routeur, titre Helmet,
+page précédente en référent), et obéit à la catégorie `analytics` du consentement
+(`src/lib/consent.ts`, clé `cookie-consent` du localStorage — jusqu'ici écrite par la section
+`cookieConsent` et lue par personne). La section `cookieConsent` gagne un mode `inline` (panneau de
+préférences dans la page) et `defaultOn` par catégorie ; `config.consent` monte le même composant
+en bandeau global pour les sites qui en veulent un (pas parent62).
+
+**Ce que dit la config** (`config.prod.parent62.json`) :
+
+| Clé | Valeur | Pourquoi |
+|---|---|---|
+| `integrations.analytics` | `matomo`, `url` cloud, `cookies: false`, `respectDnt: true`, `consent: "opt-out"`, `publicHostOnly: true` | mode exempté ; toutes les clés écrites (gotcha #13) |
+| `integrations.analytics.id` | `"29"` | idSite créé par Thomas le 06/11 dans l'instance (snippet Matomo vérifié : même tracker, même CDN). Un idSite non numérique désactiverait la mesure |
+| `/politique-cookies` | `html` (texte réel) + `cookieConsent` `inline` (`necessary` requis, `analytics` `defaultOn`) | droit d'opposition ; remplace « page en construction » |
+| `footer.bottomLinks` | + `/politique-cookies` | la page n'était reliée nulle part |
+
+**Mise en production** (commits `b0a000ee` → `6d643fd6` (sept constats de la review corrigés) →
+`1e33f955` (idSite 29) ; fusion dans `main` `b8bfa570` ; correctif `da7e244c`, tous du 06/11).
+Le premier déploiement a révélé un défaut invisible en recette locale : **seule la première page vue
+partait**. `matomo.js` consomme la file `_paq` initiale puis **remplace `window._paq` par son propre
+objet** ; le loader écrivait toujours dans l'ancien tableau, et la recette dev, qui bloquait le script,
+gardait ce tableau vivant. `da7e244c` relit `window._paq` à chaque commande (test ajouté au loader).
+Vérification du 09/11 dans un navigateur réel (`matomo.js` chargé, hits `matomo.php` interceptés) :
+
+| Hôte / parcours | Résultat |
+|---|---|
+| `www.parent62.org` accueil | 1 hit `idsite=29`, `url=https://www.parent62.org/`, **aucun cookie** |
+| → `/reseau` (navigation client) | 1 hit : URL `/reseau`, titre « Du REAAP au Réseau Parentalité », `urlref` = accueil |
+| → retour accueil | 1 hit : URL `/`, `urlref=/reseau` |
+| `parent62.org` | 301 vers `www.` (redirection canonique, §8) |
+| `parent62.00.re` | aucun script, aucun hit, avertissement `[analytics] hôte … ≠ VITE_SITE_PUBLIC_URL` en console |
+
+**Reste à faire, côté Thomas** :
+1. ~~créer le site parent62 dans Matomo et reporter l'`idSite`~~ — fait le 06/11 (`29`) ;
+2. ~~vérifier sur l'instance : *Administration → Vie privée → Anonymiser les données*~~ — fait par
+   Thomas le 09/11 (anonymisation des IP activée sur `communecter.matomo.cloud`) ; la rétention des
+   journaux bruts reste à regarder au même endroit si on veut borner la conservation ;
+3. ~~`/confidentialite` est toujours un placeholder~~ — rédigée le 09/11 (§10ter), mentionne la mesure
+   d'audience et renvoie à `/politique-cookies` ; restent ses marqueurs ambre à compléter ;
+4. ~~après déploiement, vérifier une requête `matomo.php` par navigation~~ — fait le 09/11 (tableau
+   ci-dessus) ; les visites doivent désormais apparaître dans le tableau de bord du site 29.
+
+**Vérifié** : unitaires `src/lib/consent.test.ts`, `src/lib/analytics/matomo.test.ts`,
+`src/components/layout/IntegrationsLoader.test.tsx` (11, dont le remplacement de `_paq` par le
+proxy) ; `config:validate` ; lint, typecheck, préflight (voir les commits) ; production le 09/11.
+
+---
+
+## 10ter. Impacts — pages légales lisibles en sombre, mentions légales et confidentialité rédigées (09/11)
+
+**Constat** (Thomas, 09/11, sur www.parent62.org) : `/politique-cookies`, `/mentions-legales` et
+`/confidentialite` « pas trop lisibles » en mode sombre, et les deux dernières encore des placeholders
+(« Contenu à compléter »).
+
+**Cause mesurée** (Playwright sur la prod, `getComputedStyle`) : le texte des trois pages restait en
+`oklch(0.372 …)` quel que soit le mode. Les sections `html` portaient `class="prose prose-slate …"` ; le
+commentaire du CSS parent62 affirmait que le plugin typography n'était pas chargé, or le bundle contient
+bien `.prose` et `.prose-slate` — une palette typography fige `--tw-prose-body` en gris ardoise foncé,
+d'où un texte sombre sur fond sombre. La classe `prose-theme` utilisée ailleurs dans la config n'existe
+nulle part (inerte).
+
+**Correctif** :
+
+| Fichier | Changement |
+|---|---|
+| `src/index-parent62.css` | bloc `.prose` **hors `@layer`** (prioritaire sur les utilitaires) qui rebranche les variables du plugin (`--tw-prose-body/headings/links/bullets/hr/…`) sur `--foreground`, `--muted-foreground`, `--secondary-foreground`, `--border` ; commentaire corrigé |
+| `config.prod.parent62.json` | `prose-slate` retiré des 3 pages (6 occurrences FR/EN) ; `/mentions-legales` et `/confidentialite` rédigées FR/EN ; titre de page `Politique de confidentialité(UE)` → `Politique de confidentialité` |
+
+Mesuré en dev (`SITE_CONFIG_PATH=config.prod.parent62.json`, port 5198) : sombre = texte `oklch(0.94)` sur
+fond `oklch(0.22)`, clair = `oklch(0.26)` sur `oklch(0.976)`, liens teal dans les deux modes.
+
+**Contenu des pages** — seuls des faits lus dans le dépôt ou sur le site y figurent : réseau animé par la
+Fédération des Centres Sociaux Nord Pas-de-Calais avec la CAF du Pas-de-Calais (page `/equipe`),
+`contact@parent62.org`, plateforme Communecter / Open Atlas (sous-traitant), Matomo sans cookie (§10bis),
+images de l'ancien WordPress sur OVHcloud (`tools/wp-migration/README.md`), catégories de données réelles
+tirées des `costumForms` (compte, contributions, paroles avec `paroleConsentement`, coordonnées des
+acteurs). **Rien d'inventé** : 8 marqueurs `[…]` sur fond ambre restent à remplir par le réseau —
+mentions légales : raison sociale/forme/SIRET, siège, téléphone, direction de la publication (l'hébergeur a été posé le 09/11 : OVH SAS, Roubaix — IP de `www.parent62.org` dans le réseau OVH Public Cloud de Gravelines, vérifiée par RDAP ; « Réalisation : Open Atlas » sur décision de Thomas, mention SiteForge retirée) ;
+confidentialité : responsable de traitement (renvoi aux mentions). Les durées de conservation des journaux et des
+messages de contact sont exprimées en **critères** (RGPD art. 13 : durée ou critères), sans chiffre, sur décision de
+Thomas le 09/11 — un chiffre aurait engagé une purge que personne ne vérifie. L'ancien WordPress n'était plus consultable (archive.org refuse l'accès depuis ce poste) pour
+en reprendre les mentions d'origine.
+
+**Vérifié** : `config:validate` (51 pages / 183 sections) ; `test:preflight` 927/929 — les 2 échecs sont
+les préexistants hors lot (`lazy-entry-facades`, `site-assets` sur des dossiers locaux non suivis) ;
+rendu dev des 3 pages dans les deux modes (captures `legal-*-dark.png`). Pas encore commité ni déployé.
+
+---
+
 ## 11. Dépendances site-json ↔ cocolight-api-client
 
 Le SDK est en **lecture seule** : toute évolution passe par une spec `.md` transmise à Aboire
-(`spec-cocolight-api-parents62.md`). Version courante au 23/09 : **1.0.194 installée** (`^1.0.194` dans
+(`spec-cocolight-api-parents62.md`). Version courante au 09/11 : **1.0.207 installée** (`44f62a80`, 06/11,
+bump sans changement de config parent62). Au 23/09 : **1.0.194 installée** (`^1.0.194` dans
 `package.json`, publiée le 22/09 — §9septvicies.6). Historique : **1.0.172, publiée sur npm** (`^1.0.172`,
 commit `09e145a0` du 03/08, résolue depuis `registry.npmjs.org` dans le lockfile — fini le tarball
 `npm pack` local). La 1.0.172 règle notamment la **pose du scope costum côté back-office**
@@ -4633,6 +5820,9 @@ les **paroles ne sont plus muettes** dans le moteur (§9bis.1).
 
 | Évolution / question | Pour qui |
 |---|---|
+| ~~**[09/11] Matomo — anonymisation des IP**~~ — **FAIT le 09/11** par Thomas sur `communecter.matomo.cloud` (*Vie privée → Anonymiser les données*) ; la condition CNIL du mode sans bandeau est remplie. Reste, si voulu, à borner la rétention des journaux bruts au même endroit (§10bis) | — |
+| **[09/11] Compléter les 5 marqueurs ambre des pages légales** (§10ter) — mentions légales : raison sociale, forme juridique et SIRET/RNA de la structure éditrice, siège, téléphone, directeur·rice de la publication ; confidentialité : responsable de traitement (la même structure éditrice). Hébergeur OVH posé et durées en critères le 09/11. Puis retirer les `<span class="not-prose …">` qui les encadrent | réseau / Thomas |
+| **[09/11] Footer : « Politique de cookies » figure deux fois** (menu du footer et `bottomLinks`) depuis l'ajout du 06/11 — garder une seule entrée ? | Peterson |
 | **[23/09] `ArticleBody` — profil strict ou permissif ?** — le corps d'article est en `sanitizeProse` (pas de `style`/`class`/`id`) ; impact mesuré : 5 `style=` et 4 `class=` résiduels sur 2 000 articles, 0 ancre (§9septvicies.7). Assumer (recommandé), ou rétablir via `source` | Thomas / Peterson |
 | **[23/09] Quatre constats de revue à arbitrer** — `validators.ts` : contrôle `start ≤ end` en récurrent ; `GridLayoutSection` mode rangée : `wrapperClass` propre ou retrait de `rightWrapperClass`/`leftColumns`/`rightColumns` du contrat ; `ActionTiles` : `accentTextColor` (schéma + `prop-descriptions` + doc) ; `sectionBadge` : rétablir la taille historique du badge `sticker` du carousel | Peterson |
 | **[23/09] Rejouer « Audomarois → Ludivine » sur le backend qui porte le réseau** — ni `:5080` ni `www.communecter.org` n'ont les 10 membres / 5 coordinations de §9septvicies.4 ; vérifié localement sur un semis (§9septvicies.6) | Thomas |
@@ -4648,9 +5838,11 @@ les **paroles ne sont plus muettes** dans le moteur (§9bis.1).
 | **Votes « utile » + contributeurs** des ressources (3.3) — câbler `ADD_VOTE`/`links` + UI card | Peterson / Thomas |
 | **Transcription / sous-titres des paroles** (1.6) — champ dédié à ajouter au form + affichage | Peterson / réseau |
 | **Masquage public des events *pending*** (2.6) — `searchEventsCostum` applique-t-il un gate `toBeValidated` ? sinon à faire côté backend | Thomas |
-| **`typeObj` de production** (2.7) — déclarer sur le costum parent62 de production `typeObj.organizations` (`territoires`, `publics`, `themes`) comme en base locale (§9octotricies) | Thomas / backend |
+| ~~**`typeObj` de production (2.7)**~~ — **FAIT le 03/11, mais pas comme prévu à l'origine** : `publics`/`themes` étaient spécifiques au formulaire `parent62-partenaire` retiré, sans objet désormais. `territoires`, lui, sert maintenant à `parent62-acteur` (§9quindecenties) — déclaré sur `typeObj.acteur` directement (pas la racine `typeObj.organizations` envisagée initialement), en LOCAL et en PROD. **Vérifié en navigateur par le client (03/11)** : `territoires` accepté sans erreur à la soumission — le blocage rencontré était `type`/`role` manquants au contrat `ADD_ORGANIZATION`, sans rapport avec `territoires`, corrigé depuis (§9sedecies). Succès de bout en bout (création effective) reste à reconfirmer après ce correctif | — |
 | **`typeObj.acteur` de production** — créé et appliqué en LOCAL uniquement (cf. §9septquadragies.3) ; reste à reporter sur la base de PRODUCTION (même opération) avant toute édition réelle en prod | Thomas / backend |
 | **Republication SDK (`costum-extensions.json`)** — aucune entrée `organizations` pour `parent62` dans l'artefact vendu (généré 03/09, périmé) ; le scanner backend qui le produit (`tools/parity/scripts/costum-fields.mjs`) est hors d'atteinte depuis ce poste. Nécessaire pour que l'édition des champs costum de `parent62-acteur` soit fiable en PRODUCTION (sans dépendre de `VITE_COSTUM_FORCE_LIVE`, local uniquement) | backend / Thomas |
+| ~~**[AVANT MERGE] Partenaires déjà en prod sans tag `"Partenaires"`**~~ — **SANS OBJET depuis le 03/11 : `/annuaire` et son routage par tag ont été retirés** (§9quindecenties). Le risque décrit (bascule de routage selon le tag) ne s'applique plus : toute organisation parent62 s'édite désormais par le même formulaire `parent62-acteur`, tag présent ou non. _(libellé d'origine ci-dessous, conservé pour l'historique)_ | — |
+| **[25/08, formulation d'origine]** le découpage `/annuaire` vs `/annuaire-acteurs-parentalite` (§9septquadragies.6/.12) reposait entièrement sur le tag `"Partenaires"` ; toute organisation référencée via `/annuaire` AVANT ce lot en était dépourvue et aurait basculé sur le formulaire acteur (sans auto-réparation). Aucune vérification possible sur les données de PRODUCTION depuis ce poste — à confirmer (aucune organisation réelle dans ce cas) ou prévoir un passage unique en base avant merge | Thomas / réseau |
 | **Données P2/P3** — relevé du 25/07 : 3 paroles, 4 ressources ; events et organisations à confirmer. Volumétrie réelle à créer/importer | réseau / Thomas |
 | **Géolocalisation** — aucune donnée ne porte de coordonnées : la vue carte de `/recherche` est vide et le `colorBy` par territoire est invérifiable | réseau / Thomas |
 | Borne de fin des dates (`$lt`/`$lte`) dans `SearchNew::getQueries` | Thomas / backend |

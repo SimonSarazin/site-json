@@ -16,12 +16,12 @@
 > vit sur la branche `aac-dev` et n'a rien à voir avec le site des tiers-lieux, qui vit sur `jdev`
 > et `main` : leurs dossiers devaient être séparés. Cf. §10 31/08.
 
-Dernière mise à jour : **2026-10-12** (revue de la MR !83 : depuis un finder, « Créer votre CAE » ne
-s'ouvre plus que pour la question qui le déclare — cf. §10 12/10). Précédent : **2026-10-06** (SDK
-1.0.196 : la règle « le contrat OU le costum » est publiée,
-la création d'une CAE avec horaires passe ; `main` fusionné dans `jdev`, formulaire « Créer votre CAE »
-de `main` retenu pour le finder « Partenaires du commun », contournements retirés — cf. §10 06/10 et
-§11 ; ajout depuis le finder et modale de recherche stabilisée, cf. §10 01/10).
+Dernière mise à jour : **2026-11-17** (`/annuaire` : bouton d'export CSV réservé aux admins, cf. §10 17/11). Précédent : **2026-11-12** (onglet admin « Formulaires » : réponses des CAE au formulaire de l'appel et envoi d'e-mail, cf. §10 12/11). Précédent : **2026-11-05** (entrée « Kanban » du menu du compte, cf. §10 05/11bis ; onglets admin et leurs actions vérifiés par un admin connecté, en local, cf. §10 05/11). Précédent : **2026-11-04** (`admin.enabled` et `admin.access` écrits en config, cf. §10 04/11). Précédent : **2026-10-29** (bouton « Ajouter une organisation » retiré de `/annuaire`,
+cf. §10 29/10). Précédent : **2026-10-28** (module `admin` activé : onglets Membres, Annuaire et
+Référencement des CAE, cf. §10 28/10). Précédent : **2026-10-23** (suites de la revue de la MR `aac-dev`, commitées et
+poussées : la tirelire et « Mes promesses » lisent le formulaire de l'AAC ; « terminée » lu sans
+tenir compte de la casse — cf. §10 23/10). Précédent : **2026-10-12** (revue de la MR !83 : depuis un
+finder, « Créer votre CAE » ne s'ouvre plus que pour la question qui le déclare — cf. §10 12/10).
 
 ---
 
@@ -48,7 +48,7 @@ formulaire d'observatoire distinct de l'appel lui-même (cf. §5).
 | Formulaire de l'appel | `677e7e389058e31575550ac8` — « Les communs des CAEs » (type `aap`), **20 réponses** |
 | Formulaire d'observatoire | `6525865cdeaf281bbc7280e9` — « Observatoire des besoins et solutions des CAEs », **35 réponses** |
 | Branche | **`main`** depuis le 09/09 (merge `287bb35a` de `fix/mr-53-bloquants`) — le config venait de `aac-dev` |
-| SDK | `@communecter/cocolight-api-client` **1.0.196** (`package.json` : `^1.0.196`) |
+| SDK | `@communecter/cocolight-api-client` **1.0.203** (`package.json` : `^1.0.203`) — depuis le 23/10, `SSO_EXCHANGE` / `loginWithSsoCode` (cf. §10 22/10) |
 
 ⚠️ Les deux formulaires sont rattachés à **deux organisations différentes** : l'appel à la Fédération
 des CAE (`677e7e13…`), l'observatoire à « Communs des CAEs » (`65255cbf…`). Le catalogue d'usages
@@ -71,6 +71,12 @@ n'est donc pas ancré sur l'entité du site — ne pas déduire l'un de l'autre.
 | 01/10 | Schumann + Claude | Ajout d'une CAE depuis le finder « Partenaires du commun » ; modale de recherche des finders stabilisée (cf. §10 01/10) — commité le 01/10 sur `jdev` |
 | 06/10 | Aboire (SDK 1.0.196, formulaire CAE sur `main`) · Schumann + Claude (`jdev`) | `main` fusionné dans `jdev` : le formulaire « Créer votre CAE » de `main` remplace celui du 01/10, le finder y reste branché ; contournements retirés (cf. §10 06/10) |
 | 12/10 | Schumann + Claude, sur la revue de la MR !83 | Depuis un finder, un formulaire costum ne s'ouvre plus que déclaré ; déclaration erronée = pas de bouton ; pastille de statut commune à l'annuaire et à la fiche (cf. §10 12/10) |
+| 22-23/10 | Aboire + Claude, retour terrain de la Fédération | Inscription SSO : le lien de vérification d'e-mail aboutissait sur Communecter, compte non connecté — retour hors popup `/sso/callback`, `source.key` posé sur le compte créé, onglet d'origine connecté (branche `feat/sso-callback-hors-popup`, lib 1.0.203 ; cf. §10 22/10) |
+| 23/10 | Claude, sur la revue de la MR `aac-dev` | Tirelire et « Mes promesses » : enveloppe lue sur le formulaire de l'AAC (`aac.formId`), une seule lecture pour les deux boutons, plus de recherche des projets de l'organisation en type `aac` ; « terminée » lu sans tenir compte de la casse du statut (« n/m tâches », « Clôturer ») — commitées et poussées (§10) |
+| 28/10 | Mirana + Claude | Module `admin` activé : onglets Membres, Annuaire et Référencement des CAE (cf. §10 28/10) |
+| 29/10 | Mirana + Claude | Bouton « Ajouter une organisation » retiré de `/annuaire`, seul « Créer votre CAE » reste (cf. §10 29/10) |
+| 12/11 | Mirana | Onglet admin « Formulaires » : chaque CAE du réseau, son état de réponse au formulaire de l'appel, envoi d'e-mail aux CAE cochées (cf. §10 12/11) |
+| 17/11 | Mirana | `/annuaire` : bouton d'export CSV réservé aux admins, 14 colonnes reprises du formulaire de la CAE (cf. §10 17/11) |
 
 ---
 
@@ -124,7 +130,7 @@ RELIEF : tout changement s'y répercute sur trois sites (cf. §10 31/08 et §13)
 | `/` | 4 | `hero` · `aac-highlight` · `aac-directory` · `aac-highlight` |
 | `/aac/communs` | 1 | `aac-directory` — annuaire complet des communs déposés |
 | `/usages` | 1 | `toolsCatalog` — catalogue des besoins et solutions |
-| `/annuaire` | 2 | `searchHeader` (titre, recherche, bouton « Ajouter une organisation ») · `searchProStatic` — annuaire de la communauté (cf. §10 24/09) |
+| `/annuaire` | 2 | `searchHeader` (titre, recherche, bouton « Créer votre CAE » seul depuis le 29/10) · `searchProStatic` — annuaire de la communauté (cf. §10 24/09 et §10 29/10) |
 | `/mentions-legales` | 1 | `html` — mentions légales (LCEN) : faits établis seulement, le reste en `[à compléter]` (cf. §10 14/09) |
 | `/confidentialite` | 1 | `html` — politique de confidentialité (RGPD), même règle |
 | `/profil/:slug` | — | servie par le module `profil`, pas déclarée dans `pages[]` — cf. §10 09/09 |
@@ -134,9 +140,10 @@ Blocs racine présents : `meta`, `theme` (dont `customCSS` depuis le 24/09 : la 
 `searchHeader` suit la charte du site, cf. §7), `header` (`standard` ; `utilities` : `auth`, `themeSwitch`,
 `piggyBank`, `pledge`), `footer` (`sidebar-columns`), `aac`, `cagnotteModuleConfig`
 (`defaultType: "aac"`), `profiles` (`default`, `projects`, et depuis le 28/09 `organizations`,
-cf. §10 28/09).
-**Absents** : `auth`, `admin`, `commandPalette`, `costumForms` — le site est en lecture publique,
-l'enrichissement d'un outil reposant sur le droit admin du costum côté backend.
+cf. §10 28/09), `coform`, `costumForms` (formulaire « Créer votre CAE », sous-type
+`organizationsTls`), et depuis le 28/10 `admin` (onglets Membres, Annuaire et Référencement, cf. §10 28/10).
+**Absents** : `commandPalette` — le site reste public en lecture pour un visiteur anonyme,
+l'enrichissement d'un outil et l'administration de l'annuaire restant soumis au droit admin.
 
 **Largeur** : les 6 pages n'ont pas de `layout` (gabarit `default`, 1280 px) et les deux profils sont
 en `layout: "default"`. Ce gabarit enveloppe aussi le header et le footer ; les pages de module (fiche
@@ -274,6 +281,7 @@ taguées dépasse largement le périmètre costum. L'annuaire lit ce dernier ens
 | 18 | « Rejoindre une autre CAE » — demande d'adhésion / de droits admin | ✅ | 30/09 — réparée (`d99f1997`) ; vérifiée au navigateur avec un serveur **simulé** (requête et contenu exacts, rien écrit) — la vraie écriture n'a pas été jouée (cf. §10 30/09) |
 | 19 | Ajouter une CAE depuis le finder « Partenaires du commun » (dépôt) | ✅ | 06/10 — revérifié au navigateur sur `jdev` fusionné (SDK 1.0.196), **création réelle avec horaires** puis base restaurée : mots-clés, téléphone et horaires stockés dans la forme du legacy (cf. §10 06/10). Commité le 01/10 (`259164b5`) |
 | 20 | Modale de recherche des finders sans saut pendant la frappe | ✅ | 01/10 — mesuré : 3 sauts de 84 px avant, 0 après. Commité le 01/10 (`259164b5`) |
+| 21 | Admin — onglets Membres, Annuaire, Formulaires et Référencement | ✅ | 28/10 — module `admin` activé pour la première fois sur ce site ; rendu vérifié anonyme (accès bloqué). **Actions d'un admin connecté non vérifiées** (valider un membre, éditer/supprimer une CAE, rechercher et référencer depuis le réseau), aucun compte de test disponible, cf. §10 28/10. **05/11 — rendu des trois onglets et actions vérifiés par un admin connecté** (backend local) : valider un membre, éditer/supprimer une CAE, référencer, cf. §10 05/11. Onglet Formulaires ajouté le 12/11, rendu non vérifié au navigateur (cf. §10 12/11) |
 
 **Gates au merge `287bb35a` (09/09)** : `typecheck` ✅ · `eslint` ✅ **0 erreur** (24 avertissements
 préexistants) · `test:unit` **4 230** ✅ dont préflight **635** ✅ · `build` ✅ · `config:validate` ✅
@@ -288,6 +296,209 @@ rouge — `public/images/federationDesCae/` vide et non déclaré. Réglé le 09
 ---
 
 ## 10. Impacts des modifications
+
+### 17/11 — `/annuaire` : bouton d'export CSV, réservé aux admins
+
+`csvButton` sur la liste de `/annuaire` (`annuaire-list`). Le fichier `annuaire-federation-des-cae.csv`
+reprend le périmètre de la liste et 14 colonnes, lues aux chemins du formulaire `cae` : nom de la CAE, date
+d'ouverture, description courte, structure porteuse, ville, code postal, e-mail, téléphone, site internet,
+réseaux sociaux, horaires d'ouverture, description longue, vidéo de présentation, mots-clés (les `tags`,
+qui portent aussi le mode de gestion SCOP / SCIC).
+
+- **Admins seulement** : `csvButton.adminOnly: true`, même règle que le bouton « Ajouter » (admins du
+  site). C'est une règle d'affichage : la recherche du site reste publique.
+- **Contacts non envoyés aux visiteurs** : les champs de l'export (`csvButton.fields`) ne sont chargés
+  qu'au clic sur « CSV » ; la liste publique garde ses champs d'avant, sans e-mail ni téléphone.
+- **Moteur** (options opt-in, défaut `false` / absent, aucun autre site touché) : `csvButton.adminOnly`
+  et `csvButton.fields` (`lib/csvExportFields.ts`, testé), documentés dans
+  [Module Search](../doc/07-module-search.md).
+- **Vérifié** : test unitaire (vérifié en échec), typecheck, lint, préflight ✅ ; au navigateur : visiteur
+  sans bouton, aucun e-mail dans les réponses de la liste ; connecté, bouton présent, 29 organisations
+  exportées (remplis : nom 29, date d'ouverture 10, description courte 25, structure porteuse 3, ville et
+  code postal 19, e-mail 21, téléphone 5, site 23, réseaux sociaux 6, horaires 8, description longue 3,
+  vidéo 0, mots-clés 19).
+
+### 12/11 — admin : onglet « Formulaires », réponses des CAE au formulaire de l'appel
+
+**Le besoin.** Voir, dans l'admin, toutes les CAE et pour chacune si elle a déjà répondu au formulaire
+de l'appel, et pouvoir leur écrire.
+
+**Ce qui change.** Nouvel onglet admin « Formulaires », entre « Annuaire » et « Référencement » : une
+ligne par CAE taguée `CAE` sur tout le réseau (`notSourceKey` + `defaultTags: ["CAE"]`), triées par nom,
+et une colonne pour le formulaire de l'appel « Les communs des CAEs » (`677e7e38…`) avec « Répondu » ou
+« Pas de réponse ». Une réponse est attribuée aux CAE que désigne sa question « Partenaires du commun »
+(finder `finderaapStep1lurzepkc4q8n686r8h`, étape `aapStep1`) ; les CAE « J'utilise » (`links.cae`) ne
+comptent pas comme ayant répondu.
+
+Le nom de chaque organisation mène à sa fiche (`/profil/:slug`), la 2e colonne donne son e-mail de
+contact. L'en-tête du tableau reste visible au défilement. L'état d'un formulaire n'est affiché qu'une
+fois toutes les réponses lues : une lecture partielle ferait passer pour « Pas de réponse » une
+organisation qui a répondu.
+
+**Envoi d'e-mail.** Une colonne de cases à cocher (« tout sélectionner » porte sur les lignes affichées,
+après le filtre par nom) et une barre « N sélectionnée(s) · Envoyer un e-mail ». Le bouton ouvre la
+modale d'envoi groupé de l'onglet Membres, **réutilisée telle quelle** (`AdminMailingDialog`,
+`useAdminMailing` → `ADMIN_MAILING_SEND`, plafond de 300 destinataires ; consentement et lien de
+désinscription posés par le serveur). Le mail part à l'e-mail de contact de la fiche ; une organisation
+sans e-mail valide n'est pas cochable.
+
+Section moteur `formCoverage` (module admin), options `linkPaths` et `mail` absentes par défaut —
+cf. `doc/30-module-admin.md`.
+
+**Vérifié.** `config:validate` ✅ · `audit:config` ✅ RAS · `test:preflight` ✅ · tests du module admin ✅
+(dont `lib/formCoverage.test.ts`, la lecture `linkPaths` vérifiée en échec sans elle) · `eslint` ✅.
+**Rendu de l'onglet et envoi non vérifiés au navigateur.**
+
+### 05/11bis — entrée « Kanban » dans le menu du compte
+
+**Config seule** : `"auth": { "menu": { "kanban": true } }`, comme tiers-lieux. Le module `kanban`
+n'est pas activé (pas de bloc `"kanban"`) : l'entrée mène donc, dans un nouvel onglet, à la vue
+actions de la plateforme (`https://www.communecter.org/#@federationDesCae.view.actions`), pour les
+admins du costum.
+
+**Vérifié au navigateur** (serveur dev, backend local, admin connecté) : le menu du compte affiche
+Profil · Administration · Chat · **Kanban** · Se déconnecter. `config:validate` ✅ · `audit:config` ✅
+RAS · `test:preflight` ✅.
+
+### 05/11 — admin : les trois onglets vus par un admin connecté
+
+**Vérifié au navigateur** (serveur dev, backend local, compte admin du site, Playwright) :
+
+| Onglet | Rendu |
+|---|---|
+| Membres | « Gestion de l'organisation » sur l'entité de la Fédération : membres, admins, demandes en attente, bouton « Inviter » |
+| Annuaire | table « CAE » — colonnes Nom, Commune, Tags, Contact, Mise à jour, Statut ; bouton « Créer », filtre de statut |
+| Référencement | « Référencer une CAE existante » : recherche sur tout le réseau, onglets « Rechercher & référencer » / « Référencés », bouton « Référencer » par ligne |
+
+Aucune erreur applicative dans la console. Accès anonyme toujours bloqué (« Accès réservé aux
+administrateurs. »).
+
+**Actions vérifiées avec succès** par un admin connecté (backend local) : valider un membre,
+éditer et supprimer une CAE, référencer une organisation depuis le réseau.
+
+### 04/11 — admin : `enabled` et `access` écrits en config
+
+Le bloc `admin` reçoit `"enabled": true` et `"access": { "min": "siteAdmin" }`, comme les autres
+configs du parc qui ont un admin. Comportement inchangé : sans ces clés, le code retombait déjà sur
+`enabled !== false` et `siteAdmin` (les `.default()` du schéma ne s'appliquent pas au runtime) ; la
+config dit maintenant explicitement qui a accès. `config:validate` ✅ · `test:preflight` ✅.
+
+### 29/10 — bouton « Ajouter une organisation » retiré de `/annuaire`
+
+**Le besoin.** Le `searchHeader` de `/annuaire` portait deux boutons côte à côte : « Créer votre
+CAE » (primaire, le formulaire costum dédié, `add-cae`) et « Ajouter une organisation » (secondaire,
+la modale générique `add-organization`, sans aucune contrainte CAE). Le second faisait doublon et
+pouvait laisser entrer une organisation non qualifiée CAE dans l'annuaire — retiré.
+
+**Ce qui change (config seule, aucun code).** Le bouton « Ajouter une organisation » supprimé du
+tableau `buttons` de la section `searchHeader` de `/annuaire`. Seul « Créer votre CAE » reste.
+L'entrée « Ajouter une organisation » du menu « + Ajouter » d'un profil citoyen (`profiles.default`)
+n'est pas concernée — hors périmètre de cette demande.
+
+**Vérifié.** `config:validate` ✅ 6 pages / 10 sections. `audit:config` ✅ RAS. `test:preflight` ✅
+(aucune fixture à mettre à jour). `typecheck` ✅, `eslint` ✅. Navigateur (Playwright, Chromium) :
+`/annuaire` n'affiche plus que « Créer votre CAE ».
+
+**Gates (29/10, arbre de travail non commité)** : `config:validate` ✅ · `audit:config` ✅ RAS ·
+`test:preflight` ✅ · `typecheck` ✅ · `eslint` ✅ · navigateur ✅. `test:unit` complet,
+`test:integration`, `test:e2e`, `build` non relancés : aucun fichier de code touché.
+
+### 28/10 — admin : gestion des membres, de l'annuaire et référencement des CAE
+
+**Le besoin.** Donner aux admins de la Fédération un accès `/admin` : gérer les membres de
+l'entité, voir et gérer l'annuaire des CAE (celles affichées sur `/annuaire`), et pouvoir y faire
+entrer une CAE existante créée ailleurs sur le réseau.
+
+**Ce qui change (config seule, aucun code).** Bloc racine `admin` ajouté — absent jusqu'ici sur ce
+site — avec trois onglets (accès `siteAdmin`, défaut du module) :
+
+- **Membres** : section `members` par défaut (filtres à-valider/admins + recherche, invitation) —
+  même périmètre que l'onglet « Membres » du profil de l'entité (`profiles.organizations`).
+- **Annuaire** : section `resource` sur `organizations`, `source.sourceKey: ["federationDesCae"]`
+  (même périmètre que `searchProStatic` de `/annuaire`, cf. §10 24/09) — colonnes nom / commune /
+  tags / contact / mise à jour, création via `add-cae` (le formulaire costum « Créer votre CAE »,
+  sous-type `organizationsTls`, déjà en place), édition héritée, actions `edit`/`delete`/`validate`/
+  `reference` par ligne, `validate`/`export`/`delete` en masse.
+- **Référencement** : section `reference` sur `organizations` — recherche réseau entier (hors
+  périmètre costum) et rattachement/retrait via `reference.costum`, même mécanisme que
+  `tiers-lieux.tabs.referencement`. Une organisation référencée reçoit automatiquement l'annotation
+  de sous-type `reference.costumTypes.federationDesCae: "organizationsTls"` (vérifié dans la
+  projection `referencement` de la fixture) et entre alors dans le périmètre `sourceKey` de
+  l'annuaire et de la table ci-dessus, sans qu'aucun tag ne soit posé.
+
+**Vérifié.** `config:validate` ✅ 6 pages / 10 sections. `audit:config` ✅ RAS. `config:probe` :
+périmètre `/annuaire` inchangé, 9 résultats. `test:preflight` ✅ (fixture
+`__effective__/federationDesCae.json` mise à jour : nouvelles projections `adminResources` et
+`referencement`). `typecheck` ✅, `eslint` ✅. Navigateur (Playwright, Chromium) : `/admin` anonyme
+bloque avec « Accès réservé aux administrateurs. », sans erreur — l'entrée « Administration » du
+menu compte (`AuthMenu`) est automatique dès que `admin` existe en config, aucun lien de header à
+ajouter.
+
+**Non vérifié.** Le rendu des trois onglets et leurs actions (valider un membre, éditer/supprimer
+une CAE, rechercher et référencer depuis le réseau) pour un admin connecté — aucun compte admin de
+test disponible.
+
+**Gates (28/10, arbre de travail non commité)** : `config:validate` ✅ · `audit:config` ✅ RAS ·
+`config:probe` ✅ · `test:preflight` ✅ · `typecheck` ✅ · `eslint` ✅ · navigateur ✅ (anonyme).
+`test:unit` complet, `test:integration`, `test:e2e`, `build` non relancés : aucun fichier de code
+touché.
+
+### 23/10 — suites de la revue de la MR `aac-dev` (commité et poussé)
+
+- **Header** : la tirelire et « Mes promesses » lisent l'enveloppe du formulaire de l'AAC
+  (`aac.formId` `677e7e38…`) au lieu du premier formulaire AAP de l'hôte, avec une seule lecture pour
+  les deux boutons et la modale de la tirelire. « Mes promesses » et la modale de la cagnotte
+  (`CagnotteDialog`) ne chargent plus les projets de l'organisation, dont l'adaptateur ne se sert pas
+  en type `aac`.
+- **Fiche d'un commun** : une action renvoyée en « Done » compte comme terminée (« n/m tâches »,
+  « Clôturer » du palier) : l'adaptateur de la cagnotte normalise désormais le statut.
+- **Validation** (local) : `config:validate` ✅ — 6 pages, 10 sections ; typecheck ✅ ; lint ✅
+  (0 erreur) ; suite unitaire et préflights ✅ 8 611 tests, hors `site-assets` (dossier local vide).
+  Rendu navigateur non vérifié.
+### 22/10 — inscription SSO : le lien de vérification d'e-mail aboutissait sur Communecter
+
+**Ce qui a été signalé.** « Après la création, la redirection va sur communecter » : une personne
+qui crée son compte via le SSO `lescaecoop` (Keycloak) n'est pas connectée sur le site.
+
+**Ce qui se passait.** Le flux SSO se joue dans une popup, qui se termine par un `postMessage` à
+l'onglet du site. Le realm Keycloak de la Fédération exige la **vérification de l'e-mail** : le
+lien « Verify email » du mail s'ouvre dans un **nouvel onglet**, sans `opener`. Le backend ne
+pouvait rien poster et renvoyait l'accueil de Communecter ; les jetons signés étaient perdus
+(BUG-L-287 du registre backend). Reproduit en local avec un Keycloak 26.3 et un MailHog devant
+le legacy ; sans vérification d'e-mail, l'inscription marchait déjà (vérifié aussi).
+
+**Ce qui change (moteur, tout le parc).**
+
+- Le backend (legacy `co2`, et le Node) renvoie l'onglet sans `opener` sur
+  `<site>/sso/callback#code=<code d'échange>` ; la page `SsoCallbackPage` du module auth troque
+  ce code à usage unique (2 min, lié à l'origine du site) contre les JWT (lib 1.0.203,
+  `userApi.loginWithSsoCode`) et redirige vers l'accueil, connecté.
+- L'onglet d'**origine** (celui de la popup) se connecte aussi, sans rechargement : il lit les
+  jetons par l'événement `storage` (`CocolightProvider`).
+- Un compte **créé** par le SSO reçoit désormais `source.key: "federationDesCae"` comme une
+  inscription classique : l'URL de la popup porte `costumSlug` (+ `costumId`/`costumType`)
+  (BUG-L-288). Les comptes SSO créés avant restent sans `source` — reprise non décidée.
+- Depuis un **autre appareil** (lien ouvert sur le téléphone), Keycloak confirme l'e-mail et
+  s'arrête sans rediriger ; la fenêtre d'origine rechargée reprend le flux. Comportement du
+  provider, non contournable côté site.
+
+Détail moteur : [doc/23](../doc/23-module-auth.md#retour-hors-popup-ssocallback) et
+[doc/11](../doc/11-api-authentification.md#single-sign-on-sso).
+
+**Sécurité (relecture adversariale).** L'origine passée au backend n'était pas vérifiée ; avec
+le repli par URL, un lien forgé aurait pu détourner la session vers un autre site. Fermé côté
+legacy et Node : origine autorisée seulement si `costum.host` (ici `communs.les-cae.coop`) ou
+liste de config, code lié à l'origine, en-tête `Origin` vérifié à l'échange, usage unique.
+
+**Vérifié.** Harnais local Keycloak + MailHog contre le legacy, puis contre le Node :
+inscription avec vérification → lien du mail → `/sso/callback` → connecté ; onglet d'origine
+connecté ; `source.key` posé. Lib testée via `npm pack` + `install --no-save` avant publication.
+`test` (auth 13/13), `typecheck`, `lint` verts ; base laissée à zéro résidu.
+
+**Non vérifié.** Le flux en **production** avec le realm de la Fédération (vérifier que la
+vérification d'e-mail y est bien exigée). **Prérequis prod** : legacy `co2` + `api` +
+`pixelhumain` et `jwt.exchangeTokenKey` déployés ; site-json déployé **avant ou avec** le
+legacy (sinon le repli tombe en 404).
 
 ### 12/10 — revue de la MR !83 : depuis un finder, un formulaire costum ne s'ouvre que déclaré
 

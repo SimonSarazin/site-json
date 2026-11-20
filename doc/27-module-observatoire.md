@@ -38,6 +38,23 @@ orthographes (`surface valueMap:{"Plus de 200m2":"Plus de 200m²","Entre 60m² e
 200m²":"Entre 60 et 200m²"}`). Sur un `list`, les variantes d'un même item
 dédoublonnent vers la canonique.
 
+**Reprendre la liste d'un filtre de la recherche** (`valueMapFrom: { filter: "<id>" }`) :
+la `valueMap` est tirée des OPTIONS d'un filtre déroulant du site
+(`searchHeader.dropdownFilters[].id`, cherché sur toutes les pages par
+`getDropdownFilterOwner`) — chaque valeur qu'interroge une option (`values`, sinon
+`value`) → le libellé de l'option ; une `valueMap` déclarée prime, valeur par valeur.
+Une seule liste sert ainsi la page de recherche et l'observatoire : sur ESS974,
+`commune {paths:["address.postalCode"], valueMapFrom:{filter:"poi-postalCode"}}` donne
+les 23 communes du filtre Équipements (codes postaux regroupés) au lieu des 28 lieux-dits
+d'`address.addressLocality`, au filtre, au KPI `distinct`, au graphique et à la
+recherche. Résolu par `useResolvedDimensions` (`withFilterValueMaps`, pur, testé) dans
+`DataObservatorySection` et `ObservatoryPanel` ; filtre introuvable → dimension
+inchangée, code absent de la liste → la valeur brute. Les libellés des options ne
+doivent pas contenir de virgule : le filtre de l'observatoire prend le libellé pour
+valeur et joint les valeurs choisies par des virgules, si bien qu'un libellé coupé ne
+correspond plus à aucune option et que la sélection se perd (« Saint-Paul (97411 /
+97434) », pas « Saint-Paul (97411, 97434) »).
+
 **Regrouper sur une clé propre, libellé dérivé** (`keyPaths`, kind `value`) :
 quand le libellé affiché (`paths`, ex. `address.level4Name`) est du texte libre
 SALE — variantes de casse/accents pour un même item (`NORD`/`Nord`,
@@ -107,7 +124,8 @@ salles/tarifs) ne sont pas encore lus.
       { "kind": "distinct", "dimension": "ville", "icon": "map-pin" },
       { "kind": "percentTrue", "dimension": "access", "accent": "chart-2" },
       { "kind": "valueSplit", "dimension": "type", "value": "Salle" },
-      { "kind": "top", "dimension": "type", "icon": "trophy" }
+      { "kind": "top", "dimension": "type", "icon": "trophy",
+        "filter": { "dimension": "type" } }      // opt-in : carte cliquable → filtre de la barre
     ],
     "charts": [
       { "kind": "donut", "dimension": "type", "layout": "full" },
@@ -120,6 +138,7 @@ salles/tarifs) ne sont pas encore lus.
     ],
     "maxWidth": "8xl",                           // largeur du conteneur (4xl…8xl, full) — défaut 8xl
     "kpiLayout": "inline",                       // "cards" (défaut) ou "inline" (chiffres tabulaires)
+    "kpiColumns": 5,                             // opt-in : cartes par ligne dès 1024 px (3 à 6)
     "export": { "filename": "mon-export" },     // opt-in : bouton CSV (filtré/trié)
     "drilldown": true,                           // opt-in : clic part/barre = filtre
     "table": {
@@ -157,8 +176,9 @@ ouvre le détail du module search (le comportement de la liste
 `/equipements-sportifs` au clic sur une carte — `SwitchDetailsMode` réutilisé).
 
 Formes — KPI : `count`, `distinct`, `percentTrue`, `valueSplit`, `top`,
-`sum`, `avg` (+ `unit`) ·
-graphes : `donut`, `pie`, `bars`, `barsHorizontal`, `booleanGroups` ·
+`sum`, `avg` (+ `unit`), `reservationHours` (+ `period`, `unit`) ; toutes acceptent
+`filter` (carte cliquable, ci-dessous) ·
+graphes : `donut`, `pie`, `bars`, `barsHorizontal`, `booleanGroups` ; sur les quatre premiers, `value` (`{kind: "sum"|"avg", dimension}`) fait porter à chaque part ou barre la somme ou la moyenne d'une dimension numérique au lieu d'un nombre d'items (`aggregateBy`) ·
 colonnes : `text`, `title`, `badge`, `boolBadge`, `number`. Couleurs en
 **jetons de thème** uniquement (`chart-1..5`, `primary`, `accent`, `muted`)
 — jamais d'hex : le dashboard suit le thème light/dark du site. Icônes KPI :
@@ -171,6 +191,40 @@ toujours le bon — pour une série unique, la longueur des barres encode déjà
 valeur. **Toujours nommer les valeurs** plutôt que compter sur le repli
 automatique : celui-ci colore par RANG dans la liste triée, si bien qu'une
 valeur change de couleur dès que les comptes bougent.
+
+**KPI `reservationHours`** — heures réservées sur les équipements AFFICHÉS,
+par semaine (`period: "weekly"`, défaut : les créneaux actifs au jour de référence,
+aujourd'hui ou à défaut le prochain jour réservé — `weeklyReferenceDay`) ou cumulées
+sur la période de chaque créneau — la sienne, sinon celle de sa réservation
+(`"cumulative"`) —, créneaux en cours ou à venir seulement (la règle du filtre
+« Créneau disponible »). Pendant le chargement des réservations, la carte montre un
+sablier (`KpiCards.reservationHoursLoading` → `KpiCard.loading`), pas « — ». Il ne lit aucune dimension : la section
+charge les réservations du formulaire de SA fiche (`rowAction.preview.reservations`,
+requis — sinon la carte reste à « — », avec un avertissement en dev), seulement
+si un tel KPI est déclaré, par la requête du filtre créneau (cache partagé). Les
+heures sont sommées sur les identifiants des entités filtrées : la valeur suit
+filtres, recherche et sélection. Calcul dans `search/lib/reservationHours.ts`
+(cf. `doc/07-module-search.md`, « Volume horaire »). Deux KPI (hebdo + cumul)
+s'ajoutent aux autres cartes : au-delà de 8 cartes, la grille automatique passe à
+la ligne — `kpiColumns` fixe alors le nombre de cartes par ligne.
+
+**KPI cliquables — `filter`** (opt-in, section `data-observatory` seule ; le panneau embarqué l'ignore). Le clic
+sur la carte pose un filtre DE LA BARRE — `filter.dimension` doit figurer dans `filters`, sinon la carte reste inerte
+(avertissement en dev) : visible, retirable, dans l'URL, comme le drill-down, jamais un filtre caché. Sa valeur est
+celle que prennent, sur cette dimension, les items que retient la carte (`kpiFilterValue`, `dashboard.ts`) : égaux à
+`value` pour un `valueSplit`, au premier pour un `top`, vrais pour un `percentTrue` — ou, pour une carte qui ne compte
+pas un sous-ensemble (`sum`, `avg`, `reservationHours`), ceux d'une dimension booléenne nommée par `filter.where`.
+Plusieurs valeurs se joignent par virgule (filtre `multiple` requis : sur un filtre à choix unique, la carte reste
+inerte — sa liste déroulante n'afficherait pas la valeur posée), une dimension booléenne vaut `true`. Les items
+retenus se lisent sur le jeu COMPLET, pas sur l'affichage : deux cartes qui visent la même dimension gardent chacune
+leur valeur — seul le premier d'un `top` suit l'affichage, comme la valeur de la carte. Une carte dont le filtre est en
+place est cerclée (`aria-pressed`) ; un second clic retire le filtre. Son nom accessible reste son libellé et son
+chiffre, l'action en description (`title`). Elle n'est pas cliquable pendant le calcul de sa mesure, ni quand aucun
+item n'est retenu. Disposition `cards` seule : `kpiLayout: "inline"` est une ligne de repères, jamais cliquable
+(avertissement en dev si un KPI y déclare `filter`). Exemple : `{"kind": "sum", "dimension": "heuresClubs", "filter":
+{"dimension": "statut", "where": "planifie"}}` restreint la liste et les graphes aux équipements qui ont des créneaux.
+
+**Mesure d'usage — champs `__usage.*`** (opt-in : `rowAction.preview.reservations.usage`). La section charge les réservations de sa fiche (même requête que les KPI d'heures) et le type des fiches usagères, calcule l'usage de chaque équipement (`usage.ts` : `computePoiUsage`, règles dans `doc/07-module-search.md`, « Mesure d'usage ») et pose sur chaque item, AVANT libellés, filtres et widgets, les champs `__usage.status` (libellé traduit), `planned` (un planning : un créneau en cours ou à venir — booléen indépendant de la langue, le `where` des KPI d'heures), `open`, `openCount` (1 ou 0), `occupiedHours`, `schoolHours`, `clubHours`, `unknownHours`, `freeHours`, `rate` (en %) et, avec `usage.bands`, `rateBand` et `clubHoursBand` (« 0 % », « 0–25 % »…, libellés qui commencent par leur borne basse : les options de filtre, triées par ordre alphabétique, suivent l'ordre des valeurs avec des seuils comme 0/25/50/75 ou 0/5/15, pas avec 5 puis 10). Un équipement sans planning n'a ni `freeHours`, ni `rate`, ni `rateBand` — rien à mesurer : un KPI `sum` / `avg`, une barre, un camembert de tranches ou une colonne d'export qui les lit ne porte que sur les équipements qui ont un planning (sa fiche, elle, compte toute la plage libre). Les dimensions de la config les lisent comme n'importe quel chemin : filtres, KPI (`sum` de `openCount` pour un nombre indépendant de la langue, `percentTrue` de `open` pour le ratio, `sum`/`avg` des heures et du taux), graphes et export fonctionnent sans nouveau kind. La mesure n'est posée qu'avec les réservations ET les types des fiches : pendant le calcul, les KPI de ces dimensions montrent le sablier (`KpiCards.loadingDimensions`) ; si l'une des deux lectures échoue, la mesure n'est pas posée et ces KPI disent « — » (`KpiCards.unavailableDimensions`). Un graphe qui lit l'une de ces dimensions — la sienne, celle de sa `value` ou l'une de ses `dimensions` (`chartDimensionIds`) — montre le même sablier pendant le calcul, puis « Mesure indisponible pour le moment. » sur un échec (`ObservatoryCharts.loadingDimensions` / `unavailableDimensions`) : vide, il se lirait « aucune donnée ». Une valeur comparée à la valeur AFFICHÉE — `valueSplit.value`, clés de `colors` — est traduite quand la dimension l'est (`valueMapFrom` à libellés `{fr, en}`, `__usage.status`) : un `valueSplit` vise une dimension brute (sans `valueMapFrom`, valeur de base), et les `colors` déclarent les libellés des deux langues.
 
 ## Split view : la liste à gauche, les graphes à droite
 
@@ -247,6 +301,8 @@ reste le sien : celui de la liste n'apparaît qu'avec `export.fields`, et
 déclarer `fields` changerait AUSSI le CSV de la table (export des données
 détail au lieu de ses colonnes).
 
+Une colonne d'export peut, comme une dimension, tirer sa `valueMap` d'un filtre du site (`valueMapFrom`) — la commune de rattachement, le type d'établissement. `export.kpis: true` ajoute un bouton « Chiffres clés » à côté de l'export de la liste : un CSV des KPI du résultat filtré, libellé et valeur tels qu'affichés (`kpiLabel`, `buildKpiCsv`). Le bouton n'apparaît qu'une fois la mesure d'usage et les heures réservées calculées, et jamais sur une mesure en échec : l'export écrirait 0 % ou « — » à la place des valeurs attendues. L'export de la liste et de la table attend lui aussi la fin du calcul de la mesure d'usage, et disparaît sur une mesure en échec : ses colonnes `__usage.*` sortiraient vides, lues « sans planning » ou « 0 h ».
+
 **`maxWidth`** aligne le tableau de bord sur les autres sections de la page.
 Le défaut `8xl` (1440 px) convient à une page dédiée ; sur une page qui mêle
 plusieurs sections, reprendre la largeur des voisines (souvent `5xl` ou `6xl`)
@@ -254,6 +310,13 @@ plusieurs sections, reprendre la largeur des voisines (souvent `5xl` ou `6xl`)
 **`kpiLayout: "inline"`** rend les KPI en ligne de chiffres tabulaires au lieu
 de grandes cartes : préférable pour un résumé posé en accueil, où trois cartes
 pleine largeur écrasent le reste de la page.
+**`kpiColumns`** (3 à 6, opt-in) fixe le nombre de cartes par ligne à partir de
+1024 px. Sans lui, la grille se remplit seule (cartes d'au moins 150 px) : en
+pleine largeur, 9 KPI donnent 8 cartes puis une seule sur sa ligne — `5` les
+répartit en 5 + 4. Téléphone (2) et tablette (3) restent inchangés. Les classes
+sont écrites en entier dans `KpiCards` (Tailwind ne génère que ce qu'il lit) ;
+section `data-observatory` seule, le panneau embarqué garde le remplissage
+automatique.
 
 L'exemple complet en production : la page `/observatoire` de
 `config.prod.equipements-Sportifs.json` (dataset RES — 12 dimensions,
@@ -284,7 +347,9 @@ filtrées serveur.
 `results` (des entités du module search) et une conf `{dimensions, kpis,
 charts}`, applique la convention `serverData` (`toItems`, partagée avec le
 hook de la section) et rend KPI puis graphes. **Ni requête, ni état, ni
-filtres** — c'est ce qui le rend appelable ailleurs.
+filtres** — c'est ce qui le rend appelable ailleurs. Conséquence : le KPI
+`reservationHours`, qui a besoin des réservations, n'y est pas alimenté (la
+carte resterait à « — ») — il est lu par la section `data-observatory` seule.
 
 Premier appelant : `searchProStatic.observatory` (cf.
 [doc/07](./07-module-search.md#vue-observatoire--le-tableau-de-bord-dans-la-section)),
