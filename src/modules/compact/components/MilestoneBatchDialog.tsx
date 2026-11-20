@@ -3,6 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, Check, ListPlus, Loader2, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
@@ -14,7 +17,9 @@ import {
   generateTaskId,
   useProjectActionPermissions,
 } from "@/modules/cagnotte/components/editors";
+import { COMPACT_QUERY_KEYS } from "../constants/queryKeys";
 import { batchToText, parseBatch, stageTags, type BatchItem, type BatchStage } from "../lib/batchActions";
+import { CompactSelect } from "./CompactSelect";
 
 export interface BatchTarget {
   projectId: string;
@@ -109,7 +114,7 @@ function BatchView({ target, running, setRunning, onClose }: { target: BatchTarg
     setReport(result);
     // Ne reste à relancer que ce qui a échoué : relancer le tout recréerait les actions déjà là.
     setText(batchToText(result.failed));
-    void queryClient.invalidateQueries({ queryKey: ["compact"] });
+    void queryClient.invalidateQueries({ queryKey: COMPACT_QUERY_KEYS.ALL_PREFIX() });
     if (result.failed.length) toast.warning(t("batch.toastFailed", undefined, { count: result.failed.length }));
     else toast.success(t("batch.toastDone", undefined, { count: result.created, name: target.name }));
   };
@@ -127,9 +132,10 @@ function BatchView({ target, running, setRunning, onClose }: { target: BatchTarg
       </DialogHeader>
 
       <div className={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto", running && "pointer-events-none opacity-70")} aria-busy={running}>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">{t("batch.label")}</span>
-          <textarea
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="compact-batch-text">{t("batch.label")}</Label>
+          <Textarea
+            id="compact-batch-text"
             value={text}
             onChange={(e) => setText(e.target.value)}
             disabled={running}
@@ -137,37 +143,57 @@ function BatchView({ target, running, setRunning, onClose }: { target: BatchTarg
             spellCheck={false}
             autoFocus
             placeholder={t("batch.placeholder")}
-            className="min-h-32 resize-y rounded-md border bg-background px-3 py-2 font-mono text-[13px] leading-relaxed focus-visible:outline-2 focus-visible:outline-ring"
+            aria-describedby="compact-batch-hint"
+            className="field-sizing-fixed min-h-32 resize-y bg-background font-mono text-[13px] leading-relaxed md:text-[13px]"
           />
-          <span className="text-xs text-muted-foreground">{t("batch.hint")}</span>
-        </label>
+          <span id="compact-batch-hint" className="text-xs text-muted-foreground">
+            {t("batch.hint")}
+          </span>
+        </div>
 
         {/* Ces réglages valent pour tout le lot : des tâches de même nature, saisies d'un coup. */}
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-muted-foreground">{t("batch.stage")}</span>
-            <select value={stage} onChange={(e) => setStage(e.target.value as BatchStage)} disabled={running} className="h-8 rounded-md border bg-background px-2 text-sm">
-              {STAGES.map((s) => (
-                <option key={s} value={s}>
-                  {t(`news.status.${s}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-muted-foreground">{t("batch.priority")}</span>
-            <select value={priority} onChange={(e) => setPriority(e.target.value as (typeof PRIORITIES)[number])} disabled={running} className="h-8 rounded-md border bg-background px-2 text-sm">
-              {PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {t(`batch.priority_${p}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-muted-foreground">{t("batch.credits")}</span>
-            <input type="number" min={0} step={1} value={credits} onChange={(e) => setCredits(e.target.value)} disabled={running} className="h-8 rounded-md border bg-background px-2 font-mono text-sm tabular-nums" />
-          </label>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="compact-batch-stage" className="text-xs text-muted-foreground">
+              {t("batch.stage")}
+            </Label>
+            <CompactSelect
+              id="compact-batch-stage"
+              value={stage}
+              onChange={setStage}
+              disabled={running}
+              options={STAGES.map((s) => ({ value: s, label: t(`news.status.${s}`) }))}
+              className="w-full"
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="compact-batch-priority" className="text-xs text-muted-foreground">
+              {t("batch.priority")}
+            </Label>
+            <CompactSelect
+              id="compact-batch-priority"
+              value={priority}
+              onChange={setPriority}
+              disabled={running}
+              options={PRIORITIES.map((p) => ({ value: p, label: t(`batch.priority_${p}`) }))}
+              className="w-full"
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="compact-batch-credits" className="text-xs text-muted-foreground">
+              {t("batch.credits")}
+            </Label>
+            <Input
+              id="compact-batch-credits"
+              type="number"
+              min={0}
+              step={1}
+              value={credits}
+              onChange={(e) => setCredits(e.target.value)}
+              disabled={running}
+              className="h-8 bg-background px-2 font-mono tabular-nums"
+            />
+          </div>
         </div>
         <ActionContributorsField idPrefix="compact-batch" project={project} value={contributors} onChange={setContributors} disabled={running} />
 

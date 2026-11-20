@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
-import { Check, Link2, Plus, Search, X } from "lucide-react";
+import { Check, Link2, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
@@ -11,6 +12,8 @@ import { useCompactModal } from "../contexts/CompactModalContext";
 import { useMyOpenActions } from "../hooks/useCompactHeader";
 import { formatMinutes } from "../lib/compactHeader";
 import type { CompactDropItem } from "../types";
+import { CompactSelect } from "./CompactSelect";
+import { SearchField } from "./SearchField";
 
 export interface SlotRangeMenuProps {
   startAt: number;
@@ -56,6 +59,7 @@ export function SlotRangeMenu({ startAt, endAt, projects, dock, personId = null,
   const { currentLocale } = useLocalization();
   const openModal = useCompactModal();
   const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
+  const projectFieldId = useId();
   const [assigning, setAssigning] = useState(false);
   const { perms, isLoading } = useProjectActionPermissions(projectId || null);
   const allowed = !!openModal && !!projectId && !isLoading && perms.canCreateActionInProject;
@@ -99,20 +103,18 @@ export function SlotRangeMenu({ startAt, endAt, projects, dock, personId = null,
         <p className="text-xs text-muted-foreground">{t("slotMenu.noProject")}</p>
       ) : (
         <>
-          <label className="block space-y-1">
-            <span className="text-xs font-medium">{t("slotMenu.project")}</span>
-            <select
+          <div className="space-y-1">
+            <Label htmlFor={projectFieldId} className="text-xs">
+              {t("slotMenu.project")}
+            </Label>
+            <CompactSelect
+              id={projectFieldId}
               value={projectId}
-              onChange={(e) => setProjectId(e.target.value)}
-              className="h-8 w-full min-w-0 rounded-md border bg-background px-2 text-sm"
-            >
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={setProjectId}
+              options={projects.map((p) => ({ value: p.id, label: p.name }))}
+              className="w-full"
+            />
+          </div>
           <div className="grid gap-2">
             <span className="block" title={!isLoading && !perms.canCreateActionInProject ? t("actions.addForbidden") : undefined}>
               <Button
@@ -171,18 +173,7 @@ function AssignList({ projectId, onPick }: { projectId: string; onPick: (item: C
 
   return (
     <div className="space-y-2">
-      <label className="flex h-8 items-center gap-1.5 rounded-md border bg-background px-2 focus-within:outline-2 focus-within:outline-ring">
-        <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-        <input
-          type="search"
-          autoFocus
-          value={term}
-          onChange={(e) => setTerm(e.target.value)}
-          placeholder={t("slotMenu.assignSearch")}
-          aria-label={t("slotMenu.assignSearch")}
-          className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-        />
-      </label>
+      <SearchField value={term} onChange={setTerm} label={t("slotMenu.assignSearch")} autoFocus />
       <div className="max-h-60 overflow-y-auto rounded-md border p-1">
         {actions.error ? (
           <p className="p-3 text-center text-xs text-destructive">{actions.error.message}</p>

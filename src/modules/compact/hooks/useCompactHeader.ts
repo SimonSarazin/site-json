@@ -1,24 +1,27 @@
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCocolight } from "@/hooks/useCocolight";
+import { useMutationWithToast } from "@/hooks/useMutationWithToast";
+import { COMPACT_QUERY_KEYS } from "../constants/queryKeys";
 import { toDay } from "../lib/compactDay";
 import { toFinIndex } from "../lib/compactFinance";
 import { toPayoutSheet, type PayoutSheet } from "../lib/compactPayables";
 import { toSlots } from "../lib/dayGrid";
+import { aapRecord, field, okRecord, records, refusal, textField } from "../lib/apiResponse";
+import { compactContextType } from "../lib/compactContext";
 import { dayBounds, toRendezVous } from "../lib/compactHeader";
 import type { CompactDayProject, CompactHeaderData, CompactHeaderWidget, CompactMyPayment, CompactMyPayments, CompactPayable, CompactPickerAction, CompactPromise, CompactQueueAction, CompactSlot, CompactToTest } from "../types";
 
 /** Fenêtre des pastilles « À payer » et « À tester » (défaut legacy : 120 jours). */
 const WINDOW_DAYS = 120;
 
-type Ok = { result: true } & Record<string, unknown>;
-
 /** `{result:false}` ⇒ pas de pastille : le legacy la masque, on fait pareil (null). */
-function okOrNull(response: unknown): Ok | null {
-  return response && (response as { result?: unknown }).result === true ? (response as Ok) : null;
-}
+const okOrNull = okRecord;
 
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-const rows = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
+const rows = records;
+
+/** Pastilles d'en-tête, dans l'ordre d'affichage (clés de `CompactHeaderData["errors"]`). */
+const HEADER_WIDGETS: readonly CompactHeaderWidget[] = ["promises", "payables", "toTest", "today", "rendezVous"];
 
 /**
  * Données des pastilles de l'en-tête. `scopeProjectId` recentre les pastilles
@@ -34,7 +37,7 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
   const [promises, payables, toTest, today, rendezVous] = useQueries({
     queries: [
       {
-        queryKey: ["compact", "header", "promises", userId, scopeProjectId],
+        queryKey: COMPACT_QUERY_KEYS.PROMISES(userId, scopeProjectId),
         queryFn: async () => {
           const res = okOrNull(await api!.endpointApi.getMyPromises(scope));
           if (!res) return null;
@@ -42,7 +45,7 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
             totalRemaining: num(res.totalRemaining),
             totalEngaged: num(res.totalEngaged),
             totalPaid: num(res.totalPaid),
-            items: rows(res.promises).map((p) => ({
+            items: rows(res.promises).map((p): CompactPromise => ({
               answerId: String(p.answerId ?? ""),
               financerId: String(p.financerId ?? ""),
               target: {
@@ -59,14 +62,14 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
               paid: num(p.paid),
               pending: num(p.pending),
               remaining: num(p.remaining),
-            })) as CompactPromise[],
+            })),
           };
         },
         enabled,
         staleTime: 60_000,
       },
       {
-        queryKey: ["compact", "header", "payables", userId, scopeProjectId],
+        queryKey: COMPACT_QUERY_KEYS.PAYABLES(userId, scopeProjectId),
         queryFn: async () => {
           const res = okOrNull(await api!.endpointApi.getMyPayables({ days: WINDOW_DAYS, ...scope }));
           if (!res) return null;
@@ -76,7 +79,7 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
             totalPaid: num(res.totalPaid),
             count: num(res.count),
             days: num(res.days) || WINDOW_DAYS,
-            items: rows(res.payables).map((p) => ({
+            items: rows(res.payables).map((p): CompactPayable => ({
               actionId: String(p.actionId ?? ""),
               actionName: String(p.actionName ?? ""),
               projectId: String(p.projectId ?? ""),
@@ -94,21 +97,21 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
                 due: num(c.due),
                 paid: num(c.paid),
               })),
-            })) as CompactPayable[],
+            })),
           };
         },
         enabled,
         staleTime: 60_000,
       },
       {
-        queryKey: ["compact", "header", "totest", userId, scopeProjectId],
+        queryKey: COMPACT_QUERY_KEYS.TO_TEST(userId, scopeProjectId),
         queryFn: async () => {
           const res = okOrNull(await api!.endpointApi.getToTestActions({ days: WINDOW_DAYS, ...scope }));
           if (!res) return null;
           return {
             count: num(res.count),
             days: num(res.days) || WINDOW_DAYS,
-            items: rows(res.actions).map((a) => ({
+            items: rows(res.actions).map((a): CompactToTest => ({
               actionId: String(a.actionId ?? ""),
               name: String(a.name ?? ""),
               projectId: String(a.projectId ?? ""),
@@ -118,14 +121,14 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
               minutes: num(a.minutes),
               declaredBy: String(a.declaredBy ?? ""),
               waitingSince: num(a.waitingSince),
-            })) as CompactToTest[],
+            })),
           };
         },
         enabled,
         staleTime: 60_000,
       },
       {
-        queryKey: ["compact", "header", "today", userId],
+        queryKey: COMPACT_QUERY_KEYS.TODAY(userId),
         queryFn: async () => {
           const res = okOrNull(await api!.endpointApi.getTodayTimeSpent({ userId, ...dayBounds(new Date()) }));
           if (!res) return null;
@@ -133,19 +136,19 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
             totalMinutes: num(res.totalMinutes),
             actionsCount: num(res.actionsCount),
             subtasksCount: num(res.subtasksCount),
-            projects: rows(res.projects).map((p) => ({
+            projects: rows(res.projects).map((p): CompactDayProject => ({
               projectId: String(p.projectId ?? ""),
               projectName: String(p.projectName ?? ""),
               minutes: num(p.minutes),
               actionsCount: num(p.actionsCount),
-            })) as CompactDayProject[],
+            })),
           };
         },
         enabled,
         staleTime: 60_000,
       },
       {
-        queryKey: ["compact", "header", "rendezvous", userId],
+        queryKey: COMPACT_QUERY_KEYS.RENDEZ_VOUS(userId),
         queryFn: async () => {
           const res = okOrNull(await api!.endpointApi.getRendezVous({ userId }));
           return res ? toRendezVous(res.actions) : null;
@@ -159,8 +162,9 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
   // Le legacy masque une pastille en échec ; ici on le signale, sinon une
   // requête cassée (schéma, droits…) passe pour une pastille vide.
   const errors: CompactHeaderData["errors"] = {};
-  const all = { promises, payables, toTest, today, rendezVous };
-  for (const [key, query] of Object.entries(all) as [CompactHeaderWidget, { error: Error | null }][]) {
+  const all: Record<CompactHeaderWidget, { error: Error | null }> = { promises, payables, toTest, today, rendezVous };
+  for (const key of HEADER_WIDGETS) {
+    const query = all[key];
     if (query.error) {
       errors[key] = query.error.message;
       console.error(`[compact] pastille ${key} :`, query.error);
@@ -183,11 +187,11 @@ export function useMyPayments(open: boolean) {
   const userId = me?.id ?? "";
 
   return useQuery({
-    queryKey: ["compact", "header", "mypayments", userId],
+    queryKey: COMPACT_QUERY_KEYS.MY_PAYMENTS(userId),
     queryFn: async (): Promise<CompactMyPayments> => {
       const raw = await api!.endpointApi.getMyPayments({ userId });
       const res = okOrNull(raw);
-      if (!res) throw new Error((raw as { msg?: string } | null)?.msg ?? "Paiements indisponibles");
+      if (!res) throw new Error(refusal(raw, "Paiements indisponibles"));
       return {
         count: num(res.count),
         total: num(res.total),
@@ -218,18 +222,20 @@ export function useMyPayments(open: boolean) {
  */
 export function useValidateMyPayment() {
   const { api, contextId } = useCocolight();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async ({ actionId, invoiceId }: Pick<CompactMyPayment, "actionId" | "invoiceId">) => {
+  return useMutationWithToast<{ creditsDeducted: number }, Pick<CompactMyPayment, "actionId" | "invoiceId">>({
+    mutationFn: async ({ actionId, invoiceId }) => {
       const raw = await api!.endpointApi.validateMyPayment({ actionId, invoiceId, ...(contextId ? { costumId: contextId } : {}) });
       const res = okOrNull(raw);
-      if (!res) throw new Error((raw as { msg?: string } | null)?.msg ?? "Validation impossible");
+      if (!res) throw new Error(refusal(raw, "Validation impossible"));
       return { creditsDeducted: num(res.creditsDeducted) };
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["compact"] });
-    },
+    // Le message dit s'il y a eu des crédits déduits : l'appelant l'affiche.
+    successKey: "credits.validated",
+    silentSuccess: true,
+    errorKey: "credits.validateFailed",
+    invalidateQueries: [COMPACT_QUERY_KEYS.ALL_PREFIX()],
+    namespace: "modules/compact",
   });
 }
 
@@ -244,11 +250,11 @@ export function useDay(open: boolean, date: Date, personId: string | null = null
   const bounds = dayBounds(date);
 
   return useQuery({
-    queryKey: ["compact", "header", "day", userId, bounds.from],
+    queryKey: COMPACT_QUERY_KEYS.DAY(me?.id ?? "", userId, bounds.from),
     queryFn: async () => {
       const raw = await api!.endpointApi.getTodayTimeSpent({ userId, ...bounds });
       const res = okOrNull(raw);
-      if (!res) throw new Error((raw as { msg?: string } | null)?.msg ?? "Journée indisponible");
+      if (!res) throw new Error(refusal(raw, "Journée indisponible"));
       return toDay(res);
     },
     enabled: open && !loading && !!api && !!userId,
@@ -263,11 +269,11 @@ export function useDaySlots(open: boolean, date: Date, personId: string | null =
   const bounds = dayBounds(date);
 
   return useQuery({
-    queryKey: ["compact", "header", "slots", userId, bounds.from],
+    queryKey: COMPACT_QUERY_KEYS.SLOTS(me?.id ?? "", userId, bounds.from),
     queryFn: async () => {
       const raw = await api!.endpointApi.getDaySlots({ ...bounds, userId });
       const res = okOrNull(raw);
-      if (!res) throw new Error((raw as { msg?: string } | null)?.msg ?? "Créneaux indisponibles");
+      if (!res) throw new Error(refusal(raw, "Créneaux indisponibles"));
       return toSlots(res.slots);
     },
     enabled: open && !loading && !!api && !!userId,
@@ -284,11 +290,11 @@ export function useTeamSlots(open: boolean, bounds: { from: number; to: number }
   const { api, loading, me } = useCocolight();
 
   return useQuery({
-    queryKey: ["compact", "header", "teamslots", bounds.from, bounds.to, projectIds],
+    queryKey: COMPACT_QUERY_KEYS.TEAM_SLOTS(me?.id ?? "", bounds.from, bounds.to, projectIds),
     queryFn: async () => {
       const raw = await api!.endpointApi.getDaySlots({ ...bounds, projectIds });
       const res = okOrNull(raw);
-      if (!res) throw new Error((raw as { msg?: string } | null)?.msg ?? "Créneaux indisponibles");
+      if (!res) throw new Error(refusal(raw, "Créneaux indisponibles"));
       return toSlots(res.slots);
     },
     enabled: open && !loading && !!api && !!me && projectIds.length > 0,
@@ -303,6 +309,10 @@ export function useTeamSlots(open: boolean, bounds: { from: number; to: number }
  * des files (`place`) ou une de ses sous-tâches (`declare` : le serveur la coche
  * si le créneau est écoulé et le renvoie dans `declared`). Rafraîchit ensuite tout ce qui lit le temps passé : la
  * grille, le relevé du jour, les files, le sélecteur et la pastille « Aujourd'hui ».
+ *
+ * `useMutation` brut, pas `useMutationWithToast` : la grille (`DayGrid`, `MonthGrid`) signale
+ * elle-même les échecs, différents selon le geste (glisser, poser), et un glisser réussi est
+ * silencieux. La relecture suit aussi un échec : un refus vient souvent d'une grille périmée.
  */
 export function useMoveSlot() {
   const { api, contextId, contextType } = useCocolight();
@@ -324,7 +334,7 @@ export function useMoveSlot() {
     }): Promise<{ declared: boolean }> => {
       const raw = await api!.endpointApi.compactSlot({
         contextId: contextId!,
-        contextType: contextType as "organizations" | "projects",
+        contextType: compactContextType(contextType),
         actionId: slot.actionId,
         ...(slot.taskId ? { taskId: slot.taskId } : {}),
         startAt,
@@ -334,16 +344,19 @@ export function useMoveSlot() {
         ...(declare ? { declare: true } : {}),
       });
       const res = okOrNull(raw);
-      if (!res) throw new Error((raw as { error?: string } | null)?.error ?? "Créneau non enregistré");
-      return { declared: (res as { declared?: unknown }).declared === true };
+      if (!res) throw new Error(refusal(raw, "Créneau non enregistré"));
+      return { declared: res.declared === true };
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["compact", "header"] });
+      void queryClient.invalidateQueries({ queryKey: COMPACT_QUERY_KEYS.HEADER_PREFIX() });
     },
   });
 }
 
-/** Retire un créneau de la grille (dates de la sous-tâche ou de l'action effacées), puis relit comme `useMoveSlot`. */
+/**
+ * Retire un créneau de la grille (dates de la sous-tâche ou de l'action effacées), puis relit
+ * comme `useMoveSlot` ; brut pour la même raison : `DayGrid` signale l'échec du retrait.
+ */
 export function useRemoveSlot() {
   const { api, contextId, contextType } = useCocolight();
   const queryClient = useQueryClient();
@@ -352,7 +365,7 @@ export function useRemoveSlot() {
     mutationFn: async (slot: Pick<CompactSlot, "actionId" | "taskId" | "startAt" | "endAt">) => {
       const raw = await api!.endpointApi.compactSlot({
         contextId: contextId!,
-        contextType: contextType as "organizations" | "projects",
+        contextType: compactContextType(contextType),
         actionId: slot.actionId,
         ...(slot.taskId ? { taskId: slot.taskId } : {}),
         // Exigées par le contrat, ignorées au retrait.
@@ -360,10 +373,10 @@ export function useRemoveSlot() {
         endAt: slot.endAt,
         remove: true,
       });
-      if (!okOrNull(raw)) throw new Error((raw as { error?: string } | null)?.error ?? "Créneau non retiré");
+      if (!okOrNull(raw)) throw new Error(refusal(raw, "Créneau non retiré"));
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["compact", "header"] });
+      void queryClient.invalidateQueries({ queryKey: COMPACT_QUERY_KEYS.HEADER_PREFIX() });
     },
   });
 }
@@ -380,11 +393,11 @@ export function useDayQueues(open: boolean, personId: string | null = null) {
 
   const [tracking, next] = useQueries({
     queries: (["tracking", "next"] as const).map((filter) => ({
-      queryKey: ["compact", "header", "queue", userId, filter],
+      queryKey: COMPACT_QUERY_KEYS.QUEUE(me?.id ?? "", userId, filter),
       queryFn: async (): Promise<CompactQueueAction[]> => {
         const raw = await api!.endpointApi.getMyInProgressActions({ userId, filter });
         const res = okOrNull(raw);
-        if (!res) throw new Error((raw as { msg?: string } | null)?.msg ?? "File indisponible");
+        if (!res) throw new Error(refusal(raw, "File indisponible"));
         return rows(res.actions).map((a) => ({
           actionId: String(a.actionId ?? ""),
           name: String(a.name ?? ""),
@@ -415,11 +428,11 @@ export function useMyOpenActions(open: boolean, scopeIds: readonly string[]) {
   const userId = me?.id ?? "";
 
   const query = useQuery({
-    queryKey: ["compact", "header", "queue", userId, "all"],
+    queryKey: COMPACT_QUERY_KEYS.QUEUE(userId, userId, "all"),
     queryFn: async (): Promise<CompactPickerAction[]> => {
       const raw = await api!.endpointApi.getMyInProgressActions({ userId, filter: "all" });
       const res = okOrNull(raw);
-      if (!res) throw new Error((raw as { msg?: string } | null)?.msg ?? "Actions indisponibles");
+      if (!res) throw new Error(refusal(raw, "Actions indisponibles"));
       return rows(res.actions).map((a) => ({
         actionId: String(a.actionId ?? ""),
         name: String(a.name ?? ""),
@@ -451,11 +464,12 @@ export function useMilestonePayout(target: { projectId: string; milestoneId: str
   const { api, loading, me } = useCocolight();
 
   return useQuery({
-    queryKey: ["compact", "payout", target?.projectId, target?.milestoneId],
+    queryKey: COMPACT_QUERY_KEYS.PAYOUT(me?.id ?? "", target?.projectId, target?.milestoneId),
     queryFn: async (): Promise<PayoutSheet> => {
-      const raw = (await api!.endpointApi.getMilestonePayout({ project: target!.projectId, milestoneId: target!.milestoneId })) as Record<string, unknown> | null;
-      if (!raw || raw.success !== 1) throw new Error(String(raw?.msg ?? raw?.error ?? "Feuille de virement indisponible"));
-      return toPayoutSheet(raw);
+      const raw: unknown = await api!.endpointApi.getMilestonePayout({ project: target!.projectId, milestoneId: target!.milestoneId });
+      const res = aapRecord(raw);
+      if (!res) throw new Error(refusal(raw, "Feuille de virement indisponible"));
+      return toPayoutSheet(res);
     },
     enabled: !!target && !loading && !!api && !!me,
     staleTime: 0,
@@ -472,6 +486,10 @@ export type PayMilestoneResult =
  * `force`, le serveur refuse quand le jalon a reçu moins que le total — on le
  * rend pour faire confirmer. Les virements, eux, restent à faire : la feuille
  * renvoyée garde montants et coordonnées.
+ *
+ * `useMutation` brut, pas `useMutationWithToast` : un échec peut être partiel
+ * (une partie des versements passée), il faut donc relire aussi après une
+ * erreur ; et `needsForce` n'est ni un succès ni une erreur à annoncer.
  */
 export function usePayMilestone() {
   const { api } = useCocolight();
@@ -479,19 +497,20 @@ export function usePayMilestone() {
 
   return useMutation({
     mutationFn: async ({ projectId, milestoneId, force = false }: { projectId: string; milestoneId: string; force?: boolean }): Promise<PayMilestoneResult> => {
-      const raw = (await api!.endpointApi.payMilestone({
+      const raw: unknown = await api!.endpointApi.payMilestone({
         project: projectId,
         milestoneId,
         payment_type: "manual",
         ...(force ? { force: 1 } : {}),
-      })) as Record<string, unknown> | null;
-      if (raw?.needsForce === 1) return { status: "needsForce", available: Number(raw.available) || 0, requested: Number(raw.requested) || 0 };
-      if (!raw || raw.success !== 1) throw new Error(String(raw?.msg ?? raw?.error ?? "Paiement du jalon échoué"));
-      return { status: "paid", sheet: toPayoutSheet(raw), msg: String(raw.msg ?? "") };
+      });
+      if (field(raw, "needsForce") === 1) return { status: "needsForce", available: num(field(raw, "available")), requested: num(field(raw, "requested")) };
+      const res = aapRecord(raw);
+      if (!res) throw new Error(refusal(raw, "Paiement du jalon échoué"));
+      return { status: "paid", sheet: toPayoutSheet(res), msg: textField(res, "msg") ?? "" };
     },
     onSettled: () => {
       // « À payer », les actions (payé / crédits), les jalons, le financement : tout bouge.
-      void queryClient.invalidateQueries({ queryKey: ["compact"], predicate: (q) => q.queryKey[1] !== "payout" });
+      void queryClient.invalidateQueries({ queryKey: COMPACT_QUERY_KEYS.ALL_PREFIX(), predicate: (q) => q.queryKey[1] !== COMPACT_QUERY_KEYS.PAYOUT_PREFIX()[1] });
     },
   });
 }

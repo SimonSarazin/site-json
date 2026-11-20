@@ -11,6 +11,7 @@ import { useCompactActions, usePayFinancer, usePledge, useProjectFinance } from 
 import { actionStage, milestoneFunding, pledgeGap, percent } from "../lib/compactFinance";
 import { DOCKED_FINANCE } from "../lib/dockedDialogs";
 import type { CompactFinanceMilestone, CompactFinancer } from "../types";
+import { CompactSelect } from "./CompactSelect";
 import { AmountForm, SummaryTiles } from "./FinanceParts";
 
 interface FinanceDialogProps {
@@ -465,30 +466,21 @@ function PledgeForm({ milestone, identities }: { milestone: CompactFinanceMilest
         initial={pledgeGap(milestone)}
         extra={
           identities.length > 1 ? (
-            <select
+            <CompactSelect
+              size="xs"
               value={financerId}
-              onChange={(e) => setFinancerId(e.target.value)}
+              onChange={setFinancerId}
               aria-label={t("finance.pledgeAs")}
-              className="h-7 max-w-48 rounded-md border bg-background px-2 text-xs"
-            >
-              {identities.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.name}
-                </option>
-              ))}
-            </select>
+              options={identities.map((i) => ({ value: i.id, label: i.name }))}
+              className="max-w-48"
+            />
           ) : (
             <span className="text-xs text-muted-foreground">{t("finance.pledgeAsOne", undefined, { name: identities[0].name })}</span>
           )
         }
+        // Toasts de succès et d'échec : `usePledge`. L'échec remonte au formulaire, qui garde la saisie.
         onSubmit={async (amount) => {
-          try {
-            await pledge.mutateAsync({ answerId: milestone.answerId, milestoneId: milestone.id, financerId, amount });
-            toast.success(t("finance.pledged"));
-          } catch (error) {
-            toast.error(t("finance.pledgeFailed"), { description: (error as Error).message });
-            throw error;
-          }
+          await pledge.mutateAsync({ answerId: milestone.answerId, milestoneId: milestone.id, financerId, amount });
         }}
       />
     </div>
@@ -511,14 +503,10 @@ function PayForm({ financer, euro }: { financer: CompactFinancer; euro: (n: numb
         initial={financer.remaining}
         max={financer.remaining}
         tooHigh={t("finance.amountTooHigh", undefined, { max: euro(financer.remaining) })}
+        // Toast d'échec : `usePayFinancer`. L'échec remonte au formulaire, qui garde la saisie.
         onSubmit={async (amount) => {
-          try {
-            const { validated } = await pay.mutateAsync({ target: financer.target, financerId: financer.id, amount });
-            toast.success(validated ? t("finance.paidValidated") : t("finance.paidPending"));
-          } catch (error) {
-            toast.error(t("finance.payFailed"), { description: (error as Error).message });
-            throw error;
-          }
+          const { validated } = await pay.mutateAsync({ target: financer.target, financerId: financer.id, amount });
+          toast.success(validated ? t("finance.paidValidated") : t("finance.paidPending"));
         }}
       />
     </div>

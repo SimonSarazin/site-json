@@ -7,6 +7,7 @@ import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
 import { useMilestonePayout, usePayMilestone } from "../hooks/useCompactHeader";
+import { errorMessage } from "../lib/apiResponse";
 import { missingCoordinates, type PayoutRow, type PayoutSheet } from "../lib/compactPayables";
 
 export interface PayoutTarget {
@@ -57,7 +58,7 @@ function PayoutView({ target, onClose }: { target: PayoutTarget; onClose: () => 
       setPaid(result.sheet);
       toast.success(t("payout.paidToast", undefined, { name: target.name, amount: euro(result.sheet.total) }));
     } catch (error) {
-      toast.error(t("payout.failed"), { description: (error as Error).message });
+      toast.error(t("payout.failed"), { description: errorMessage(error) });
       // Une partie a pu passer : la feuille se relit.
       void sheet.refetch();
     }

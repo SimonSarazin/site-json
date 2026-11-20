@@ -147,8 +147,8 @@ function ValidatePayment({ payment, amount }: { payment: CompactMyPayment; amoun
       toast.success(
         creditsDeducted > 0 ? t("credits.validatedDeducted", undefined, { credits: creditsDeducted }) : t("credits.validated"),
       );
-    } catch (error) {
-      toast.error(t("credits.validateFailed"), { description: (error as Error).message });
+    } catch {
+      // Toast d'échec : `useValidateMyPayment`. On revient au bouton « Valider ».
       setConfirming(false);
     }
   };
@@ -178,3 +178,6 @@ function ValidatePayment({ payment, amount }: { payment: CompactMyPayment; amoun
     </span>
   );
 }
+
+// Chargée en lazy par DashboardHeader (`lazy()` attend un export par défaut).
+export default CreditsDialog;

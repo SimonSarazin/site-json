@@ -1,4 +1,5 @@
 import type { CompactAction, CompactActionFilter, CompactModal, CompactProject } from "../types";
+import { field } from "./apiResponse";
 
 /** Une action compte comme faite seulement au statut `done` (règle du legacy). */
 export function isDone(action: CompactAction): boolean {
@@ -64,7 +65,7 @@ const COMPLETE_ERRORS = ["noTime", "alreadyDone", "forbidden"];
 
 /** Code d'un échec de « Terminer » qui a son message traduit ; sinon `null`. */
 export function completeErrorCode(error: unknown): string | null {
-  const code = (error as { code?: unknown } | null)?.code;
+  const code = field(error, "code");
   return typeof code === "string" && COMPLETE_ERRORS.includes(code) ? code : null;
 }
 

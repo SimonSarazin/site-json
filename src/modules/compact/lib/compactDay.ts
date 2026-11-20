@@ -1,9 +1,9 @@
 import type { CompactDay } from "../types";
+import { records as rows } from "./apiResponse";
 
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
 const ts = (v: unknown) => (v == null || v === "" || !Number.isFinite(Number(v)) || Number(v) === 0 ? null : Number(v));
-const rows = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
 
 /** Réponse gettodaytimespent → journée normalisée. */
 export function toDay(res: Record<string, unknown>): CompactDay {

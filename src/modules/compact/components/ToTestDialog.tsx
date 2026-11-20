@@ -6,6 +6,7 @@ import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
 import { useCurrentCompactModal, useOpenProgress } from "../contexts/CompactModalContext";
 import { CompactWriteError, useCompleteAction } from "../hooks/useCompactDashboard";
+import { errorMessage } from "../lib/apiResponse";
 import { formatMinutes } from "../lib/compactHeader";
 import { toTestProjects, waitedDays } from "../lib/compactToTest";
 import { DOCKED_LIST } from "../lib/dockedDialogs";
@@ -58,6 +59,12 @@ function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"
   const t = useT("modules/compact");
   const [projectId, setProjectId] = useState<string | null>(null);
   const projects = toTestProjects(toTest.items);
+  // Puce « Tous » en tête : `projectId` nul, aucun filtre.
+  const allProjects: { projectId: string | null; projectName: string; count: number } = {
+    projectId: null,
+    projectName: t("totest.allProjects"),
+    count: toTest.items.length,
+  };
   // Le projet filtré a pu se vider entre deux rafraîchissements : on retombe sur tout.
   const filter = projectId && projects.some((p) => p.projectId === projectId) ? projectId : null;
   const shown = filter ? toTest.items.filter((a) => a.projectId === filter) : toTest.items;
@@ -91,7 +98,7 @@ function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"
     } catch (error) {
       const code = error instanceof CompactWriteError ? error.code : null;
       toast.error(t("totest.validateFailed"), {
-        description: code && ["noTime", "alreadyDone", "forbidden"].includes(code) ? t(`actions.error_${code}`) : (error as Error).message,
+        description: code && ["noTime", "alreadyDone", "forbidden"].includes(code) ? t(`actions.error_${code}`) : errorMessage(error),
       });
     } finally {
       setBusy((s) => {
@@ -116,7 +123,7 @@ function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"
       {/* Une seule puce ne filtre rien : on n'en montre que s'il y a un choix. */}
       {projects.length > 1 && (
         <div role="group" aria-label={t("totest.filter")} className="flex flex-wrap gap-1.5">
-          {[{ projectId: null as string | null, projectName: t("totest.allProjects"), count: toTest.items.length }, ...projects].map((p) => {
+          {[allProjects, ...projects].map((p) => {
             const selected = filter === p.projectId;
             return (
               <button
@@ -246,3 +253,6 @@ function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"
     </>
   );
 }
+
+// Chargée en lazy par DashboardHeader (`lazy()` attend un export par défaut).
+export default ToTestDialog;

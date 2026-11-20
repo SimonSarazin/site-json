@@ -164,3 +164,6 @@ function CalendarView({
     </>
   );
 }
+
+// Chargée en lazy par DashboardHeader (`lazy()` attend un export par défaut).
+export default CalendarDialog;

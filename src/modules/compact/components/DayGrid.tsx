@@ -242,7 +242,7 @@ export function DayGrid({
           if (next.day !== hover?.day || next.start !== hover?.start) setHover(next);
         },
         onDragLeave: (e: DragEvent<HTMLDivElement>) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHover(null);
+          if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setHover(null);
         },
         onDrop: (e: DragEvent<HTMLDivElement>) => {
           e.preventDefault();
@@ -276,7 +276,7 @@ export function DayGrid({
     ? {
         onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
           // Au doigt, glisser fait défiler la grille ; sur un bloc, on le déplace.
-          if (e.button !== 0 || e.pointerType === "touch" || (e.target as Element).closest(`[${SLOT_ATTR}]`)) return;
+          if (e.button !== 0 || e.pointerType === "touch" || (e.target instanceof Element && e.target.closest(`[${SLOT_ATTR}]`))) return;
           // Pas jusqu'au document : un éditeur ouvert à côté ne se ferme pas sous le geste.
           e.stopPropagation();
           e.currentTarget.setPointerCapture(e.pointerId);

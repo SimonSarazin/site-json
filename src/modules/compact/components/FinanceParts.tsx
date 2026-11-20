@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ChevronDown, Loader2, Plus } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
 
@@ -155,7 +156,7 @@ export function AmountForm({
         </span>
         {extra}
         <span className="relative">
-          <input
+          <Input
             type="number"
             inputMode="numeric"
             min={1}
@@ -167,7 +168,7 @@ export function AmountForm({
             placeholder={t("finance.amountPlaceholder")}
             aria-label={amountLabel}
             aria-invalid={!!error}
-            className="h-7 w-28 rounded-md border bg-background pl-2 pr-6 font-mono text-xs tabular-nums aria-invalid:border-destructive"
+            className="h-7 w-28 bg-background pl-2 pr-6 font-mono text-xs tabular-nums md:text-xs"
           />
           <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">€</span>
         </span>

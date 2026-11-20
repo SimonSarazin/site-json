@@ -1,4 +1,5 @@
 import type { CompactAction, CompactFinance, CompactFinanceMilestone, CompactFinancer } from "../types";
+import { isRecord, records } from "./apiResponse";
 import { parseMongoDate } from "./compactHeader";
 
 type Raw = Record<string, unknown>;
@@ -8,7 +9,7 @@ const num = (v: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 const str = (v: unknown) => (v == null ? "" : String(v));
-const rows = (v: unknown): Raw[] => (Array.isArray(v) ? v.filter((r): r is Raw => !!r && typeof r === "object") : []);
+const rows = records;
 
 /** Part en pourcentage, bornée à 0–100 ; 0 sans total. */
 export function percent(part: number, whole: number): number {
@@ -56,7 +57,7 @@ export function pledgeGap(m: Pick<CompactFinanceMilestone, "target" | "raised">)
 
 /** Réponse de getprojectfinance → modèle du modal ; les jalons clôturés sont écartés et comptés. */
 export function toFinance(raw: Raw): CompactFinance {
-  const pay = (raw.progressionPayement ?? {}) as Raw;
+  const pay: Raw = isRecord(raw.progressionPayement) ? raw.progressionPayement : {};
   const all = rows(raw.milestonesFinancement);
   const open = all.filter((m) => !isClosed(m));
   const milestones: CompactFinanceMilestone[] = open.map((m) => {

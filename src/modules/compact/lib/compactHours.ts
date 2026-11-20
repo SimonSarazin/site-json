@@ -1,12 +1,12 @@
 import type { CompactHoursRow } from "../types";
+import { records } from "./apiResponse";
 
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 /** Réponse de get-done-hours-by-project (`users`) ou -by-user-across-projects (`projects`) → lignes triées. */
 export function toHoursRows(rows: unknown, kind: "users" | "projects"): CompactHoursRow[] {
-  if (!Array.isArray(rows)) return [];
-  return (rows as Record<string, unknown>[])
+  return records(rows)
     .map((r) =>
       kind === "users"
         ? { id: str(r.userId), name: str(r.name), image: str(r.profilThumbImageUrl) || null, totalHours: num(r.totalHours), actionsCount: num(r.actionsCount) }

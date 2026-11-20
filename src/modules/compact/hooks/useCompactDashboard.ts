@@ -1,25 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCocolight } from "@/hooks/useCocolight";
+import { useMutationWithToast } from "@/hooks/useMutationWithToast";
+import { aapRecord, field, isRecord, okRecord, refusal, textField, type JsonRecord } from "../lib/apiResponse";
+import { compactContextType } from "../lib/compactContext";
 import { actionsCriteria, isEmptyFocus } from "../lib/compactFocus";
 import { toFinance } from "../lib/compactFinance";
 import { toHoursRows } from "../lib/compactHours";
+import { COMPACT_QUERY_KEYS } from "../constants/queryKeys";
 import type { CompactAction, CompactDashboardData, CompactFinance, CompactFocus, CompactMilestone, CompactNewsData, FinancerTarget } from "../types";
 
-export const COMPACT_QUERY_KEYS = {
-  DASHBOARD: (contextId: string | null) => ["compact", "dashboard", contextId] as const,
-  ACTIONS: (contextId: string | null, focus: CompactFocus) => ["compact", "actions", contextId, focus] as const,
-  MILESTONES: (contextId: string | null, projectId: string | null) => ["compact", "milestones", contextId, projectId] as const,
-};
-
-type Refusal = { result: false; error: string };
-
-/** Le backend répond `{result:false, error}` pour un refus (non membre…) : on le lève en erreur. */
-function unwrap<T extends { result: true }>(response: T | Refusal | { error: string }): T {
-  if (!response || (response as { result?: unknown }).result !== true) {
-    throw new Error((response as { error?: string })?.error || "Réponse invalide");
-  }
-  return response as T;
+/**
+ * Le backend répond `{result:false, error}` pour un refus (non membre…) : on le lève en erreur.
+ * `hasShape` vérifie la forme attendue avant de typer la réponse — une garde, pas un cast.
+ */
+function accepted<T>(response: unknown, hasShape: (res: JsonRecord) => res is JsonRecord & T): T {
+  const res = okRecord(response);
+  if (!res) throw new Error(refusal(response, "Réponse invalide"));
+  if (!hasShape(res)) throw new Error("Réponse invalide");
+  return res;
 }
+
+// Formes attendues des réponses compact (cf. costum/controllers/actions/compact/*Action.php).
+const isDashboard = (r: JsonRecord): r is JsonRecord & CompactDashboardData =>
+  isRecord(r.context) && isRecord(r.me) && isRecord(r.community) && Array.isArray(r.projects);
+const hasActions = (r: JsonRecord): r is JsonRecord & { actions: CompactAction[] } => Array.isArray(r.actions);
+const hasMilestones = (r: JsonRecord): r is JsonRecord & { milestones: CompactMilestone[] } => Array.isArray(r.milestones);
+const isNews = (r: JsonRecord): r is JsonRecord & CompactNewsData =>
+  Array.isArray(r.actions) && Array.isArray(r.payments) && Array.isArray(r.fundings);
 
 /**
  * Données de départ du tableau de bord pour l'entité du site. Ne part que pour
@@ -30,10 +37,10 @@ export function useCompactDashboard() {
   const enabled = !loading && !!api && !!me && !!contextId && !!contextType;
 
   return useQuery({
-    queryKey: COMPACT_QUERY_KEYS.DASHBOARD(contextId ?? null),
+    queryKey: COMPACT_QUERY_KEYS.DASHBOARD(me?.id ?? "", contextId ?? null),
     queryFn: async () => {
-      const response = await api!.endpointApi.compactDashboard({ contextId: contextId!, contextType: contextType as "organizations" | "projects" });
-      return unwrap(response as (CompactDashboardData & { result: true }) | Refusal);
+      const response = await api!.endpointApi.compactDashboard({ contextId: contextId!, contextType: compactContextType(contextType) });
+      return accepted(response, isDashboard);
     },
     enabled,
     staleTime: 60 * 1000,
@@ -49,15 +56,15 @@ export function useCompactActions(focus: CompactFocus, rangeDays: number) {
   const enabled = !isEmptyFocus(focus) && !loading && !!api && !!me && !!contextId && !!contextType;
 
   return useQuery({
-    queryKey: COMPACT_QUERY_KEYS.ACTIONS(contextId ?? null, focus),
+    queryKey: COMPACT_QUERY_KEYS.ACTIONS(me?.id ?? "", contextId ?? null, focus),
     queryFn: async () => {
       const response = await api!.endpointApi.compactActions({
         contextId: contextId!,
-        contextType: contextType as "organizations" | "projects",
+        contextType: compactContextType(contextType),
         range: rangeDays,
         ...actionsCriteria(focus),
       });
-      return unwrap(response as { result: true; actions: CompactAction[] } | Refusal).actions;
+      return accepted(response, hasActions).actions;
     },
     enabled,
     staleTime: 30 * 1000,
@@ -73,13 +80,10 @@ export function useProjectFinance(projectId: string | null) {
   const { api, loading, me } = useCocolight();
 
   return useQuery({
-    queryKey: ["compact", "finance", projectId],
+    queryKey: COMPACT_QUERY_KEYS.FINANCE(me?.id ?? "", projectId),
     queryFn: async (): Promise<CompactFinance> => {
-      const raw = (await api!.endpointApi.getProjectFinance({ projectId: projectId! })) as Record<string, unknown> | null;
-      if (!raw || raw.success !== 1) {
-        throw new Error(String(raw?.msg ?? raw?.error ?? "Financement indisponible"));
-      }
-      return toFinance(raw);
+      const raw: unknown = await api!.endpointApi.getProjectFinance({ projectId: projectId! });
+      return toFinance(aapOk(raw, "Financement indisponible"));
     },
     enabled: !!projectId && !loading && !!api && !!me,
     staleTime: 0,
@@ -87,9 +91,9 @@ export function useProjectFinance(projectId: string | null) {
 }
 
 /** Les opérations AAP répondent `{success: 1, …}` ou `{success: 0, msg}`. */
-function aapOk<T extends Record<string, unknown>>(raw: unknown, fallback: string): T {
-  const res = raw as (T & { success?: unknown; msg?: unknown; error?: unknown }) | null;
-  if (!res || res.success !== 1) throw new Error(String(res?.msg ?? res?.error ?? fallback));
+function aapOk(raw: unknown, fallback: string): JsonRecord {
+  const res = aapRecord(raw);
+  if (!res) throw new Error(refusal(raw, fallback));
   return res;
 }
 
@@ -100,16 +104,16 @@ function aapOk<T extends Record<string, unknown>>(raw: unknown, fallback: string
  */
 export function usePledge() {
   const { api } = useCocolight();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async ({ answerId, milestoneId, financerId, amount }: { answerId: string; milestoneId: string; financerId: string; amount: number }) => {
+  return useMutationWithToast<void, { answerId: string; milestoneId: string; financerId: string; amount: number }>({
+    mutationFn: async ({ answerId, milestoneId, financerId, amount }) => {
       const raw = await api!.endpointApi.coremuAddFinancer({ action: "addFinancer", answer: answerId, milestoneId, financerId, amount });
       aapOk(raw, "Promesse non enregistrée");
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["compact"] });
-    },
+    successKey: "finance.pledged",
+    errorKey: "finance.pledgeFailed",
+    invalidateQueries: [COMPACT_QUERY_KEYS.ALL_PREFIX()],
+    namespace: "modules/compact",
   });
 }
 
@@ -120,10 +124,9 @@ export function usePledge() {
  */
 export function usePayFinancer() {
   const { api } = useCocolight();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async ({ target, financerId, amount }: { target: FinancerTarget; financerId: string; amount: number }) => {
+  return useMutationWithToast<{ validated: boolean }, { target: FinancerTarget; financerId: string; amount: number }>({
+    mutationFn: async ({ target, financerId, amount }) => {
       const { answerId, depenseKey, finkey, finIndex } = target;
       const raw = await api!.endpointApi.coremuPayFinancer({
         action: "payFinancer",
@@ -135,12 +138,15 @@ export function usePayFinancer() {
         amount,
         payment_type: "manual",
       });
-      const res = aapOk<{ confirmation?: string }>(raw, "Versement non enregistré");
+      const res = aapOk(raw, "Versement non enregistré");
       return { validated: res.confirmation === "validated" };
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["compact"] });
-    },
+    // Le message dépend de `validated` (validé ou en attente) : l'appelant l'affiche.
+    successKey: "finance.paidValidated",
+    silentSuccess: true,
+    errorKey: "finance.payFailed",
+    invalidateQueries: [COMPACT_QUERY_KEYS.ALL_PREFIX()],
+    namespace: "modules/compact",
   });
 }
 
@@ -150,14 +156,14 @@ export function useCompactMilestones(projectId: string | null) {
   const enabled = !!projectId && !loading && !!api && !!me && !!contextId && !!contextType;
 
   return useQuery({
-    queryKey: COMPACT_QUERY_KEYS.MILESTONES(contextId ?? null, projectId),
+    queryKey: COMPACT_QUERY_KEYS.MILESTONES(me?.id ?? "", contextId ?? null, projectId),
     queryFn: async () => {
       const response = await api!.endpointApi.compactMilestones({
         contextId: contextId!,
-        contextType: contextType as "organizations" | "projects",
+        contextType: compactContextType(contextType),
         projectId: projectId!,
       });
-      return unwrap(response as { result: true; milestones: CompactMilestone[] } | Refusal).milestones;
+      return accepted(response, hasMilestones).milestones;
     },
     enabled,
     staleTime: 60 * 1000,
@@ -175,7 +181,7 @@ export function useCompactHours(focus: CompactFocus) {
   const milestone = focus.projectId && focus.milestoneId ? { milestoneId: focus.milestoneId } : {};
 
   return useQuery({
-    queryKey: ["compact", "hours", focus] as const,
+    queryKey: COMPACT_QUERY_KEYS.HOURS(me?.id ?? "", focus),
     queryFn: async () => {
       // Une personne : ses heures par projet, restreintes au projet / jalon s'il y en a.
       if (focus.personId) {
@@ -184,11 +190,11 @@ export function useCompactHours(focus: CompactFocus) {
           ...(focus.projectId ? { projectId: focus.projectId } : {}),
           ...milestone,
         });
-        return toHoursRows((res as { projects?: unknown })?.projects, "projects");
+        return toHoursRows(field(res, "projects"), "projects");
       }
       if (focus.projectId) {
         const res = await api!.endpointApi.getDoneHoursByProject({ projectId: focus.projectId, ...milestone });
-        return toHoursRows((res as { users?: unknown })?.users, "users");
+        return toHoursRows(field(res, "users"), "users");
       }
       return [];
     },
@@ -203,13 +209,13 @@ export function useCompactNews() {
   const enabled = !loading && !!api && !!me && !!contextId && !!contextType;
 
   return useQuery({
-    queryKey: ["compact", "news", contextId ?? null] as const,
+    queryKey: COMPACT_QUERY_KEYS.NEWS(me?.id ?? "", contextId ?? null),
     queryFn: async () => {
       const response = await api!.endpointApi.compactNews({
         contextId: contextId!,
-        contextType: contextType as "organizations" | "projects",
+        contextType: compactContextType(contextType),
       });
-      return unwrap(response as ({ result: true } & CompactNewsData) | Refusal);
+      return accepted(response, isNews);
     },
     enabled,
     staleTime: 2 * 60 * 1000,
@@ -230,6 +236,10 @@ export class CompactWriteError extends Error {
  * Termine une action (`/costum/compact/done`) : statut, crédits et jalon côté
  * serveur. Ensuite, tout ce qui dépend des actions est relu — listes, jalons,
  * heures, fil, pastilles, crédits.
+ *
+ * `useMutation` brut, pas `useMutationWithToast` : chaque appelant a son
+ * message (« Terminer », file « À tester », éditeur d'action qui affiche
+ * l'erreur dans la fenêtre), et un `code` de refus devient un message précis.
  */
 export function useCompleteAction() {
   const { api, contextId, contextType, me } = useCocolight();
@@ -238,18 +248,23 @@ export function useCompleteAction() {
   return useMutation({
     // `at` : date de la clôture, en secondes ; absente : maintenant.
     mutationFn: async ({ actionId, at }: { actionId: string; at?: number }) => {
-      const raw = (await api!.endpointApi.compactDone({
+      const raw: unknown = await api!.endpointApi.compactDone({
         contextId: contextId!,
-        contextType: contextType as "organizations" | "projects",
+        contextType: compactContextType(contextType),
         actionId,
         pageUrl: window.location.href,
         ...(at !== undefined ? { at } : {}),
-      })) as { result?: boolean; error?: string; code?: string; credits?: Record<string, number>; myCredits?: number };
-      if (raw?.result !== true) throw new CompactWriteError(raw?.error ?? "Action non terminée", raw?.code ?? null);
-      return { credits: raw.credits ?? {}, myShare: me?.id ? (raw.credits?.[me.id] ?? 0) : 0 };
+      });
+      const res = okRecord(raw);
+      if (!res) throw new CompactWriteError(refusal(raw, "Action non terminée"), textField(raw, "code") ?? null);
+      // Crédits versés par la clôture, par contributeur ; la part de l'utilisateur connecté.
+      const credits = Object.fromEntries(
+        Object.entries(isRecord(res.credits) ? res.credits : {}).map(([userId, n]) => [userId, Number(n) || 0]),
+      );
+      return { credits, myShare: me?.id ? (credits[me.id] ?? 0) : 0 };
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["compact"] });
+      void queryClient.invalidateQueries({ queryKey: COMPACT_QUERY_KEYS.ALL_PREFIX() });
     },
   });
 }

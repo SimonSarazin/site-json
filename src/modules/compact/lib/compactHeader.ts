@@ -1,4 +1,5 @@
 import type { CompactRendezVous } from "../types";
+import { field, records, textField } from "./apiResponse";
 
 /** Fuseau dans lequel getrv formate `startDateFormatted` ($dateToString, GetRvAction). */
 const RV_FORMAT_TIMEZONE = "Europe/Paris";
@@ -49,14 +50,12 @@ export function parseMongoDate(value: unknown): Date | null {
     const time = Date.parse(value);
     return Number.isNaN(time) ? null : new Date(time);
   }
-  if (typeof value === "object") {
-    const v = value as { sec?: unknown; $date?: unknown };
-    if (typeof v.sec === "number") return new Date(v.sec * 1000);
-    if (v.$date !== undefined) {
-      const d = v.$date as { $numberLong?: string } | number | string;
-      if (typeof d === "object" && d?.$numberLong) return new Date(Number(d.$numberLong));
-      return parseMongoDate(d);
-    }
+  const sec = field(value, "sec");
+  if (typeof sec === "number") return new Date(sec * 1000);
+  const $date = field(value, "$date");
+  if ($date !== undefined) {
+    const long = textField($date, "$numberLong");
+    return long ? new Date(Number(long)) : parseMongoDate($date);
   }
   return null;
 }
@@ -68,16 +67,12 @@ export function parseMongoDate(value: unknown): Date | null {
  * heure locale, ce qui décalait l'affichage hors de ce fuseau.
  */
 export function toRendezVous(raw: unknown): CompactRendezVous[] {
-  const rows = Array.isArray(raw)
-    ? raw
-    : Array.isArray((raw as { result?: unknown })?.result)
-      ? (raw as { result: unknown[] }).result
-      : [];
+  const rows = records(Array.isArray(raw) ? raw : field(raw, "result"));
   const out: CompactRendezVous[] = [];
-  for (const row of rows as Record<string, unknown>[]) {
-    const start = parseMongoDate(row?.startDate) ?? parseZonedDate(row?.startDateFormatted);
+  for (const row of rows) {
+    const start = parseMongoDate(row.startDate) ?? parseZonedDate(row.startDateFormatted);
     if (!start) continue;
-    const id = typeof row._id === "string" ? row._id : String((row._id as { $id?: string })?.$id ?? "");
+    const id = typeof row._id === "string" ? row._id : (textField(row._id, "$id") ?? "");
     out.push({ id, name: String(row.name ?? ""), start });
   }
   return out.sort((a, b) => a.start.getTime() - b.start.getTime());
@@ -100,7 +95,7 @@ function startOfDay(date: Date): number {
  */
 export function groupRendezVous(items: CompactRendezVous[], now: Date) {
   const today = startOfDay(now);
-  const groups = { today: [] as CompactRendezVous[], soon: [] as CompactRendezVous[], later: [] as CompactRendezVous[] };
+  const groups: Record<"today" | "soon" | "later", CompactRendezVous[]> = { today: [], soon: [], later: [] };
   for (const rv of items) {
     const day = startOfDay(rv.start);
     if (day < today) continue;

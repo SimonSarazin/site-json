@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 const access = vi.hoisted(() => ({ canCreate: true }));
+// Radix Select ne s'ouvre pas sous jsdom : un <select> natif le remplace.
+vi.mock("@/components/ui/select", () => import("../../../../tests/mocks/select"));
 vi.mock("@/hooks/useT", () => ({ useT: () => (key: string) => key }));
 vi.mock("@/hooks/useLocalization", () => ({ useLocalization: () => ({ currentLocale: "fr" }) }));
 vi.mock("@/modules/cagnotte/components/editors", () => ({

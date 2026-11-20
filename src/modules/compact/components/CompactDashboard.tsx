@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { useCocolight } from "@/hooks/useCocolight";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
 import { useProjectActionPermissions } from "@/modules/cagnotte/components/editors";
@@ -14,6 +15,7 @@ import { useCompactActions, useCompactDashboard, useCompactHours, useCompactMile
 import { useCompactFold } from "../hooks/useCompactFold";
 import { useIsXl } from "../hooks/useIsXl";
 import { useCompactHeader } from "../hooks/useCompactHeader";
+import { errorMessage } from "../lib/apiResponse";
 import { DEFAULT_ACTION_EDITOR_FIELDS } from "../lib/actionEditor";
 import { closingDeclarationAt } from "@/modules/cagnotte/lib/actionClosingGuard";
 import { completeErrorCode, progressModal } from "../lib/compactActions";
@@ -81,6 +83,10 @@ const AREA_CLASS: Record<(typeof AREAS)[number], string> = {
 export function CompactDashboard({ props }: { props: CompactDashboardSectionProps }) {
   const t = useT("modules/compact");
   const { me, loading: sessionLoading } = useCocolight();
+  // `me` est toujours `null` au SSR mais déjà connu au premier rendu client d'un compte connecté :
+  // trancher connecté/déconnecté avant l'hydratation ferait diverger le HTML (invite de connexion
+  // côté serveur, squelette côté client). D'ici là, c'est le squelette, des deux côtés.
+  const hydrated = useHydrated();
   const dashboard = useCompactDashboard();
   const [focus, setFocus] = useState<CompactFocus>(NO_FOCUS);
   const [filter, setFilter] = useState<CompactActionFilter>(props.defaultActionFilter ?? "todo");
@@ -109,7 +115,7 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
     if (next) setModal(next);
   };
 
-  if (!sessionLoading && !me) {
+  if (hydrated && !sessionLoading && !me) {
     return (
       <div className="flex flex-1 items-center justify-center">
         <div className="max-w-md rounded-md border bg-card p-8 text-center">
@@ -287,7 +293,7 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
                 } catch (error) {
                   const code = completeErrorCode(error);
                   toast.error(t("actions.completeFailed"), {
-                    description: code ? t(`actions.error_${code}`) : (error as Error).message,
+                    description: code ? t(`actions.error_${code}`) : errorMessage(error),
                   });
                   // Pas de temps déclaré : la vue « Avancement » s'ouvre pour le saisir.
                   if (code === "noTime" && editorEnabled) openProgress(action);

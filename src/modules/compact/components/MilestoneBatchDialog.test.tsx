@@ -4,6 +4,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const createProjectAction = vi.fn();
+// Radix Select ne s'ouvre pas sous jsdom : un <select> natif le remplace.
+vi.mock("@/components/ui/select", () => import("../../../../tests/mocks/select"));
 vi.mock("@/hooks/useT", () => ({ useT: () => (key: string, _f?: string, p?: Record<string, unknown>) => (p ? `${key} ${JSON.stringify(p)}` : key) }));
 vi.mock("@/hooks/useCocolight", () => ({ useCocolight: () => ({ me: { id: "u1" } }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), warning: vi.fn() } }));

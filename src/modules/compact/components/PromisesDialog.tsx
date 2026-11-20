@@ -141,16 +141,15 @@ function PayPromise({ promise: p, euro }: { promise: CompactPromise; euro: (n: n
         initial={max}
         max={max}
         tooHigh={t("pledges.tooHigh", undefined, { max: euro(max) })}
+        // Toast d'échec : `usePayFinancer`. L'échec remonte au formulaire, qui garde la saisie.
         onSubmit={async (amount) => {
-          try {
-            const { validated } = await pay.mutateAsync({ target: p.target, financerId: p.financerId, amount });
-            toast.success(validated ? t("finance.paidValidated") : t("finance.paidPending"));
-          } catch (error) {
-            toast.error(t("finance.payFailed"), { description: (error as Error).message });
-            throw error;
-          }
+          const { validated } = await pay.mutateAsync({ target: p.target, financerId: p.financerId, amount });
+          toast.success(validated ? t("finance.paidValidated") : t("finance.paidPending"));
         }}
       />
     </div>
   );
 }
+
+// Chargée en lazy par DashboardHeader (`lazy()` attend un export par défaut).
+export default PromisesDialog;

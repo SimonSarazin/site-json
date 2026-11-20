@@ -14,7 +14,9 @@ import {
   type ActionEditorField,
   type EditorPeople,
 } from "@/modules/cagnotte/components/editors";
+import { COMPACT_QUERY_KEYS } from "../constants/queryKeys";
 import { useCompleteAction } from "../hooks/useCompactDashboard";
+import { errorMessage } from "../lib/apiResponse";
 import { contributorsFromPerson } from "../lib/actionEditor";
 import { DOCKED_CALENDAR_EDITOR, DOCKED_DAY_EDITOR, DOCKED_EDITOR, DOCKED_FINANCE_EDITOR } from "../lib/dockedDialogs";
 import { MilestoneBatchDialog } from "./MilestoneBatchDialog";
@@ -30,7 +32,7 @@ const DOCKED_EDITORS = {
 } as const;
 
 /** Tableau de bord, listes d'actions et pastilles d'en-tête (`useCompactDashboard`, `useCompactHeader`). */
-const COMPACT_INVALIDATE: QueryKey[] = [["compact"]];
+const COMPACT_INVALIDATE: QueryKey[] = [COMPACT_QUERY_KEYS.ALL_PREFIX()];
 
 interface CompactActionDialogsProps {
   modal: CompactModal | null;
@@ -68,7 +70,7 @@ export function CompactActionDialogs({ modal, onClose, fields, people, closingGu
       if (myShare > 0) toast.success(t("actions.creditsReceived", undefined, { credits: myShare }));
     } catch (error) {
       const code = completeErrorCode(error);
-      throw new Error(code ? t(`actions.error_${code}`) : (error as Error).message);
+      throw new Error(code ? t(`actions.error_${code}`) : errorMessage(error));
     }
   };
 

@@ -5,6 +5,7 @@ export type FoldColumn = "news" | "side" | "mid";
 export type FoldState = Record<FoldColumn, boolean>;
 
 /** `news`/`side` : mêmes clés que le legacy — un repli choisi survit au rechargement. */
+const FOLD_COLUMNS: readonly FoldColumn[] = ["news", "side", "mid"];
 const STORAGE_KEYS: Record<FoldColumn, string> = {
   news: "compactNewsPanelCollapsed",
   side: "compactSidePanelsCollapsed",
@@ -14,7 +15,7 @@ const STORAGE_KEYS: Record<FoldColumn, string> = {
 function read(): FoldState {
   const state: FoldState = { news: false, side: false, mid: false };
   if (typeof window === "undefined") return state;
-  for (const column of Object.keys(STORAGE_KEYS) as FoldColumn[]) {
+  for (const column of FOLD_COLUMNS) {
     try {
       state[column] = window.localStorage.getItem(STORAGE_KEYS[column]) === "1";
     } catch {

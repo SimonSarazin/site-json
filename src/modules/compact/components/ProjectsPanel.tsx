@@ -5,6 +5,7 @@ import { initiales } from "@/lib/initiales";
 import { cn } from "@/lib/utils";
 import { formatAmount, visibleProjects } from "../lib/compactActions";
 import type { CompactDashboardData } from "../types";
+import { CompactSelect } from "./CompactSelect";
 import { FinanceDialog } from "./FinanceDialog";
 import { CountChip, Panel, type PanelFold } from "./Panel";
 
@@ -55,19 +56,14 @@ export function ProjectsPanel({ fold, className, active, data, selectedProjectId
             <Star className={cn("size-4", favoritesOnly && "fill-current")} />
           </button>
           {data.projectStates.length > 0 && (
-            <select
+            <CompactSelect
+              size="xs"
               value={avancement}
-              onChange={(e) => setAvancement(e.target.value)}
+              onChange={setAvancement}
               aria-label={t("projects.stateFilter")}
-              className="h-7 rounded-md border bg-background px-2 text-xs"
-            >
-              <option value="">{t("projects.allStates")}</option>
-              {data.projectStates.map((s) => (
-                <option key={s.state} value={s.state}>
-                  {s.state} ({s.count})
-                </option>
-              ))}
-            </select>
+              all={{ value: "", label: t("projects.allStates") }}
+              options={data.projectStates.map((s) => ({ value: s.state, label: `${s.state} (${s.count})` }))}
+            />
           )}
           <CountChip title={t("projects.total", undefined, { shown: projects.length, total: data.projectsTotal })}>
             {projects.length}

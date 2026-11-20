@@ -1,17 +1,22 @@
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { AlertTriangle, CalendarClock, CalendarDays, Clock, FlaskConical, HandCoins, Receipt, Wallet } from "lucide-react";
+import { lazy } from "vite-preload";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
-import { CalendarDialog } from "./CalendarDialog";
-import { CreditsDialog } from "./CreditsDialog";
-import { PayablesDialog } from "./PayablesDialog";
-import { PromisesDialog } from "./PromisesDialog";
-import { TodayDialog } from "./TodayDialog";
-import { ToTestDialog } from "./ToTestDialog";
 import { formatMinutes, formatRvStart, groupRendezVous, nextRendezVous } from "../lib/compactHeader";
 import type { CompactHeaderData, CompactHeaderWidget, CompactRendezVous } from "../types";
+
+// Fenêtres des pastilles en lazy (constantes de module, évaluées une fois) : rien ne s'en
+// télécharge tant qu'on n'en ouvre pas une — le calendrier et « Ma journée » tirent la grille
+// horaire, le glisser-déposer et les éditeurs d'action.
+const CalendarDialog = lazy(() => import("./CalendarDialog"));
+const CreditsDialog = lazy(() => import("./CreditsDialog"));
+const PayablesDialog = lazy(() => import("./PayablesDialog"));
+const PromisesDialog = lazy(() => import("./PromisesDialog"));
+const TodayDialog = lazy(() => import("./TodayDialog"));
+const ToTestDialog = lazy(() => import("./ToTestDialog"));
 
 interface DashboardHeaderProps {
   credits: number;
@@ -58,7 +63,9 @@ export function DashboardHeader({ credits, header, breadcrumb, person = null, pr
           title={t("header.creditsOpen")}
           onClick={() => setCreditsOpen(true)}
         />
-        <CreditsDialog open={creditsOpen} onOpenChange={setCreditsOpen} credits={credits} />
+        <OnFirstOpen open={creditsOpen}>
+          <CreditsDialog open={creditsOpen} onOpenChange={setCreditsOpen} credits={credits} />
+        </OnFirstOpen>
 
         {promises && promises.totalRemaining > 0 && (
           <>
@@ -69,7 +76,9 @@ export function DashboardHeader({ credits, header, breadcrumb, person = null, pr
               title={t("header.pledgesTitle")}
               onClick={() => setPledgesOpen(true)}
             />
-            <PromisesDialog open={pledgesOpen} onOpenChange={setPledgesOpen} promises={promises} />
+            <OnFirstOpen open={pledgesOpen}>
+              <PromisesDialog open={pledgesOpen} onOpenChange={setPledgesOpen} promises={promises} />
+            </OnFirstOpen>
           </>
         )}
 
@@ -82,7 +91,9 @@ export function DashboardHeader({ credits, header, breadcrumb, person = null, pr
               title={t("header.payablesTitle", undefined, { days: payables.days })}
               onClick={() => setPayablesOpen(true)}
             />
-            <PayablesDialog open={payablesOpen} onOpenChange={setPayablesOpen} payables={payables} />
+            <OnFirstOpen open={payablesOpen}>
+              <PayablesDialog open={payablesOpen} onOpenChange={setPayablesOpen} payables={payables} />
+            </OnFirstOpen>
           </>
         )}
 
@@ -96,7 +107,9 @@ export function DashboardHeader({ credits, header, breadcrumb, person = null, pr
               title={t("header.todayTitle", undefined, { actions: today.actionsCount, subtasks: today.subtasksCount })}
               onClick={() => setTodayOpen(true)}
             />
-            <TodayDialog open={todayOpen} onOpenChange={setTodayOpen} person={person} projectIds={projectIds} projects={projects} />
+            <OnFirstOpen open={todayOpen}>
+              <TodayDialog open={todayOpen} onOpenChange={setTodayOpen} person={person} projectIds={projectIds} projects={projects} />
+            </OnFirstOpen>
           </>
         )}
 
@@ -109,7 +122,9 @@ export function DashboardHeader({ credits, header, breadcrumb, person = null, pr
               title={t("header.toTestTitle", undefined, { days: toTest.days })}
               onClick={() => setToTestOpen(true)}
             />
-            <ToTestDialog open={toTestOpen} onOpenChange={setToTestOpen} toTest={toTest} />
+            <OnFirstOpen open={toTestOpen}>
+              <ToTestDialog open={toTestOpen} onOpenChange={setToTestOpen} toTest={toTest} />
+            </OnFirstOpen>
           </>
         )}
         {failed("promises", t("header.pledges"))}
@@ -135,7 +150,9 @@ export function DashboardHeader({ credits, header, breadcrumb, person = null, pr
         >
           <CalendarDays className="size-4" />
         </button>
-        <CalendarDialog open={calendarOpen} onOpenChange={setCalendarOpen} projectIds={projectIds} projects={projects} />
+        <OnFirstOpen open={calendarOpen}>
+          <CalendarDialog open={calendarOpen} onOpenChange={setCalendarOpen} projectIds={projectIds} projects={projects} />
+        </OnFirstOpen>
         <NextRendezVous items={rendezVous} />
       </div>
     </div>
@@ -273,4 +290,18 @@ function NextRendezVous({ items }: { items: CompactRendezVous[] | null }) {
       </PopoverContent>
     </Popover>
   );
+}
+
+/**
+ * Monte une fenêtre lazy à sa première ouverture, puis la garde montée : son
+ * animation de fermeture se joue et une réouverture est immédiate. Montée
+ * fermée dès le départ, `lazy()` téléchargerait tout à l'affichage de l'en-tête.
+ * Fallback vide : la fenêtre paraît une fois son code arrivé ; un squelette
+ * dans l'en-tête, hors de la fenêtre, n'aurait pas de sens.
+ */
+function OnFirstOpen({ open, children }: { open: boolean; children: ReactNode }) {
+  const [opened, setOpened] = useState(open);
+  // Mise à jour pendant le rendu (motif React « état dérivé du rendu précédent ») : pas d'effet ni de rendu vide en plus.
+  if (open && !opened) setOpened(true);
+  return opened ? <Suspense fallback={null}>{children}</Suspense> : null;
 }

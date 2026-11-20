@@ -34,7 +34,7 @@ export default function CompactDashboardSection({ id, props }: CompactDashboardS
         "flex flex-col bg-background px-3 py-3 xl:h-[calc(100dvh-var(--compact-offset))] xl:overflow-hidden",
         // Tailwind v4 laisse le curseur flèche sur les boutons : tout ce qui se
         // clique dans le tableau de bord prend la main.
-        "[&_button:not(:disabled)]:cursor-pointer [&_select]:cursor-pointer [&_label:has(input)]:cursor-text",
+        "[&_button:not(:disabled)]:cursor-pointer",
         props?.className,
       )}
     >

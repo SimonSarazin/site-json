@@ -1,4 +1,5 @@
 import type { CompactDropItem, CompactSlot } from "../types";
+import { records } from "./apiResponse";
 
 /** Pas d'aimantation de la grille, comme le legacy (snapDuration 15 min). */
 export const SNAP_MIN = 15;
@@ -11,8 +12,7 @@ const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 /** Réponse getdayslots → créneaux exploitables (bornes valides seulement). */
 export function toSlots(raw: unknown): CompactSlot[] {
-  if (!Array.isArray(raw)) return [];
-  return (raw as Record<string, unknown>[])
+  return records(raw)
     .map((s) => ({
       actionId: str(s.actionId),
       taskId: str(s.taskId),
