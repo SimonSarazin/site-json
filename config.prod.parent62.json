@@ -5034,7 +5034,15 @@
               "fr": "Rechercher un événement…",
               "en": "Search an event…"
             },
-            "filtersClassName": "flex flex-col gap-3"
+            "filtersClassName": "flex flex-col gap-3",
+            "dateFilter": {
+              "id": "date-debut",
+              "field": "startDate",
+              "label": {
+                "fr": "À partir du",
+                "en": "From"
+              }
+            }
           }
         },
         {

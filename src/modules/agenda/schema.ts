@@ -53,9 +53,15 @@ export const AgendaSectionSchema = z.object({
     scopeToProfile: z.boolean().optional(),
     /** Afficher le toggle Liste/Calendrier (false = teaser : vue figée à `defaultMode`). */
     showViewToggle: z.boolean().default(true),
-    /** Bouton « Export PDF » (édition imprimable de l'agenda, `AGENDA_GET_PDF`, SDK ≥ 1.0.196) —
-     *  scope le costum PORTEUR entier, pas les filtres affichés à l'écran. Opt-in : défaut `false`,
-     *  masqué si le costum porteur ne s'est pas encore résolu (teaser avant hydratation). */
+    /**
+     * Bouton « Export PDF » (édition imprimable de l'agenda, `AGENDA_GET_PDF`, SDK ≥ 1.0.196) —
+     * AUCUNE sélection à part : exporte directement avec les filtres ACTIFS de la page (territoires/
+     * publics/thèmes et date « à partir du » du `searchHeader` sœur via PageFilters). Le backend
+     * filtre nativement sur ces champs (`$in`, tout paramètre GET non réservé) et `startDate`
+     * (borne BASSE `$gte` uniquement — aucune borne de fin côté serveur à ce jour). Sans filtre actif,
+     * exporte tout l'agenda du costum porteur. Opt-in : défaut `false`, masqué si le costum porteur
+     * ne s'est pas encore résolu (teaser avant hydratation).
+     */
     showPdfExport: z.boolean().default(false),
     /** Afficher les onglets temporels (false = teaser : un seul bucket = `defaultTab`, sans onglets). */
     showTabs: z.boolean().default(true),
@@ -125,7 +131,13 @@ export const AgendaSectionSchema = z.object({
       })
       .passthrough()
       .optional(),
-    /** Filtres activés. */
+    /**
+     * Filtres activés (propre bandeau d'Agenda — type/texte/tags). Le filtre date « à partir du » vit
+     * désormais dans le `searchHeader` sœur (`dateFilter`, champ `startDate`) : restreint le bucket
+     * « À venir » via `facetFilters.startDate.$gt` (jamais en deçà d'aujourd'hui, cf.
+     * `resolveUpcomingFrom`/`fromDateFilter.ts`) ET, si posé, sert de borne à l'export PDF
+     * (`showPdfExport`).
+     */
     filters: z.object({ type: z.boolean(), text: z.boolean(), tags: z.boolean() }).partial().optional(),
     /** Conteneur du détail au clic. */
     detailsMode: z.enum(["drawer", "dialog"]).default("drawer"),
