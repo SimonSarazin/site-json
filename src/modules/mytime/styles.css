@@ -63,6 +63,36 @@
   box-shadow: var(--mt-shadow-elevated);
 }
 
+/* Panneau posé AU-DESSUS du contenu (sélecteur de contexte) : opaque, contrairement au verre.
+   Un liseré clair en haut le décolle du fond nuit ; bord un peu plus marqué que `--border`. */
+.mytime .mt-sheet {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
+  box-shadow:
+    inset 0 1px 0 oklch(100% 0 0 / 0.06),
+    var(--mt-shadow-elevated);
+}
+
+/* Voile sous un panneau ouvert : la page recule, le panneau et son bouton restent nets. */
+.mytime .mt-scrim {
+  background: oklch(12% 0.03 270 / 0.6);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: mt-fade-in 160ms ease-out;
+}
+@keyframes mt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Heures à venir dans la journée du panneau d'horaire : hachurées pour les distinguer du passé,
+   mais on peut y placer une tâche (planifier). */
+.mytime .mt-hatch {
+  background: repeating-linear-gradient(-45deg, oklch(100% 0 0 / 0.03) 0 6px, transparent 6px 12px);
+}
+
 .mytime .mt-text-gradient {
   background: var(--mt-gradient);
   color: transparent;
@@ -126,7 +156,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mytime .mt-shimmer::after,
-  .mytime .mt-loading-bar::before {
+  .mytime .mt-loading-bar::before,
+  .mytime .mt-scrim {
     animation: none;
   }
   .mytime .mt-loading-bar::before {

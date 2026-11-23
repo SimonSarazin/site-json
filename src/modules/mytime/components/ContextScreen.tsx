@@ -12,9 +12,10 @@ import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { useMyActions, useMyPeriod, useOrgDashboard } from "../hooks/useMyTime";
 import { formatDuration, shortWeekday } from "../lib/format";
 import { lastDays, minutesPerDay, minutesPerProject, toEntries } from "../lib/period";
+import { inScope } from "../lib/selection";
 import { Card, DayBars, EntityBadge, OptionsSkeleton, SectionTitle, Shimmer, StatTile } from "./parts";
 
-export function ContextScreen() {
+export default function ContextScreen() {
   const t = useT("modules/mytime");
   const { currentLocale } = useLocalization();
   const { me } = useCocolight();
@@ -23,10 +24,10 @@ export function ContextScreen() {
   const period = useMyPeriod(30);
   const actions = useMyActions("all");
 
-  const entries = useMemo(() => toEntries((period.data?.actions ?? []).filter((a) => !scope || scope.has(a.projectId))), [period.data, scope]);
+  const entries = useMemo(() => toEntries((period.data?.actions ?? []).filter((a) => inScope(scope, a.projectId))), [period.data, scope]);
   const total = entries.reduce((sum, e) => sum + e.minutes, 0);
   const doneCount = new Set(entries.filter((e) => e.done).map((e) => e.actionId)).size;
-  const openCount = (actions.data ?? []).filter((a) => !scope || scope.has(a.parentId)).length;
+  const openCount = (actions.data ?? []).filter((a) => inScope(scope, a.parentId)).length;
   const week = useMemo(() => minutesPerDay(entries, lastDays(7)).map((d) => ({ ...d, label: shortWeekday(d.date, currentLocale) })), [entries, currentLocale]);
   const weekMinutes = week.reduce((sum, d) => sum + d.minutes, 0);
   const perProject = useMemo(() => new Map(minutesPerProject(entries).map((p) => [p.projectId, p.minutes])), [entries]);

@@ -3,26 +3,30 @@
  * (sous-actions dépliables, durée modifiable, clôture par compact/done) et
  * les actions terminées aujourd'hui.
  */
-import { useMemo, useState } from "react";
-import { Check, ChevronRight, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { useMemo, useState, type ReactNode } from "react";
+import { CalendarClock, Check, ChevronRight, Clock, Plus, Trash2 } from "lucide-react";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useHydrated } from "@/hooks/useHydrated";
+import { useLocalization } from "@/hooks/useLocalization";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
 import { useActionTasks, useCreateAction, useDeleteAction, useEditAction } from "@/modules/cagnotte/actions/mutations";
 import { useProjectEntity } from "@/modules/cagnotte/hooks/useProjectEntity";
 import { getServerData } from "@/modules/cagnotte/utils/dataTransform";
-import { CompactWriteError } from "@/modules/compact/hooks/useCompactDashboard";
+import { slotKey } from "@/modules/compact/lib/dayGrid";
+import type { CompactSlot } from "@/modules/compact/types";
 import { useMyTimeContext } from "../contexts/MyTimeContext";
-import { MYTIME_KEY, useCompleteMyAction, useMyActions, useMyPeriod } from "../hooks/useMyTime";
+import { MYTIME_QUERY_KEYS } from "../constants/queryKeys";
+import { useCompleteMyAction, useMyActions, useMyPeriod, useMySlots } from "../hooks/useMyTime";
+import { str } from "../lib/coerce";
 import { formatDuration, greetingKey } from "../lib/format";
-import type { MyTimeAction, MyTimeTask } from "../types";
+import { periodBounds } from "../lib/period";
+import { latestPlacements, placementLabel } from "../lib/slots";
+import { inScope } from "../lib/selection";
+import type { MyTimeAction, MyTimeSlotTarget, MyTimeTask } from "../types";
 import { ActionCardSkeleton, DurationEdit, SectionTitle, Shimmer } from "./parts";
 
-const ERROR_CODES = ["noTime", "alreadyDone", "forbidden", "outOfScope", "notFound"] as const;
-
-export function TrackScreen() {
+export default function TrackScreen() {
   const t = useT("modules/mytime");
   const { project, projectsLoading, milestone, scope } = useMyTimeContext();
   const today = useMyPeriod(1);
@@ -35,11 +39,16 @@ export function TrackScreen() {
     [actions.data, project, milestone],
   );
   const done = useMemo(
-    () => (today.data?.actions ?? []).filter((a) => a.doneAt !== null && (!scope || scope.has(a.projectId))).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
+    () => (today.data?.actions ?? []).filter((a) => a.doneAt !== null && inScope(scope, a.projectId)).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
     [today.data, scope],
   );
+  // Créneaux des deux derniers mois : l'horaire affiché sur chaque tâche (sa pose la plus récente).
+  // Bornes au jour près : la clé ne change qu'à minuit.
+  const recent = periodBounds(62);
+  const slots = useMySlots(recent.from, recent.to);
+  const placements = useMemo(() => latestPlacements(slots.data ?? []), [slots.data]);
   const todayMinutes = useMemo(
-    () => (today.data?.actions ?? []).filter((a) => !scope || scope.has(a.projectId)).reduce((sum, a) => sum + a.minutes, 0),
+    () => (today.data?.actions ?? []).filter((a) => inScope(scope, a.projectId)).reduce((sum, a) => sum + a.minutes, 0),
     [today.data, scope],
   );
 
@@ -62,7 +71,7 @@ export function TrackScreen() {
         <SectionTitle className="px-1">{t("track.todo")}</SectionTitle>
         <NewActionForm />
         {actions.error ? (
-          <p className="mt-glass rounded-2xl p-4 text-sm text-destructive">{actions.error.message}</p>
+          <p className="mt-glass rounded-2xl p-4 text-sm text-destructive">{t("error.title")}</p>
         ) : actions.isLoading || (projectsLoading && !project) ? (
           // Les actions, mais aussi les projets du contexte : sans projet actif, la liste
           // serait vide et annoncerait à tort « aucune action ».
@@ -70,7 +79,7 @@ export function TrackScreen() {
         ) : todo.length === 0 ? (
           <div className="mt-glass rounded-2xl p-6 text-center text-sm text-muted-foreground">{t("track.empty")}</div>
         ) : (
-          todo.map((a) => <ActionCard key={a.actionId} action={a} />)
+          todo.map((a) => <ActionCard key={a.actionId} action={a} placements={placements} />)
         )}
       </section>
 
@@ -113,9 +122,9 @@ function NewActionForm() {
   const { project, projectsLoading, milestone } = useMyTimeContext();
   const isProject = project?.type === "projects";
   const entity = useProjectEntity(isProject ? project.id : null);
-  const create = useCreateAction({ api, projectId: project?.id ?? "", project: entity.data ?? null, extraInvalidate: [[MYTIME_KEY]] });
+  const create = useCreateAction({ api, projectId: project?.id ?? "", project: entity.data ?? null, extraInvalidate: [MYTIME_QUERY_KEYS.PREFIX()] });
   const [name, setName] = useState("");
-  const username = String(getServerData(me).username ?? "");
+  const username = str(getServerData(me).username);
   const disabled = !isProject || !entity.data || create.isPending;
 
   return (
@@ -155,11 +164,11 @@ function useActionWrites(action: MyTimeAction) {
   const { api } = useCocolight();
   const isProject = action.parentType === "projects";
   const entity = useProjectEntity(isProject ? action.parentId : null);
-  const ctx = { api, projectId: action.parentId, project: entity.data ?? null, extraInvalidate: [[MYTIME_KEY]], statusSource: "compact" as const };
+  const ctx = { api, projectId: action.parentId, project: entity.data ?? null, extraInvalidate: [MYTIME_QUERY_KEYS.PREFIX()], statusSource: "compact" as const };
   return { ready: isProject && !!entity.data, edit: useEditAction(ctx), remove: useDeleteAction(ctx), tasks: useActionTasks(ctx) };
 }
 
-function ActionCard({ action }: { action: MyTimeAction }) {
+function ActionCard({ action, placements }: { action: MyTimeAction; placements: ReadonlyMap<string, CompactSlot> }) {
   const t = useT("modules/mytime");
   const { me } = useCocolight();
   const { org, orgs } = useMyTimeContext();
@@ -171,17 +180,7 @@ function ActionCard({ action }: { action: MyTimeAction }) {
   // Avec des sous-actions, le temps de l'action est la somme des cochées : il se règle sur elles.
   const ownsDuration = action.tasks.length === 0;
 
-  const finish = () =>
-    complete.mutate(
-      { action },
-      {
-        onSuccess: () => toast.success(t("track.completed")),
-        onError: (error) => {
-          const code = error instanceof CompactWriteError ? error.code : null;
-          toast.error(code && (ERROR_CODES as readonly string[]).includes(code) ? t(`errors.${code}`) : error.message || t("errors.generic"));
-        },
-      },
-    );
+  const finish = () => complete.mutate({ action });
 
   return (
     <div className="mt-glass overflow-hidden rounded-2xl">
@@ -212,6 +211,13 @@ function ActionCard({ action }: { action: MyTimeAction }) {
             {action.milestoneName && ` · ${action.milestoneName}`}
           </div>
         </div>
+        {/* Avec des sous-actions, l'horaire se pose sur chacune d'elles, pas sur l'action. */}
+        {ownsDuration && (
+          <SlotButton
+            target={{ actionId: action.actionId, taskId: null, name: action.name, context: action.parentName, parentId: action.parentId, parentType: action.parentType, minutes: action.minutes }}
+            placement={placements.get(slotKey({ actionId: action.actionId, taskId: "" })) ?? null}
+          />
+        )}
         {writes.ready && (
           <button
             type="button"
@@ -231,6 +237,13 @@ function ActionCard({ action }: { action: MyTimeAction }) {
               key={task.taskId}
               task={task}
               editable={writes.ready}
+              slot={
+                <SlotButton
+                  small
+                  target={{ actionId: action.actionId, taskId: task.taskId, name: task.name, context: action.name, parentId: action.parentId, parentType: action.parentType, minutes: task.minutes }}
+                  placement={placements.get(slotKey({ actionId: action.actionId, taskId: task.taskId })) ?? null}
+                />
+              }
               onToggle={() => writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "toggle", taskId: task.taskId, checked: !task.checked } })}
               onMinutes={(minutes) => writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "edit", taskId: task.taskId, minutes } })}
               onRemove={() =>
@@ -264,7 +277,22 @@ function ActionCard({ action }: { action: MyTimeAction }) {
   );
 }
 
-function SubtaskRow({ task, editable, onToggle, onMinutes, onRemove }: { task: MyTimeTask; editable: boolean; onToggle: () => void; onMinutes: (minutes: number) => void; onRemove: () => void }) {
+function SubtaskRow({
+  task,
+  editable,
+  slot,
+  onToggle,
+  onMinutes,
+  onRemove,
+}: {
+  task: MyTimeTask;
+  editable: boolean;
+  /** Bouton d'horaire de la sous-tâche. */
+  slot: ReactNode;
+  onToggle: () => void;
+  onMinutes: (minutes: number) => void;
+  onRemove: () => void;
+}) {
   const t = useT("modules/mytime");
   return (
     <div className="flex items-center gap-2 pl-6">
@@ -287,11 +315,53 @@ function SubtaskRow({ task, editable, onToggle, onMinutes, onRemove }: { task: M
           <DurationEdit minutes={task.minutes} onCommit={editable ? onMinutes : undefined} />
         </div>
       </div>
+      {slot}
       {editable && (
         <button type="button" onClick={onRemove} aria-label={t("track.delete")} className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:text-destructive">
           <Trash2 className="size-3.5" />
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * Horloge d'une tâche (action sans sous-tâche, ou sous-tâche) : ouvre le panneau d'horaire.
+ * Une fois placée, son horaire s'affiche en pastille, qui rouvre le panneau sur sa journée.
+ */
+function SlotButton({ target, placement, small = false }: { target: MyTimeSlotTarget; placement: CompactSlot | null; small?: boolean }) {
+  const t = useT("modules/mytime");
+  const { currentLocale: locale } = useLocalization();
+  const { openSlot } = useMyTimeContext();
+  const open = () => openSlot({ target, placement });
+
+  if (placement) {
+    const when = placementLabel(placement, locale);
+    return (
+      <button
+        type="button"
+        onClick={open}
+        aria-label={t("slot.changeFor", undefined, { name: target.name, when })}
+        title={t("slot.set")}
+        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2.5 font-mono text-[11px] font-semibold text-primary outline-none transition-colors hover:bg-primary/25 focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Clock className="size-3" strokeWidth={2.5} />
+        {when}
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={open}
+      aria-label={t("slot.setFor", undefined, { name: target.name })}
+      title={t("slot.set")}
+      className={cn(
+        "mt-elevated grid shrink-0 place-items-center text-muted-foreground outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring",
+        small ? "size-8 rounded-lg" : "size-10 rounded-xl",
+      )}
+    >
+      <CalendarClock className={small ? "size-3.5" : "size-4"} />
+    </button>
   );
 }

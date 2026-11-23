@@ -11,13 +11,14 @@ import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { useMyPeriod } from "../hooks/useMyTime";
 import { formatDuration } from "../lib/format";
 import { historyDays, toEntries } from "../lib/period";
+import { inScope } from "../lib/selection";
 
-export function HistoryScreen() {
+export default function HistoryScreen() {
   const t = useT("modules/mytime");
   const { currentLocale } = useLocalization();
   const { scope } = useMyTimeContext();
   const period = useMyPeriod(30);
-  const days = useMemo(() => historyDays(toEntries((period.data?.actions ?? []).filter((a) => !scope || scope.has(a.projectId)))), [period.data, scope]);
+  const days = useMemo(() => historyDays(toEntries((period.data?.actions ?? []).filter((a) => inScope(scope, a.projectId)))), [period.data, scope]);
 
   return (
     <div className="space-y-4 pb-6">
@@ -27,7 +28,7 @@ export function HistoryScreen() {
       </header>
 
       {period.error ? (
-        <p className="mt-glass rounded-2xl p-4 text-sm text-destructive">{period.error.message}</p>
+        <p className="mt-glass rounded-2xl p-4 text-sm text-destructive">{t("error.title")}</p>
       ) : period.isLoading ? (
         <div role="status" aria-label={t("loading.data")} className="space-y-3">
           <Shimmer className="h-28 w-full rounded-3xl" />

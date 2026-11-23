@@ -3,26 +3,47 @@
  * l'écran courant, la barre de navigation du bas. Un glissement horizontal
  * passe au projet suivant / précédent, comme la maquette.
  */
-import { useEffect, useRef, useState, type TouchEvent } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
 import { useIsFetching } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
-import { Building2, Check, ChevronDown, Flag, Folder, FolderKanban, Globe, History, ListChecks, LogIn, Timer, Users, X } from "lucide-react";
+import { lazy } from "vite-preload";
+import { createPortal } from "react-dom";
+import { Building2, Check, ChevronDown, Flag, Folder, FolderKanban, Globe, History, ListChecks, LogIn, Search, Timer, Users, X } from "lucide-react";
+import { ClientOnly } from "@/components/layout/ClientOnly";
+import { Input } from "@/components/ui/input";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useT } from "@/hooks/useT";
 import { buildReturnTo, LOGIN_PATH, type AuthReturnState } from "@/lib/authRedirect";
 import { cn } from "@/lib/utils";
 import { MyTimeProvider, useMyTimeContext } from "../contexts/MyTimeContext";
-import { MYTIME_KEY } from "../hooks/useMyTime";
+import { MYTIME_QUERY_KEYS } from "../constants/queryKeys";
+import { cycleProject } from "../lib/selection";
 import type { MyTimeTab } from "../types";
-import { ContextScreen } from "./ContextScreen";
-import { HistoryScreen } from "./HistoryScreen";
-import { EntityBadge, OptionsSkeleton, Spinner } from "./parts";
-import { ProjectScreen, ProjectsScreen } from "./ProjectsScreen";
-import { ScrumScreen } from "./ScrumScreen";
-import { StatsScreen } from "./StatsScreen";
-import { TrackScreen } from "./TrackScreen";
+import { AppSkeleton, EntityBadge, OptionsSkeleton, ScreenSkeleton, Spinner } from "./parts";
+import TrackScreen from "./TrackScreen";
 
+// Un seul écran est rendu à la fois : les autres ne sont téléchargés qu'à leur première
+// ouverture. « Suivi » reste chargé d'emblée, c'est l'écran d'arrivée. `lazy()` au niveau
+// module, évalué une fois → référence stable.
+const ProjectsScreen = lazy(() => import("./ProjectsScreen"));
+const ProjectScreen = lazy(() => import("./ProjectScreen"));
+const ContextScreen = lazy(() => import("./ContextScreen"));
+const ScrumScreen = lazy(() => import("./ScrumScreen"));
+const HistoryScreen = lazy(() => import("./HistoryScreen"));
+const StatsScreen = lazy(() => import("./StatsScreen"));
+// Panneau d'horaire : ouvert depuis une tâche, jamais au premier affichage.
+const SlotPicker = lazy(() => import("./SlotPicker"));
+
+/**
+ * Client seulement : l'app dépend de `me`, toujours `null` au SSR. Sans ClientOnly, le
+ * serveur rendrait l'invitation à se connecter et le navigateur d'un utilisateur connecté
+ * l'app → hydration mismatch. Le squelette est le même HTML des deux côtés.
+ */
 export function MyTimeApp() {
+  return <ClientOnly fallback={<AppSkeleton />}>{() => <MyTimeGate />}</ClientOnly>;
+}
+
+function MyTimeGate() {
   const t = useT("modules/mytime");
   const { me, loading } = useCocolight();
   const location = useLocation();
@@ -56,7 +77,9 @@ const SWIPE_MAX_DRIFT = 60;
 const SWIPE_MAX_MS = 600;
 
 function Shell() {
-  const { tab, detailId, projects, project, setProjectId } = useMyTimeContext();
+  const { tab, detailId, projects, project, setProjectId, slot, openSlot } = useMyTimeContext();
+  // Stable : le panneau s'en sert dans son effet (Échap) ; une fonction neuve le relancerait.
+  const closeSlot = useCallback(() => openSlot(null), [openSlot]);
   const start = useRef<{ x: number; y: number; at: number } | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
 
@@ -74,13 +97,13 @@ function Shell() {
     const from = start.current;
     start.current = null;
     if (!from || Date.now() - from.at > SWIPE_MAX_MS || projects.length < 2) return;
-    if ((e.target as HTMLElement | null)?.closest("input, textarea, select, button, a, [role=button], [data-no-swipe]")) return;
+    if (e.target instanceof Element && e.target.closest("input, textarea, select, button, a, [role=button], [data-no-swipe]")) return;
     const touch = e.changedTouches[0];
     const dx = touch.clientX - from.x;
     const dy = touch.clientY - from.y;
     if (Math.abs(dx) < SWIPE_MIN || Math.abs(dy) > SWIPE_MAX_DRIFT) return;
-    const index = Math.max(0, projects.findIndex((p) => p.id === project?.id));
-    const nextProject = projects[(index + (dx < 0 ? 1 : -1) + projects.length) % projects.length];
+    const nextProject = cycleProject(projects, project?.id ?? null, dx < 0 ? 1 : -1);
+    if (!nextProject) return;
     setProjectId(nextProject.id);
     setFlash(nextProject.name);
   };
@@ -89,7 +112,7 @@ function Shell() {
     <div className="mx-auto min-h-[calc(100dvh-var(--mytime-offset,0px))] w-full max-w-md pb-28">
       <TopBar />
       <main onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className="touch-pan-y px-4 pt-4">
-        {detailId ? <ProjectScreen projectId={detailId} /> : <Screen tab={tab} />}
+        <Suspense fallback={<ScreenSkeleton />}>{detailId ? <ProjectScreen projectId={detailId} /> : <Screen tab={tab} />}</Suspense>
       </main>
       {flash && (
         <div className="pointer-events-none fixed inset-x-0 top-1/2 z-50 flex -translate-y-1/2 justify-center" aria-live="polite">
@@ -97,6 +120,11 @@ function Shell() {
         </div>
       )}
       <BottomNav />
+      {slot && (
+        <Suspense fallback={null}>
+          <SlotPicker key={`${slot.target.actionId}:${slot.target.taskId ?? ""}`} edit={slot} onClose={closeSlot} />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -123,11 +151,11 @@ function TopBar() {
   const { navigate } = useMyTimeContext();
   // Toute requête MyTime en vol (premier chargement, changement de contexte, rafraîchissement
   // après une écriture) : une fine barre sous l'en-tête, visible quel que soit l'écran.
-  const fetching = useIsFetching({ queryKey: [MYTIME_KEY] }) > 0;
+  const fetching = useIsFetching({ queryKey: MYTIME_QUERY_KEYS.PREFIX() }) > 0;
   return (
     <header
       aria-busy={fetching || undefined}
-      className="sticky top-[var(--mytime-offset,0px)] z-30 flex items-center justify-between gap-2 bg-[color-mix(in_oklab,var(--background)_80%,transparent)] px-4 pb-2 pt-3 backdrop-blur-md"
+      className="sticky top-[var(--mytime-offset,0px)] z-30 flex has-[[data-context-open]]:z-50 items-center justify-between gap-2 bg-[color-mix(in_oklab,var(--background)_80%,transparent)] px-4 pb-2 pt-3 backdrop-blur-md"
     >
       {fetching && <span aria-hidden className="mt-loading-bar" />}
       <button type="button" onClick={() => navigate("stats")} title={t("header.toStats")} className="shrink-0 text-sm font-bold transition-transform active:scale-95">
@@ -152,9 +180,15 @@ const SEARCH_THRESHOLD = 7;
 /**
  * Sélecteur de contexte : un petit bouton qui ouvre la pile Organisation →
  * Projet → Jalon, reprise du fil vertical de compact en mobile — un niveau par
- * ligne, étiqueté, les nœuds reliés par le fil (pointillé vers un niveau vide).
- * Une ligne se déplie sur ses choix, en place : pas de popover imbriqué, et pas
- * de portail, pour garder le thème MyTime.
+ * ligne, dont le nœud est la pastille même de l'entité choisie, reliées par le
+ * fil (pointillé vers un niveau vide). Une ligne se déplie sur ses choix, en
+ * place : pas de popover imbriqué.
+ *
+ * Panneau OPAQUE : l'en-tête qui le contient est déjà flouté (`backdrop-blur`),
+ * ce qui empêche tout flou imbriqué — un panneau « verre » y laissait voir la
+ * page en transparence. Un voile assombrit la page derrière ; il est rendu dans
+ * la racine `.mytime` (portail) parce que le flou de l'en-tête confine aussi
+ * les éléments `fixed` à sa boîte.
  */
 function ContextPicker() {
   const t = useT("modules/mytime");
@@ -162,17 +196,31 @@ function ContextPicker() {
     useMyTimeContext();
   const [open, setOpen] = useState(false);
   const [level, setLevel] = useState<Level | null>(null);
+  // Racine `.mytime` qui reçoit le voile : lue au clic, pas au rendu.
+  const [host, setHost] = useState<Element | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      setLevel(null);
+      trigger.current?.focus();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  const show = () => {
+    setHost(root.current?.closest(".mytime") ?? document.body);
+    setOpen(true);
+  };
   const close = () => {
     setOpen(false);
     setLevel(null);
+    trigger.current?.focus();
   };
 
   const rows: {
@@ -219,17 +267,23 @@ function ContextPicker() {
   const waiting = !project && projectsLoading;
 
   // Le bouton dit le niveau le plus fin posé : jalon, sinon projet, sinon organisation.
-  const deepest = milestone ? `${project?.name} · ${milestone.name}` : (project?.name ?? org?.name ?? t("header.allContexts"));
+  const deepestLabel = milestone ? `${project?.name} · ${milestone.name}` : (project?.name ?? org?.name ?? t("header.allContexts"));
+  // Ce même niveau, mis en avant sur le fil : c'est lui qui filtre l'écran.
+  const deepestIndex = rows.reduce((last, row, i) => (row.current ? i : last), 0);
 
   return (
-    <div className="relative min-w-0">
+    <div ref={root} data-context-open={open || undefined} className="relative min-w-0">
       <button
+        ref={trigger}
         type="button"
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={() => (open ? close() : show())}
         aria-haspopup="dialog"
         aria-expanded={open}
         title={t("header.changeContext")}
-        className="mt-elevated flex min-w-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 text-xs font-medium transition-transform active:scale-[0.97]"
+        className={cn(
+          "mt-elevated flex min-w-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 text-xs font-medium ring-1 ring-transparent transition-[transform,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]",
+          open && "ring-primary/60",
+        )}
       >
         {waiting ? (
           <span className="grid size-6 place-items-center rounded-full bg-[var(--mt-surface)]">
@@ -244,78 +298,104 @@ function ContextPicker() {
             <Globe className="size-3.5" />
           </span>
         )}
-        <span className={cn("max-w-[9.5rem] truncate", waiting && "text-muted-foreground")}>{waiting ? t("loading.projects") : deepest}</span>
+        <span className={cn("max-w-[9.5rem] truncate", waiting && "text-muted-foreground")}>{waiting ? t("loading.projects") : deepestLabel}</span>
         <ChevronDown className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
 
+      {open &&
+        host &&
+        createPortal(<button type="button" tabIndex={-1} aria-label={t("header.close")} onClick={close} className="mt-scrim fixed inset-0 z-[45] cursor-default" />, host)}
+
       {open && (
-        <>
-          <button type="button" aria-label={t("header.close")} onClick={close} className="fixed inset-0 z-30 cursor-default" />
-          <div
-            role="dialog"
-            aria-label={t("header.context")}
-            className="mt-glass mt-shadow-elevated absolute right-0 z-40 mt-2 flex max-h-[70vh] w-[min(20rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl"
-          >
-            <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{t("header.context")}</p>
-            <ol className="overflow-y-auto px-2 pb-2">
-              {rows.map((row, i) => {
-                const filled = !!row.current;
-                const linkedNext = filled && !!rows[i + 1]?.current;
-                const last = i === rows.length - 1 || !rows[i + 1]?.current;
-                return (
-                  <li key={row.level} className="relative pl-6">
-                    {/* Fil vers le nœud suivant, tiré de CE nœud (centre à 22 px) jusqu'au centre du
-                        suivant : il suit la hauteur de la ligne, même dépliée sur ses choix. */}
-                    {i < rows.length - 1 && (
-                      <span
-                        aria-hidden
-                        className={cn("absolute -bottom-[22px] left-[11px] top-[22px]", linkedNext ? "w-0.5 bg-primary" : "border-l border-dashed border-muted-foreground/50")}
-                      />
-                    )}
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "absolute left-[7px] top-[17px] z-10 size-2.5 rounded-full",
-                        filled ? cn("bg-primary", last && "ring-4 ring-primary/20") : "border border-dashed border-muted-foreground/70 bg-[var(--mt-surface)]",
-                      )}
-                    />
-                    <LevelRow
-                      level={row.level}
-                      current={row.current}
-                      options={row.options}
-                      loading={row.loading}
-                      empty={row.empty}
-                      expanded={level === row.level}
-                      onToggle={() => setLevel(level === row.level ? null : row.level)}
-                      onPick={(id) => {
-                        row.pick(id);
-                        // On descend la pile : l'organisation ouvre les projets ; le projet replie
-                        // (sa ligne Jalon apparaît une fois ses jalons chargés) ; le jalon ferme.
-                        if (row.level === "organization") setLevel("project");
-                        else if (row.level === "project") setLevel(null);
-                        else close();
-                      }}
-                      onClear={row.clear}
-                    />
-                  </li>
-                );
-              })}
-            </ol>
+        <div
+          role="dialog"
+          aria-label={t("header.context")}
+          className="mt-sheet absolute right-0 z-50 mt-2 flex max-h-[min(72vh,36rem)] w-[min(22rem,calc(100vw-2rem))] origin-top-right flex-col overflow-hidden rounded-3xl motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:slide-in-from-top-1"
+        >
+          <div className="flex items-center justify-between pb-1 pl-4 pr-2 pt-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{t("header.context")}</p>
             <button
               type="button"
-              onClick={() => {
-                close();
-                navigate("projects");
-              }}
-              className="flex w-full items-center justify-center gap-2 border-t px-4 py-2.5 text-xs font-medium text-primary hover:bg-[var(--mt-surface-elevated)]"
+              onClick={close}
+              aria-label={t("header.close")}
+              title={t("header.close")}
+              className="grid size-8 place-items-center rounded-full text-muted-foreground outline-none hover:bg-[var(--mt-surface-elevated)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <FolderKanban className="size-3.5" /> {t("header.manageProjects")}
+              <X className="size-4" />
             </button>
           </div>
-        </>
+          <ol className="overflow-y-auto px-3 pb-2">
+            {rows.map((row, i) => (
+              <LevelRow
+                key={row.level}
+                level={row.level}
+                current={row.current}
+                options={row.options}
+                loading={row.loading}
+                empty={row.empty}
+                hasNext={i < rows.length - 1}
+                linkedNext={!!row.current && !!rows[i + 1]?.current}
+                deepest={i === deepestIndex}
+                expanded={level === row.level}
+                onToggle={() => setLevel(level === row.level ? null : row.level)}
+                onPick={(id) => {
+                  row.pick(id);
+                  // On descend la pile : l'organisation ouvre les projets ; le projet replie
+                  // (sa ligne Jalon apparaît une fois ses jalons chargés) ; le jalon ferme.
+                  if (row.level === "organization") setLevel("project");
+                  else if (row.level === "project") setLevel(null);
+                  else close();
+                }}
+                onClear={row.clear}
+              />
+            ))}
+          </ol>
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              navigate("projects");
+            }}
+            className="flex w-full items-center justify-center gap-2 border-t border-[var(--border)] px-4 py-3 text-xs font-semibold text-primary outline-none hover:bg-[var(--mt-surface-elevated)] focus-visible:bg-[var(--mt-surface-elevated)]"
+          >
+            <FolderKanban className="size-3.5" /> {t("header.manageProjects")}
+          </button>
+        </div>
       )}
     </div>
   );
+}
+
+/**
+ * Nœud du fil : la pastille de l'entité choisie (image, sinon initiale), un globe pour
+ * « Tous les contextes », un drapeau pour un jalon ; un emplacement pointillé tant que rien
+ * n'est choisi. Le niveau le plus fin posé porte l'anneau citron.
+ */
+function LevelNode({ level, current, loading, deepest }: { level: Level; current: Option | null; loading: boolean; deepest: boolean }) {
+  const Icon = LEVEL_ICONS[level];
+  const accent = deepest && "ring-2 ring-primary ring-offset-2 ring-offset-[var(--popover)]";
+  if (!current) {
+    return (
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-dashed border-muted-foreground/50 text-muted-foreground">
+        {loading ? <Spinner /> : <Icon className="size-4" />}
+      </span>
+    );
+  }
+  if (current.id === null) {
+    return (
+      <span className={cn("mt-elevated grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground", accent)}>
+        <Globe className="size-4" />
+      </span>
+    );
+  }
+  if (level === "milestone") {
+    return (
+      <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary", accent)}>
+        <Flag className="size-4" />
+      </span>
+    );
+  }
+  return <EntityBadge name={current.name} image={current.image ?? null} className={cn("size-9 rounded-xl text-sm", accent)} />;
 }
 
 function LevelRow({
@@ -324,6 +404,9 @@ function LevelRow({
   options,
   loading,
   empty,
+  hasNext,
+  linkedNext,
+  deepest,
   expanded,
   onToggle,
   onPick,
@@ -334,6 +417,11 @@ function LevelRow({
   options: Option[];
   loading: boolean;
   empty: string;
+  /** Un niveau suit : le fil descend jusqu'à son nœud. */
+  hasNext: boolean;
+  /** Ce niveau et le suivant sont posés : fil plein, sinon pointillé. */
+  linkedNext: boolean;
+  deepest: boolean;
   expanded: boolean;
   onToggle: () => void;
   onPick: (id: string | null) => void;
@@ -344,31 +432,37 @@ function LevelRow({
   const label = t(`header.levels.${level}`);
   const q = query.trim().toLowerCase();
   const shown = q ? options.filter((o) => o.name.toLowerCase().includes(q)) : options;
-  const Icon = LEVEL_ICONS[level];
 
   return (
-    <div>
-      <div className="flex min-h-11 items-center gap-1">
+    <li className="relative">
+      {/* Fil tiré du bas de CE nœud (8 px de marge + 36 px de nœud) jusqu'au haut du suivant :
+          il suit la hauteur de la ligne, même dépliée sur ses choix. */}
+      {hasNext && (
+        <span
+          aria-hidden
+          className={cn("absolute -bottom-2 left-[17px] top-11", linkedNext ? "w-0.5 rounded-full bg-primary/70" : "border-l-2 border-dotted border-muted-foreground/40")}
+        />
+      )}
+      <div className="flex items-center gap-1">
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={expanded}
           aria-label={current ? `${t(`header.change.${level}`)} : ${current.name}` : t(`header.choose.${level}`)}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-2 text-left text-sm hover:bg-[var(--mt-surface-elevated)]"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-2 pr-2 text-left outline-none transition-colors hover:bg-[var(--mt-surface-elevated)] focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="w-[5.25rem] shrink-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label}</span>
-          {current ? (
-            <span className="min-w-0 flex-1 truncate font-medium">{current.name}</span>
-          ) : loading ? (
-            <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-muted-foreground">
-              <Spinner /> {t(LOADING_KEYS[level])}
-            </span>
-          ) : (
-            <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-muted-foreground">
-              <Icon className="size-3.5 shrink-0" /> {t(`header.choose.${level}`)}
-            </span>
-          )}
-          <ChevronDown className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-180")} />
+          <LevelNode level={level} current={current} loading={loading} deepest={deepest} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</span>
+            {current ? (
+              <span className="block truncate text-[15px] font-semibold leading-snug">{current.name}</span>
+            ) : loading ? (
+              <span className="flex items-center gap-1.5 truncate text-sm leading-snug text-muted-foreground">{t(LOADING_KEYS[level])}</span>
+            ) : (
+              <span className="block truncate text-sm leading-snug text-muted-foreground">{t(`header.choose.${level}`)}</span>
+            )}
+          </span>
+          <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-180 text-primary")} />
         </button>
         {onClear && (
           <button
@@ -376,30 +470,35 @@ function LevelRow({
             onClick={onClear}
             aria-label={t(`header.clear.${level}`)}
             title={t(`header.clear.${level}`)}
-            className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-[var(--mt-surface-elevated)] hover:text-foreground"
+            className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-[var(--mt-surface-elevated)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="size-3.5" />
+            <X className="size-4" />
           </button>
         )}
       </div>
 
       {expanded && (
-        <div className="mb-1 ml-1 rounded-xl bg-[var(--mt-surface)] p-1">
+        // Aligné sur le texte de la ligne (nœud 36 px + 12 px) : les choix se lisent comme sa suite.
+        <div className="mb-2 ml-12 rounded-2xl bg-[var(--background)] p-1 ring-1 ring-[var(--border)]">
           {loading ? (
             <OptionsSkeleton count={level === "milestone" ? 3 : 4} badge={level !== "milestone"} label={t(LOADING_KEYS[level])} />
           ) : (
             <>
               {options.length > SEARCH_THRESHOLD && (
-                <input
-                  autoFocus
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t(`header.search.${level}`)}
-                  className="mb-1 w-full rounded-lg bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-muted-foreground"
-                />
+                <div className="relative mb-1">
+                  <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    autoFocus
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t(`header.search.${level}`)}
+                    aria-label={t(`header.search.${level}`)}
+                    className="h-10 rounded-xl border-transparent bg-[var(--mt-surface)] pl-8 text-sm"
+                  />
+                </div>
               )}
-              <ul role="listbox" aria-label={label} className="max-h-60 overflow-y-auto">
-                {shown.length === 0 && <li className="px-2.5 py-2 text-xs text-muted-foreground">{options.length === 0 ? empty : t("header.noResult")}</li>}
+              <ul role="listbox" aria-label={label} className="max-h-60 space-y-0.5 overflow-y-auto">
+                {shown.length === 0 && <li className="px-3 py-2.5 text-xs text-muted-foreground">{options.length === 0 ? empty : t("header.noResult")}</li>}
                 {shown.map((o) => {
                   const selected = o.id === (current?.id ?? null);
                   return (
@@ -411,7 +510,10 @@ function LevelRow({
                           if (!selected) onPick(o.id);
                           else onToggle();
                         }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-[var(--mt-surface-elevated)]"
+                        className={cn(
+                          "flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-sm outline-none transition-colors hover:bg-[var(--mt-surface-elevated)] focus-visible:ring-2 focus-visible:ring-ring",
+                          selected && "bg-primary/10 font-semibold",
+                        )}
                       >
                         {o.id === null ? (
                           <Globe className="size-4 shrink-0 text-muted-foreground" />
@@ -421,7 +523,7 @@ function LevelRow({
                           <EntityBadge name={o.name} image={o.image ?? null} className="size-6 rounded-lg text-[10px]" />
                         )}
                         <span className="min-w-0 flex-1 truncate">{o.name}</span>
-                        {selected && <Check className="size-4 shrink-0 text-primary" />}
+                        {selected && <Check className="size-4 shrink-0 text-primary" strokeWidth={3} />}
                       </button>
                     </li>
                   );
@@ -431,7 +533,7 @@ function LevelRow({
           )}
         </div>
       )}
-    </div>
+    </li>
   );
 }
 

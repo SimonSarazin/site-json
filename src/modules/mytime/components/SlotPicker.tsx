@@ -1,0 +1,394 @@
+/**
+ * Panneau d'horaire d'une tâche : un mois pour choisir le jour, puis la journée pour placer
+ * la tâche sur une demi-heure, enregistrée par compact/slot. Chargé à la demande (ouvert
+ * depuis une tâche) et monté seulement dans le navigateur, après un geste : « maintenant »
+ * et « aujourd'hui » s'y lisent sans écart possible avec le SSR. Passé comme à venir se
+ * placent : on date du travail fait ou on planifie.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
+import { useLocalization } from "@/hooks/useLocalization";
+import { useT } from "@/hooks/useT";
+import { cn } from "@/lib/utils";
+import { DEFAULT_END_HOUR, DEFAULT_START_HOUR, minutesOfDay, SNAP_MIN, slotKey } from "@/modules/compact/lib/dayGrid";
+import { useMyTimeContext, type MyTimeSlotEdit } from "../contexts/MyTimeContext";
+import { useMySlots, useSetMySlot } from "../hooks/useMyTime";
+import { dayKey, formatDuration, shortWeekday } from "../lib/format";
+import {
+  addMonths,
+  clampDuration,
+  clock,
+  dayBlocks,
+  findOverlap,
+  HALF_HOUR,
+  monthBounds,
+  monthCells,
+  sameDay,
+  slotDays,
+  startOfDay,
+  startOfMonth,
+  toTimestamp,
+} from "../lib/slots";
+import { Spinner } from "./parts";
+
+/** Hauteur d'une heure dans la journée : une demi-heure touchable fait 24 px. */
+const HOUR_PX = 48;
+const FIRST = DEFAULT_START_HOUR * 60;
+const LAST = DEFAULT_END_HOUR * 60;
+const px = (minutes: number) => ((minutes - FIRST) / 60) * HOUR_PX;
+const HOURS = Array.from({ length: DEFAULT_END_HOUR - DEFAULT_START_HOUR }, (_, i) => DEFAULT_START_HOUR + i);
+const HALVES = Array.from({ length: (LAST - FIRST) / HALF_HOUR }, (_, i) => FIRST + i * HALF_HOUR);
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; onClose: () => void }) {
+  const { target, placement } = edit;
+  const t = useT("modules/mytime");
+  const { currentLocale: locale } = useLocalization();
+  const { org, orgs } = useMyTimeContext();
+
+  // Instant d'ouverture : repère « aujourd'hui » et la ligne « maintenant ».
+  const [now] = useState(() => new Date());
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const placedAt = placement ? new Date(placement.startAt * 1000) : null;
+
+  // Une tâche déjà placée rouvre sur sa journée ; sinon on choisit d'abord le jour.
+  const [view, setView] = useState<"month" | "day">(placedAt ? "day" : "month");
+  const [month, setMonth] = useState(() => startOfMonth(placedAt ?? now));
+  const [day, setDay] = useState<Date | null>(() => (placedAt ? startOfDay(placedAt) : null));
+  const [start, setStart] = useState<number | null>(() => (placement && placedAt ? minutesOfDay(placement.startAt, placedAt) : null));
+  const [duration, setDuration] = useState(() => clampDuration(placement ? (placement.endAt - placement.startAt) / 60 : target.minutes || 30));
+  // Heure à amener en vue dans la journée ; un objet neuf à chaque jour choisi relance le défilement.
+  const [anchor, setAnchor] = useState<{ minutes: number } | null>(() => (placement && placedAt ? { minutes: minutesOfDay(placement.startAt, placedAt) } : null));
+
+  const bounds = useMemo(() => monthBounds(month), [month]);
+  const slots = useMySlots(bounds.from, bounds.to);
+  const save = useSetMySlot(
+    org?.id ?? null,
+    orgs.map((o) => o.id),
+  );
+
+  const targetKey = slotKey({ actionId: target.actionId, taskId: target.taskId ?? "" });
+  const cells = useMemo(() => monthCells(month), [month]);
+  const marked = useMemo(() => slotDays(slots.data ?? []), [slots.data]);
+  const blocks = useMemo(
+    () => (day ? dayBlocks(slots.data ?? [], day, targetKey).filter((b) => b.end > FIRST && b.start < LAST) : []),
+    [slots.data, day, targetKey],
+  );
+
+  const dialog = useRef<HTMLElement>(null);
+  const timeline = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    dialog.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (anchor) timeline.current?.scrollTo({ top: Math.max(0, px(anchor.minutes) - HOUR_PX) });
+  }, [anchor]);
+
+  const today = startOfDay(now);
+  const isFuture = (date: Date) => date.getTime() > today.getTime();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+
+  const pickDay = (date: Date) => {
+    const kept = sameDay(date, day) ? start : null;
+    setMonth(startOfMonth(date));
+    setDay(startOfDay(date));
+    setStart(kept);
+    setView("day");
+    setAnchor({ minutes: kept ?? (sameDay(date, now) ? nowMinutes - 90 : 8 * 60) });
+  };
+
+  const isToday = sameDay(day, now);
+  const hasStart = start !== null;
+  const overlap = hasStart ? findOverlap(blocks, start, duration) : null;
+  const monthTitle = capitalize(month.toLocaleDateString(locale, { month: "long", year: "numeric" }));
+  const dayTitle = day ? capitalize(day.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })) : "";
+  const range = hasStart ? `${clock(start)} → ${clock(start + duration)}` : "";
+
+  const onSave = () => {
+    if (!day || start === null) return;
+    const startAt = toTimestamp(day, start);
+    save.mutate({ target, startAt, endAt: startAt + duration * 60 }, { onSuccess: onClose });
+  };
+
+  const closeButton = (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label={t("slot.close")}
+      title={t("slot.close")}
+      className="grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-[var(--mt-surface-elevated)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <X className="size-4" />
+    </button>
+  );
+
+  return (
+    <>
+      <button type="button" tabIndex={-1} aria-label={t("slot.close")} onClick={onClose} className="mt-scrim fixed inset-0 z-[45] cursor-default" />
+      <section
+        ref={dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("slot.dialog", undefined, { name: target.name })}
+        tabIndex={-1}
+        className={cn(
+          "mt-sheet fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-md flex-col gap-4 rounded-t-[28px] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2.5 outline-none motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-8",
+          view === "day" ? "top-[max(3rem,env(safe-area-inset-top))] gap-3 px-4" : "max-h-[92dvh] overflow-y-auto",
+        )}
+      >
+        <span aria-hidden className="mx-auto h-1 w-10 shrink-0 rounded-full bg-[color-mix(in_oklab,var(--foreground)_18%,transparent)]" />
+
+        {view === "month" ? (
+          <>
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
+                <CalendarClock className="size-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{t("slot.question")}</p>
+                <p className="truncate font-semibold">{target.name}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {target.context} · <span className="font-mono">{formatDuration(duration)}</span>
+                </p>
+              </div>
+              {closeButton}
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => pickDay(today)}
+                className="h-9 rounded-full border border-primary/40 bg-primary/10 px-3.5 text-sm font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t("slot.today")} · {shortWeekday(today, locale)} {today.getDate()}
+              </button>
+              <button
+                type="button"
+                onClick={() => pickDay(yesterday)}
+                className="h-9 rounded-full border border-[var(--border)] px-3.5 text-sm font-medium outline-none hover:bg-[var(--mt-surface-elevated)] focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t("slot.yesterday")} · {shortWeekday(yesterday, locale)} {yesterday.getDate()}
+              </button>
+              <button
+                type="button"
+                onClick={() => pickDay(tomorrow)}
+                className="h-9 rounded-full border border-[var(--border)] px-3.5 text-sm font-medium outline-none hover:bg-[var(--mt-surface-elevated)] focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t("slot.tomorrow")} · {shortWeekday(tomorrow, locale)} {tomorrow.getDate()}
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+                  {monthTitle}
+                  {slots.isFetching && <Spinner />}
+                </h2>
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setMonth(addMonths(month, -1))}
+                    aria-label={t("slot.prevMonth")}
+                    className="mt-elevated grid size-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMonth(addMonths(month, 1))}
+                    aria-label={t("slot.nextMonth")}
+                    className="mt-elevated grid size-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-35"
+                  >
+                    <ChevronRight className="size-4" />
+                  </button>
+                </div>
+              </div>
+              <div aria-hidden className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-muted-foreground">
+                {cells.slice(0, 7).map((c) => (
+                  <span key={c.date.getDay()}>{c.date.toLocaleDateString(locale, { weekday: "narrow" })}</span>
+                ))}
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {cells.map((c) => {
+                  const future = isFuture(c.date);
+                  const selected = sameDay(c.date, day);
+                  const current = sameDay(c.date, today);
+                  const hasSlots = c.inMonth && marked.has(dayKey(c.date));
+                  const name = c.date.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
+                  return (
+                    <button
+                      key={dayKey(c.date)}
+                      type="button"
+                      onClick={() => pickDay(c.date)}
+                      disabled={!c.inMonth}
+                      aria-label={future ? t("slot.upcomingDay", undefined, { day: name }) : hasSlots ? t("slot.withSlots", undefined, { day: name }) : name}
+                      aria-current={current ? "date" : undefined}
+                      aria-pressed={selected}
+                      className={cn(
+                        "flex h-11 flex-col items-center justify-center gap-0.5 rounded-xl text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                        !c.inMonth ? "text-muted-foreground/30" : "hover:bg-[var(--mt-surface-elevated)]",
+                        current && !selected && "font-semibold ring-[1.5px] ring-inset ring-primary",
+                        selected && "mt-gradient font-bold",
+                      )}
+                    >
+                      {c.date.getDate()}
+                      <span aria-hidden className={cn("size-1 rounded-full", hasSlots ? (selected ? "bg-[var(--primary-foreground)]" : "bg-primary") : "bg-transparent")} />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <p className="flex items-center gap-4 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden className="size-1.5 rounded-full bg-primary" />
+                {t("slot.legendTime")}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden className="size-3 rounded ring-[1.5px] ring-inset ring-primary" />
+                {t("slot.legendToday")}
+              </span>
+              {slots.error && <span className="text-destructive">{t("error.title")}</span>}
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setView("month")}
+                aria-label={t("slot.backToMonth")}
+                className="mt-elevated inline-flex h-9 shrink-0 items-center gap-0.5 rounded-full pl-1.5 pr-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ChevronLeft className="size-4" />
+                {capitalize(month.toLocaleDateString(locale, { month: "long" }))}
+              </button>
+              <h2 className="min-w-0 flex-1 truncate text-center font-semibold">{dayTitle}</h2>
+              {closeButton}
+            </div>
+
+            <div className="mt-elevated flex items-center gap-2.5 rounded-2xl py-2.5 pl-3.5 pr-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{target.name}</p>
+                <p className="truncate text-xs text-muted-foreground">{target.context}</p>
+              </div>
+              <div role="group" aria-label={t("slot.duration")} className="flex items-center gap-0.5 rounded-full bg-[var(--mt-surface)] p-1">
+                <button
+                  type="button"
+                  onClick={() => setDuration((d) => clampDuration(d - SNAP_MIN))}
+                  aria-label={t("slot.less")}
+                  className="grid size-8 place-items-center rounded-full outline-none hover:bg-[var(--mt-surface-elevated)] focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Minus className="size-3.5" />
+                </button>
+                <span className="min-w-11 text-center font-mono text-sm font-semibold tabular-nums">{formatDuration(duration)}</span>
+                <button
+                  type="button"
+                  onClick={() => setDuration((d) => clampDuration(d + SNAP_MIN))}
+                  aria-label={t("slot.more")}
+                  className="grid size-8 place-items-center rounded-full outline-none hover:bg-[var(--mt-surface-elevated)] focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Plus className="size-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div ref={timeline} className="relative min-h-0 flex-1 overflow-y-auto rounded-2xl bg-[var(--background)] ring-1 ring-[var(--border)]">
+              {slots.isLoading && (
+                <p role="status" className="sticky top-0 z-30 flex items-center justify-end gap-1.5 px-3 py-2 text-xs text-muted-foreground">
+                  <Spinner /> {t("slot.loading")}
+                </p>
+              )}
+              <div className="relative my-2.5" style={{ height: px(LAST) }}>
+                {HOURS.map((h) => (
+                  <div key={h} aria-hidden className="absolute inset-x-0 flex items-start" style={{ top: px(h * 60) }}>
+                    <span className="w-11 shrink-0 -translate-y-1.5 pr-2 text-right font-mono text-[10px] text-muted-foreground">{clock(h * 60)}</span>
+                    <span className="flex-1 border-t border-[var(--border)]" />
+                  </div>
+                ))}
+
+                {isToday && nowMinutes < LAST && (
+                  <div aria-hidden className="mt-hatch pointer-events-none absolute bottom-0 left-12 right-1.5 flex justify-end rounded-b-xl px-2.5 pt-2.5" style={{ top: px(Math.max(FIRST, nowMinutes)) }}>
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">{t("slot.upcoming")}</span>
+                  </div>
+                )}
+
+                {blocks.map((b) => (
+                  <div
+                    key={`${b.key}-${b.start}`}
+                    className="absolute left-[52px] right-2.5 flex items-center gap-2 overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--mt-surface-elevated)] px-2.5 text-[11px] text-muted-foreground"
+                    style={{ top: px(Math.max(FIRST, b.start)), height: Math.max(((Math.min(LAST, b.end) - Math.max(FIRST, b.start)) / 60) * HOUR_PX - 2, 18) }}
+                  >
+                    <span className="truncate font-semibold text-foreground/85">{b.name}</span>
+                    <span className="shrink-0 font-mono">
+                      {clock(b.start)} – {clock(b.end)}
+                    </span>
+                  </div>
+                ))}
+
+                {HALVES.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setStart(m)}
+                    aria-label={t("slot.startAt", undefined, { time: clock(m) })}
+                    aria-pressed={start === m}
+                    className="absolute left-12 right-1.5 h-6 rounded-lg outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
+                    style={{ top: px(m) }}
+                  />
+                ))}
+
+                {isToday && nowMinutes >= FIRST && nowMinutes < LAST && (
+                  <div aria-hidden className="pointer-events-none absolute inset-x-0 z-10 flex items-center" style={{ top: px(nowMinutes) - 4 }}>
+                    <span className="ml-10 size-2 shrink-0 rounded-full bg-[var(--mt-success)]" />
+                    <span className="h-0.5 flex-1 bg-[var(--mt-success)]" />
+                  </div>
+                )}
+
+                {hasStart && (
+                  <div
+                    className="mt-gradient pointer-events-none absolute left-[52px] right-2.5 z-20 flex items-center justify-between gap-2 overflow-hidden rounded-[10px] px-2.5 text-xs shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_22%,transparent),var(--mt-shadow-glow)]"
+                    style={{ top: px(start), height: Math.max((duration / 60) * HOUR_PX - 2, 22) }}
+                  >
+                    <span className="truncate font-bold">{target.name}</span>
+                    <span className="shrink-0 font-mono font-semibold">{range}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {overlap && (
+                <p className="flex items-center gap-1.5 text-xs text-amber-300">
+                  <AlertTriangle className="size-3.5 shrink-0" />
+                  {t("slot.overlap", undefined, { name: overlap.name, range: `${clock(overlap.start)} – ${clock(overlap.end)}` })}
+                </p>
+              )}
+              <p className="text-center text-sm text-muted-foreground">{hasStart ? `${dayTitle} · ${range}` : t("slot.hint")}</p>
+              <button
+                type="button"
+                onClick={onSave}
+                disabled={!hasStart || save.isPending}
+                className={cn(
+                  "flex h-13 w-full items-center justify-center gap-2 rounded-2xl text-[15px] font-bold outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]",
+                  hasStart ? "mt-gradient mt-glow" : "mt-elevated text-muted-foreground",
+                )}
+              >
+                {save.isPending && <Spinner className="text-current" />}
+                {t("slot.save")}
+              </button>
+              <p className="text-center text-[11px] text-muted-foreground">{t("slot.durationNote")}</p>
+            </div>
+          </>
+        )}
+      </section>
+    </>
+  );
+}

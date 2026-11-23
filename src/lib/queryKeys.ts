@@ -29,6 +29,7 @@ export { AMPLI_QUERY_KEYS } from "@/modules/ampli/constants/queryKeys";
 export { CAGNOTTE_QUERY_KEYS } from "@/modules/cagnotte/constants/queryKeys";
 export { COFORM_QUERY_KEYS } from "@/modules/coform/constants/queryKeys";
 export { INTEROP_QUERY_KEYS } from "@/modules/interop/constants/queryKeys";
+export { MYTIME_QUERY_KEYS } from "@/modules/mytime/constants/queryKeys";
 export { NEWS_QUERY_KEYS } from "@/modules/news/constants/queryKeys";
 export { PROFIL_QUERY_KEYS } from "@/modules/profil/constants/queryKeys";
 export { SEARCH_QUERY_KEYS } from "@/modules/search/constants/queryKeys";

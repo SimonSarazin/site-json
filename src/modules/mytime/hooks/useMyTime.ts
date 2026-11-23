@@ -2,30 +2,24 @@
  * Données de MyTime : seulement celles de l'utilisateur connecté, lues sur
  * les endpoints de compact (actions ouvertes, temps déclaré, heures validées,
  * tableau de bord d'une organisation) et ses organisations (SDK).
+ *
+ * Les messages des erreurs levées ici sont pour le débogage : l'interface affiche
+ * son propre texte traduit (`error.title`).
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCocolight } from "@/hooks/useCocolight";
+import { useMutationWithToast } from "@/hooks/useMutationWithToast";
+import { useT } from "@/hooks/useT";
 import { getServerData } from "@/modules/cagnotte/utils/dataTransform";
 import { CompactWriteError } from "@/modules/compact/hooks/useCompactDashboard";
 import { toDay } from "@/modules/compact/lib/compactDay";
+import { toSlots } from "@/modules/compact/lib/dayGrid";
 import { toHoursRows } from "@/modules/compact/lib/compactHours";
-import type { CompactDashboardData } from "@/modules/compact/types";
+import { COMPACT_PREFIX, MYTIME_QUERY_KEYS } from "../constants/queryKeys";
+import { isCompactDashboard, isOkResponse, num, okOrThrow, record, rows, str, type UnknownRecord } from "../lib/coerce";
 import { periodBounds } from "../lib/period";
-import type { MyTimeAction, MyTimeMilestone, MyTimeOrg, MyTimeProject, MyTimeProjectHours } from "../types";
-
-export const MYTIME_KEY = "mytime";
-
-type Ok = { result: true } & Record<string, unknown>;
-
-const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
-const rows = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
-
-function ok(raw: unknown, fallback: string): Ok {
-  if (raw && (raw as { result?: unknown }).result === true) return raw as Ok;
-  const r = raw as { msg?: unknown; error?: unknown } | null;
-  throw new Error(str(r?.msg ?? r?.error) || fallback);
-}
+import { contextFromParents, directContext, toOrg, type CompactContext } from "../lib/selection";
+import type { MyTimeAction, MyTimeMilestone, MyTimeOrg, MyTimeProject, MyTimeProjectHours, MyTimeSlotTarget } from "../types";
 
 function useSession() {
   const { api, loading, me } = useCocolight();
@@ -36,19 +30,11 @@ function useSession() {
 export function useMyOrganizations() {
   const { me, userId, ready } = useSession();
   return useQuery({
-    queryKey: [MYTIME_KEY, "orgs", userId],
+    queryKey: MYTIME_QUERY_KEYS.ORGANIZATIONS(userId),
     queryFn: async (): Promise<MyTimeOrg[]> => {
       const page = await me!.getOrganizations({ indexMin: 0, indexStep: 100 });
       return (page.results ?? [])
-        .map((org) => {
-          const data = getServerData(org);
-          const raw = org as unknown as Record<string, unknown>;
-          return {
-            id: str(raw.id ?? data.id ?? data._id),
-            name: str(raw.name ?? data.name),
-            image: str(raw.profilThumbImageUrl ?? data.profilThumbImageUrl) || null,
-          };
-        })
+        .map((org) => toOrg(org))
         .filter((org) => org.id)
         .sort((a, b) => a.name.localeCompare(b.name));
     },
@@ -59,19 +45,21 @@ export function useMyOrganizations() {
 
 /** Tableau de bord compact d'une organisation : ses projets actifs, sa communauté. */
 export function useOrgDashboard(orgId: string | null) {
-  const { api, ready } = useSession();
+  const { api, userId, ready } = useSession();
   return useQuery({
-    queryKey: [MYTIME_KEY, "dashboard", orgId],
+    queryKey: MYTIME_QUERY_KEYS.DASHBOARD(userId, orgId),
     queryFn: async () => {
       const raw = await api!.endpointApi.compactDashboard({ contextId: orgId!, contextType: "organizations" });
-      return ok(raw, "Organisation indisponible") as unknown as CompactDashboardData;
+      const res = okOrThrow(raw, "Organization unavailable");
+      if (!isCompactDashboard(res)) throw new Error("Unexpected compact dashboard");
+      return res;
     },
     enabled: ready && !!orgId,
     staleTime: 60_000,
   });
 }
 
-function toAction(a: Record<string, unknown>): MyTimeAction {
+function toAction(a: UnknownRecord): MyTimeAction {
   return {
     actionId: str(a.actionId),
     name: str(a.name),
@@ -92,8 +80,8 @@ function toAction(a: Record<string, unknown>): MyTimeAction {
 export function useMyActions(filter: "all" | "next" = "all") {
   const { api, userId, ready } = useSession();
   return useQuery({
-    queryKey: [MYTIME_KEY, "actions", userId, filter],
-    queryFn: async () => rows(ok(await api!.endpointApi.getMyInProgressActions({ userId, filter }), "Actions indisponibles").actions).map(toAction),
+    queryKey: MYTIME_QUERY_KEYS.ACTIONS(userId, filter),
+    queryFn: async () => rows(okOrThrow(await api!.endpointApi.getMyInProgressActions({ userId, filter }), "Actions unavailable").actions).map(toAction),
     enabled: ready,
     staleTime: 30_000,
   });
@@ -102,10 +90,11 @@ export function useMyActions(filter: "all" | "next" = "all") {
 /** Temps déclaré sur les `days` derniers jours (1 = aujourd'hui). */
 export function useMyPeriod(days: number) {
   const { api, userId, ready } = useSession();
+  // Bornes au jour près : la clé reste la même tout le jour, elle change à minuit.
   const bounds = periodBounds(days);
   return useQuery({
-    queryKey: [MYTIME_KEY, "period", userId, bounds.from, bounds.to],
-    queryFn: async () => toDay(ok(await api!.endpointApi.getTodayTimeSpent({ userId, ...bounds }), "Temps indisponible")),
+    queryKey: MYTIME_QUERY_KEYS.PERIOD(userId, bounds.from, bounds.to),
+    queryFn: async () => toDay(okOrThrow(await api!.endpointApi.getTodayTimeSpent({ userId, ...bounds }), "Time unavailable")),
     enabled: ready,
     staleTime: 30_000,
   });
@@ -117,15 +106,15 @@ export function useMyPeriod(days: number) {
  * travaille, donc en est membre). Rien pour une organisation porteuse d'actions.
  */
 export function useProjectMilestones(orgId: string | null, project: MyTimeProject | null) {
-  const { api, ready } = useSession();
+  const { api, userId, ready } = useSession();
   const isProject = project?.type === "projects";
   const contextId = orgId ?? project?.id ?? "";
   return useQuery({
-    queryKey: [MYTIME_KEY, "milestones", contextId, project?.id ?? null],
+    queryKey: MYTIME_QUERY_KEYS.MILESTONES(userId, contextId, project?.id ?? null),
     queryFn: async (): Promise<MyTimeMilestone[]> => {
-      const res = ok(
+      const res = okOrThrow(
         await api!.endpointApi.compactMilestones({ contextId, contextType: orgId ? "organizations" : "projects", projectId: project!.id }),
-        "Jalons indisponibles",
+        "Milestones unavailable",
       );
       return rows(res.milestones).map((m) => ({ id: str(m.id), name: str(m.name) })).filter((m) => m.id);
     },
@@ -138,10 +127,10 @@ export function useProjectMilestones(orgId: string | null, project: MyTimeProjec
 export function useMyProjectHours() {
   const { api, userId, ready } = useSession();
   return useQuery({
-    queryKey: [MYTIME_KEY, "hours", userId],
+    queryKey: MYTIME_QUERY_KEYS.HOURS(userId),
     queryFn: async (): Promise<MyTimeProjectHours[]> => {
       const res = await api!.endpointApi.getDoneHoursByUser({ userId });
-      return toHoursRows((res as { projects?: unknown })?.projects, "projects");
+      return toHoursRows(record(res).projects, "projects");
     },
     enabled: ready,
     staleTime: 60_000,
@@ -149,38 +138,89 @@ export function useMyProjectHours() {
 }
 
 /**
- * Contexte compact d'une action : `compact/done` exige que son parent soit
- * l'organisation du contexte ou l'un de ses projets, et y verse les crédits.
- * L'organisation sélectionnée d'abord ; sinon celle qui porte le projet, parmi
- * les organisations de l'utilisateur ; à défaut le projet lui-même.
+ * Créneaux posés par l'utilisateur entre `from` et `to` (secondes) : l'horaire affiché sur
+ * chaque tâche, les points du calendrier et la journée du panneau d'horaire.
+ */
+export function useMySlots(from: number, to: number) {
+  const { api, userId, ready } = useSession();
+  return useQuery({
+    queryKey: MYTIME_QUERY_KEYS.SLOTS(userId, from, to),
+    queryFn: async () => toSlots(okOrThrow(await api!.endpointApi.getDaySlots({ from, to, userId }), "Slots unavailable").slots),
+    enabled: ready,
+    staleTime: 30_000,
+  });
+}
+
+type ParentRef = Pick<MyTimeAction, "parentId" | "parentType">;
+
+/**
+ * Contexte compact d'une écriture (`compact/done`, `compact/slot`) : ces endpoints exigent
+ * que le parent de l'action soit l'organisation du contexte ou l'un de ses projets. Décidé
+ * sans lecture quand c'est possible (`directContext`), sinon depuis les parents du projet.
+ */
+function useCompactContext(selectedOrgId: string | null, orgIds: readonly string[]) {
+  const { me } = useSession();
+  return async (action: ParentRef): Promise<CompactContext> => {
+    const direct = directContext(action, selectedOrgId);
+    if (direct) return direct;
+    const project = await me!.project({ id: action.parentId }).catch(() => null);
+    return contextFromParents(action.parentId, Object.keys(record(getServerData(project).parent)), orgIds);
+  };
+}
+
+/** Refus de `compact/done` qui ont leur message traduit (`errors.<code>`). */
+const COMPLETE_ERROR_CODES = ["noTime", "alreadyDone", "forbidden", "outOfScope", "notFound"] as const;
+type CompleteErrorCode = (typeof COMPLETE_ERROR_CODES)[number];
+const isCompleteErrorCode = (code: string | null): code is CompleteErrorCode => COMPLETE_ERROR_CODES.some((c) => c === code);
+
+/**
+ * Termine une action par `compact/done`, dans son contexte compact (cf. `useCompactContext`).
+ * Le toast d'erreur titre « non terminée » ; sa description dit pourquoi, traduite pour les
+ * refus connus du backend, sinon son message brut.
  */
 export function useCompleteMyAction(selectedOrgId: string | null, orgIds: readonly string[]) {
-  const { api, me } = useSession();
-  const queryClient = useQueryClient();
+  const t = useT("modules/mytime");
+  const { api } = useSession();
+  const contextOf = useCompactContext(selectedOrgId, orgIds);
 
-  return useMutation({
-    mutationFn: async ({ action }: { action: Pick<MyTimeAction, "actionId" | "parentId" | "parentType"> }) => {
-      let context: { contextId: string; contextType: "organizations" | "projects" };
-      if (action.parentType === "organizations") {
-        context = { contextId: action.parentId, contextType: "organizations" };
-      } else if (selectedOrgId) {
-        context = { contextId: selectedOrgId, contextType: "organizations" };
-      } else {
-        const project = await me!.project({ id: action.parentId }).catch(() => null);
-        const parents = Object.keys((getServerData(project).parent as Record<string, unknown> | undefined) ?? {});
-        const orgId = parents.find((id) => orgIds.includes(id));
-        context = orgId ? { contextId: orgId, contextType: "organizations" } : { contextId: action.parentId, contextType: "projects" };
-      }
-      const raw = (await api!.endpointApi.compactDone({ ...context, actionId: action.actionId, pageUrl: window.location.href })) as {
-        result?: boolean;
-        error?: string;
-        code?: string;
-      };
-      if (raw?.result !== true) throw new CompactWriteError(raw?.error ?? "Action non terminée", raw?.code ?? null);
+  return useMutationWithToast<void, { action: Pick<MyTimeAction, "actionId" | "parentId" | "parentType"> }>({
+    mutationFn: async ({ action }) => {
+      const context = await contextOf(action);
+      const raw = await api!.endpointApi.compactDone({ ...context, actionId: action.actionId, pageUrl: window.location.href });
+      if (isOkResponse(raw)) return;
+      const refusal = record(raw);
+      const code = str(refusal.code) || null;
+      if (isCompleteErrorCode(code)) throw new Error(t(`errors.${code}`));
+      // Sans message du backend, description vide : le titre (`errors.generic`) suffit.
+      throw new CompactWriteError(str(refusal.error), code);
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: [MYTIME_KEY] });
-      void queryClient.invalidateQueries({ queryKey: ["compact"] });
+    successKey: "track.completed",
+    errorKey: "errors.generic",
+    namespace: "modules/mytime",
+    invalidateQueries: [MYTIME_QUERY_KEYS.PREFIX(), COMPACT_PREFIX()],
+  });
+}
+
+/**
+ * Pose une action (sans sous-tâche) ou une sous-tâche sur une plage horaire, par `compact/slot`
+ * SANS `place` : les dates s'écrivent et la durée de la plage devient son temps déclaré — le
+ * panneau la règle justement sur ce temps. Ne coche rien : cocher reste un geste explicite.
+ */
+export function useSetMySlot(selectedOrgId: string | null, orgIds: readonly string[]) {
+  const { api } = useSession();
+  const contextOf = useCompactContext(selectedOrgId, orgIds);
+
+  return useMutationWithToast<void, { target: Pick<MyTimeSlotTarget, "actionId" | "taskId" | "parentId" | "parentType">; startAt: number; endAt: number }>({
+    mutationFn: async ({ target, startAt, endAt }) => {
+      const context = await contextOf(target);
+      const raw = await api!.endpointApi.compactSlot({ ...context, actionId: target.actionId, ...(target.taskId ? { taskId: target.taskId } : {}), startAt, endAt });
+      // Sans message du backend, description vide : le titre (`slot.saveFailed`) suffit.
+      okOrThrow(raw, "");
     },
+    successKey: "slot.saved",
+    errorKey: "slot.saveFailed",
+    namespace: "modules/mytime",
+    // La grille « Ma journée » de compact lit les mêmes créneaux.
+    invalidateQueries: [MYTIME_QUERY_KEYS.PREFIX(), COMPACT_PREFIX()],
   });
 }

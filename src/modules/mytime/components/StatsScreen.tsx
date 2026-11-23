@@ -11,11 +11,12 @@ import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { useMyActions, useMyPeriod } from "../hooks/useMyTime";
 import { formatDuration, shortWeekday } from "../lib/format";
 import { lastDays, minutesPerDay, minutesPerProject, toEntries, topActions } from "../lib/period";
+import { inScope } from "../lib/selection";
 import { Card, DayBars, SectionTitle, Shimmer, StatTile } from "./parts";
 
 const PERIODS = [7, 30, 90] as const;
 
-export function StatsScreen() {
+export default function StatsScreen() {
   const t = useT("modules/mytime");
   const { currentLocale } = useLocalization();
   const { org, project, scope } = useMyTimeContext();
@@ -25,9 +26,9 @@ export function StatsScreen() {
   const actions = useMyActions("all");
 
   const byProject = mode === "project" && !!project;
-  const keep = (parentId: string) => (byProject ? parentId === project!.id : !scope || scope.has(parentId));
+  const keep = (parentId: string) => (byProject ? parentId === project!.id : inScope(scope, parentId));
   const entries = useMemo(
-    () => toEntries((period.data?.actions ?? []).filter((a) => (byProject ? a.projectId === project!.id : !scope || scope.has(a.projectId)))),
+    () => toEntries((period.data?.actions ?? []).filter((a) => (byProject ? a.projectId === project!.id : inScope(scope, a.projectId)))),
     [period.data, byProject, project, scope],
   );
   const total = entries.reduce((sum, e) => sum + e.minutes, 0);

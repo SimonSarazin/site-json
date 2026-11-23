@@ -53,3 +53,20 @@ export interface MyTimeProjectHours {
   totalHours: number;
   actionsCount: number;
 }
+
+/**
+ * Action ou sous-tâche dont on définit l'horaire (compact/slot) : une action sans
+ * sous-tâche, ou chaque sous-tâche d'une action qui en a (sa durée est leur somme).
+ */
+export interface MyTimeSlotTarget {
+  actionId: string;
+  /** null : l'action elle-même. */
+  taskId: string | null;
+  name: string;
+  /** Ce qui la situe : l'action d'une sous-tâche, le projet d'une action. */
+  context: string;
+  parentId: string;
+  parentType: string;
+  /** Temps déclaré, en minutes : la durée proposée du créneau. */
+  minutes: number;
+}

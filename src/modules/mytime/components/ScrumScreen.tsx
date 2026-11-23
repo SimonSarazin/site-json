@@ -14,8 +14,9 @@ import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { useMyActions, useMyPeriod } from "../hooks/useMyTime";
 import { dayKey } from "../lib/format";
 import { doneText, nextText, scrumMessage } from "../lib/scrum";
+import { inScope } from "../lib/selection";
 
-export function ScrumScreen() {
+export default function ScrumScreen() {
   const t = useT("modules/mytime");
   const { currentLocale } = useLocalization();
   const { scope } = useMyTimeContext();
@@ -25,10 +26,10 @@ export function ScrumScreen() {
   const dateLabel = hydrated ? new Date().toLocaleDateString(currentLocale, { weekday: "long", day: "numeric", month: "long" }) : "";
 
   const generatedDone = useMemo(() => {
-    const actions = (today.data?.actions ?? []).filter((a) => !scope || scope.has(a.projectId));
+    const actions = (today.data?.actions ?? []).filter((a) => inScope(scope, a.projectId));
     return doneText(actions, dayKey(new Date())) || t("scrum.nothingTracked");
   }, [today.data, scope, t]);
-  const generatedNext = useMemo(() => nextText((next.data ?? []).filter((a) => !scope || scope.has(a.parentId))), [next.data, scope]);
+  const generatedNext = useMemo(() => nextText((next.data ?? []).filter((a) => inScope(scope, a.parentId))), [next.data, scope]);
 
   // `null` : le texte généré, qui suit les données ; une saisie le remplace.
   const [doneDraft, setDone] = useState<string | null>(null);

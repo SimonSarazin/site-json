@@ -58,6 +58,38 @@ export function ActionCardSkeleton({ count = 3, label }: { count?: number; label
   );
 }
 
+/** Écran en cours de téléchargement (écrans chargés à la demande) : titre et deux cartes. */
+export function ScreenSkeleton() {
+  const t = useT("modules/mytime");
+  return (
+    <div role="status" aria-label={t("loading.data")} className="space-y-5 pt-2">
+      <Shimmer className="h-8 w-40 rounded-lg" />
+      <Shimmer className="h-32 w-full rounded-3xl" />
+      <Shimmer className="h-24 w-full rounded-3xl" />
+    </div>
+  );
+}
+
+/**
+ * Squelette de l'app entière : ce que rendent le SSR et le premier rendu navigateur, avant
+ * de savoir qui est connecté. Identique des deux côtés (ni `me`, ni heure locale).
+ */
+export function AppSkeleton() {
+  const t = useT("modules/mytime");
+  return (
+    <div className="mx-auto w-full max-w-md px-4 pt-3">
+      <div className="flex items-center justify-between pb-2">
+        <Shimmer className="h-5 w-20 rounded" />
+        <Shimmer className="h-8 w-36 rounded-full" />
+      </div>
+      <Shimmer className="mt-6 h-8 w-32 rounded-lg" />
+      <div className="mt-6">
+        <ActionCardSkeleton label={t("loading.data")} />
+      </div>
+    </div>
+  );
+}
+
 /** Lignes fantômes d'une liste de choix (pastille + nom), pour les menus du sélecteur. */
 export function OptionsSkeleton({ count = 4, label, badge = true }: { count?: number; label: string; badge?: boolean }) {
   return (

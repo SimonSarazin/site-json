@@ -1,16 +1,19 @@
 /**
  * Sélection de MyTime : l'organisation (« contexte », null = toutes), le
- * projet courant et l'un de ses jalons (null = tous), l'écran affiché. Chaque
- * visite s'ouvre sur l'organisation du site (Open Atlas sur open-atlas) ; seuls
- * le projet et son jalon sont mémorisés dans ce navigateur (simple confort,
- * relu avec prudence).
+ * projet courant et l'un de ses jalons (null = tous), l'écran affiché. Sur un
+ * site, chaque visite s'ouvre sur l'organisation du site (Open Atlas sur
+ * open-atlas) ; en app seule, sans organisation porteuse, sur « Tous les
+ * contextes ». Seuls le projet et son jalon sont mémorisés dans ce navigateur
+ * (simple confort, relu avec prudence).
  */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useHydrated } from "@/hooks/useHydrated";
-import { getServerData } from "@/modules/cagnotte/utils/dataTransform";
 import { useMyActions, useMyOrganizations, useMyProjectHours, useOrgDashboard, useProjectMilestones } from "../hooks/useMyTime";
-import type { MyTimeMilestone, MyTimeOrg, MyTimeProject, MyTimeTab } from "../types";
+import { record, str } from "../lib/coerce";
+import { toOrg, withSiteOrg, workedProjects } from "../lib/selection";
+import type { CompactSlot } from "@/modules/compact/types";
+import type { MyTimeMilestone, MyTimeOrg, MyTimeProject, MyTimeSlotTarget, MyTimeTab } from "../types";
 
 const STORAGE_KEY = "mytime:selection";
 
@@ -23,7 +26,9 @@ interface Stored {
 function readStored(): Stored {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Stored) : {};
+    // Écrit par une autre version de l'app, ou à la main : on ne garde que des chaînes.
+    const saved = record(raw ? JSON.parse(raw) : null);
+    return { projectId: str(saved.projectId) || null, milestoneId: str(saved.milestoneId) || null };
   } catch {
     return {};
   }
@@ -60,6 +65,14 @@ interface MyTimeContextValue {
   detailId: string | null;
   navigate: (tab: MyTimeTab) => void;
   openProject: (id: string | null) => void;
+  /** Panneau d'horaire ouvert sur cette tâche, avec son créneau actuel ; null : fermé. */
+  slot: MyTimeSlotEdit | null;
+  openSlot: (slot: MyTimeSlotEdit | null) => void;
+}
+
+export interface MyTimeSlotEdit {
+  target: MyTimeSlotTarget;
+  placement: CompactSlot | null;
 }
 
 const MyTimeContext = createContext<MyTimeContextValue | null>(null);
@@ -78,16 +91,9 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
   // choisie par défaut, même si `getOrganizations` ne la renvoie pas (super admin, pagination).
   const siteOrg = useMemo<MyTimeOrg | null>(() => {
     if (contextType !== "organizations" || !contextId) return null;
-    const data = getServerData(entity);
-    const raw = (entity ?? {}) as unknown as Record<string, unknown>;
-    return { id: contextId, name: String(raw.name ?? data.name ?? ""), image: String(raw.profilThumbImageUrl ?? data.profilThumbImageUrl ?? "") || null };
+    return toOrg(entity, contextId);
   }, [contextType, contextId, entity]);
-  const orgs = useMemo(() => {
-    const list = orgsQuery.data ?? [];
-    if (!siteOrg) return list;
-    const listed = list.find((o) => o.id === siteOrg.id);
-    return [{ ...siteOrg, name: siteOrg.name || listed?.name || "", image: siteOrg.image ?? listed?.image ?? null }, ...list.filter((o) => o.id !== siteOrg.id)];
-  }, [orgsQuery.data, siteOrg]);
+  const orgs = useMemo(() => withSiteOrg(orgsQuery.data ?? [], siteOrg), [orgsQuery.data, siteOrg]);
 
   // `undefined` : rien choisi dans cette visite — l'organisation du site ; le projet retenu
   // par le navigateur (lu une fois hydraté).
@@ -100,6 +106,9 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
   const [milestonePick, setMilestonePick] = useState<{ projectId: string; milestoneId: string | null } | undefined>(undefined);
   const [tab, setTab] = useState<MyTimeTab>("track");
   const [detailId, setDetailId] = useState<string | null>(null);
+  // Rendu par la coquille (MyTimeApp), hors des cartes : leur verre (`backdrop-filter`)
+  // enfermerait un panneau `fixed` dans leur boîte.
+  const [slot, setSlot] = useState<MyTimeSlotEdit | null>(null);
 
   const org = useMemo(() => {
     const id = orgChoice === undefined ? (siteOrg?.id ?? null) : orgChoice;
@@ -114,16 +123,7 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
     if (org) {
       return (dashboard.data?.projects ?? []).map((p) => ({ id: p.id, type: p.type, name: p.name, image: p.image }));
     }
-    // Toutes organisations : les projets où l'utilisateur a des actions ouvertes ou des heures.
-    const all = new Map<string, MyTimeProject>();
-    for (const a of actions.data ?? []) {
-      if (!all.has(a.parentId)) all.set(a.parentId, { id: a.parentId, type: a.parentType, name: a.parentName, image: null });
-    }
-    for (const h of hours.data ?? []) {
-      const known = all.get(h.id);
-      all.set(h.id, { id: h.id, type: known?.type ?? "projects", name: h.name || known?.name || "", image: h.image });
-    }
-    return [...all.values()].filter((p) => p.id).sort((a, b) => a.name.localeCompare(b.name));
+    return workedProjects(actions.data ?? [], hours.data ?? []);
   }, [org, dashboard.data, actions.data, hours.data]);
 
   const project = projects.find((p) => p.id === projectChoice) ?? projects[0] ?? null;
@@ -156,6 +156,7 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
 
   const navigate = useCallback((next: MyTimeTab) => {
     setDetailId(null);
+    setSlot(null);
     setTab(next);
     window.scrollTo({ top: 0 });
   }, []);
@@ -165,25 +166,35 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
     window.scrollTo({ top: 0 });
   }, []);
 
-  const value: MyTimeContextValue = {
-    orgs,
-    orgsLoading: orgsQuery.isLoading,
-    org,
-    setOrgId,
-    projects,
-    projectsLoading: org ? dashboard.isLoading : actions.isLoading || hours.isLoading,
-    project,
-    setProjectId,
-    milestones,
-    milestonesLoading: milestonesQuery.isLoading,
-    milestone,
-    setMilestoneId,
-    scope,
-    tab,
-    detailId,
-    navigate,
-    openProject,
-  };
+  const orgsLoading = orgsQuery.isLoading;
+  const projectsLoading = org ? dashboard.isLoading : actions.isLoading || hours.isLoading;
+  const milestonesLoading = milestonesQuery.isLoading;
+  // Référence stable : tous les écrans lisent ce contexte, un objet neuf à chaque rendu du
+  // provider les ferait tous re-rendre.
+  const value = useMemo<MyTimeContextValue>(
+    () => ({
+      orgs,
+      orgsLoading,
+      org,
+      setOrgId,
+      projects,
+      projectsLoading,
+      project,
+      setProjectId,
+      milestones,
+      milestonesLoading,
+      milestone,
+      setMilestoneId,
+      scope,
+      tab,
+      detailId,
+      navigate,
+      openProject,
+      slot,
+      openSlot: setSlot,
+    }),
+    [orgs, orgsLoading, org, setOrgId, projects, projectsLoading, project, setProjectId, milestones, milestonesLoading, milestone, setMilestoneId, scope, tab, detailId, navigate, openProject, slot],
+  );
 
   return <MyTimeContext.Provider value={value}>{children}</MyTimeContext.Provider>;
 }
