@@ -1385,6 +1385,11 @@ const CsvButtonConfigSchema = z.object({
   separator: z.string().default(";"),
   filename: z.string().optional(),
   columns: z.array(CsvColumnSchema).optional(),
+  /** Bouton réservé aux admins du site (même règle que `addButton`). Opt-in, défaut `false`. */
+  adminOnly: z.boolean().optional(),
+  /** Champs chargés EN PLUS des `baseParams.defaultFields`, au seul moment de l'export (ex. contacts :
+   *  pas envoyés à chaque visiteur de la liste). Sans effet si la liste n'a pas de `defaultFields`. */
+  fields: z.array(z.string()).optional(),
 }).optional();
 
 export type CsvButtonConfig = z.infer<typeof CsvButtonConfigSchema>;
@@ -1887,6 +1892,23 @@ export const UsageFilterSchema = z.object({
   });
 export type UsageFilterConf = z.infer<typeof UsageFilterSchema>;
 
+/**
+ * Filtre « À partir du » du bandeau (OPT-IN, CDC parents62) : une seule date, même rangée que les
+ * dropdowns. Écrit dans `searchByFields[id]` sous la forme `{ field, type:"dateRange", value:{start} }`
+ * (cf. `lib/filterToggles.ts#setDateRange`) — traduit par `searchByFieldsToQuery` en `filters[field].$gt`
+ * (SEUL opérateur date converti par le backend, `SearchNew::getQueries`/`searchFilters`), donc filtre la
+ * liste à l'écran ET l'export PDF agenda de la même façon que `territoire`/`public`/`theme`.
+ */
+export const DateFilterSchema = z.object({
+  /** Param d'URL (`?<id>=`) et clé `searchByFields` — distinct des `id` de `dropdownFilters`. */
+  id: z.string(),
+  /** Champ Mongo filtré. Défaut `startDate`. */
+  field: z.string().optional(),
+  /** Libellé du champ dans le bandeau (« À partir du »). */
+  label: LocalizedString,
+});
+export type DateFilterConf = z.infer<typeof DateFilterSchema>;
+
 // Props partagées entre le type canonique `searchHeader` et son alias.
 const SearchHeaderProps = z.object({
   /** Fond du bandeau. Défaut : le dégradé du thème (`--gradient-section`). `page-accent` = l'aplat de
@@ -1923,6 +1945,8 @@ const SearchHeaderProps = z.object({
   slotFilter: SlotFilterSchema.optional(),
   /** Filtre « statut d'ouverture », à côté du filtre créneau — cf. {@link UsageFilterSchema}. */
   usageFilter: UsageFilterSchema.optional(),
+  /** Filtre « À partir du », même rangée que les dropdowns — cf. {@link DateFilterSchema}. */
+  dateFilter: DateFilterSchema.optional(),
   buttons: z.array(ActionButtonSchema).optional(),
   showSearch: z.boolean().optional(),
   searchPlaceholder: LocalizedString.optional(),

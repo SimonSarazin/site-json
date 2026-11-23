@@ -14,7 +14,14 @@
 > [Composants média](../doc/33-media-components.md) · [Module Admin](../doc/30-module-admin.md).
 > Slug : `parents62` avec **s** est abandonné (cf. §1).
 
-Dernière mise à jour : **2026-11-10** — reprise éditoriale `/reseau`/`/equipe`/`/charte` sur PDF de
+Dernière mise à jour : **2026-11-20** — export PDF agenda : le filtre « Villes » (`filter`) et le résumé
+des filtres actifs sous le titre du PDF (`filterLabels`) sont tous deux opérationnels de bout en bout
+(backend + SDK `1.0.209` + front) — détail §9novodecies bis.
+
+**2026-11-17** — libellé du menu « Du REAAP au Réseau Parentalité » aligné sur
+« Le Réseau parentalité » — détail §9novodecies.
+
+**2026-11-10** — reprise éditoriale `/reseau`/`/equipe`/`/charte` sur PDF de
 relecture client, page « Nos champs d'actions » retirée, retrait du bloc CAF sur `/equipe` — détail
 §9novodecies.
 
@@ -5554,6 +5561,10 @@ en totalité** — les nouvelles adhésions à la Charte sont temporairement sus
 REAAP/CLAS/LAEP) ainsi que son entrée de nav (sous « Le Réseau parentalité »). Aucun autre lien interne
 ne pointait vers `/champs-actions` (vérifié par recherche texte et par l'audit `lien-mort`).
 
+**Libellé du menu (17/11)** : l'entrée de nav du dropdown « Le Réseau parentalité » pointant vers
+`/reseau` portait encore l'ancien intitulé « Du REAAP au Réseau Parentalité » (`header.nav[0].children[0].label`),
+resté en décalage avec le renommage de page du 10/11 ci-dessus. Alignée sur **« Le Réseau parentalité »**.
+
 | Gate | Résultat |
 |---|---|
 | `config:validate` | ✅ 50 pages / 174 sections (49/169 à mi-lot, le temps de retrouver la page `/equipe`) |
@@ -5561,6 +5572,78 @@ ne pointait vers `/champs-actions` (vérifié par recherche texte et par l'audit
 | `tests/preflight/` | ✅ 920/928 passés (8 skip), recette `page-editoriale` (config-assistant) resynchronisée avec la nouvelle séquence de sections de `/reseau` |
 | `typecheck` | ✅ |
 | Vérification navigateur réelle | ⬜ à faire : `/reseau`, `/equipe`, `/charte`, disparition de `/champs-actions` |
+
+## 9novodecies bis. Export PDF agenda : filtre « Villes » enfin pris en compte (19/11)
+
+**Rappel du blocage** : le filtre « Villes » de `/agenda` (champ Mongo nested `address.addressLocality`)
+n'était jamais transmis à l'export PDF (`AGENDA_GET_PDF`) — PHP remplace les points par des underscores
+dans les clés `$_GET` top-level, donc un paramètre `address.addressLocality=…` ne matchait jamais le
+vrai champ côté `GetPdfAction.php`. Documenté dans `Document de spécification — Filtre « Villes »
+absent de l'export PDF agenda (backend communecter).md` (racine du monorepo) : solution retenue, un
+paramètre dédié `filter[address.addressLocality][]=…` en notation tableau PHP, qui échappe au mangling
+(seules les clés de variable top-level sont sanitizées, pas les clés de tableau internes) — écartant
+sciemment la réparation naïve « remplacer `_` par `.` », ambiguë dès qu'un champ Mongo top-level est
+légitimement en `snake_case`.
+
+**19/11 : backend déployé, mais le filtre restait sans effet** — remonté par le réseau. Diagnostic :
+le backend (`GetPdfAction.php`) lit bien `$_GET['filter']`, mais **rien côté `site-json` n'envoyait ce
+paramètre** — `agendaPdfExportParams.ts` se contentait d'EXCLURE les champs pointés (comportement du
+09/11, cf. §9quinquadragies), jamais mis à jour pour les router vers `filter` une fois le backend prêt.
+Le SDK (`cocolight-api-client`) ne déclarait pas non plus ce paramètre dans le schéma AJV de
+`AGENDA_GET_PDF` (`additionalProperties: {type:"string"}` l'aurait rejeté comme objet).
+
+**Correctif, deux côtés** :
+- **`cocolight-api-client`** : nouvelle propriété `filter` (objet, `additionalProperties: {type:"array",
+  items:{type:"string"}}`) sur le schéma de requête (`endpoints-copie.json`), répercutée dans
+  `src/api/EndpointApi.types.ts`/`src/endpoints.module.ts`/`types/api/EndpointApi.types.d.ts`. Nouveau
+  test unitaire (`tests/unit/link-roles.test.ts`) : le schéma déclare `filter`, et axios sérialise bien un
+  objet `{ "address.addressLocality": [...] }` passé en `params` sans intervention du SDK (notation
+  tableau native). Publié en `1.0.209` (commit `9f6447b`).
+- **`site-json`** : `agendaPdfExportParams.ts` route désormais tout champ pointé vers un nouveau
+  paramètre `nestedFields` → `filter` (au lieu de le jeter) ; `Agenda.tsx` scinde les facettes actives
+  en `activeExportFilters`/`activeExportNestedFilters` selon la présence d'un point ; `useAgendaPdfExport`
+  répercute `nestedFields` jusqu'au SDK. Tests (`agendaPdfExportParams.test.ts`) étendus pour ce
+  routage.
+
+| Gate | Résultat |
+|---|---|
+| `typecheck` (site-json) | ✅ |
+| `test:unit` ciblé (`src/modules/agenda`) | ✅ 76/76 |
+| `test:unit` ciblé (`cocolight-api-client`, `link-roles.test.ts`) | ✅ 18/18 |
+| `eslint` (fichiers touchés) | ✅ 0 erreur, 2 warnings PRÉ-EXISTANTS sans rapport (mémoisation manuelle de `Agenda.tsx:104`, déjà `eslint-disable-line`) |
+| `config:validate` | ✅ 50 pages / 174 sections |
+| Vérification navigateur réelle contre le backend déployé | ✅ faite le 20/11 (Playwright + backend/Mongo locaux) : `/agenda?ville=arras` → PDF reçu, programme vide (aucun événement à Arras dans les données de dev — confirmé par comparaison avec l'export sans filtre, qui liste des événements à Liévin/Bully-les-Mines/Loos-en-Gohelle) |
+
+**Même jour, demande complémentaire : afficher les filtres actifs sous le titre du PDF** — ex. sous
+« parent62 », « Territoires : Arrageois · Villes : Lille, Arras ». Backend déployé (`GetPdfAction.php`
+calcule `$context['activeFilters']` depuis `filterLabels[champ]=Libellé`, `pdf.php` l'affiche sous le
+titre) — cf. `Document de spécification — Filtres actifs affichés sous le titre du PDF imprimable de
+l'agenda (backend communecter).md`.
+
+**Câblage front PRÉPARÉ À L'AVANCE** (comme `filter`, pour ne pas revivre l'aller-retour du 19/11 où le
+SDK avait été mis à jour sans que `site-json` envoie quoi que ce soit) :
+- `PageFiltersContext` (`contexts/pageFilters.ts`) gagne `fieldLabels: Record<string,string>` +
+  l'action `setFieldLabels` (MERGE, jamais remplacement — plusieurs filtres d'un même `searchHeader`
+  posent chacun leur bout de la map au même effet de montage).
+- `SearchHeaderSection.tsx` : un nouvel effet de montage pose `fieldLabels[field] = t(label)` pour
+  chaque `dropdownFilters[]` qui porte un `field`, et pour `dateFilter` (`field ?? "startDate"`) — la
+  SEULE source de ces libellés est la config déjà déclarée pour l'affichage à l'écran, rien de
+  dupliqué.
+- `Agenda.tsx` : nouveau `activeExportLabels` (lit `fieldLabels`, ne garde que les champs réellement
+  actifs à l'export + `startDate`), transmis à `exportPdf({ ..., labels: activeExportLabels })`.
+- `agendaPdfExportParams.ts`/`useAgendaPdfExport.ts` : nouveau paramètre `labels` → routé en
+  `filterLabels` (même mécanique que `filter`/`nestedFields`).
+- SDK : `AGENDA_GET_PDF.filterLabels` (objet, `additionalProperties: {type:"string"}`), test étendu dans
+  `link-roles.test.ts`. Publié avec `filter` dans la même version `1.0.209`.
+
+| Gate | Résultat |
+|---|---|
+| `typecheck` (site-json) | ✅ |
+| `test:unit` ciblé (`src/modules/agenda`, `src/modules/search`) | ✅ 1182/1182 |
+| `test:unit` ciblé (`cocolight-api-client`, `link-roles.test.ts`) | ✅ 18/18 |
+| `eslint` (fichiers touchés) | ✅ 0 erreur, mêmes 2 warnings pré-existants sans rapport |
+| `config:validate` | ✅ 50 pages / 174 sections |
+| Vérification navigateur réelle | ✅ faite le 20/11 : export avec filtre Villes actif → PDF affiche « Parent 62 / Villes : Arras » sous le titre |
 
 ## 10. Checklist d'avancement
 
@@ -5733,6 +5816,9 @@ le `/admin` du blog parent62 en dépend). Le **1.0.168** (mergé le 24/07) avait
 local du 20/07 ne contient que `article`) ; whitelist audio `Document.php` (demande 5) ; opérateurs
 `$gte`/`$lt`/`$lte` dans `SearchNew::getQueries` (demande 6, borne de fin des dates) ; liste `ages`
 attendue par le test parole ; périmètre `prepData`/`validategroup`.
+
+**19/11 : `filter`/`filterLabels` sur `AGENDA_GET_PDF`** (export PDF agenda, filtre « Villes » + libellés
+des filtres actifs) — cf. §9novodecies bis. Publié en `1.0.209` (commit `9f6447b`).
 
 ---
 
