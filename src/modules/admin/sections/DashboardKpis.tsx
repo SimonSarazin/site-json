@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useT } from "@/hooks/useT";
 import NavLink from "@/components/layout/NavLink";
+import { classifyHref } from "@/lib/linkKind";
 import { useEntityMembers } from "@/modules/profil/hooks/useMembersQuery";
 import { useSearchAllResults } from "@/modules/search/hooks/useSearchAllResults";
 import "@/modules/admin/i18n";
@@ -135,12 +136,21 @@ function KpiAnalyticsTile({ kpi }: { kpi: AdminDashboardKpi }) {
 /** Tuile de pur raccourci (`linkTo`), sans métrique — cf. le commentaire du schéma. */
 function KpiLinkTile({ kpi }: { kpi: AdminDashboardKpi }) {
   const tAdmin = useT("modules/admin");
+  // `linkTo: z.string()` (requis au schéma) ne protège pas au runtime : la config JSON n'est
+  // jamais parsée par Zod (cf. CLAUDE.md). `KpiTileShell` ne pose déjà le `NavLink` que si
+  // `linkTo` est VRAI (truthy) ; `classifyHref` écarte en plus un lien « inerte » (vide/`#`),
+  // sinon la tuile promettait « Ouvrir → » sans que le clic ne mène nulle part.
+  const hasUsableLink = Boolean(kpi.linkTo) && classifyHref(kpi.linkTo) !== "inert";
   return (
     <KpiTileShell kpi={kpi} fallbackIcon={<ArrowRight className="h-4 w-4 text-muted-foreground" />}>
-      <p className="flex items-center gap-1 text-sm font-medium text-primary">
-        {tAdmin("DashboardKpis.openLink")}
-        <ArrowRight className="h-3.5 w-3.5" />
-      </p>
+      {hasUsableLink ? (
+        <p className="flex items-center gap-1 text-sm font-medium text-primary">
+          {tAdmin("DashboardKpis.openLink")}
+          <ArrowRight className="h-3.5 w-3.5" />
+        </p>
+      ) : (
+        <p className="text-sm text-muted-foreground">{tAdmin("DashboardKpis.noLink")}</p>
+      )}
     </KpiTileShell>
   );
 }
