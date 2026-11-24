@@ -50,6 +50,11 @@ export interface ActionMutationContext {
    * autre entrée que `funding-envelope` (même rôle que sur `MilestoneMutationContext`).
    */
   extraInvalidate?: QueryKey[];
+  /**
+   * Appelé après chaque écriture tentée, réussie ou non (un échec peut être partiel) : l'hôte
+   * qui relit ses caches une fois, à la fermeture de la modale, sait qu'il y a lieu de le faire.
+   */
+  onWritten?: () => void;
   /** « compact » : `set_status` garde les dates de l'action, et une clôture se date sur l'échéance passée. */
   statusSource?: "compact";
 }
@@ -120,7 +125,11 @@ export function createActionMutation<TParams = void, TData = void>(
     return useMutationWithToast<TData, TParams>({
       mutationFn: async (params) => {
         const resolved = resolveContextOrThrow(ctx, queryClient);
-        return await config.action(resolved, params);
+        try {
+          return await config.action(resolved, params);
+        } finally {
+          ctx.onWritten?.();
+        }
       },
       namespace: "modules/cagnotte",
       successKey: config.i18n.successKey,

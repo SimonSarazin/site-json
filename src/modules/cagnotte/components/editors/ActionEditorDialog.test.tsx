@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import type { ReactElement, ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { EntityTypes, User } from "@communecter/cocolight-api-client";
 import { calculateCagnottePermissions } from "@/modules/cagnotte/permissions/calculators/cagnotte";
 
@@ -80,8 +82,15 @@ function setAccess(roles: { admin?: boolean; member?: boolean } = {}) {
 
 const lastEditProps = () => mocks.editProps.mock.lastCall?.[0];
 
+let queryClient: QueryClient;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+);
+const render = (ui: ReactElement) => rtlRender(ui, { wrapper });
+
 beforeEach(() => {
   vi.clearAllMocks();
+  queryClient = new QueryClient();
   mocks.actions = {};
   setAccess();
 });
@@ -192,6 +201,44 @@ describe("ActionEditorDialog — édition", () => {
   it("fermée : ne rend rien", () => {
     const { container } = render(<ActionEditorDialog open={false} onOpenChange={vi.fn()} projectId="p1" />);
     expect(container.innerHTML).toBe("");
+  });
+});
+
+describe("ActionEditorDialog — caches de l'hôte relus à la fermeture", () => {
+  const host = [["compact"]];
+
+  it("les gestes ne relisent que l'action ; l'hôte, une fois, à la fermeture", () => {
+    mocks.actions.a1 = { id: "a1", serverData: { name: "Libre", creator: "u1" } };
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const { rerender } = render(
+      <ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" closeInvalidate={host} />,
+    );
+    const ctx = lastEditProps().actionCtx;
+    expect(ctx.extraInvalidate).toEqual([["cagnotte-action-entity", "a1"]]);
+
+    ctx.onWritten();
+    ctx.onWritten();
+    expect(invalidate).not.toHaveBeenCalled();
+
+    rerender(<ActionEditorDialog open={false} onOpenChange={vi.fn()} projectId="p1" actionId="a1" closeInvalidate={host} />);
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["compact"] });
+  });
+
+  it("rien d'écrit : rien de relu ; une autre action ouverte à la place relit pour la précédente", () => {
+    mocks.actions.a1 = { id: "a1", serverData: { name: "Libre", creator: "u1" } };
+    mocks.actions.a2 = { id: "a2", serverData: { name: "Autre", creator: "u1" } };
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const { rerender } = render(
+      <ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" closeInvalidate={host} />,
+    );
+
+    rerender(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a2" closeInvalidate={host} />);
+    expect(invalidate).not.toHaveBeenCalled();
+
+    lastEditProps().actionCtx.onWritten();
+    rerender(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" closeInvalidate={host} />);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["compact"] });
   });
 });
 

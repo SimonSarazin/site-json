@@ -1,6 +1,7 @@
 /**
  * Modales d'action et de jalon du tableau de bord : champs de la config, caches compact rafraîchis
- * après chaque écriture ; la création propose le jalon et la personne filtrés.
+ * après l'écriture (à la fermeture pour l'éditeur d'action) ; la création propose le jalon et la
+ * personne filtrés.
  */
 import { useMemo } from "react";
 import type { QueryKey } from "@tanstack/react-query";
@@ -31,7 +32,11 @@ const DOCKED_EDITORS = {
   finance: DOCKED_FINANCE_EDITOR,
 } as const;
 
-/** Tableau de bord, listes d'actions et pastilles d'en-tête (`useCompactDashboard`, `useCompactHeader`). */
+/**
+ * Tableau de bord, listes d'actions et pastilles d'en-tête (`useCompactDashboard`, `useCompactHeader`) :
+ * une dizaine de requêtes. L'éditeur d'action les relit une fois, à sa fermeture (`closeInvalidate`),
+ * pas à chaque coche, candidature ou ligne : celles-là ne relisent que l'action qu'il affiche.
+ */
 const COMPACT_INVALIDATE: QueryKey[] = [COMPACT_QUERY_KEYS.ALL_PREFIX()];
 
 interface CompactActionDialogsProps {
@@ -91,7 +96,7 @@ export function CompactActionDialogs({ modal, onClose, fields, people, closingGu
         defaultTimeSpent={creation?.timeSpent}
         defaultStatus={creation?.status}
         features={features}
-        extraInvalidate={COMPACT_INVALIDATE}
+        closeInvalidate={COMPACT_INVALIDATE}
         people={peopleById}
         contentClassName={dock ? DOCKED_EDITORS[dock] : undefined}
         docked={!!dock}

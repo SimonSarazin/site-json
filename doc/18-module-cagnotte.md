@@ -58,7 +58,7 @@ src/modules/cagnotte/
 ├── actions/mutations/
 │   ├── milestone.ts                    # Factory createMilestoneMutation + 5 mutations (Create/Edit/Close/Restore/Delete)
 │   ├── action.ts                       # Factory createActionMutation<TParams, TData> + 6 mutations (incl. useCreateAction, useLeaveAction)
-│   ├── action.test.tsx                 # Ordre des écritures (useEditAction), création sans jalon, extraInvalidate
+│   ├── action.test.tsx                 # Ordre des écritures (useEditAction), création sans jalon, extraInvalidate, onWritten
 │   └── index.ts
 │
 ├── components/
@@ -575,12 +575,14 @@ Avantages :
 
 ```ts
 MilestoneMutationContext = { api: Api | null, rawEnvelope: unknown, projectId: string, answerId: string, docs?, extraInvalidate?, projectOnly? }
-ActionMutationContext    = { api: Api | null, project: Project | null, projectId: string, extraInvalidate? }
+ActionMutationContext    = { api: Api | null, project: Project | null, projectId: string, extraInvalidate?, onWritten?, statusSource? }
 ```
 
 `extraInvalidate` : clés que l'hôte fait invalider EN PLUS de `funding-envelope` (caches qui relisent
 actions ou paliers par une autre entrée, ex. `["compact"]`). Déclarées sur le contexte et non dans le
 `onSuccess` de `mutate()`, que React Query saute quand l'observateur n'a plus d'abonné.
+`onWritten` (actions) : appelé après chaque écriture tentée, réussie ou non (un échec peut être
+partiel) ; c'est par lui que `ActionEditorDialog` sait s'il doit relire `closeInvalidate`.
 
 `ActionMutationContext.project` est l'entité `Project` du SDK Cocolight (depuis 1.0.130), nécessaire pour accéder à `project.action()`. Récupéré et injecté par `ActionsSection` qui charge le projet courant. `ActionMutationContext.api` est passé en plus de `project` car `ResolvedActionContext` expose un `queryClient` pour les mutations composites.
 
@@ -840,7 +842,7 @@ saisie `data-inline-edit` l'annule sans fermer la modale.
 `components/editors/` — des modales qu'un hôte ouvre avec des **identifiants**, sans câblage :
 
 ```tsx
-<ActionEditorDialog open onOpenChange projectId actionId? defaultMilestoneId? defaultContributors? features? extraInvalidate? people? onCreated? onDeleted? closingGuard? completeAction? statusSource? initialView? />
+<ActionEditorDialog open onOpenChange projectId actionId? defaultMilestoneId? defaultContributors? features? extraInvalidate? closeInvalidate? people? onCreated? onDeleted? closingGuard? completeAction? statusSource? initialView? />
 <MilestoneEditorDialog open onOpenChange projectId milestoneId? extraInvalidate? onSaved? />
 ```
 
@@ -866,7 +868,11 @@ saisie `data-inline-edit` l'annule sans fermer la modale.
   backend) ; sous-tâches saisies ajoutées après la création, avec `perms.currentUserId` pour auteur ;
   `onCreated({actionId, status})`, puis la modale se ferme.
 - **Invalidations** : `extraInvalidate` de l'hôte + l'action (`ACTION_ENTITY_PREFIX`) ; pour un jalon,
-  + l'entité projet (`PROJECT_ENTITY_PREFIX`) et les dépenses de la réponse liée.
+  + l'entité projet (`PROJECT_ENTITY_PREFIX`) et les dépenses de la réponse liée. `closeInvalidate`
+  (action) : caches de l'hôte relus **une fois**, quand la modale se ferme (enregistrer, supprimer et
+  créer ferment aussi) ou passe à une autre action, et seulement si elle a écrit (`onWritten`). Pour
+  un hôte coûteux à relire : compact y passe `["compact"]`, une dizaine de requêtes, qu'une coche,
+  une candidature ou une ligne relisaient sinon à chaque clic.
 - **Hôtes** et liste des champs :
 
   | Hôte | Composant | Champs |

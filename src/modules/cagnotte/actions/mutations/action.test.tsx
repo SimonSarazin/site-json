@@ -262,6 +262,23 @@ describe("useEditAction — ordre des écritures", () => {
     expect(spy).toHaveBeenCalledWith({ queryKey: ["funding-envelope"] });
     expect(spy).toHaveBeenCalledWith({ queryKey: ["compact"] });
   });
+
+  it("prévient l'hôte de l'écriture, réussie ou non (un échec peut être partiel)", async () => {
+    const { action } = actionMock();
+    const onWritten = vi.fn();
+    const { result } = renderHook(() => useEditAction({ ...ctxFor(action), onWritten }), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ actionId: "act-1", updates: { name: "X" } });
+    });
+    expect(onWritten).toHaveBeenCalledTimes(1);
+
+    action.save.mockRejectedValueOnce(new Error("refus"));
+    await act(async () => {
+      await result.current.mutateAsync({ actionId: "act-1", updates: { name: "Y" } }).catch(() => undefined);
+    });
+    expect(onWritten).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("useCreateAction — jalon facultatif", () => {

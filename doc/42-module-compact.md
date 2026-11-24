@@ -96,7 +96,7 @@ Aucune clé n'est invalidée seule ; les écritures passent par ces préfixes :
 
 | Préfixe | Invalidé par |
 |---|---|
-| `ALL_PREFIX()` | `usePledge`, `usePayFinancer`, `useValidateMyPayment`, `usePayMilestone` (sauf `PAYOUT`), `MilestoneBatchDialog`, les modales d'action et de jalon (`extraInvalidate`), et `invalidateActionWrite` (ci-dessous) |
+| `ALL_PREFIX()` | `usePledge`, `usePayFinancer`, `useValidateMyPayment`, `usePayMilestone` (sauf `PAYOUT`), `MilestoneBatchDialog`, la modale de jalon (`extraInvalidate`), la modale d'action une fois à sa fermeture si elle a écrit (`closeInvalidate` : ses coches, candidatures et lignes ne relisent que l'action), et `invalidateActionWrite` (ci-dessous) |
 | `PAYOUT_PREFIX()` | Écarté de l'invalidation après un paiement de jalon |
 | `CAGNOTTE_QUERY_KEYS.ACTION_ENTITY_PREFIX(actionId)` | `invalidateActionWrite` |
 

@@ -189,7 +189,7 @@ describe("CompactDashboard — actionEditor actif", () => {
         projectId: "p1",
         actionId: "a1",
         features: { milestone: true, dates: true, status: true },
-        extraInvalidate: [["compact"]],
+        closeInvalidate: [["compact"]],
         people: { u1: { name: "Tibor", image: undefined } },
       }),
     );

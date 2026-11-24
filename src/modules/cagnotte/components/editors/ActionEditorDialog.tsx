@@ -5,8 +5,8 @@
  * rechargement pendant la saisie ne l'efface pas.
  */
 import "@/modules/cagnotte/i18n";
-import { useMemo, useState } from "react";
-import type { QueryKey } from "@tanstack/react-query";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import type { Action, Project } from "@communecter/cocolight-api-client";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { useCocolight } from "@/hooks/useCocolight";
@@ -61,6 +61,12 @@ export interface ActionEditorDialogProps {
   features?: ActionDialogFeatures;
   /** Caches de l'hôte à rafraîchir après chaque écriture. */
   extraInvalidate?: QueryKey[];
+  /**
+   * Caches de l'hôte relus une seule fois, à la fermeture (enregistrer, supprimer et créer
+   * ferment aussi), et seulement si la modale a écrit : coches, candidatures et lignes ne relisent
+   * alors que l'action. Pour un hôte coûteux à relire (compact : une dizaine de requêtes).
+   */
+  closeInvalidate?: QueryKey[];
   people?: EditorPeople;
   /** Après création (statut validé compris) ; la modale se ferme ensuite. */
   onCreated?: (result: { actionId: string; status: "todo" | "done" }) => void;
@@ -96,6 +102,7 @@ function ActionEditorSession({
   defaultStatus,
   features = DEFAULT_ACTION_FEATURES,
   extraInvalidate,
+  closeInvalidate,
   people,
   onCreated,
   onDeleted,
@@ -115,6 +122,20 @@ function ActionEditorSession({
   const actionQuery = useActionEntity(project, currentId);
   const close = () => onOpenChange(false);
 
+  // `closeInvalidate` : relu au démontage de la session (fermeture, ou autre action ouverte à la
+  // place), si une mutation de la modale a écrit entre-temps.
+  const queryClient = useQueryClient();
+  const written = useRef(false);
+  const markWritten = useCallback(() => {
+    written.current = true;
+  }, []);
+  const flushHost = useEffectEvent(() => {
+    if (!written.current) return;
+    written.current = false;
+    for (const queryKey of closeInvalidate ?? []) void queryClient.invalidateQueries({ queryKey });
+  });
+  useEffect(() => () => flushHost(), []);
+
   const hostInvalidate = useMemo(() => extraInvalidate ?? [], [extraInvalidate]);
   const actionCtx = useMemo<ActionMutationContext>(
     () => ({
@@ -122,9 +143,10 @@ function ActionEditorSession({
       projectId,
       project,
       extraInvalidate: [...hostInvalidate, CAGNOTTE_QUERY_KEYS.ACTION_ENTITY_PREFIX(currentId || null)],
+      onWritten: markWritten,
       ...(statusSource ? { statusSource } : {}),
     }),
-    [api, projectId, project, hostInvalidate, currentId, statusSource],
+    [api, projectId, project, hostInvalidate, currentId, markWritten, statusSource],
   );
 
   const title = String(

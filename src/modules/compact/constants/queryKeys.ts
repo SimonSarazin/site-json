@@ -24,7 +24,8 @@ export const COMPACT_QUERY_KEYS = {
    * Consommateurs invalidants : `usePledge`, `usePayFinancer`, `useValidateMyPayment`,
    *   `usePayMilestone` (sauf `PAYOUT`), `MilestoneBatchDialog`, et `invalidateActionWrite`
    *   (`useCompleteAction`, `useMoveSlot`, `useRemoveSlot`), qui relit aussi l'éditeur accosté ;
-   *   les éditeurs d'action et de jalon ouverts par `CompactActionDialogs` (`extraInvalidate`).
+   *   l'éditeur de jalon (`extraInvalidate`) et l'éditeur d'action, une fois à sa fermeture
+   *   (`closeInvalidate`), ouverts par `CompactActionDialogs`.
    */
   ALL_PREFIX: () => ["compact"] as const,
 
