@@ -241,6 +241,7 @@ export default function CommunDetailEditorial({ vm }: CommunDetailViewProps) {
                     {...project.actions}
                     selectedMilestoneId={milestoneFilter}
                     onSelectMilestone={selectMilestone}
+                    showTimeline={vm.planning}
                   />
                 )}
               </ProjectPhaseSection>
@@ -270,6 +271,7 @@ export default function CommunDetailEditorial({ vm }: CommunDetailViewProps) {
                     <CommunFinancingSection
                       {...funding.section}
                       layout="list"
+                      showTimeline={vm.planning}
                       renderMilestoneDiscussion={({ lineKey, name }) => (
                         <CommunMilestoneDiscussionButton answerId={vm.discussion.answerId} lineKey={lineKey} name={name} compact />
                       )}

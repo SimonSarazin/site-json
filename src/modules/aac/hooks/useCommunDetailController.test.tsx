@@ -55,6 +55,7 @@ vi.mock("./useAacDetailSections", () => ({
   useAacDetailSections: () => ({ sections: [], isLoading: false }),
   useAacGallerySubKey: () => null,
   useAacDemoBlocks: () => false,
+  useAacPlanningEnabled: () => false,
 }));
 
 const { useCommunDetailController } = await import("./useCommunDetailController");

@@ -21,7 +21,7 @@ import { COMMUN_RAW_DEPENSES_QUERY_KEY } from "./useCommunRawDepenses";
 import { useAacFundingResource } from "./useAacFundingResource";
 import { useCommunFundingHost } from "./useCommunFundingHost";
 import { useCommunFundingContext } from "./useCommunFundingContext";
-import { useAacDemoBlocks, useAacDetailSections, useAacGallerySubKey } from "./useAacDetailSections";
+import { useAacDemoBlocks, useAacDetailSections, useAacGallerySubKey, useAacPlanningEnabled } from "./useAacDetailSections";
 import { useAacFormMeta, useAacFormParams } from "./useAacFormMeta";
 import { useCommunProjectEntityQuery } from "./useCommunProjectEntity";
 import { editorIdsOf, readCommunEditors, resolveEditorsQuestion } from "../lib/communEditors";
@@ -120,6 +120,8 @@ export interface CommunDetailReadyVM extends CommunDetailBaseVM {
     gallery: { images: GalleryImage[] } | null;
     /** Blocs de démonstration de l'interface (`config.aac.detail.demoBlocks`), faux par défaut. */
     demoBlocks: boolean;
+    /** Frise de période des paliers datés (`config.aac.detail.planning`), vrai par défaut. */
+    planning: boolean;
     /**
      * Indicateurs d'impact (`lib/communImpact.ts`), non nuls, dans l'ordre d'affichage ; lus par les
      * interfaces qui les affichent (`editorial`). `isLoading` : phase ou projet lié en résolution.
@@ -238,6 +240,7 @@ export function useCommunDetailController(): CommunDetailVM {
         useAacDetailSections(formId ?? null);
     const gallerySubKey = useAacGallerySubKey();
     const demoBlocks = useAacDemoBlocks();
+    const planningEnabled = useAacPlanningEnabled();
 
     // Question qui alimente `links.canEdit` (`addToLinks`), si le formulaire en déclare une.
     // Même entrée de cache que `useAacConfig`.
@@ -478,6 +481,7 @@ export function useCommunDetailController(): CommunDetailVM {
         isProseLoading: isDetailSectionsLoading,
         gallery: gallerySubKey ? { images: galleryImages } : null,
         demoBlocks,
+        planning: planningEnabled,
         impact: { items: impactItems, isLoading: isImpactLoading },
         actions: {
             api,

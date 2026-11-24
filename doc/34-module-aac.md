@@ -623,6 +623,16 @@ les jalons, choisir un palier fait défiler la page jusqu'à elles quand elles s
 props, les deux listes restent sans filtre. Les actions terminées sont masquées par défaut :
 l'interrupteur « Masquer les terminées (n) », état local de `CommunActionsFeed`, les réaffiche.
 
+**Frise des paliers** (interface `editorial`), **active par défaut** ; **`config.aac.detail.planning:
+false`** la coupe (lu `!== false`, `vm.planning`). La période propre de chaque palier (ses deux dates,
+`oceco.milestones[]`) s'affiche sur une frise commune, sous chaque ligne de « Dépenses engagées » (onglet
+« Financement ») et de la liste des jalons (« Passage à l'action ») : `showTimeline` de
+`CommunFinancingSection` et `CommunMilestonesList`, `hooks/useCommunMilestoneSpans.tsx`,
+`lib/communPlanning.ts` (`buildMilestoneTimeline`), `cagnotte/planning/components/MilestoneSpanStrip.tsx`.
+Rien n'est déduit : un palier sans ses deux dates n'a pas de frise. Une échelle pour les paliers en cours,
+une autre pour les clos ; dates en infobulle ; condition `canManageActions` (un projet lié) ; côté client
+seulement.
+
 **Actualités et agenda** (onglet « Actus et agenda » de l'interface `editorial`). Ils sont ceux du
 **projet lié** au commun, donc rendus en phase `project` seulement (`vm.objectives.news` /
 `.agenda`, `{ projectId }`) :

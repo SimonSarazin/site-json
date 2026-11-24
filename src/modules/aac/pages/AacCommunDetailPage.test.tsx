@@ -177,6 +177,7 @@ vi.mock("../hooks/useAacDetailSections", () => ({
   useAacDetailSections: () => ({ sections: detailSections, isLoading: isDetailSectionsLoading }),
   useAacGallerySubKey: () => null,
   useAacDemoBlocks: () => false,
+  useAacPlanningEnabled: () => false,
 }));
 // La question liée aux contributeurs à l'édition se résout par la même entrée de cache que la
 // config : sans formulaire déclaré ici, aucune question.
