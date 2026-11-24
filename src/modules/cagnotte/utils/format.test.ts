@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const { mockI18n } = vi.hoisted(() => ({ mockI18n: { language: "fr" } }));
 vi.mock("@/i18n", () => ({ default: mockI18n }));
 
-import { formatCurrency, formatDate, formatNumber, formatTime, initials } from "./format";
+import { formatCurrency, formatDate, formatNumber, formatNumericDate, formatTime, initials } from "./format";
 
 describe("initials", () => {
   it("extrait les initiales de 'Jean Dupont' → 'JD'", () => {
@@ -80,6 +80,13 @@ describe("formatNumber", () => {
     const result = formatNumber(-42);
     expect(result).toContain("42");
     expect(result.startsWith("-") || result.startsWith("−")).toBe(true);
+  });
+});
+
+describe("formatNumericDate", () => {
+  it("formate en jour/mois/année chiffrés en fr", () => {
+    mockI18n.language = "fr";
+    expect(formatNumericDate(new Date(2026, 10, 19, 14, 32).getTime())).toBe("19/11/2026");
   });
 });
 
