@@ -3371,7 +3371,266 @@
               "fr": "Rechercher une association…",
               "en": "Search an association…"
             },
-            "showActiveFiltersTags": false
+            "showActiveFiltersTags": false,
+            "dropdownFilters": [
+              {
+                "id": "commune",
+                "label": {
+                  "fr": "Commune",
+                  "en": "Municipality"
+                },
+                "field": "address.localityId",
+                "multiple": true,
+                "options": [
+                  {
+                    "id": "les-avirons",
+                    "value": "54c0965cf6b95c141800a525",
+                    "label": {
+                      "fr": "Les Avirons",
+                      "en": "Les Avirons"
+                    }
+                  },
+                  {
+                    "id": "bras-panon",
+                    "value": "54c0965cf6b95c141800a519",
+                    "label": {
+                      "fr": "Bras-Panon",
+                      "en": "Bras-Panon"
+                    }
+                  },
+                  {
+                    "id": "cilaos",
+                    "value": "54c0965cf6b95c141800a51a",
+                    "label": {
+                      "fr": "Cilaos",
+                      "en": "Cilaos"
+                    }
+                  },
+                  {
+                    "id": "entre-deux",
+                    "value": "54c0965cf6b95c141800a51b",
+                    "label": {
+                      "fr": "Entre-Deux",
+                      "en": "Entre-Deux"
+                    }
+                  },
+                  {
+                    "id": "l-etang-sale",
+                    "value": "54c0965cf6b95c141800a527",
+                    "label": {
+                      "fr": "L'Étang-Salé",
+                      "en": "L'Étang-Salé"
+                    }
+                  },
+                  {
+                    "id": "petite-ile",
+                    "value": "54c0965cf6b95c141800a528",
+                    "label": {
+                      "fr": "Petite-Île",
+                      "en": "Petite-Île"
+                    }
+                  },
+                  {
+                    "id": "la-plaine-des-palmistes",
+                    "value": "54c0965cf6b95c141800a52a",
+                    "label": {
+                      "fr": "La Plaine-des-Palmistes",
+                      "en": "La Plaine-des-Palmistes"
+                    }
+                  },
+                  {
+                    "id": "le-port",
+                    "value": "54c0965cf6b95c141800a520",
+                    "label": {
+                      "fr": "Le Port",
+                      "en": "Le Port"
+                    }
+                  },
+                  {
+                    "id": "la-possession",
+                    "value": "54c0965cf6b95c141800a51f",
+                    "label": {
+                      "fr": "La Possession",
+                      "en": "La Possession"
+                    }
+                  },
+                  {
+                    "id": "saint-andre",
+                    "value": "54c0965cf6b95c141800a534",
+                    "label": {
+                      "fr": "Saint-André",
+                      "en": "Saint-André"
+                    }
+                  },
+                  {
+                    "id": "saint-benoit",
+                    "value": "54c0965cf6b95c141800a531",
+                    "label": {
+                      "fr": "Saint-Benoît",
+                      "en": "Saint-Benoît"
+                    }
+                  },
+                  {
+                    "id": "saint-denis",
+                    "value": "54c0965cf6b95c141800a516",
+                    "label": {
+                      "fr": "Saint-Denis",
+                      "en": "Saint-Denis"
+                    }
+                  },
+                  {
+                    "id": "saint-joseph",
+                    "value": "54c0965cf6b95c141800a53a",
+                    "label": {
+                      "fr": "Saint-Joseph",
+                      "en": "Saint-Joseph"
+                    }
+                  },
+                  {
+                    "id": "saint-leu",
+                    "value": "54c0965cf6b95c141800a51c",
+                    "label": {
+                      "fr": "Saint-Leu",
+                      "en": "Saint-Leu"
+                    }
+                  },
+                  {
+                    "id": "saint-louis",
+                    "value": "54c0965cf6b95c141800a521",
+                    "label": {
+                      "fr": "Saint-Louis",
+                      "en": "Saint-Louis"
+                    }
+                  },
+                  {
+                    "id": "saint-paul",
+                    "value": "54c0965cf6b95c141800a518",
+                    "label": {
+                      "fr": "Saint-Paul",
+                      "en": "Saint-Paul"
+                    }
+                  },
+                  {
+                    "id": "saint-philippe",
+                    "value": "54c0965cf6b95c141800a536",
+                    "label": {
+                      "fr": "Saint-Philippe",
+                      "en": "Saint-Philippe"
+                    }
+                  },
+                  {
+                    "id": "saint-pierre",
+                    "value": "54c0965cf6b95c141800a517",
+                    "label": {
+                      "fr": "Saint-Pierre",
+                      "en": "Saint-Pierre"
+                    }
+                  },
+                  {
+                    "id": "sainte-marie",
+                    "value": "54c0965cf6b95c141800a532",
+                    "label": {
+                      "fr": "Sainte-Marie",
+                      "en": "Sainte-Marie"
+                    }
+                  },
+                  {
+                    "id": "sainte-rose",
+                    "value": "54c0965cf6b95c141800a533",
+                    "label": {
+                      "fr": "Sainte-Rose",
+                      "en": "Sainte-Rose"
+                    }
+                  },
+                  {
+                    "id": "sainte-suzanne",
+                    "value": "54c0965cf6b95c141800a535",
+                    "label": {
+                      "fr": "Sainte-Suzanne",
+                      "en": "Sainte-Suzanne"
+                    }
+                  },
+                  {
+                    "id": "salazie",
+                    "value": "54c0965cf6b95c141800a52c",
+                    "label": {
+                      "fr": "Salazie",
+                      "en": "Salazie"
+                    }
+                  },
+                  {
+                    "id": "le-tampon",
+                    "value": "54c0965cf6b95c141800a51e",
+                    "label": {
+                      "fr": "Le Tampon",
+                      "en": "Le Tampon"
+                    }
+                  },
+                  {
+                    "id": "les-trois-bassins",
+                    "value": "54c0965cf6b95c141800a526",
+                    "label": {
+                      "fr": "Les Trois-Bassins",
+                      "en": "Les Trois-Bassins"
+                    }
+                  }
+                ]
+              }
+            ],
+            "reservationFilters": {
+              "reservations": {
+                "form": "6a4e4e4105e5972f7b4b1823",
+                "step": "equipementsSportifs974872026_1619_0",
+                "fields": {
+                  "finder": "mrc3ungb2a9vu945ik8",
+                  "user": "mrc3w4o7rguvxc2vkyq",
+                  "userOrga": "n0a7usagerorga1k9z",
+                  "activity": "mrc3xumnggn5f530i9",
+                  "slots": "mrc40jaxu06fjaa6ngn",
+                  "periodStart": "mrc41scujf3aq9ppw1l",
+                  "periodEnd": "mrc4259ir2xnu4vp2fq",
+                  "bookingType": "mrc3zgl902y2fpfcby3y",
+                  "userType": "mrc3wx4wnlp9ltnpw6d"
+                }
+              },
+              "poiFilters": {
+                "type": "recoveryCenter"
+              },
+              "filters": [
+                {
+                  "id": "activite",
+                  "label": {
+                    "fr": "Activité",
+                    "en": "Activity"
+                  },
+                  "by": "activity"
+                },
+                {
+                  "id": "equipement",
+                  "label": {
+                    "fr": "Équipement",
+                    "en": "Facility"
+                  },
+                  "by": "resource"
+                },
+                {
+                  "id": "jour",
+                  "label": {
+                    "fr": "Jour de pratique",
+                    "en": "Day"
+                  },
+                  "by": "day"
+                },
+                {
+                  "id": "creneaux",
+                  "label": {
+                    "fr": "Créneaux",
+                    "en": "Slots"
+                  },
+                  "by": "planned"
+                }
+              ]
+            }
           }
         },
         {
