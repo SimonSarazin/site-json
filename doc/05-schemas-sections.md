@@ -1518,6 +1518,10 @@ export const CardConfSchema = z.object({
   imageFit:        z.enum(["cover", "contain"]).optional(),
   servicePricing:  z.object({ /* meeting / coworking / accommodation */ }).optional(),
   installationFilter: InstallationFilterConfSchema.optional(),
+  communeFrom: z.object({ filter: z.string() }).optional(), // poi-amenities : commune de rattachement
+  slotsBand: z.object({ color: ColorTokenSchema.optional() }).optional(), // poi-amenities : bande « avec créneaux » + taux
+  bookedHours: z.boolean().optional(),                    // profile : heures / semaine et cumulées de l'organisation
+  showTags: z.boolean().optional(),                       // profile : false retire les chips de tags, « Aucun tag » compris
   type:    z.enum([...15 designs...]).default("default"),
   variant: z.enum([...11 designs...]).optional(),
 }).partial();
@@ -1728,6 +1732,7 @@ export const SearchProStaticSectionSchema = z.object({
 - **Defaults differents** : `useFilter: false`, `showActiveFiltersTypes: false`, `showActiveFiltersTags: false`
 - **Placeholder optionnel** : contrairement a `searchPro` ou il est obligatoire
 - **Fonctionnalites supplementaires** : `addButton`, `zoneSelector`, `tagSelector`, `csvButton`, `enableGraph`, `bg`
+- **`usageSort`** (`{id?, label?}`) : sélecteur « Trier » — par nom (tri du serveur, défaut) ou par taux d'occupation décroissant / croissant (`?tri=desc|asc`) ; exige `list.preview.reservations.usage`, la liste triée lit tout le périmètre. Cf. `doc/07-module-search.md`, « Créneaux sur la liste »
 - **`reservationUsers`** (`ReservationUsersConfSchema`) : périmètre CALCULÉ — organisations usagères d'au moins une réservation sur un équipement du site (`reservations` + `poiFilters` + `sourceKey?`), plus, avec `includeCostumOrganizations?`, les organisations rattachées au costum du site ; préchargé au SSR. Cf. `doc/07-module-search.md`, « Annuaire des organisations usagères »
 - **Ideal pour** : integrer plusieurs recherches sur une meme page sans conflits de query params
 - **`customHeader.linkHref` + `customHeader.linkIcon`** : lien "voir sur la page complete" utilise avec `linkText` pour pointer vers la version `searchPro` complète. `showMapButton` a été supprimé.
@@ -1804,12 +1809,14 @@ export const HeroSearchSchema = z.object({
 | `headline` | `LocalizedString` | Titre principal |
 | `subhead` | `LocalizedString?` | Sous-titre |
 | `backgroundImage` | `string?` | Image de fond |
+| `overlapNextSection` | `boolean?` | Opt-in (défaut absent) : `backgroundImage` est affichée entière (hauteur naturelle, sans recadrage ni hauteur fixe), glissée sous le bas du bloc de recherche (`-mt-14`), et la section suivante remonte dessus de `overlapNextSectionDepth` px (passe au-dessus) : titre posé sur l'illustration, cartes qui en recouvrent le bas, sans blanc entre l'illustration et les résultats. Sans effet sans `backgroundImage` |
+| `overlapNextSectionDepth` | `number?` | Avec `overlapNextSection` : remontée de la section suivante, en px à 1280 px de large (défaut 192) ; proportionnelle à la largeur en dessous (l'illustration suit la largeur), plafonnée à cette valeur au-dessus, et nulle sous `lg` (1024 px) : sur tablette et mobile, l'illustration est trop basse et la section suivante passerait sous la carte de recherche. La section suivante passe au-dessus de l'illustration mais sous la recherche et son autocomplétion (règle dans `styles/shared.css`). Plus petit = la section descend, les cartes couvrent moins l'illustration |
 | `ctaButtons` | `array?` | Boutons d'action AUTO-PORTEURS (variant: `"default" \| "secondary" \| "accent" \| "primary" \| "outline"`) |
 | `ctaButtons[].filters` | `{param, values[]}[]?` | Pose des query params `?param=v1,v2` (format pluriel de `computeFiltersFromUrl`, identique a la sidebar `/lieux`) |
 | `ctaButtons[].href` | `string?` | Navigue (ex. « + » → page de recherche complete) |
 | `scrollTarget` | `string?` | Id de la section vers laquelle defiler au lancement d'une recherche (ex. le `searchProStatic` de la page). Absent = pas de defilement |
 | `searchHref` | `string?` | Page de recherche complète (ex. `/lieux`). Renseignée, « Rechercher » / Entrée y mènent avec le texte (`?search=`) et les filtres actifs de la page (`buildViewAllHref`, comme le lien « voir tous » des listes) — même champ vide — au lieu de filtrer la liste de la page et d'y défiler. Les boutons de catégorie filtrent toujours la page. Absent = comportement historique |
-| `serviceSuggestions` | `{ page, sectionId }?` | Suggestions de **services** pendant la saisie, au lieu des fiches : l'annuaire `coform-resource-directory` désigné par sa page et son id (sa config est reprise via `findSectionByRef`, rien n'est recopié ; chargé à la 1ʳᵉ saisie de 2 caractères, cache partagé avec l'annuaire). Mêmes champs que la recherche de l'annuaire (service, lieu porteur, ville, code postal) ; une suggestion ouvre le détail du service (`<page>?resource=<id>`). Absent = suggestions de fiches |
+| `serviceSuggestions` | `{ page, sectionId }?` | Suggestions de **services** pendant la saisie, au lieu des fiches : l'annuaire `coform-resource-directory` désigné par sa page et son id (sa config est reprise via `findSectionByRef`, rien n'est recopié ; chargé à la 1ʳᵉ saisie de 2 caractères, cache partagé avec l'annuaire). Mêmes champs que la recherche de l'annuaire (service, lieu porteur, ville, code postal) ; une suggestion ouvre le détail du service (`<page>?resource=<id>`). Au clavier, aucune ligne n'est présélectionnée : Entrée lance la recherche (comme « Rechercher ») tant que la sélection n'a pas été déplacée (flèches, survol). Absent = suggestions de fiches |
 | `placeholder` | `LocalizedString?` | Placeholder du champ de recherche |
 | `searchButtonText` | `LocalizedString?` | Texte du bouton de recherche |
 | `searchVariant` | `"default" \| "navigator-tl"` | Variant SDK de l'endpoint backend pour l'autocompletion |
@@ -2257,6 +2264,7 @@ const SearchHeaderProps = z.object({
   ).optional(),
   dropdownFilters: z.array(TitleWithFiltersDropdownSchema).optional(),
   slotFilter: SlotFilterSchema.optional(),
+  usageFilter: UsageFilterSchema.optional(),
   buttons: z.array(ActionButtonSchema).optional(),
   showSearch: z.boolean().optional(),
   searchPlaceholder: LocalizedString.optional(),
@@ -2282,6 +2290,7 @@ export const SearchHeaderSectionSchema = z.object({
 | `types`            | `array?`          | Types de filtre (id, label)            |
 | `dropdownFilters`  | `array?`          | Filtres en menu deroulant (`id`, `label`, `field?`, `multiple?`, `match?` — `exact` \| `token`, `allLabel?`, `options[]` — dont `values?`, `optionsFrom?` — `{list: string \| string[], costumSlug?, withDeclared?}`, cf. `doc/07-module-search.md`) |
 | `slotFilter`       | `object?`         | Filtre « créneau » (disponibilité) : une plage horaire, des jours de la semaine (aucun = les 7) et une période facultative ; retire les ressources réservées sur ce créneau hebdomadaire (`id`, `label`, `reservations` — même bloc que `list.preview.reservations`, `amplitude?` — `{startHour?, endHour?}`, défaut 8 → 22). Combiné en ET aux dropdowns, même URL, pastilles et réinitialisation — cf. `doc/07-module-search.md`, « Filtre créneau » |
+| `usageFilter`      | `object?`         | Filtre « statut d'ouverture » : un statut à la fois — ouvert, non ouvert, sans planning — calculé par la mesure d'usage (`id`, `label`, `reservations` — même bloc que `list.preview.reservations`, `usage` requis). Restriction sur `_id` (`$in` / `$nin`), même URL, pastilles et réinitialisation que `slotFilter` — cf. `doc/07-module-search.md`, « Filtre statut d'ouverture » |
 | `buttons`          | `ActionButton[]?` | Boutons d'action. Un bouton de modale (`action: "add-*"` ou `modal`) est réservé aux admins du site sauf `requiresAdmin: false` (un visiteur non connecté passe alors par la connexion, puis la modale s'ouvre). `createDefaults` sème des valeurs dans la modale d'ajout (ex. `{ "type": "Cooperative" }`) ; une clé que le formulaire ne déclare pas est ignorée |
 | `showSearch`       | `boolean?`        | Afficher le champ de recherche         |
 | `searchPlaceholder` | `LocalizedString?` | Placeholder de la recherche          |

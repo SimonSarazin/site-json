@@ -16,7 +16,27 @@ vi.mock("@/hooks/useLoadNamespace", () => ({ useLoadNamespace: () => ({ loaded: 
 vi.mock("../../hooks/useInstallationFilter", () => ({
   useInstallationFilter: () => ({ enabled: false, toggle: vi.fn(), isActive: () => false }),
 }));
+// Compté, résultat inchangé : la commune ne doit pas se relire à chaque rendu (review de la MR 120).
+vi.mock("../../lib/dropdownFilters", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../lib/dropdownFilters")>();
+  return { ...actual, optionLabelOf: vi.fn(actual.optionLabelOf) };
+});
 
+// Créneaux de la page (`card.slotsBand`) : la mesure partagée a son test (`useSlotUsage`), simulée ici.
+const creneaux = vi.hoisted(() => ({
+  appels: [] as unknown[],
+  usage: undefined as { planned: Set<string>; rates: Map<string, number> } | undefined,
+}));
+vi.mock("../../hooks/useSlotUsage", () => ({
+  useSlotUsage: (conf: unknown) => {
+    creneaux.appels.push(conf);
+    return { usage: conf ? creneaux.usage : undefined, loading: false, failed: false, refetch: vi.fn() };
+  },
+}));
+
+import type React from "react";
+import { SiteContext } from "@/contexts/SiteContext";
+import { optionLabelOf } from "../../lib/dropdownFilters";
 import CardPoiAmenities from "./CardPoiAmenities";
 
 const item = {
@@ -93,5 +113,97 @@ describe("CardPoiAmenities (card.collapsible)", () => {
 
     fireEvent.click(screen.getByText("Salle multisports - Win-Lime"));
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("CardPoiAmenities (card.communeFrom)", () => {
+  // Une page dont le filtre `poi-postalCode` regroupe deux codes postaux sous une commune.
+  const config = {
+    pages: [{
+      path: "/equipements",
+      sections: [{ type: "searchHeader", props: { dropdownFilters: [{
+        id: "poi-postalCode", label: "Commune", field: "address.postalCode",
+        options: [{ id: "saint-paul", label: "Saint-Paul (97411 / 97434)", values: ["97411", "97434"] }],
+      }] } }],
+    }],
+  };
+  const lieuDit = {
+    serverData: { ...item.serverData, address: { postalCode: "97411", addressLocality: "Bois-de-Nèfles" } },
+  } as unknown as SearchEntity;
+  const avecSite = (ui: React.ReactElement) => (
+    <SiteContext.Provider value={{ config } as unknown as React.ContextType<typeof SiteContext>}>{ui}</SiteContext.Provider>
+  );
+
+  it("ajoute la commune de rattachement sous le lieu-dit", () => {
+    render(avecSite(<CardPoiAmenities item={lieuDit} card={{ communeFrom: { filter: "poi-postalCode" } }} />));
+    expect(screen.getByText("97411 Bois-de-Nèfles")).toBeInTheDocument();
+    expect(screen.getByText("CardPoiAmenities.commune")).toBeInTheDocument();
+  });
+
+  it("sans la clé, ou hors SiteProvider, pas de ligne de commune", () => {
+    const { unmount } = render(avecSite(<CardPoiAmenities item={lieuDit} card={{}} />));
+    expect(screen.queryByText("CardPoiAmenities.commune")).not.toBeInTheDocument();
+    unmount();
+    render(<CardPoiAmenities item={lieuDit} card={{ communeFrom: { filter: "poi-postalCode" } }} />);
+    expect(screen.queryByText("CardPoiAmenities.commune")).not.toBeInTheDocument();
+  });
+
+  it("la commune se lit une fois par carte, pas à chaque rendu", () => {
+    vi.mocked(optionLabelOf).mockClear();
+    const carte = () => avecSite(<CardPoiAmenities item={lieuDit} card={{ communeFrom: { filter: "poi-postalCode" } }} />);
+    const { rerender } = render(carte());
+    rerender(carte());
+    expect(screen.getByText("CardPoiAmenities.commune")).toBeInTheDocument();
+    expect(optionLabelOf).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("CardPoiAmenities (card.slotsBand)", () => {
+  const POI = "6a0b3078f16441794857e2f0";
+  const equipement = { id: POI, serverData: { ...item.serverData, id: POI } } as unknown as SearchEntity;
+  const reservations = { form: "f", step: "s", fields: { finder: "fi", slots: "sl" } };
+  const list = { preview: { reservations } } as unknown as React.ComponentProps<typeof CardPoiAmenities>["list"];
+  const bande = (container: HTMLElement) => (container.firstElementChild as HTMLElement).style.borderLeftColor;
+
+  it("sans la clé : bande d'origine, aucune réservation demandée", () => {
+    creneaux.appels = [];
+    const { container } = render(<CardPoiAmenities item={equipement} card={{}} list={list} />);
+    expect(bande(container)).toBe("var(--card-border-left)");
+    expect(creneaux.appels.every((c) => c === undefined)).toBe(true);
+  });
+
+  it("équipement qui a un planning : bande de la couleur choisie (défaut accent) et taux sous le type", () => {
+    creneaux.usage = { planned: new Set([POI]), rates: new Map([[POI, 0.184]]) };
+    const { container, unmount } = render(<CardPoiAmenities item={equipement} card={{ slotsBand: {} }} list={list} />);
+    expect(creneaux.appels[creneaux.appels.length - 1]).toBe(reservations);
+    expect(bande(container)).toBe("var(--accent)");
+    expect(screen.getByText("CardPoiAmenities.slotsRate")).toBeInTheDocument();
+    unmount();
+    const autre = render(<CardPoiAmenities item={equipement} card={{ slotsBand: { color: "chart-2" } }} list={list} />);
+    expect(bande(autre.container)).toBe("var(--chart-2)");
+  });
+
+  it("sans planning, ou réservations pas encore lues : bande d'origine, pas de ligne de créneaux", () => {
+    creneaux.usage = { planned: new Set(["autre"]), rates: new Map() };
+    const { container, unmount } = render(<CardPoiAmenities item={equipement} card={{ slotsBand: {} }} list={list} />);
+    expect(bande(container)).toBe("var(--card-border-left)");
+    expect(screen.queryByText("CardPoiAmenities.slotsRate")).toBeNull();
+    unmount();
+    creneaux.usage = undefined;
+    const avant = render(<CardPoiAmenities item={equipement} card={{ slotsBand: {} }} list={list} />);
+    expect(bande(avant.container)).toBe("var(--card-border-left)");
+  });
+
+  it("planning sans plage de référence (pas de `usage`) : la bande, et « avec créneaux » sans taux", () => {
+    creneaux.usage = { planned: new Set([POI]), rates: new Map() };
+    render(<CardPoiAmenities item={equipement} card={{ slotsBand: {} }} list={list} />);
+    expect(screen.getByText("CardPoiAmenities.slots")).toBeInTheDocument();
+  });
+
+  it("repliée : la couleur, et le texte pour les lecteurs d'écran", () => {
+    creneaux.usage = { planned: new Set([POI]), rates: new Map([[POI, 0.2]]) };
+    const { container } = render(<CardPoiAmenities item={equipement} card={{ slotsBand: {}, collapsible: true }} list={list} />);
+    expect(bande(container)).toBe("var(--accent)");
+    expect(screen.getByText("CardPoiAmenities.slotsRate")).toHaveClass("sr-only");
   });
 });

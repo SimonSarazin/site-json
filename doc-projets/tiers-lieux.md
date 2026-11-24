@@ -13,7 +13,7 @@
 > [Module Ampli](../doc/22-module-ampli.md) · [Module formEngine](../doc/28-module-formengine.md) ·
 > [Module CoForm](../doc/21-module-coform.md). Mémoire : `[[project-tiers-lieux]]`.
 
-Dernière mise à jour : **2026-10-23** (bouton « Mes promesses » du header : suites de la revue de la MR `aac-dev`, commitées et poussées, cf. §9). Précédent : **2026-10-07**, `/reservation` : aperçu des ressources après le hero, 5 cartes sur une ligne desktop, lien vers l’annuaire complet ; `section-lieux` retirée de cette page.
+Dernière mise à jour : **2026-11-18** (outil de migration du référencement : `tools/tiers-lieux/reference-tierslieux-tag.mjs`, préalable en base au périmètre « sourcés ou référencés » de la MR 125, cf. §9 18/11). Précédent : **2026-11-17** (suites de la revue de la MR 125 : hero en débord, onglet admin « Formulaires », agenda des fiches, cf. §9 17/11bis ; `/actualites` : « Événements » en premier onglet, cf. §9 17/11). Précédent : **2026-11-16** (onglet admin « Formulaires » : 6 formulaires d'usages, filtres par réponse, périmètre de `/lieux`, cf. §9 16/11bis ; hero en débord, filtres et onglet « Sourcés » au référencement, périmètre source + référencement à la place du tag `TiersLieux`, cf. §9 16/11). Précédent : **2026-11-13** (onglet « Événements » des fiches organisation et projet : même agenda que `/actualites`, cf. §9 13/11). Précédent : **2026-11-12** (onglet admin « Formulaires » : réponses des tiers-lieux aux formulaires du Navigateur et envoi d'e-mail, cf. §9 12/11). Précédent : **2026-11-04** (`/services` et hero : suites de la revue de la MR 119, cf. §9 04/11). Précédent : **2026-10-23** (bouton « Mes promesses » du header : suites de la revue de la MR `aac-dev`, commitées et poussées, cf. §9). Précédent : **2026-10-07**, `/reservation` : aperçu des ressources après le hero, 5 cartes sur une ligne desktop, lien vers l’annuaire complet ; `section-lieux` retirée de cette page.
 
 ---
 
@@ -57,6 +57,13 @@ lieux**, pas un plan de rattrapage.
 | 21/10 | Anatole + Claude | Bouton « Mes promesses » (promesses à régler et paiements) dans le header : `header.utilities.pledge`, désormais rendu par `HeaderMegaMenu` (barre desktop et mobile) ; `cagnotteModuleConfig.defaultType: "aac"` pour les communs de `/aac/communs`. Commité sur `aac-dev` le 22/10 |
 | 23/10 | Claude | Suites de la revue de la MR `aac-dev` : en type `aac`, « Mes promesses » ne charge plus les projets de l'organisation et lit l'enveloppe du formulaire de l'annuaire (`aac.formId`) — commitées et poussées (§9) |
 | 23/10 | Simon (MR 111) + Thomas | Menu « Communs » (icône `puzzle`, chemin `/communs`) sorti de « Coopérer », avec « Annuaire de nos communs », « Appel à communs », « Usages » et « Comm'un Lundi » ; la page `aac-directory` passe de `/aac/communs` à **`/communs`** (le module aac garde ses routes propres `/aac` et `/aac/commun/:answerId`, rien dans le code ne dépendait de l'ancien chemin ; la page n'était pas encore en ligne, pas de redirection à poser). Le header de tiers-lieux étant un archétype du skill config-assistant, deux gardes suivent ce changement : snapshot `examples/header-mega-menu.json` régénéré (`config:example -- header-mega-menu --write`) et constat assumé « Décider ensemble » réindexé `header.nav.4.children.2.path` dans `archetypes.json`. Repris depuis le fork de Simon sur `fix/menu-communs` |
+| 12/11 | Mirana | Onglet admin « Formulaires » : chaque tiers-lieu, son état de réponse aux 4 formulaires du Navigateur, envoi d'e-mail aux lieux cochés (cf. §9 12/11) |
+| 13/11 | Mirana | Onglet « Événements » des fiches organisation et projet : section `agenda` de `/actualites`, bornée à la fiche par l'option moteur `scopeToProfile` (cf. §9 13/11) |
+| 16/11 | Mirana | Hero de l'accueil et de `/reservation` en débord sous la section suivante (`overlapNextSection`) ; filtres de `/lieux` et sous-onglet « Sourcés » dans l'admin Référencement ; `/lieux`, accueil, `/reservation` et observatoire scopés par source + référencement au lieu du tag `TiersLieux` (cf. §9 16/11) |
+| 16/11 | Mirana | Onglet admin « Formulaires » : 6 formulaires d'usages ajoutés, filtre « Répondu / Pas de réponse » par formulaire, périmètre de `/lieux` (cf. §9 16/11bis) |
+| 17/11 | Mirana | `/actualites` : onglet « Événements » en premier, ouvert par défaut (cf. §9 17/11) |
+| 17/11 | Mirana | Suites de la revue de la MR 125 : hero en débord cliquable sur toutes les largeurs, liens des fiches et réponses projetées dans l'onglet « Formulaires », agenda des fiches composé avec un `$or` de config (cf. §9 17/11bis) |
+| 18/11 | Thomas + Claude | Outil `tools/tiers-lieux/reference-tierslieux-tag.mjs` : référence `navigatorDesTierslieux` sur toutes les organisations taguées `TiersLieux` (migration annoncée par Mirana, préalable au périmètre « sourcés ou référencés » du 16/11) — dry-run, `--expect`, rollback, 4 300 à écrire en base locale (cf. §9 18/11) |
 
 ---
 
@@ -217,6 +224,260 @@ npx tsx scripts/config-probe.ts config.prod.tiers-lieux.json
 
 ## 9. Impacts des modifications
 
+### 17/11bis — suites de la revue de la MR 125
+
+**Hero en débord (accueil, `/reservation`).** La règle qui pose la section suivante au-dessus de
+l'illustration est dans `src/styles/shared.css` (importée par `index-tiers-lieux.css`), avec `z-index: 1` :
+au-dessus de l'illustration, sous le bloc de recherche (`z-10`) et son autocomplétion. La remontée
+(`overlapNextSectionDepth`, 144 px accueil, 192 px `/reservation`) vaut à 1280 px de large, suit la
+largeur en dessous, et ne s'applique qu'à partir de 1024 px : plus bas, l'illustration est trop basse
+pour l'accueillir. L'illustration est préchargée et chargée sans différé (c'est la plus grande image du
+premier écran). Vérifié au navigateur avec la feuille tiers-lieux, à 360, 640, 768, 1024, 1100, 1280,
+1440 et 1920 px : champ, bouton « Rechercher », titre et « Voir tous les résultats » de la section
+suivante cliquables sur les deux pages ; menu d'autocomplétion au-dessus de la section suivante.
+
+**Onglet admin « Formulaires ».** Les organisations sont projetées sur `name`, `slug` et `email` : le
+nom de chaque lieu mène de nouveau à sa fiche (4 307 liens sur 4 313 lignes en base locale ; les 6
+autres organisations n'ont pas de slug). Les réponses sont projetées sur `form`, `answers` et
+`links.organizations` au lieu du document complet. Un finder stocké en liste d'ids est lu par ses
+valeurs. En-tête de table toujours collé au défilement, sur la table shadcn sans conteneur (option
+`bare` de `Table`) au lieu d'une copie de son balisage.
+
+**Onglet « Événements » des fiches.** Un `$or` déjà présent dans les filtres de l'agenda est composé en
+ET avec celui de la fiche (`mergeMongoFilters`) au lieu d'être remplacé.
+
+**Référencement, « Sourcés » avec un réseau coché.** Le backend fait l'intersection : en base locale,
+25 sourcés sans filtre, 0 avec « Bretagne Tiers-Lieux », 2 avec « La Compagnie des Tiers-Lieux » (tous
+deux sourcés par le site). Aucune modification.
+
+### 18/11 — migration du référencement : `navigatorDesTierslieux` sur tous les tags `TiersLieux`
+
+- **Pourquoi** : depuis le 16/11, `/lieux`, l'accueil, `/reservation`, l'observatoire et l'onglet admin
+  « Formulaires » prennent le périmètre costum par défaut (`source.keys ∋ navigatorDesTierslieux` OU
+  `reference.costum ∋ navigatorDesTierslieux`, `SearchNew::searchSourceKey` / Node `search.ts:302`) au lieu du
+  tag `TiersLieux`. Ce périmètre suppose la migration annoncée par Mirana : « on va référencer
+  navigatorDesTierslieux tous les tags TiersLieux ». Sur une base où elle n'est pas passée, `/lieux` rend
+  **25** lieux (les sourcés) au lieu des ~4 313 mesurés le 16/11.
+- **Outil** : `tools/tiers-lieux/reference-tierslieux-tag.mjs` (patron `commune-ownership-migration/migrate.mjs`) :
+  même écriture que `Admin::addSourceInElement` (push du slug dans `reference.costum`, `source` intact), en
+  idempotent (`$addToSet`) et par chemin (`reference.costumTypes` préservé), ni `updated` ni `modified` (les
+  listes trient par `updated`). Dry-run par défaut, `--expect N`, rollback JSON écrit avant (`--rollback
+  <fichier>`), `--types` pour élargir aux projets/événements/POI (9 / 9 / 2 taggés en local),
+  `--normalize-object` pour les `reference.costum` en objet à trous.
+- **Dry-run base locale (18/11)** : 4 334 organisations taguées → **4 300 à écrire** ; 18 sourcées par le
+  site laissées (déjà dans le périmètre) ; 16 dont `reference.costum` est un objet `{0:…,2:…}` (unset legacy)
+  laissées sauf `--normalize-object`. Attendu après : périmètre `/lieux` (pays, hors réseaux) ≈ 4 325.
+- **Application** : `node tools/tiers-lieux/reference-tierslieux-tag.mjs --expect 4300 --apply` — à lancer par
+  l'utilisateur (écriture de masse ; prod = `MONGO_URI`/`MONGO_DB` explicites, décision de l'utilisateur).
+  Aucun cache à vider. Contrôle : la ligne « vérification » de l'outil, puis `/lieux` au navigateur.
+
+### 17/11 — `/actualites` : l'onglet « Événements » passe en premier
+
+Config seule : dans la section `tabs` de `/actualites`, l'onglet « Événements » précède « Actus » et
+s'ouvre par défaut (`defaultTab: "evenements"`). Les liens vers `/actualites` (« Voir toutes les actus et
+événements » de l'accueil, menu) arrivent donc sur l'agenda. `config:validate` ✅, préflight ✅.
+
+### 16/11bis — onglet admin « Formulaires » : formulaires d'usages, filtres par réponse, périmètre de `/lieux`
+
+- **Formulaires suivis** : aux 4 formulaires du Navigateur s'ajoutent 6 formulaires d'usages de la fiche
+  d'un lieu (panneau latéral) : Usages des communs et outils utilisés, Fréquentation, Équipements, Modèle
+  économique, Réseaux régionaux & thématiques, Grand recensement 2023 — 10 colonnes, attribution par la
+  question finder de chacun.
+- **Filtres** : au-dessus du tableau, un sélecteur par formulaire (« Tous », « Répondu », « Pas de
+  réponse »), cumulés ; « Effacer les filtres » ; compteur « N / total ». Toujours présents (section
+  `formCoverage`, donc aussi sur la fédération des CAE), actifs une fois toutes les réponses lues.
+  « Tout sélectionner » pour l'e-mail porte sur les lignes filtrées.
+- **Périmètre** : le même que la liste de `/lieux` (sources et référencés du site, hors
+  `RéseauTiersLieux`, mêmes pays) au lieu du tag `TiersLieux` sur tout le réseau.
+- **Vérifié** : tests de `lib/formCoverage.ts` (dont 4 pour le filtre, vérifiés en échec), au navigateur
+  connecté : 4 313 organisations comme `/lieux` ; « Usages des communs » = Répondu → 36 ; en plus
+  « Fréquentation » = Pas de réponse → 5 ; effacer → 4 313. Non vérifiés : mode sombre, mobile, envoi
+  d'e-mail.
+
+### 16/11 — hero en débord, filtres et « Sourcés » au référencement, fin du filtre par tag `TiersLieux`
+
+- **Hero (accueil, `/reservation`)** : l'illustration s'affiche entière sous la barre de recherche ET
+  sous la section suivante (cartes), sans bande blanche entre les deux. Nouvelles options moteur de
+  `heroSearch` : `overlapNextSection` (opt-in, défaut `false`, aucun autre site touché) et
+  `overlapNextSectionDepth` (profondeur du débord en px, défaut 192 ; 144 sur l'accueil pour garder
+  l'intervalle avant « Découvrir les lieux »). Options documentées dans
+  [Schémas des sections](../doc/05-schemas-sections.md).
+- **Admin › Référencement — filtres** : le panneau de filtres de `/lieux` (réseaux régionaux,
+  typologies, pays, régions, portage) s'applique aux sous-onglets. Sur « Rechercher & référencer »,
+  le filtre « Réseaux régionaux » est retiré (il borne par source, ce qui contredit une recherche hors
+  costum). Options `filters` et `showSourced` de la section `reference`, documentées dans
+  [Module Admin](../doc/30-module-admin.md).
+- **Admin › Référencement — « Sourcés »** : nouveau sous-onglet listant les organisations dont la
+  source est le costum (`source.keys ∋ navigatorDesTierslieux`), avec l'action « Retirer la source »
+  après confirmation, comme la vue `admin.view.reference` du legacy. Le retrait est définitif depuis
+  le site : le backend refuse l'ajout d'une source, il ne se répare pas en un clic.
+- **Périmètre** : `/lieux`, le hero et « Découvrir les lieux » de l'accueil, le hero de `/reservation`
+  et l'observatoire ne filtrent plus sur le tag `TiersLieux` ni `notSourceKey` : ils prennent le
+  périmètre costum par défaut, organisations sourcées OU référencées. L'observatoire exclut en plus les
+  réseaux (`tags $nin RéseauTiersLieux`). `costum.mainTag` reste posé à la création.
+- **Vérifié** : tests unitaires des facettes (5 cas, vérifiés en échec), `config:validate`,
+  `audit:config`, snapshot preflight `__effective__/tiers-lieux.json` régénéré ; au navigateur :
+  `/lieux`, accueil et observatoire à 4 313 lieux ; référencement 23 470 / 4 319 / 25 sans filtre et
+  0 / 367 / 0 avec la typologie « Ateliers artisanaux partagés » ; dialogue de retrait de source
+  ouvert puis annulé. Non vérifiés : mode sombre, mobile.
+- **Relecture** : les trois sous-onglets passent par une seule requête paramétrée (`useReferenceList`),
+  le retrait des réseaux sur « Rechercher » est une fonction testée (`referenceFilterGroups`), l'image en
+  débord est tenue une fois pour les deux variantes du hero ; `showSourced` et le sens de `filters` pour
+  `reference` sont déclarés au registre des descriptions de props. Chiffres de l'admin revérifiés au
+  navigateur après ces changements.
+
+### 13/11 — fiches organisation et projet : l'onglet « Événements » reprend l'agenda de `/actualites`
+
+- **Besoin** : l'onglet « Événements » d'une fiche affichait une liste générique de cartes
+  (`profile-related`), différente du composant de l'onglet « Événements » de `/actualites`.
+- **Fait** : dans `profiles.organizations.tabs` et `profiles.projects.tabs`, l'onglet `events` porte
+  désormais une section `agenda` aux réglages de `/actualites` : cartes, détail en tiroir, filtres type et
+  tags, onglets « À venir / En cours / Passés », bascule Liste / Calendrier ; 3 colonnes au plus.
+- **Contenu inchangé** : l'agenda est borné à la fiche par la nouvelle option moteur
+  `scopeToProfile: true` (opt-in, défaut `false`, aucun autre site touché) — les événements que l'entité
+  organise ou auxquels elle participe, même filtre que l'ancienne liste. Périmètre `notSourceKey: true`,
+  comme l'ancienne liste qui ne se limitait pas aux sources tiers-lieux.
+- **Retirés de l'onglet** : la colonne d'informations à droite et la recherche par nom de
+  `profile-related`.
+- **Moteur** : `scopeAgendaToProfile` (`src/modules/profil/lib/`), appliqué par `ProfileSectionRenderer` ;
+  tant que la fiche n'est pas chargée, l'agenda n'est pas rendu (il montrerait tout le réseau). Option
+  documentée dans [Module Agenda](../doc/29-module-agenda.md).
+- **Vérifié** : test unitaire (4 cas), vérifié en échec sans le filtre ; `config:validate` et
+  `audit:config` sans constat ; au navigateur, `/profil/franceTierslieux` onglet « Événements » : la
+  requête porte le filtre de la fiche, « Passés » affiche 4 événements dans les cartes de `/actualites`.
+  Non vérifiés : mode sombre, mobile, fiche projet.
+
+### 12/11 — admin : onglet « Formulaires », réponses des tiers-lieux aux formulaires du Navigateur
+
+**Le besoin.** Voir, dans l'admin, tous les tiers-lieux et pour chacun s'il a déjà répondu aux
+formulaires du Navigateur des tiers-lieux, et pouvoir leur écrire.
+
+**Ce qui change.** Nouvel onglet admin « Formulaires » (`access: siteAdmin`), entre « Membres du réseau »
+et « Référencement » : une ligne par organisation taguée `TiersLieux` hors `RéseauTiersLieux` sur tout le
+réseau (même périmètre que `/reservation`, 4 298 lieux en local), et une colonne par formulaire du
+Navigateur avec « Répondu » ou « Pas de réponse » :
+
+| Formulaire | id |
+|---|---|
+| Coworking | `6925e2b05dd63b02ca70d6d9` |
+| Salle de réunion | `6925869ad76aaf6c5a2b2f8a` |
+| Hébergement | `6925ee8ac537f8056114aec7` |
+| Auto-diagnostic collectif du lieu | `6876c3e58fa8df3c7f024253` |
+
+Une réponse du Navigateur rattache son lieu soit par son finder, soit par `links.organizations` (les deux
+voies lues par l'annuaire des ressources) : la section lit les deux (`linkPaths:
+["links.organizations"]`).
+
+Le nom de chaque organisation mène à sa fiche (`/profil/:slug`), la 2e colonne donne son e-mail de
+contact. L'en-tête du tableau reste visible au défilement. L'état d'un formulaire n'est affiché qu'une
+fois toutes les réponses lues : une lecture partielle ferait passer pour « Pas de réponse » une
+organisation qui a répondu.
+
+**Envoi d'e-mail.** Une colonne de cases à cocher (« tout sélectionner » porte sur les lignes affichées,
+après le filtre par nom) et une barre « N sélectionnée(s) · Envoyer un e-mail ». Le bouton ouvre la
+modale d'envoi groupé de l'onglet Membres, **réutilisée telle quelle** (`AdminMailingDialog`,
+`useAdminMailing` → `ADMIN_MAILING_SEND`, plafond de 300 destinataires ; consentement et lien de
+désinscription posés par le serveur). Le mail part à l'e-mail de contact de la fiche ; une organisation
+sans e-mail valide n'est pas cochable.
+
+Section moteur `formCoverage` (module admin), options `linkPaths` et `mail` absentes par défaut —
+cf. `doc/30-module-admin.md`.
+
+**Vérifié.** `config:validate` ✅ · `audit:config` ✅ RAS · `test:preflight` ✅ · tests du module admin ✅
+(dont `lib/formCoverage.test.ts`, la lecture `linkPaths` vérifiée en échec sans elle) · `eslint` ✅.
+**Rendu de l'onglet et envoi non vérifiés au navigateur.**
+
+### 04/11 — `/services` et hero : suites de la revue de la MR 119
+
+- **Pas de squelette à chaque page de ressources** : la requête des lieux porteurs
+  (`useResourceParentsQuery`) change de clé à chaque page chargée ; elle garde désormais les lieux déjà
+  lus pendant le rechargement (`placeholderData: keepPreviousData`). Sans cela, au-delà de 500
+  ressources, la liste repassait en squelette avec une facette lieu active, et la sentinelle du scroll
+  infini, restée visible, enchaînait les pages jusqu'à la dernière.
+- **Hero en mode services** : flèche haut depuis la 1re suggestion revient à « aucune sélection » ;
+  Entrée lance alors la recherche au lieu d'ouvrir le 1er service. Test ajouté dans
+  `HeroSearch.test.tsx`, vérifié en échec sans le correctif.
+- **Popup de la carte** : l'adresse copiée sur la réponse reste en repli quand le lieu résolu n'a ni
+  rue ni commune en base.
+
+**Vérifié.** `test:unit` ✅ hors les 3 tests du module kanban, qui attendent le SDK 1.0.205 (le SDK
+local est en 1.0.204) · `typecheck` ✅ hors ce même module · `eslint` ✅ · `test:preflight` ✅. Le cas
+des 500 ressources n'est pas reproductible en local (62 ressources).
+
+### 28/10bis — fiche événement : onglet « Participants », onglet « Lieu » et « Autres événements » retirés
+
+**Fait** : `profiles.events.tabs` gagne un onglet `participants`, entre « Organisateur » et « Galerie » :
+liste des participants (`profile-members`, rôles et gestion) et colonne d'infos (dates, adresse,
+organisateur). Config seule, même gabarit que l'onglet « Contributeurs » des projets.
+
+Retirés : l'onglet « Lieu » (carte de l'événement ; l'adresse reste dans la colonne Informations de
+« À propos ») et, dans l'onglet « Organisateur », le bloc « Autres événements » (`profile-related`,
+`relationType: "events"`) : sur un événement, il liste les événements liés à l'événement lui-même, que ni
+le moteur ni le SDK ne fournissent — il affichait toujours « Aucun événement lié ».
+
+**Vérifié** : `config:validate` ; au navigateur (backend local), `/profil/<événement>/participants`
+s'ouvre sur ordinateur et sur mobile, sans erreur.
+
+### 28/10 — `/services` : nettoyage après relecture (pluriel, mémoïsation, adresse de la popup)
+
+**Fait** :
+- popup d'un lieu : le pluriel « N services » est choisi par i18next (`{ count }`) ;
+- la carte ne recalcule plus ses repères à chaque frappe dans le champ de recherche, et ne recadre plus
+  sur un nouveau rendu (conf de carte stable) ;
+- adresse de la popup lue sur le lieu porteur chargé, la copie de la réponse ne servant que de repli ;
+- aide du champ de recherche rangée avec les autres libellés de facettes (`RESOURCE_SEARCH_PLACEHOLDER`) ;
+- config : `scrollTarget` retiré du hero de l'accueil, sans effet dès que `searchHref` est posé.
+
+**Vérifié** au navigateur (backend local) : popup avec adresse du lieu et « 1 service », repères
+immobiles pendant la frappe. Test de la popup sur le vrai `fr.json` vérifié en échec (pluriel sans
+`count`).
+
+### 27/10quater — carte de `/services` : un repère par lieu porteur, et non par point
+
+**Fait** : les services étaient regroupés par coordonnées exactes. Deux lieux au même point (même
+bâtiment, ou géocodés au centre de leur commune) donnaient un seul repère, au nom du premier ; un lieu
+dont un service a sa propre position en donnait deux. Ils sont désormais regroupés par lieu porteur
+(`groupServicesByPlace`) : repère à la position du lieu, sinon à celle de son premier service ; un
+service sans lieu reste regroupé par point.
+
+**Vérifié** au navigateur (backend local) : vue Carte de `/services`, 15 services placés, 10 signalés
+sous la carte, aucune clé React dupliquée. Tests de `groupServicesByPlace` (lieux superposés, lieu
+éclaté, repli par point) vérifiés en échec.
+
+### 27/10ter — `/reservation?resourceType=<id inconnu>` n'affiche plus une liste vide
+
+**Fait** : un type d'URL inconnu élargissait bien la requête à tous les types, mais la liste le
+refiltrait ensuite et n'affichait rien. Le type venu de l'URL ne filtre plus que la requête ; seule la
+facette cochée filtre côté navigateur.
+
+**Vérifié** au navigateur (backend local) : `/reservation?resourceType=salle` → aperçu complet
+(coworkings et salles) ; `?resourceType=coworking` → coworkings seuls ; `?resourceType=meeting-room` →
+salles seules.
+
+### 27/10bis — `/reservation` : Entrée lance la recherche, même suggestions ouvertes
+
+**Fait** : avec les suggestions de services ouvertes, Entrée ouvrait la fiche du 1er service suggéré
+au lieu de lancer la recherche. Aucune ligne n'est désormais présélectionnée : Entrée mène à
+`/services?search=…` comme le bouton « Rechercher » ; flèche bas puis Entrée ouvre le service choisi.
+Les suggestions de fiches (sans `serviceSuggestions`) sont inchangées.
+
+**Vérifié** au navigateur (backend local) : sur `/reservation`, « Lille » puis Entrée →
+`/services?search=Lille` ; « corout », flèche bas, Entrée → fiche du service. Test de `HeroSearch`
+ajouté, vérifié en échec.
+
+### 27/10 — `/services` : plus de « Aucun résultat » faux avec une typologie ou un texte
+
+**Fait** : la typologie et la recherche texte se jugent sur le lieu porteur, comme la zone. Tant que les
+lieux porteurs ne sont pas lus, la liste affiche le chargement ; s'ils n'ont pas pu l'être, le message
+d'erreur et « Réessayer » (`judgesOnParentPlace`), au lieu d'« Aucun résultat trouvé. ». Le message
+d'erreur cite désormais les trois filtres (zone, typologie, recherche), et plus seulement le filtre
+géographique.
+
+**Vérifié** au navigateur (backend local, lecture des lieux ralentie) : arrivée sur
+`/services?typologies=Ateliers%2520artisanaux%2520partag%25C3%25A9s` et `/services?search=lille` sans
+« Aucun résultat » transitoire (6 et 14 ressources) ; lecture des lieux bloquée → message d'erreur et
+« Réessayer ». Tests de `judgesOnParentPlace` vérifiés en échec.
+
 ### 21-23/10 — bouton « Mes promesses » dans le header (`aac-dev`)
 
 - `header.utilities.pledge: true` : bouton « Mes promesses » (promesses à régler, paiements) pour un
@@ -240,7 +501,9 @@ npx tsx scripts/config-probe.ts config.prod.tiers-lieux.json
 liens de la config suivent : menu « Les services » et ses entrées par type, bandeaux de l'accueil et de
 `/reservation`, recherche du hero et ses suggestions de services. L'exemple `header-mega-menu` du skill
 config-assistant suit l'en-tête. Les ids de sections (`annuaire-ressources-tl`…) sont inchangés.
-L'ancienne adresse n'est pas redirigée : le moteur n'a pas de redirection déclarative.
+L'ancienne adresse n'est pas redirigée : le moteur n'a pas de redirection déclarative. Précision : la
+clé `redirects` existe au schéma de config, mais aucun serveur ne la lit. Aucune redirection n'est
+nécessaire : `/annuaire-ressources` n'a jamais été partagée.
 
 **Vérifié** au navigateur (backend local) : `/services` → 25 ressources, titre « Services » ;
 `/services?typologies=Autre%2520famille%2520de%2520tiers-lieux` → 8. `config:validate` ✅ — 19 pages,
@@ -1350,7 +1613,7 @@ d'autres projets, tous vérifiés non régressifs à son égard :
 | 3 | Recherche des lieux | ✅ | `/lieux` — panneau à 5 groupes sur 4 303 entités |
 | 4 | Observatoire | 🟡 | 10 dimensions, 7 filtres, 6 graphes, table, export CSV, drill-down — **split view le 30/09** (liste \| graphes, table dessous), gates verts ; reste le **rendu navigateur** (desktop, tablette, mobile) à valider |
 | 5 | Réseaux régionaux / thématiques | ✅ | Deux angles sur 19 réseaux |
-| 6 | Agenda | ✅ | Teaser sur `/` + onglet « Événements » de `/actualites` (ex-page `/evenements`, cf. §9 07/09) — 359 événements |
+| 6 | Agenda | ✅ | Teaser sur `/` + onglet « Événements » de `/actualites` (ex-page `/evenements`, cf. §9 07/09) — 359 événements ; onglet « Événements » des fiches organisation et projet depuis le 13/11 (cf. §9 13/11) |
 | 7 | Ajout d'un tiers-lieu | ✅ | Formulaire costum (27 champs) + bouton flottant |
 | 8 | Campagne `ampli` | ✅ | « amplifions » — **seul emploi du module dans le parc** |
 | 9 | Palette ⌘K | ✅ | `entitySearch` |

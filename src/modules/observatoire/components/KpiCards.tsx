@@ -1,8 +1,8 @@
 import { Spinner } from "@/components/ui/spinner";
 import { useT } from "@/hooks/useT";
 import type { DataObservatorySectionProps, DimensionsConfig, ObservatoryItem, KpiDef } from "../schema";
-import { TOKEN_TINT_CLASSES, dimensionLabel, type LabelMaps } from "../dimensions";
-import { computeKpiValue } from "../dashboard";
+import { TOKEN_TINT_CLASSES, type LabelMaps } from "../dimensions";
+import { PLACEHOLDER, computeKpiValue, kpiLabel } from "../dashboard";
 import type { ReservationHours } from "@/modules/search/lib/reservationHours";
 import { KpiCard } from "./KpiCard";
 
@@ -29,8 +29,19 @@ interface KpiCardsProps {
   /** Réservations en cours de chargement : les KPI `reservationHours` montrent un sablier plutôt que
    *  « — », qui se lisait comme une absence de données (le chargement prend plusieurs secondes). */
   reservationHoursLoading?: boolean;
+  /** Dimensions encore en calcul (champs `__usage.*` de la mesure d'usage) : leurs KPI montrent le même
+   *  sablier que `reservationHours`. */
+  loadingDimensions?: ReadonlySet<string>;
+  /** Dimensions sans valeur possible (mesure d'usage en échec) : leurs KPI disent « — », comme
+   *  `reservationHours` sans réservations, plutôt qu'un sablier sans fin ou un 0 % trompeur. */
+  unavailableDimensions?: ReadonlySet<string>;
   /** Cartes par ligne dès 1024 px (`kpiColumns`) ; absent = remplissage automatique. */
   columns?: KpiColumns;
+  /** KPI cliquables (`kpi.filter`), alignés sur `kpis` : le filtre que pose chaque carte et s'il est en place
+   *  (`null` = carte inerte). Calculés par la section, seule à connaître la barre de filtres. */
+  filterStates?: ReadonlyArray<{ active: boolean } | null>;
+  /** Clic sur la carte `index` : pose son filtre, ou le retire s'il est en place. */
+  onFilter?: (index: number) => void;
   /**
    * Densité de rendu. `cards` (défaut) = une carte par indicateur, pour une
    * page d'observatoire où le tableau de bord EST le sujet. `inline` = une
@@ -48,25 +59,39 @@ export function KpiCards({
   labels,
   reservationHours,
   reservationHoursLoading,
+  loadingDimensions,
+  unavailableDimensions,
   columns,
   layout = "cards",
+  filterStates,
+  onFilter,
 }: KpiCardsProps) {
   const t = useT("modules/observatoire");
 
-  const entries = kpis.map((def, i) => ({
-    key: `${def.kind}-${def.dimension ?? i}`,
-    icon: def.icon ?? "activity",
-    label: def.label
-      ? t(def.label)
-      : def.labelKey
-        ? t(def.labelKey)
-        : def.dimension
-          ? dimensionLabel(t, dimensions, def.dimension)
-          : "",
-    value: computeKpiValue(def, data, dimensions, labels, reservationHours),
-    loading: def.kind === "reservationHours" && Boolean(reservationHoursLoading),
-    accentClasses: TOKEN_TINT_CLASSES[def.accent ?? "primary"],
-  }));
+  const entries = kpis.map((def, i) => {
+    const label = kpiLabel(def, dimensions, t);
+    const loading =
+      (def.kind === "reservationHours" && Boolean(reservationHoursLoading)) ||
+      Boolean(def.dimension && loadingDimensions?.has(def.dimension));
+    const filter = filterStates?.[i] ?? null;
+    return {
+      key: `${def.kind}-${def.dimension ?? i}`,
+      icon: def.icon ?? "activity",
+      label,
+      value:
+        def.dimension && unavailableDimensions?.has(def.dimension)
+          ? PLACEHOLDER
+          : computeKpiValue(def, data, dimensions, labels, reservationHours),
+      loading,
+      accentClasses: TOKEN_TINT_CLASSES[def.accent ?? "primary"],
+      // Pas de clic pendant le calcul : la carte ne dit pas encore ce qu'elle compte.
+      onClick: filter && onFilter && !loading ? () => onFilter(i) : undefined,
+      active: Boolean(filter?.active),
+      actionLabel: filter
+        ? t(filter.active ? "kpiFilter.remove" : "kpiFilter.apply", undefined, { label })
+        : undefined,
+    };
+  });
 
   if (layout === "inline") {
     return (
@@ -97,6 +122,9 @@ export function KpiCards({
           accentClasses={e.accentClasses}
           loading={e.loading}
           loadingLabel={t("kpiComputing")}
+          onClick={e.onClick}
+          active={e.active}
+          actionLabel={e.actionLabel}
         />
       ))}
     </div>
