@@ -151,5 +151,5 @@ function PayPromise({ promise: p, euro }: { promise: CompactPromise; euro: (n: n
   );
 }
 
-// Chargée en lazy par DashboardHeader (`lazy()` attend un export par défaut).
+// Chargée en lazy par `lazyDialogs` (`lazy()` attend un export par défaut).
 export default PromisesDialog;

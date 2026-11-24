@@ -1,22 +1,16 @@
 import { Suspense, useState, type ReactNode } from "react";
 import { AlertTriangle, CalendarClock, CalendarDays, Clock, FlaskConical, HandCoins, Receipt, Wallet } from "lucide-react";
-import { lazy } from "vite-preload";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
+import { COMPACT_HEADER_DIALOGS } from "../lazyDialogs";
 import { formatMinutes, formatRvStart, groupRendezVous, nextRendezVous } from "../lib/compactHeader";
 import type { CompactHeaderData, CompactHeaderWidget, CompactRendezVous } from "../types";
 
-// Fenêtres des pastilles en lazy (constantes de module, évaluées une fois) : rien ne s'en
-// télécharge tant qu'on n'en ouvre pas une — le calendrier et « Ma journée » tirent la grille
-// horaire, le glisser-déposer et les éditeurs d'action.
-const CalendarDialog = lazy(() => import("./CalendarDialog"));
-const CreditsDialog = lazy(() => import("./CreditsDialog"));
-const PayablesDialog = lazy(() => import("./PayablesDialog"));
-const PromisesDialog = lazy(() => import("./PromisesDialog"));
-const TodayDialog = lazy(() => import("./TodayDialog"));
-const ToTestDialog = lazy(() => import("./ToTestDialog"));
+// Fenêtres des pastilles en lazy, déclarées hors du chunk de la section (cf. `lazyDialogs`).
+const { calendar: CalendarDialog, credits: CreditsDialog, payables: PayablesDialog, promises: PromisesDialog, today: TodayDialog, toTest: ToTestDialog } =
+  COMPACT_HEADER_DIALOGS;
 
 interface DashboardHeaderProps {
   credits: number;

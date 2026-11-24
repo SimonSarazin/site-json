@@ -254,5 +254,5 @@ function ToTestQueue({ toTest, editingId }: { toTest: ToTestDialogProps["toTest"
   );
 }
 
-// Chargée en lazy par DashboardHeader (`lazy()` attend un export par défaut).
+// Chargée en lazy par `lazyDialogs` (`lazy()` attend un export par défaut).
 export default ToTestDialog;
