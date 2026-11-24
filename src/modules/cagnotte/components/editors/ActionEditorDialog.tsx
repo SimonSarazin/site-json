@@ -270,6 +270,7 @@ function ActionEditSession({
   };
   const tasks = getServerData(action).tasks;
   const authorId = live.action.authorId ?? "";
+  const isAuthor = !!authorId && authorId === perms.currentUserId;
   const canEdit = perms.canEditAction(rightsInput);
 
   return (
@@ -283,8 +284,9 @@ function ActionEditSession({
         editingAction={editingAction}
         milestoneTitle={findMilestoneName(milestones, editingAction.milestoneId) ?? ""}
         projectEntity={project}
-        // Remplacer la liste des contributeurs (`set_contributors`) est réservé aux admins.
-        features={{ ...features, contributors: !!features.contributors && perms.isAdmin }}
+        // Remplacer la liste des contributeurs (`set_contributors`) : l'auteur ou un admin du projet,
+        // pas un simple contributeur (l'ancien dialogue le laissait à tous ceux qui modifient l'action).
+        features={{ ...features, contributors: !!features.contributors && (perms.isAdmin || isAuthor) }}
         milestones={milestones}
         readOnly={!canEdit}
         creditsReadOnly={!perms.canEditActionCredits}

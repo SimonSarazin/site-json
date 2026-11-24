@@ -88,7 +88,7 @@ export interface ActionDialogFeatures {
   importance?: boolean;
   /** Tags libres ; les tags d'état (`totest`, `next`, `discuter`) restent au sélecteur de statut. */
   tags?: boolean;
-  /** Assignation de contributeurs : à la création, puis réservée aux admins (`set_contributors`). */
+  /** Assignation de contributeurs : à la création, puis à l'auteur et aux admins (`set_contributors`). */
   contributors?: boolean;
   /** Nombre maximum de contributeurs. */
   max?: boolean;

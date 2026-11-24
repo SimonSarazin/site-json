@@ -664,6 +664,10 @@ interface MilestoneEditDialogProps {
 champs** (`features?: ActionDialogFeatures`, construite par `featuresFromFields`, `types.ts`) change
 d'un hôte à l'autre. Le titre et la récompense sont toujours affichés. Sans `features` : les champs de
 l'ancienne modale, `DEFAULT_ACTION_FIELDS` (`contributors`, `tags`, `dates`, `status`).
+Les sites sans `actionFields` (sections cagnotte, fiches AAC) gardent donc ces champs, avec deux
+écarts par rapport à l'ancienne modale : `status` propose les six statuts visibles, et non plus
+« À faire » / « Terminé » seulement ; en édition, la liste des contributeurs n'est plus modifiable
+par un simple contributeur, seulement par l'auteur ou un admin du projet.
 
 | Champ | Rendu | Écriture |
 |---|---|---|
@@ -672,7 +676,7 @@ l'ancienne modale, `DEFAULT_ACTION_FIELDS` (`contributors`, `tags`, `dates`, `st
 | `status` | `ActionStatusSelect` : les six statuts visibles | `set_status` |
 | `importance` | `ActionImportanceSelect` : aucune / basse / moyenne / urgente | `importance` |
 | `tags` | `TagsInput` (30 au plus, comme le legacy ; figé en lecture seule) ; avec le tag `off`, l'avis « Masque l'action des relevés, des files et de la grille horaire. » | `tags` |
-| `contributors` | `SelectMember` : assignation (création ; en édition, admin du projet seulement) | `mentions` à la création ; ensuite `set_contributors` avec les seuls ajouts et retraits du formulaire, appliqués à la liste relue (une candidature arrivée entre-temps reste) ; un refus (maximum) est une erreur |
+| `contributors` | `SelectMember` : assignation (création ; en édition, auteur de l'action ou admin du projet) | `mentions` à la création ; ensuite `set_contributors` avec les seuls ajouts et retraits du formulaire, appliqués à la liste relue (une candidature arrivée entre-temps reste) ; un refus (maximum) est une erreur |
 | `max` | champ entier dans l'en-tête de la section des personnes, vide = sans limite (`maxReadOnly`) | `max`, ou `$unset` |
 | `timeSpent` | `ActionTimeSpentFields` : minutes (lecture seule si `timeSpentFromSubtasks`, qui affiche alors `subtasksMinutes`) + « Chacun a passé ce temps », affiché seulement sans sous-tâche et avec au moins deux contributeurs (la valeur enregistrée reste). Sans sous-tâche, un temps vide prend la durée des dates (`minutesBetween`), recalculée tant qu'elle n'a pas été retouchée, et à la clôture si le temps est encore vide | `timeSpent` (int), `timeSharing` |
 | `subtasks` | `ActionSubtasksList` : progression, cocher, ajouter, renommer, minutes, supprimer ; Entrée enchaîne libellé → minutes → ajout, comme le legacy. En édition (`ActionSubtasksBlock`), chaque geste est enregistré aussitôt, et une action terminée n'accepte plus d'ajout (« Impossible d'ajouter des sous-tâches sur une action terminée. ») ; sans droit de modifier, « Participer » (`canJoin` : `canCandidateAction`) rejoint l'action, qui, relue, donne le droit. En création, la liste reste locale et part après la création | `tasks[]` par chemin (voir ci-dessous) |
@@ -857,7 +861,8 @@ saisie `data-inline-edit` l'annule sans fermer la modale.
   Les droits, eux, se calculent sur l'action courante.
 - **Droits** : lecture seule si `!canEditAction` ; « Supprimer » si `canDeleteAction` ; récompense et
   maximum modifiables par l'admin (`canEditActionCredits`, `canEditActionMax`) ; sélecteur de
-  contributeurs réservé à l'admin en édition (`set_contributors` remplace la liste) ; sous-tâches
+  contributeurs, en édition, à l'auteur et à l'admin, pas à un simple contributeur
+  (`set_contributors` remplace la liste, et le backend ne contrôle aucun droit) ; sous-tâches
   modifiables avec `canEditAction` ; candidatures : `canCandidateAction` / `canLeaveAction` ; jalon :
   `canCreateMilestone` / `canEditMilestone`.
 - **Blocs vivants** : en édition, `subtasks` et `candidatures` (props `subtasks` / `candidatures` de

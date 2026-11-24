@@ -318,13 +318,24 @@ describe("ActionEditorDialog — sous-tâches et candidatures", () => {
     expect(lastEditProps().features).toEqual(defaults);
   });
 
-  it("assignation des contributeurs : réservée aux admins en édition", () => {
+  it("assignation des contributeurs en édition : l'auteur ou un admin, pas un simple contributeur", () => {
+    const open = () =>
+      render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ contributors: true }} />);
+
     mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u1" } };
-    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ contributors: true }} />);
+    open();
+    expect(lastEditProps().features.contributors).toBe(true);
+
+    mocks.actions.a1 = {
+      id: "a1",
+      serverData: { name: "X", status: "todo", creator: "u2", links: { contributors: { u1: { type: "citoyens" } } } },
+    };
+    open();
+    expect(lastEditProps().readOnly).toBe(false);
     expect(lastEditProps().features.contributors).toBe(false);
 
     setAccess({ admin: true });
-    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ contributors: true }} />);
+    open();
     expect(lastEditProps().features.contributors).toBe(true);
   });
 });
