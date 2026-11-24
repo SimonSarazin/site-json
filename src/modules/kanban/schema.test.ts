@@ -18,11 +18,13 @@ describe("KanbanConfigSchema", () => {
   });
 });
 
-describe("config.kanban : actif par défaut", () => {
-  test("absent, `true` ou un objet : actif ; `false` : coupé", () => {
-    expect(resolveKanbanConfig(undefined)).toEqual({});
+describe("config.kanban : opt-in, site par site", () => {
+  test("`true`, `{}` ou des réglages : actif ; absent, `null` ou `false` : coupé", () => {
     expect(resolveKanbanConfig(true)).toEqual({});
+    expect(resolveKanbanConfig({})).toEqual({});
     expect(resolveKanbanConfig({ boards: ["actions"] })).toEqual({ boards: ["actions"] });
+    expect(resolveKanbanConfig(undefined)).toBeNull();
+    expect(resolveKanbanConfig(null)).toBeNull();
     expect(resolveKanbanConfig(false)).toBeNull();
   });
 

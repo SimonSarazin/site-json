@@ -20,18 +20,20 @@ export const KanbanConfigSchema = z.object({
 export type KanbanConfig = z.infer<typeof KanbanConfigSchema>;
 
 /**
- * `config.kanban` : le module est ACTIF PAR DÉFAUT sur tous les sites. Absent, `true` ou un objet
- * de réglages : actif ; `false` : coupé (ni routes `/kanban`, ni entrée du menu du compte).
+ * `config.kanban` : le module est OPT-IN, site par site. `true` ou un objet de réglages : actif ;
+ * absent ou `false` : coupé (ni routes `/kanban`, ni entrée « Kanban » vers le module — un site sans
+ * module peut garder le lien vers la vue actions de la plateforme, cf. `resolveKanbanEntry`).
  */
 export const KanbanSiteConfigSchema = z.union([z.boolean(), KanbanConfigSchema]);
 export type KanbanSiteConfig = z.infer<typeof KanbanSiteConfigSchema>;
 
 /**
- * Réglages effectifs du module, ou `null` s'il est coupé (`"kanban": false`). L'UNIQUE lecture de
- * `config.kanban` : routes, écran de liste et menu du compte doivent dire la même chose. Pure et
- * testée.
+ * Réglages effectifs du module, ou `null` s'il n'est pas activé (clé absente ou `"kanban": false`).
+ * L'UNIQUE lecture de `config.kanban` : routes, écran de liste et menu du compte doivent dire la
+ * même chose. Pure et testée. Zod ne relit pas la config à l'exécution (gotcha #13 de CLAUDE.md) :
+ * c'est ici, pas dans un `.default()`, que l'absence de clé vaut « coupé ».
  */
 export function resolveKanbanConfig(value: KanbanSiteConfig | null | undefined): KanbanConfig | null {
-  if (value === false) return null;
-  return value === true || value === undefined || value === null ? {} : value;
+  if (value === true) return {};
+  return value && typeof value === "object" ? value : null;
 }

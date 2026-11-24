@@ -93,17 +93,18 @@ const AuthMenuConfigSchema = z.object({
   showName: z.boolean().optional(),
   showDropdownHeader: z.boolean().optional(),
   loginLabel: LocalizedString.optional(),
-  // Entrée « Kanban » vers la page `/kanban` du site : AFFICHÉE PAR DÉFAUT (absente = `true`), `false`
-  // la masque. Montrée aux admins, membres et contributeurs d'un porteur organisation ou projet, si le
-  // module n'est pas coupé (`"kanban": false`) — règle : `isKanbanEntryVisible`
+  // Entrée « Kanban » du menu. Module `kanban` activé sur le site (`config.kanban`) : la page `/kanban`,
+  // affichée sans autre clé aux admins, membres et contributeurs du porteur ; `false` la masque. Sans le
+  // module : OPT-IN `true` → la vue actions de la plateforme (`<serverUrl>/#@<costumSlug>.view.actions`,
+  // nouvel onglet), admins du costum seulement — règle : `resolveKanbanEntry`
   // (modules/admin/lib/adminEntry), indépendante de `config.admin`.
   kanban: z.boolean().optional(),
   // Entrée « Chat » : lien (nouvel onglet) vers le chat de la plateforme
   // (instance Rocket.Chat SÉPARÉE, `getRocketChatUrl()` — PAS un chemin sous `getServerUrl()`),
   // réservé aux admins du costum — gate : `isRocketChatEntryVisible` (modules/admin/lib/adminEntry),
   // indépendant de `config.admin`. PAS un modal/iframe : le SDK n'expose pas de jeton de connexion
-  // pour authentifier une iframe Rocket.Chat — cf. `AuthMenu.tsx`. Comme `kanban`, ACTIF PAR
-  // DÉFAUT (absence de clé = visible) ; `false` explicite pour le désactiver sur un site.
+  // pour authentifier une iframe Rocket.Chat — cf. `AuthMenu.tsx`. Contrairement au lien plateforme
+  // de `kanban`, ACTIF PAR DÉFAUT (absence de clé = visible) ; `false` explicite pour le désactiver.
   rocketChat: z.boolean().optional(),
 });
 export type AuthMenuConfig = z.infer<typeof AuthMenuConfigSchema>;

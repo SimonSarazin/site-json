@@ -20,30 +20,37 @@ composer et CORS, doc 41 §3).
 
 ## 1. Activer le module
 
-Le module est **actif par défaut** sur tous les sites (depuis le 12/11/2026) : rien à déclarer.
+Le module est **opt-in, site par site** : sans clé `kanban` dans la config, rien n'est monté. Un seul
+site du parc l'active aujourd'hui (Sport Santé Bien-être).
 
 ```json
-"kanban": false                     // coupe le module sur ce site
-"kanban": { "boards": ["actions"] } // le règle (`true` ou `{}` = le défaut)
+"kanban": {}                        // active le module (les deux kanbans) ; `true` équivaut
+"kanban": { "boards": ["actions"] } // l'active et le règle
+"kanban": false                     // explicitement coupé (même effet que la clé absente)
 ```
 
-- Actif, il monte `/kanban`, `/kanban/actions` et ses vues (`liste`, `table`, `chronologie`,
+- Activé, il monte `/kanban`, `/kanban/actions` et ses vues (`liste`, `table`, `chronologie`,
   `vue-ensemble`, `jalons`), la fiche d'une carte sous chaque vue (`/kanban/actions/carte/:cardId`,
-  `/kanban/actions/liste/carte/:cardId`…) et `/kanban/roles` (`routes.tsx`). Coupé, ces URL tombent sur
-  le catch-all du site. La seule lecture de `config.kanban` est `resolveKanbanConfig` (`schema.ts`).
+  `/kanban/actions/liste/carte/:cardId`…) et `/kanban/roles` (`routes.tsx`). Sans la clé, ces URL tombent
+  sur le catch-all du site, comme `aac`. La seule lecture de `config.kanban` est `resolveKanbanConfig`
+  (`schema.ts`) : routes, écran de liste et menu du compte disent la même chose.
 - `"boards": ["actions"]` restreint les kanbans proposés et fixe leur ordre.
-- **Entrée de menu** : l'entrée « Kanban » du menu du compte (avatar, et menu mobile) est **affichée par
-  défaut** et mène à `/kanban`, dans le même onglet. `"auth": { "menu": { "kanban": false } }` la masque
+- **Entrée de menu** : module activé, l'entrée « Kanban » du menu du compte (avatar, et menu mobile) mène à
+  `/kanban`, dans le même onglet, **sans autre clé** ; `"auth": { "menu": { "kanban": false } }` la masque
   (les pages restent ouvertes par leur adresse). Elle est montrée aux admins du porteur, aux membres d'une
-  organisation et aux contributeurs d'un projet, jamais sur un autre porteur (`isKanbanEntryVisible`,
-  [doc 30](30-module-admin.md)). Elle remplace l'ancien lien vers la vue actions de la plateforme.
-- **Prérequis**, sur chaque site :
+  organisation et aux contributeurs d'un projet, jamais sur un autre porteur. Sans le module,
+  `"auth": { "menu": { "kanban": true } }` garde le lien vers la vue actions de la plateforme, pour les
+  admins du costum (cas de tiers-lieux et de la fédération des CAE) — règle `resolveKanbanEntry`,
+  [doc 30](30-module-admin.md).
+- **Prérequis**, pour chaque site qui active le module :
   - le porteur du site est une **organisation** ou un **projet** (`useCocolight().contextType`). Sinon
     la page dit « Pas de kanban sur ce site », et l'entrée de menu n'apparaît pas ;
-  - le backend sert les routes `/costum/kanban-*` (modules costum et citizenToolKit, branches
-    `judi-kanban`) : à déployer avant le front, sans quoi les pages du kanban échouent ;
+  - le backend sert les routes `/costum/kanban-*` (modules costum et citizenToolKit, `master` depuis le
+    03/11/2026, cf. [doc 41](41-module-kanban-sdk.md)) : à déployer avant le front, sans quoi les pages du
+    kanban échouent ;
   - le domaine du site passe le CORS des routes kanban (§4) : les `*.00.re` par défaut, un domaine
-    propre doit être déclaré.
+    propre doit être déclaré. Vérification sans rien déployer : un `OPTIONS` sur
+    `/costum/kanban-board/list` avec l'en-tête `Origin` du site doit renvoyer `Access-Control-Allow-Origin`.
 
 ## 2. Ce que voit le visiteur
 

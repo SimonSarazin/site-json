@@ -13,11 +13,10 @@ import { useT } from "@/hooks/useT";
 import { useLoadNamespace } from "@/hooks/useLoadNamespace";
 import { cn } from "@/lib/utils";
 import type { LocalizedString } from "@/types/site-schema";
-import { getRocketChatUrl } from "@/lib/constant/common";
+import { getServerUrl, getRocketChatUrl } from "@/lib/constant/common";
 import { useCocolight } from "@/hooks/useCocolight";
-import { isAdminEntryVisible, isKanbanEntryVisible, isRocketChatEntryVisible } from "@/modules/admin/lib/adminEntry";
+import { isAdminEntryVisible, isRocketChatEntryVisible, resolveKanbanEntry } from "@/modules/admin/lib/adminEntry";
 import { platformRocketChatUrl } from "@/modules/admin/lib/platformRocketChatUrl";
-import { KANBAN_HOME_PATH } from "@/modules/kanban/lib/kanbanPaths";
 import { useAuthActions } from "../hooks/useAuthActions";
 import { CurrentUserAvatar } from "./CurrentUserAvatar";
 import { LoginButton } from "./LoginButton";
@@ -84,25 +83,34 @@ export function AuthMenu({
   // Rendu sous ClientOnly (les droits ne sont connus qu'hydraté) → pas de flash SSR.
   const { me, entity, contextType } = useCocolight();
   const showAdmin = isConnected && isAdminEntryVisible(config, me, entity);
-  const showKanban = isConnected && isKanbanEntryVisible(config, me, entity, contextType);
   const rocketChatUrl =
     isConnected && isRocketChatEntryVisible(config, me, entity)
       ? platformRocketChatUrl(getRocketChatUrl())
       : null;
+  const kanbanEntry = isConnected ? resolveKanbanEntry(config, me, entity, { costumSlug: entity?.slug, contextType, serverUrl: getServerUrl() }) : null;
   // Liens kanban/chat UNIQUES, habillés en asChild par les deux layouts (stack mobile / dropdown
-  // desktop) : toute évolution (rel, aria, tracking) reste mono-source. Kanban : la page `/kanban`
-  // du site, un vrai lien (`Link`) qui s'ouvre aussi dans un nouvel onglet au clic du milieu.
-  // Chat : nouvel onglet, PAS un modal/iframe — le SDK n'expose pas de jeton de connexion pour
+  // desktop) : toute évolution (rel, aria, tracking) reste mono-source. Kanban, module activé sur le
+  // site : la page `/kanban`, un vrai lien (`Link`, même onglet, nouvel onglet au clic du milieu).
+  // Sinon, le lien vers la vue actions de la plateforme (sites qui n'ont pas le module) : le span
+  // sr-only annonce la sortie — l'icône est aria-hidden et, dans le dropdown, Radix pose
+  // role="menuitem" sur l'ancre, ce qui masque son rôle de lien aux lecteurs d'écran. Chat :
+  // nouvel onglet, PAS un modal/iframe — le SDK n'expose pas de jeton de connexion pour
   // authentifier une iframe Rocket.Chat ; sans lui, l'iframe montre au mieux l'écran de connexion
-  // complet, au pire une page refusée par l'instance. Le span sr-only annonce la sortie : l'icône
-  // est aria-hidden et, dans le dropdown, Radix pose role="menuitem" sur l'ancre, ce qui masque
-  // son rôle de lien aux lecteurs d'écran.
-  const kanbanLink = showKanban ? (
-    <Link to={KANBAN_HOME_PATH}>
-      <SquareKanban className="mr-2 h-4 w-4" />
-      {t("Kanban")}
-    </Link>
-  ) : null;
+  // complet, au pire une page refusée par l'instance.
+  const kanbanLink =
+    kanbanEntry?.kind === "module" ? (
+      <Link to={kanbanEntry.to}>
+        <SquareKanban className="mr-2 h-4 w-4" />
+        {t("Kanban")}
+      </Link>
+    ) : kanbanEntry?.kind === "platform" ? (
+      <a href={kanbanEntry.href} target="_blank" rel="noopener noreferrer">
+        <SquareKanban className="mr-2 h-4 w-4" />
+        {t("Kanban")}
+        <span className="sr-only">{t("(nouvel onglet, sur la plateforme)")}</span>
+        <ExternalLink className="ml-auto size-3 opacity-60" aria-hidden="true" />
+      </a>
+    ) : null;
   const rocketChatLink = rocketChatUrl ? (
     <a href={rocketChatUrl} target="_blank" rel="noopener noreferrer">
       <MessageCircle className="mr-2 h-4 w-4" />

@@ -1,7 +1,8 @@
 /**
  * Surface publique du module kanban : le kanban de co-kanban, branché sur l'élément (organisation
- * ou projet) qui porte le site. Les pages se montent par `routes.tsx` ; rien d'autre n'est
- * aujourd'hui consommé hors du module.
+ * ou projet) qui porte le site. Les pages se montent par `routes.tsx` ; hors du module, seuls
+ * `resolveKanbanConfig`/`KanbanSiteConfigSchema` (`schema.ts`) sont lus, par `site-schema.ts` et
+ * `modules/admin/lib/adminEntry.ts`.
  */
 
 // Effet de bord : enregistre le namespace i18n dès qu'on importe quoi que ce soit du module.

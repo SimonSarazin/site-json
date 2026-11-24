@@ -65,10 +65,12 @@ function withViewFallback(element: ReactNode): ReactNode {
  * Routes du module kanban : `/kanban` (liste), `/kanban/actions` et ses vues (Tableau, Liste,
  * Table, Chronologie, Vue d'ensemble, Jalons), `/kanban/roles`.
  *
- * **Actif par défaut** sur tous les sites (`resolveKanbanConfig`) : `"kanban": false` coupe le
- * module, et `/kanban` retombe alors sur le catch-all du site. Le porteur du site (organisation ou
- * projet), lui, se vérifie dans la page : la fabrique ne connaît que la config. Aucune page de
- * config n'occupe `/kanban` (vérifié sur les configs du parc le 12/11/2026).
+ * **Opt-in sur `config.kanban`** (`resolveKanbanConfig`) : le module est `core`, donc découvert sur
+ * TOUS les sites ; sans clé (ou avec `"kanban": false`), aucune route n'est montée et `/kanban`
+ * retombe sur le catch-all du site (même raison qu'`aac/routes.tsx`). Un site qui active le module
+ * doit être servi par un backend qui porte le PHP kanban et dont le CORS admet son domaine
+ * (doc/40 §1 et §4). Le porteur du site (organisation ou projet), lui, se vérifie dans la page : la
+ * fabrique ne connaît que la config.
  */
 export const routes: ModuleRouteFactory = (_queryClient, config) => {
   if (resolveKanbanConfig(config?.kanban) === null) return [];

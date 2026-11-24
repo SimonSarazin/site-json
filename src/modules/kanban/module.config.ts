@@ -6,8 +6,8 @@ import type { ModuleConfigSchema } from "@/lib/modules";
  *
  * type "core" OBLIGATOIRE : un seul module « optional » suffit à faire basculer TOUTE la
  * construction de routes client en mode asynchrone, ce qui casse l'hydratation de toute
- * l'application (cf. `comment/module.config.ts`). Les routes sont montées sur tous les sites,
- * sauf ceux qui coupent le module par `"kanban": false` (cf. `routes.tsx`).
+ * l'application (cf. `comment/module.config.ts`). Les routes ne sont montées que sur les sites
+ * qui activent le module par `config.kanban` (cf. `routes.tsx`, `resolveKanbanConfig`).
  */
 const config: ModuleConfigSchema = {
   name: "kanban",
