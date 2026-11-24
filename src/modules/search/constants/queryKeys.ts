@@ -156,6 +156,13 @@ export const SEARCH_QUERY_KEYS = {
   RESOURCES_IN_PERIMETER: (ids: readonly string[], perimeter: Record<string, unknown>) =>
     ["search-resources-in-perimeter", ids, perimeter] as const,
   /**
+   * Libellé des équipements réservés — nom et établissement de leur fiche — pour les options du filtre
+   * « Équipement » d'un annuaire (`searchHeader.reservationFilters`).
+   *
+   * Producteur : `useResourceLabelsQuery`. Données publiques. Identifiants TRIÉS par l'appelant.
+   */
+  RESOURCE_LABELS: (ids: readonly string[]) => ["search-resource-labels", ids] as const,
+  /**
    * Type de la fiche de chaque organisation usagère (`reservations.usage.schoolOrgTypes`).
    *
    * Producteur : `useUsagerTypesQuery`. Données publiques. Identifiants TRIÉS par l'appelant : même

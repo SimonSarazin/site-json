@@ -509,7 +509,8 @@ export const BookedResourcesConfSchema = z.object({
    * Ne garder que les équipements de CE périmètre (ex. `{ "type": "recoveryCenter" }`, scopé au
    * costum du site) : une organisation réserve aussi AILLEURS — sur un site scolaire, ses salles
    * municipales n'ont rien à faire dans sa fiche, et leur bouton « fiche » n'ouvrirait rien.
-   * Même sémantique que `installationDashboard.poiFilters`. Absent = toutes ses réservations.
+   * Même sémantique que `installationDashboard.poiFilters`. `{}` = tous les équipements du costum du site, quel
+   * que soit leur type. Absent = toutes ses réservations.
    */
   poiFilters: z.record(z.string(), z.unknown()).optional(),
   /** Costum des équipements quand ils vivent sous un AUTRE costum que le site (cf.
@@ -540,8 +541,8 @@ export const ReservationUsersConfSchema = z
   .object({
     /** Ancrage du formulaire des réservations — le même bloc que `preview.reservations`. */
     reservations: ReservationsConfSchema,
-    /** Équipements qui comptent (ex. `{ "type": "recoveryCenter" }`), scopés au costum du site —
-     *  même sémantique que `installationDashboard.poiFilters`. */
+    /** Équipements qui comptent (ex. `{ "type": "recoveryCenter" }` ; `{}` = tous ceux du costum), scopés au
+     *  costum du site — même sémantique que `installationDashboard.poiFilters`. */
     poiFilters: z.record(z.string(), z.unknown()),
     /** Cf. `installationDashboard.sourceKey`. Absent → costum du site. */
     sourceKey: z.array(z.string()).optional(),
@@ -1893,6 +1894,36 @@ export const UsageFilterSchema = z.object({
 export type UsageFilterConf = z.infer<typeof UsageFilterSchema>;
 
 /**
+ * Filtres d'un annuaire d'usagers tirés des RÉSERVATIONS (OPT-IN) : activité, équipement, jour de pratique,
+ * avec ou sans créneau. Une organisation ne porte en base ni activité ni jour : ils vivent dans ses
+ * réservations, que le bandeau lit (même requête, en cache, que les heures des cartes) pour publier des
+ * identifiants d'organisations. Règles et traduction : `lib/reservationFilters.ts`. Même rangée, même URL,
+ * mêmes pastilles et même réinitialisation que les autres filtres du bandeau.
+ */
+export const ReservationFiltersSchema = z.object({
+  /** Formulaire des réservations — même bloc que `list.preview.reservations` de la liste (même cache). */
+  reservations: ReservationsConfSchema,
+  /** Équipements qui comptent — même sens que `bookedResources.poiFilters` de la fiche : `{}` = tous ceux du costum
+   *  du site ; absent = toutes les réservations. */
+  poiFilters: z.record(z.string(), z.unknown()).optional(),
+  filters: z.array(z.object({
+    /** Param d'URL (`?<id>=v1,v2`) et préfixe de l'entrée `searchByFields` — distinct des `id` de
+     *  `dropdownFilters`, dont le nettoyage par préfixe l'effacerait. */
+    id: z.string(),
+    label: LocalizedString,
+    /** `activity` activité des créneaux · `resource` équipement réservé · `day` jour des créneaux ·
+     *  `planned` avec ou sans créneau en cours ou à venir. */
+    by: z.enum(["activity", "resource", "day", "planned"]),
+  }))
+    .min(1)
+    // Deux filtres au même `id` partageraient param d'URL et entrée publiée : le second effacerait le premier.
+    .refine((filters) => new Set(filters.map((f) => f.id)).size === filters.length, {
+      message: "reservationFilters.filters : chaque id doit être unique",
+    }),
+});
+export type ReservationFiltersConf = z.infer<typeof ReservationFiltersSchema>;
+
+/**
  * Filtre « À partir du » du bandeau (OPT-IN, CDC parents62) : une seule date, même rangée que les
  * dropdowns. Écrit dans `searchByFields[id]` sous la forme `{ field, type:"dateRange", value:{start} }`
  * (cf. `lib/filterToggles.ts#setDateRange`) — traduit par `searchByFieldsToQuery` en `filters[field].$gt`
@@ -1945,6 +1976,8 @@ const SearchHeaderProps = z.object({
   slotFilter: SlotFilterSchema.optional(),
   /** Filtre « statut d'ouverture », à côté du filtre créneau — cf. {@link UsageFilterSchema}. */
   usageFilter: UsageFilterSchema.optional(),
+  /** Filtres d'un annuaire tirés des réservations, après le statut — cf. {@link ReservationFiltersSchema}. */
+  reservationFilters: ReservationFiltersSchema.optional(),
   /** Filtre « À partir du », même rangée que les dropdowns — cf. {@link DateFilterSchema}. */
   dateFilter: DateFilterSchema.optional(),
   buttons: z.array(ActionButtonSchema).optional(),
