@@ -781,7 +781,12 @@ task, createdAt, userId, checked, timeSpent, checkedAt, checkedUserId}`, écrit 
 (jamais `/co2/action/editaction`, sans contrôle d'accès). Chaque opération relit l'action et situe la
 sous-tâche par son `taskId` (chemin `tasks.<i>`, suppression par `pull`). Une coche ou des minutes
 modifiées réalignent `timeSpent` sur la somme des sous-tâches cochées (comme le legacy) ; retirer une
-sous-tâche non cochée garde le temps. Une coche déjà posée (relue) n'est pas réécrite : la première fait
+sous-tâche non cochée garde le temps. La **première** sous-tâche ajoutée en édition efface un temps
+saisi à la main, comme à la création : la modale passe alors le temps en lecture seule sur la somme des
+cochées (0), et le serveur ne doit pas garder l'ancien temps, que compact/done, les heures et « À
+tester » compteraient encore — le backend ne lit `timeSpent` qu'en l'absence de sous-tâche cochée. Il
+n'est pas converti en sous-tâche cochée : le temps de l'action se partage entre ses contributeurs
+(`timeSharing`), celui d'une sous-tâche irait à qui l'ajoute (`checkedUserId`). Une coche déjà posée (relue) n'est pas réécrite : la première fait
 foi, son auteur et sa date restent. Cocher écrit `checkedAt` et `checkedUserId`, puis `checked: true` en
 dernier ; décocher écrit `checked: false` en premier : un échec en route laisse une sous-tâche non
 cochée, jamais cochée sans date. `tasks` stocké en objet (ancien format) : bloc en lecture seule.

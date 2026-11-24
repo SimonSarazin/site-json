@@ -1,8 +1,9 @@
 /**
  * Sous-tâches d'une action (ajout, coche, libellé et minutes, suppression), écrites par chemin
  * (`action.updateField`), jamais par `/co2/action/editaction`, qui ne contrôle pas l'accès.
- * Chaque opération relit l'action pour situer la sous-tâche par son `taskId` ; une coche ou des
- * minutes modifiées réalignent `timeSpent` sur la somme des sous-tâches cochées.
+ * Chaque opération relit l'action pour situer la sous-tâche par son `taskId` ; la première
+ * sous-tâche, une coche ou des minutes modifiées réalignent `timeSpent` sur la somme des
+ * sous-tâches cochées.
  *
  * Backend (`UpdatePathValuedAction`, PHP 7.4) : après `setType`, `0 == "true"` devient `true`,
  * donc des minutes nulles ne partent jamais typées (omises à l'ajout, effacées ensuite) ;
@@ -43,7 +44,13 @@ async function applyTaskOperation(action: Action, userId: string, operation: Act
       { taskId: generateTaskId(), task: operation.label, checked: false, timeSpent: toMinutes(operation.minutes) },
       userId,
     );
-    // Non cochée : le temps de l'action ne bouge pas.
+    // Première sous-tâche : le temps de l'action devient la somme des cochées, soit 0 (elle ne l'est
+    // pas), comme à la création. Sinon la modale l'affiche à 0 en lecture seule pendant que le serveur
+    // garde le temps saisi à la main, compté par compact/done, les heures et « À tester » — jusqu'à la
+    // première coche, qui le réaligne de toute façon. Pas converti en sous-tâche cochée : le temps de
+    // l'action se partage entre ses contributeurs, celui d'une sous-tâche irait à qui l'ajoute.
+    // Les suivantes, non cochées, ne changent pas la somme.
+    if (tasks.length === 0 && toMinutes(data.timeSpent) > 0) await writeMinutes(action, "timeSpent", 0);
     return;
   }
 

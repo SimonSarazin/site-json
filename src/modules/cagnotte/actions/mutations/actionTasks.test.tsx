@@ -77,6 +77,27 @@ describe("useActionTasks — ajout", () => {
     expect(calls[0][1]).toMatchObject({ timeSpent: 20 });
     expect(calls[0][2].setType).toContainEqual({ path: "timeSpent", type: "int" });
   });
+
+  it("première sous-tâche sur un temps saisi à la main : le temps de l'action est effacé, après l'ajout", async () => {
+    const calls = await run(actionWith({ timeSpent: 120 }), { kind: "add", label: "Maquette" });
+
+    expect(calls.map(([path, value]) => [path, value === null ? null : typeof value])).toEqual([
+      ["tasks", "object"],
+      ["timeSpent", null],
+    ]);
+  });
+
+  it("première sous-tâche sans temps saisi : rien d'autre n'est écrit", async () => {
+    const calls = await run(actionWith({ timeSpent: 0, tasks: [] }), { kind: "add", label: "Maquette" });
+
+    expect(calls.map(([path]) => path)).toEqual(["tasks"]);
+  });
+
+  it("sous-tâche suivante, non cochée : le temps de l'action ne bouge pas", async () => {
+    const calls = await run(actionWith(twoTasks), { kind: "add", label: "Recette" });
+
+    expect(calls.map(([path]) => path)).toEqual(["tasks"]);
+  });
 });
 
 describe("useActionTasks — coche", () => {
