@@ -7,13 +7,13 @@
 > selon le formalisme du skill [`doc-projet`](../.claude/skills/doc-projet/SKILL.md).
 >
 > Voir aussi : [Module AAC](../doc/34-module-aac.md) · [Module Search](../doc/07-module-search.md) ·
-> [Module Profil](../doc/08-module-profil.md) · dossier voisin [Fédération des CAE](federation-des-cae.md)
+> [Module Profil](../doc/08-module-profil.md) · [Module Compact](../doc/42-module-compact.md) · dossier voisin [Fédération des CAE](federation-des-cae.md)
 > (même gabarit, AAC en service). Mémoire : `[[project-open-atlas]]`.
 
-Dernière mise à jour : **2026-10-23** (suites de la revue de la MR `aac-dev`, commitées et poussées : statut
-« terminée » lu sans tenir compte de la casse, date des actions dans la langue active, §10. Le
-formulaire de contact n'a toujours **pas de destinataire** tant que `costum.contactMail` n'est pas
-renseigné, cf. §13).
+Dernière mise à jour : **2026-11-23** (page `/compact` — tableau de bord de pilotage des membres,
+section `compactDashboard` — en revue dans la MR `compact-dev` → `main` : elle dépend de backends
+legacy hors dépôt, **à vérifier en PROD avant de déployer**, §9, §12. Le formulaire de contact n'a
+toujours **pas de destinataire** tant que `costum.contactMail` n'est pas renseigné, cf. §13).
 
 ---
 
@@ -42,8 +42,8 @@ communauté, les projets par AAC, et plus tard les pages d'outils.
 | Langues | `fr` (défaut) + `en` |
 | Header / Footer | `transparent-scroll` (logo complet) / `sidebar-columns` (gabarit Rézo la mer) |
 | Mode par défaut | **sombre** depuis le lot 5 (clair au lot 1) — bascule clair/sombre conservée |
-| SDK | `@communecter/cocolight-api-client` **1.0.191** |
-| Branche | `openatlas` (créée depuis `fdev` le 01/10) — `465ed7e8` module AAC (`choose` optionnel), `371cdd73` le site, `8d60acf1` lot 4 (commit de Francki), lot 5 en deux commits, lot 6 `1268781a` : tout est fusionné dans `main`. Depuis le 16/10, le site évolue aussi sur `aac-dev` : `03d8d203` interface AAC `editorial` (dans `main`), suites du 20-21/10 non commitées |
+| SDK | `@communecter/cocolight-api-client` **1.0.210** (lu dans `node_modules` le 23/11 ; ≥ 1.0.210 exigé par `/compact`) |
+| Branche | `openatlas` (créée depuis `fdev` le 01/10) — `465ed7e8` module AAC (`choose` optionnel), `371cdd73` le site, `8d60acf1` lot 4 (commit de Francki), lot 5 en deux commits, lot 6 `1268781a` : tout est fusionné dans `main`. Depuis le 16/10, le site évolue aussi sur `aac-dev` : `03d8d203` interface AAC `editorial` (dans `main`), suites du 20-21/10 non commitées. Page `/compact` sur **`compact-dev`** (`9a025486`, 22/10), `main` fusionné dedans (`673797c1`), MR vers `main` en revue |
 
 ### Historique des chantiers
 
@@ -65,6 +65,10 @@ communauté, les projets par AAC, et plus tard les pages d'outils.
 | 21/10 | Claude | Revue avant commit : le champ coform des dépenses lit aussi le formulaire rendu, l'enveloppe attend l'id de la réponse, commentaires condensés — non commités |
 | 22/10 | Claude | Suites du 20-21/10 commitées et poussées sur `aac-dev` ; fusion à blanc avec `main` sans conflit, portes vertes sur le résultat |
 | 23/10 | Claude | Suites de la revue de la MR `aac-dev` : « terminée » lu sans tenir compte de la casse du statut (compteurs, filtre, « Clôturer ») ; date des actions dans la langue active ; dépendance backend notée en doc/34 §9 — commitées et poussées (§10) |
+| 07/10 → 22/10 | Philippe (Radamanirina) | Module `compact` (portage du bloc CMS costum `compactDashboard` du legacy) et page `/compact` du site (`9a025486`, 22/10) ; endpoints `/costum/compact/*` et `/co2/action/*` côté legacy, méthodes du SDK |
+| 22/10 → 12/11 | Anatole | Modales d'action et de jalon (`actionEditor`), « Nouvelle action » pré-remplie, « Terminé » par `/costum/compact/done` et garde de clôture, vue « Avancement », dépôt d'une sous-tâche par `declare` |
+| 19/11 → 20/11 | Philippe + Claude | Assignation d'une action sur une plage du calendrier, curseur main sur ce qui s'ouvre, personnes à assigner dans l'ajout en lot, mise en conformité du module (clés de requête, champs `@/components/ui`, mutations, fenêtres en lazy, hydratation, gardes de type) — `14cbf179` |
+| 23/11 | Claude | Suites de la revue de la MR `compact-dev` : SDK 1.0.210 installé en local (typecheck à 0), doc du module [`doc/42-module-compact.md`](../doc/42-module-compact.md) et son entrée dans `doc/README.md`, ce dossier (§10) |
 
 ---
 
@@ -76,6 +80,9 @@ communauté, les projets par AAC, et plus tard les pages d'outils.
    module AAC. Branché et public : 144 projets titrés (PROD, 01/10).
 4. **Pages d'outils** : une page par outil (description, découverte) — **lot ultérieur**, contenu à
    produire.
+5. **Tableau de bord de pilotage** (`/compact`) pour les membres connectés : communauté, projets,
+   jalons, heures, fil, actions, pastilles personnelles et calendrier de l'équipe — portage du
+   `compactDashboard` du costum legacy.
 
 ---
 
@@ -94,6 +101,8 @@ config.prod.open-atlas.json
    ├── page /accompagnement → content · features-glass · content · cta
    ├── page /contact       → content · contactForm (CONTACT_SEND → costum.contactMail)
    ├── pages /mentions-legales · /confidentialite → html (socle légal, à compléter)
+   ├── page /compact       → compactDashboard (membres connectés ; nav « Compact » en auth: required)
+   │                          données /costum/compact/* + /co2/action/* (backends legacy, doc/42)
    ├── /aac · /aac/commun/:answerId → module AAC (annuaire nu, fiche d'un projet)
    ├── /profil/:slug       → module profil (fiche « À propos » = /profil/openAtlas)
    └── /login · /register  → module auth
@@ -121,6 +130,7 @@ Deux chaînes de données indépendantes :
 | `/communaute` | 2 (+2 listes imbriquées) | `searchHeader` · `tabs` Membres / Organisations, cartes `profile`, aperçu en tiroir, recherche par liste |
 | `/mentions-legales` | 1 | `html` — LCEN, faits établis seulement, le reste en `[à compléter]` |
 | `/confidentialite` | 1 | `html` — RGPD, même règle, ancre `#cookies` |
+| `/compact` | 1 | `compactDashboard` `#compact` (page `fullwidth`, `hideFooter`) : `defaultActionFilter: "all"`, `actionEditor` activé avec jalons, **tous les champs** (`milestone`, `dates`, `status`, `importance`, `contributors`, `max`, `timeSpent`, `subtasks`, `candidatures`, `captures`, `comments`) et `closingGuard`. Réservé aux membres de l'entité : un visiteur voit une invitation à se connecter. Détail : [doc/42](../doc/42-module-compact.md) |
 
 Bloc `aac` :
 
@@ -136,7 +146,8 @@ Blocs racine : `version`, `meta`, `theme`, `header`, `footer`, `profiles` (`defa
 
 Header : logo complet (`logo.png` en clair, `logo-dark.png` en sombre, `logoClass` en hauteur
 seule), nav Nos outils (`/outils`, depuis le lot 6 — remplace l'entrée externe Communecter.org) ·
-Projets · Communauté · Accompagnement, bouton
+Projets · Communauté · Accompagnement · Compact (`/compact`, **connecté seulement** :
+`visibility.auth: "required"`), bouton
 « Nous écrire » → `/contact` ; utilitaires `themeSwitch`, `langSwitch`, `auth`, `notifications`.
 `piggyBank`/`pledge` **coupés**.
 
@@ -244,7 +255,8 @@ Tampon », « Corner Dev » ×2) et beaucoup de fiches sans description ni image
 | CSS | [`../src/index-open-atlas.css`](../src/index-open-atlas.css) — jetons `--oa-*`, encre `.text-primary` en sombre, blocs `oa-*` de l'accueil et de `/outils`, icônes en masque. Avant le 09/10 : `index-rezo-la-mer` partagée + `theme.customCSS` |
 | Code moteur (lot 5) | [`../src/components/sections/StatsSection.tsx`](../src/components/sections/StatsSection.tsx) (design `tiles`, chiffres comptés) · [`../src/components/sections/statSourceState.ts`](../src/components/sections/statSourceState.ts) (état d'une source compté : `value`, `unavailable`) · `../src/types/site-schema.ts` · tests `StatsSection.test.tsx`, `statSourceState.test.ts` · registre `../scripts/lib/prop-descriptions.ts` · story `../.design-sync/previews/StatsSection.tsx` · `../doc/34-module-aac.md` |
 | Code moteur (20-21/10, fiche des projets) | `../src/modules/cagnotte/hooks/useFundingEnvelope.ts` (option `form`) · `../src/modules/cagnotte/constants/queryKeys.ts` · `../src/modules/aac/hooks/useCommunFundingContext.ts` (`formId`) · lecteurs de la fiche (`useCommunDetailController`, `useCommunObjectivesController`, `useCommunDeletionPlan`, `CommunFinancingCard` → `CagnotteDialog` `envelopeForm`) · `../src/modules/coform/components/MilestoneListField.tsx` · `../src/modules/search/components/card/CardFunding.tsx` · tests `useFundingEnvelope.test.tsx`, `useCommunFundingContext.test.tsx`, `CardFunding.test.tsx` |
-| Tests | `../tests/preflight/__effective__/open-atlas.json` (instantané du préflight — ne projette pas le bloc `aac`) |
+| Code moteur (`/compact`) | [`../src/modules/compact/`](../src/modules/compact/) — section `sections/CompactDashboardSection.tsx`, données `hooks/`, clés `constants/queryKeys.ts`, lecture des réponses `lib/apiResponse.ts` ; modales d'action et de jalon de `../src/modules/cagnotte/components/editors` · doc [`../doc/42-module-compact.md`](../doc/42-module-compact.md) |
+| Tests | `../tests/preflight/__effective__/open-atlas.json` (instantané du préflight — ne projette pas le bloc `aac`) · `../src/modules/compact/**/*.test.ts(x)` |
 
 ---
 
@@ -282,6 +294,9 @@ Tampon », « Corner Dev » ×2) et beaucoup de fiches sans description ni image
 | ~~`aac-highlight` en ton `muted`~~ (lot 2, retiré de l'accueil au lot 5) | En ton `primary`, la feuille Rézo force `text-foreground` sur `h2`/`p` (§13) ; le chiffre vit désormais dans la tuile `aacCommuns` |
 | `choose` réservé à la config (moteur) | Le module devinait `aapStep2.choose` sur tout formulaire : sur un AAP, chaque projet était « en attente » et l'annuaire public, restreint aux sélectionnés, sortait vide. Un AAC le déclare désormais (Fédération des CAE déjà ; `config.dev.acc.json` ajouté) |
 | `piggyBank`/`pledge` coupés | Le financement reste visible sur la fiche d'un projet ; on n'ajoute pas d'entrée de cagnotte au header tant que la publication n'est pas décidée |
+| `/compact` en `fullwidth` + `hideFooter` | Le tableau de bord est une application d'un écran : à partir de `xl`, la section prend la hauteur de l'écran sous l'en-tête et seuls ses panneaux défilent ; un footer en dessous ferait défiler la page |
+| `actionEditor` complet + `closingGuard` sur `/compact` | Les membres pilotent leurs actions depuis le tableau de bord comme dans le legacy : fiche complète, « À tester » et « Terminé » exigeant échéance et temps déclaré (règle de la fiche legacy) |
+| Entrée de nav « Compact » en `auth: required` | Les endpoints compact refusent un visiteur ; l'entrée n'apparaît qu'aux connectés |
 | `cagnotteModuleConfig.defaultType: "aac"` (20/10) | Sans lui, la cagnotte part en type `standard` et cherche les ressources par **projet**, la fiche par **réponse** : jalons à 0/0 tâche, liste d'actions vide. Réglage de config, pas de type forcé dans le module (doc/34) |
 
 ---
@@ -297,6 +312,10 @@ Tampon », « Corner Dev » ×2) et beaucoup de fiches sans description ni image
    elle-même (titre, suppression) : le site n'a pas de filtre de publication propre à un AAP.
 3. **Déploiement** : entrée Coolify (`coolifyApp`, `domain`) à ajouter dans `sites.json` ; nom de
    domaine à décider (le costum legacy occupe `www.open-atlas.org`).
+4. **Avant de déployer `/compact`** : vérifier que la PROD a les backends de la page — costum MR 420
+   (`/costum/compact/*`) et citizenToolKit MR 103 (`/co2/action/*`) du legacy. En local, sur `master`
+   des deux modules, tout répond 200 ; sans eux en PROD, chaque membre voit « Réponse invalide »
+   (§12, doc/42 §1).
 
 ---
 
@@ -492,6 +511,32 @@ Tampon », « Corner Dev » ×2) et beaucoup de fiches sans description ni image
 | `vitest` unitaires + préflights | ✅ 8 611 (657 fichiers), 1 ignoré · 1 ❌ **local** (`site-assets` : `public/images/proceco/`, dossier vide non suivi) |
 | Rendu navigateur | non fait — actions visibles en connecté seulement |
 
+### 22/10 → 23/11 — page `/compact` (MR `compact-dev` → `main`, en revue)
+
+- **Config** : page `/compact` (1 section `compactDashboard`) et entrée de nav « Compact » réservée aux
+  connectés. Les autres pages ne changent pas.
+- **Moteur** : nouveau module `src/modules/compact` ; les modales d'action et de jalon de cagnotte y
+  sont réutilisées (gagnées au passage : sous-tâches à la création, vue « Avancement », captures,
+  commentaires, garde de clôture), ce qui touche aussi la fiche des projets — à revalider en connecté
+  (checklist n° 12).
+- **Dépendances hors dépôt** (relevées par la revue) : `/costum/compact/*` (costum MR 420) et
+  `/co2/action/*` (citizenToolKit MR 103) du legacy, SDK ≥ 1.0.210 — repris de `main` (`da793476`).
+  Seule, la branche donnait 33 erreurs de typecheck sur la 1.0.209.
+- **Doc** : [`doc/42-module-compact.md`](../doc/42-module-compact.md) (prérequis, endpoints, clés de
+  requête, ce qu'ouvre `actionEditor`) et sa ligne dans `doc/README.md`.
+- **Gates** (23/11, local, après fusion de `main` et SDK 1.0.210 installé) :
+
+| Gate | Résultat |
+|---|---|
+| `config:validate` | ✅ 9 pages, 31 sections |
+| `typecheck` | ✅ 0 erreur |
+| `lint` | ✅ 0 erreur |
+| `vitest` compact + cagnotte | ✅ 985 tests |
+| préflights | ✅ 922 · 2 ❌ **locaux** (`environment` : `VITE_BASE_URL_BACKEND` du `.env` ; `site-assets` : dossiers d'images non suivis) |
+| `npm run build` | ✅ ; les 6 fenêtres de l'en-tête de compact dans leurs propres fichiers (chargées à l'ouverture) |
+| Rendu navigateur | non fait sur cette version — section en connecté seulement |
+| Backends en PROD | **à vérifier** (§9 étape 4) |
+
 ---
 
 ## 11. Checklist d'avancement
@@ -512,6 +557,8 @@ Tampon », « Corner Dev » ×2) et beaucoup de fiches sans description ni image
 | 10 | Déploiement | 🟡 | entrée Coolify `site-json-open-atlas` et domaine `open-atlas.00.re` posés sur `main` le 16/10 (`a84735a3`) ; mise en ligne à confirmer |
 | 11 | Commit | 🟡 | lots 1-6 et interface `editorial` (`03d8d203`) fusionnés dans `main` ; suites du 20-21/10 (fiche des projets) commitées sur `aac-dev` le 22/10, MR vers `main` à ouvrir ; suites de la revue (23/10) commitées et poussées |
 | 12 | Fiche des projets — jalons et actions | 🟡 | type `aac`, enveloppe du formulaire du projet (20/10) ; tests ✅ ; **à voir en connecté** sur un projet avec jalons et actions |
+| 13 | Tableau de bord `/compact` | 🟡 | page et module livrés sur `compact-dev`, gates ✅ (23/11) ; MR vers `main` en revue ; **backends à vérifier en PROD** avant déploiement ; rendu à revoir en connecté |
+| 14 | Doc du module compact | ✅ | `doc/42-module-compact.md` + `doc/README.md` (23/11) ; le tableau des modules du `CLAUDE.md` (gitignoré) est mis à jour par le relecteur après fusion |
 
 ---
 
@@ -522,6 +569,8 @@ Tampon », « Corner Dev » ×2) et beaucoup de fiches sans description ni image
 | `GET_COFORM_BY_ID` ne renvoie jamais `aapType` (même sur le form de la Fédération) | constaté le 30/09 ; sans effet bloquant |
 | `getformbyid` sur un `aapConfig` → **500 en DEV**, OK en PROD | correctif legacy (doc/34 §3) **non déployé en DEV** ; l'annuaire rend quand même (`useAacConfig` best-effort), erreur visible en console |
 | Poids SSR de `/communaute` | voir §13 |
+| Backends de `/compact` : `/costum/compact/*` (costum **MR 420**) et `/co2/action/*` (citizenToolKit **MR 103**) du legacy | répondent 200 en local sur `master` des deux modules ; **déploiement en PROD à vérifier** avant de déployer la page |
+| Méthodes compact du SDK (22 méthodes `endpointApi.*`, captures d'action, `updateStatus` avec `at` et `source`) | publiées en **1.0.210**, reprises de `main` (`da793476`) ; absentes de la 1.0.209 |
 | Backend « projets et jalons en double » (21/10) : verrou de `generateproposition`, `generateDepenses`, `getEnvelopeFormData` tolérant un `financer` en objet, `/co2/admin/aapduplicates` | commités et poussés sur `master` (citizenToolKit `43a52369`, survey `7b2da776`, co2 `3006b218b`, costum `1bc6b1feb`) ; **déploiement à confirmer**, avant tout `op=apply` en PROD |
 
 ---
@@ -569,6 +618,10 @@ Tampon », « Corner Dev » ×2) et beaucoup de fiches sans description ni image
   page ; les sections `html` bilingues s'y paient partout (109 Ko de config au 09/10 après sortie des
   styles, dont ~44 Ko pour `/outils` avec ses volets). Problème moteur — une config par page ou un
   chargement paresseux des sections `html` le réglerait.
+- **`/compact` réservé aux membres de l'entité** : les endpoints refusent les autres comptes, et la
+  page n'a pas de rendu serveur de ses données (squelette, puis chargement côté client une fois la
+  session connue). Sans les backends legacy en PROD, la section affiche « Réponse invalide » à
+  chaque membre.
 - **`/communaute` : erreur SSR `COSTUM_RESOLVED - Request validation failed`** à chaque rendu serveur
   (6/6 le 09/10), visible aussi en console navigateur ; la page rend quand même. Reproduite sur le
   commit `b4f7f9f8` (4/4) : **antérieure** à la feuille propre et à `/outils`. Cause (instruite le 14/10) : un membre importé en 2016 (`5761377a40bb4ecd65630b74`) porte `source.key: ["crowdfunder"]`, un TABLEAU ; le SDK le passait tel quel au préchargement des costums (`prefetchCostums`), la validation de `COSTUM_RESOLVED` le refusait et `safeCall` journalisait l'erreur. Sans effet sur le rendu. Corrigé dans cocolight-api-client (`src/costum/runtime.ts` : seules les clés à la forme d'un slug partent) — en attente de commit et de publication du SDK, puis de la montée de version ici.
@@ -588,4 +641,5 @@ Tampon », « Corner Dev » ×2) et beaucoup de fiches sans description ni image
 | Logos (et accord) des structures « Ils nous font confiance » : ANCT, France Tiers-Lieux, Réseau Français des FabLabs, CEDTM, Ville de Saint-Denis, CRESS Réunion, Technopole de la Réunion, ministère de la Transition écologique | Francki |
 | « Depuis 2008 » (`/outils`) contre « depuis maintenant 14 ans », soit 2012 (accueil) : quelle date retenir ? | Francki |
 | Domaine et entrée Coolify | Francki |
+| Les backends de `/compact` (costum MR 420, citizenToolKit MR 103) sont-ils déployés en PROD ? À confirmer **avant** de déployer la page | Philippe / équipe backend legacy |
 | Liens d'ancre de page (`#id`) qui ne font pas défiler ; tokens `@theme` de `shared.css` (`--text-shadow-glow`, sans doute `--shadow-glow`) figés au build, donc non surchargeables par thème ; bug `aac-highlight` ton `primary` sur feuille Rézo ; `onlymemberaccess` lu à la racine ; poids SSR des listes ; `<title>` SSR d'une fiche = nom du FORMULAIRE (corrigé à l'hydratation) ; compteur « 0 RÉSULTAT » pendant le chargement de l'annuaire (relevés par la revue du 01/10, antérieurs) | moteur |
