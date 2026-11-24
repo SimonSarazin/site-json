@@ -704,7 +704,11 @@ projet), comme le backend, qui les contrôle depuis le 26/10 (`actionForMediaWri
 lu dans le contenu, 10 Mo au plus). La lecture (`media`) est réservée aux personnes de l'action et à
 qui voit son parent (public, ou élément privé visible : `canSeeActionMedia`) ; sinon, listes vides.
 Un collage déjà pris par l'éditeur du fil (`defaultPrevented`)
-ou fait dans sa zone (`[data-action-comments]`) n'est pas une capture.
+ou fait dans sa zone (`[data-action-comments]`) n'est pas une capture. Un collage hors de la modale
+non plus : l'écouteur est posé sur `document`, mais seule une cible dans la modale de la section
+(`[role="dialog"]`) est retenue. Accosté dans compact, l'éditeur laisse actives les fenêtres
+voisines (journée, calendrier, « À payer ») : une image collée là reste à sa cible, sans être
+envoyée sur l'action ouverte.
 
 **Commentaires** (`comments`, opt-in). La section monte `CommentThread` sur l'entité `Action`
 déjà chargée par la modale (`entity`), avec le projet pour la recherche des mentions (`scopeEntity` :
