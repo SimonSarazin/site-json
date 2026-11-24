@@ -10,7 +10,7 @@
 > [Module Profil](../doc/08-module-profil.md) · [Module Compact](../doc/42-module-compact.md) · dossier voisin [Fédération des CAE](federation-des-cae.md)
 > (même gabarit, AAC en service). Mémoire : `[[project-open-atlas]]`.
 
-Dernière mise à jour : **2026-11-23** (page `/compact` — tableau de bord de pilotage des membres,
+Dernière mise à jour : **2026-11-24** (page `/compact` — tableau de bord de pilotage des membres,
 section `compactDashboard` — en revue dans la MR `compact-dev` → `main` : elle dépend de backends
 legacy hors dépôt, **à vérifier en PROD avant de déployer**, §9, §12. Le formulaire de contact n'a
 toujours **pas de destinataire** tant que `costum.contactMail` n'est pas renseigné, cf. §13).
@@ -524,16 +524,23 @@ Tampon », « Corner Dev » ×2) et beaucoup de fiches sans description ni image
   Seule, la branche donnait 33 erreurs de typecheck sur la 1.0.209.
 - **Doc** : [`doc/42-module-compact.md`](../doc/42-module-compact.md) (prérequis, endpoints, clés de
   requête, ce qu'ouvre `actionEditor`) et sa ligne dans `doc/README.md`.
-- **Gates** (23/11, local, après fusion de `main` et SDK 1.0.210 installé) :
+- **Retours de la relecture** (24/11) :
+  - temps d'une action : la première sous-tâche ajoutée en édition efface le temps saisi à la main
+    (`actionTasks.ts`), comme à la création ;
+  - caches : créneaux et « Terminer » relisent aussi l'éditeur accosté (`invalidateActionWrite`) ;
+  - captures : un collage n'est pris que dans la modale de l'éditeur, pas dans les fenêtres voisines ;
+  - préchargement SSR de la section rétabli : les `lazy()` des fenêtres de l'en-tête sont déclarés
+    hors de son chunk (`lazyDialogs.ts`), comme `aac/variants/lazyVariants.ts`.
+- **Gates** (24/11, local, après fusion de `main`, SDK 1.0.210 et retours de relecture) :
 
 | Gate | Résultat |
 |---|---|
 | `config:validate` | ✅ 9 pages, 31 sections |
 | `typecheck` | ✅ 0 erreur |
 | `lint` | ✅ 0 erreur |
-| `vitest` compact + cagnotte | ✅ 985 tests |
-| préflights | ✅ 922 · 2 ❌ **locaux** (`environment` : `VITE_BASE_URL_BACKEND` du `.env` ; `site-assets` : dossiers d'images non suivis) |
-| `npm run build` | ✅ ; les 6 fenêtres de l'en-tête de compact dans leurs propres fichiers (chargées à l'ouverture) |
+| `vitest` compact + cagnotte | ✅ 996 tests |
+| préflights | ✅ 928 · 1 ❌ hérité de `main` (`bundle-size` : bundle principal 2,10 Mo pour 2 Mo, déjà 2,09 Mo sur `main` `da793476`, +12 Ko par la branche) · 2 ❌ **locaux** (`environment` : `VITE_BASE_URL_BACKEND` du `.env` ; `site-assets` : dossiers d'images non suivis) |
+| `npm run build` | ✅ ; les 6 fenêtres de l'en-tête de compact dans leurs propres fichiers (chargées à l'ouverture), la section garde sa clé de manifest (`lazy-entry-facades` ✅) |
 | Rendu navigateur | non fait sur cette version — section en connecté seulement |
 | Backends en PROD | **à vérifier** (§9 étape 4) |
 

@@ -35,6 +35,7 @@
 | Module observatoire (dashboard déclaratif) | [Module Observatoire](27-module-observatoire.md) |
 | Module admin (back-office /admin config-driven) | [Module Admin](30-module-admin.md) |
 | Module comment (discussions génériques, toutes entités) | [Module Comment](38-module-comment.md) — fil, panneau « Discussions », non-lus, temps réel et parcours clavier |
+| Module compact (tableau de bord de pilotage, section `compactDashboard`) | [Module Compact](42-module-compact.md) — prérequis hors dépôt (`/costum/compact/*`, `/co2/action/*` du legacy, SDK ≥ 1.0.210), endpoints, clés de requête, ce qu'ouvre `actionEditor` |
 | Panneau d'administration (live edit) | [Admin Panel](24-admin-panel.md) |
 | Assistant de configuration | [Assistant Config](26-assistant-config.md) |
 | Système de visibilité | [Visibility System](19-visibility-system.md) |
