@@ -10,6 +10,7 @@ import { AacHiddenTagsBadge } from "./AacHiddenTagsBadge";
 import { AacCommunDeleteButton } from "./AacCommunDeleteButton";
 import { AacCommunProjectLink } from "./AacCommunProjectLink";
 import { StatusPill } from "../StatusPill";
+import { AacPrivateBadge } from "../AacPrivateBadge";
 import type { AacCommunCard as CommunCard } from "../../lib/parseAacAnswer";
 import { communPath } from "../../lib/communPath";
 
@@ -92,6 +93,7 @@ export function AacCommunRow({ commun, onRequestDelete, isDeleting, className }:
               {String(t("directory.card.pending"))}
             </StatusPill>
           ) : null}
+          {commun.isPrivate ? <AacPrivateBadge /> : null}
 
           {/* Projet lié, sur la ligne du titre. */}
           <AacCommunProjectLink project={commun.project} className="max-w-48 text-primary" />

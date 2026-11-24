@@ -202,6 +202,23 @@ describe("calculateAacPermissions — lecture, édition, financement", () => {
     expect(anonyme.canDeleteCommun({ authorId: "u" })).toBe(false);
   });
 
+  it("rendre un commun privé ou public : son auteur et l'admin, pas ses éditeurs", () => {
+    const admin = calculateAacPermissions(makeEntity(true), makeMe("a"), { gates: {} });
+    expect(admin.canManageVisibility({ authorId: "u" })).toBe(true);
+
+    const auteur = calculateAacPermissions(NON_ADMIN(), makeMe("u"), { gates: {} });
+    expect(auteur.canManageVisibility({ authorId: "u" })).toBe(true);
+    expect(auteur.canManageVisibility({})).toBe(false);
+
+    // Un contributeur à l'édition modifie le commun, il n'en change pas la visibilité.
+    const editeur = calculateAacPermissions(NON_ADMIN(), makeMe("e"), { gates: { anyOnewithLinkCanAnswer: true } });
+    expect(editeur.canEditCommun({ authorId: "u", editorIds: ["e"] })).toBe(true);
+    expect(editeur.canManageVisibility({ authorId: "u", editorIds: ["e"] })).toBe(false);
+
+    const anonyme = calculateAacPermissions(NON_ADMIN(), ANON, { gates: {} });
+    expect(anonyme.canManageVisibility({ authorId: "u" })).toBe(false);
+  });
+
   /**
    * Le garde qui sépare la suppression de l'édition : brancher la suppression sur
    * `anyOnewithLinkCanAnswer` donnerait à tout connecté un bouton irréversible sur le commun

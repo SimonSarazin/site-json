@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Heart, MapPin, Users } from "lucide-react";
+import { Heart, Lock, MapPin, Users } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -70,10 +70,16 @@ export default function CommunRowEditorial({ commun, onRequestDelete, isDeleting
         )}
         {commun.maturity && <Badge variant="secondary">{commun.maturity}</Badge>}
       </div>
-      {/* Sous `lg`, seul le badge « en attente » reste. */}
+      {/* Sous `lg`, seul « en attente » reste ; « privé » s'affiche à toutes les tailles. */}
       {commun.isSelected === false && (
         <Badge variant="outline" className="shrink-0 border-accent bg-accent/60 text-accent-foreground lg:hidden">
           {String(t("directory.card.pending"))}
+        </Badge>
+      )}
+      {commun.isPrivate && (
+        <Badge variant="outline" className="shrink-0 gap-1">
+          <Lock className="h-3 w-3" aria-hidden="true" />
+          {String(t("directory.card.private"))}
         </Badge>
       )}
 

@@ -348,6 +348,9 @@ class FakeIntersectionObserver {
 }
 vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
 
+const openLogin = vi.fn();
+vi.mock("@/modules/auth", () => ({ useAuthModal: () => ({ openLogin }) }));
+
 const { default: AacCommunDetailPage } = await import("./AacCommunDetailPage");
 
 const FUNDING_IDS = ["financing-card", "financing-section", "cofinancers-table"] as const;
@@ -373,6 +376,31 @@ beforeEach(() => {
   sommaire.observes = 0;
   refetchAnswer.mockClear();
   invalidateQueries.mockClear();
+});
+
+describe("AacCommunDetailPage — commun privé refusé par le serveur", () => {
+  const refusPrive = Object.assign(new Error("refus"), { status: 403, details: { reason: "private_commun" } });
+
+  it("visiteur anonyme : la carte « Commun privé » et une invitation à se connecter, rien du commun", () => {
+    me = ANONYMOUS;
+    lectureReponse = { error: refusPrive, sansDonnees: true };
+    openLogin.mockClear();
+    render(<AacCommunDetailPage />);
+
+    expect(screen.getByText("page.private.title")).toBeTruthy();
+    expect(screen.queryByTestId("hero")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /page\.private\.login/ }));
+    expect(openLogin).toHaveBeenCalledTimes(1);
+  });
+
+  it("connecté sans droit : la même carte, avec un retour à l'accueil", () => {
+    lectureReponse = { error: refusPrive, sansDonnees: true };
+    render(<AacCommunDetailPage />);
+
+    expect(screen.getByText("page.private.title")).toBeTruthy();
+    expect(screen.getByText("page.backHome")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /page\.private\.login/ })).toBeNull();
+  });
 });
 
 describe("AacCommunDetailPage — le financement suit l'étape de financement", () => {

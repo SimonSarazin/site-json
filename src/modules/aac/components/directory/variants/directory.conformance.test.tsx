@@ -79,6 +79,7 @@ function commun(patch: Partial<CommunCard> = {}): CommunCard {
     usersCount: 4,
     interestCount: 2,
     isSelected: true,
+    isPrivate: false,
     usage: EMPTY_AAC_USAGE,
     address: null,
     project: null,
@@ -148,6 +149,15 @@ describe.each(AAC_DIRECTORY_CARD_VARIANTS.keys())("interface de commun « %s »"
 
       await renderLazy(Item as LazyVariant<never>, <Item commun={commun({ isSelected: null })} />);
       expect(screen.queryByText("directory.card.pending")).toBeNull();
+    });
+
+    it("pastille « privé » ssi le commun est privé", async () => {
+      await renderLazy(Item as LazyVariant<never>, <Item commun={commun({ isPrivate: true })} />);
+      expect(screen.getAllByText("directory.card.private").length).toBeGreaterThan(0);
+      cleanup();
+
+      await renderLazy(Item as LazyVariant<never>, <Item commun={commun()} />);
+      expect(screen.queryByText("directory.card.private")).toBeNull();
     });
 
     it("projet lié : son nom vers sa page, « en projet » sans slug, rien sans projet", async () => {

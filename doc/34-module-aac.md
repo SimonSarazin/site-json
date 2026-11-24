@@ -403,18 +403,30 @@ bloc `detail` qui manque — et rien ne le signale à `config:validate` (tout y 
 **La barre d'actions de la fiche** ([`CommunActionBar`](../src/modules/aac/components/pageDetail/CommunActionBar.tsx),
 arbitrage du 01/10) suit quatre règles :
 
-- **l'état se lit, pour tous** — « En attente » / « Sélectionné » et « Phase proposition » à gauche,
-  admin compris : une action ne remplace plus une pastille ;
+- **l'état se lit, pour tous** — « En attente » / « Sélectionné », « Privé » et « Phase proposition »
+  à gauche, admin compris : une action ne remplace plus une pastille ;
 - **un seul bouton plein**, la décision encore ouverte : « Ajouter à l'annuaire » (admin, commun non
   sélectionné), en dernier avant « ⋯ » ;
 - **« ⋯ »** porte le passage en projet (« Générer le projet », « Associer un projet existant »), puis
-  « Retirer de l'annuaire » et « Publier dans d'autres annuaires », puis, à l'écart et en rouge,
-  « Supprimer le commun ». Sous `sm`, « Éditeurs » y passe aussi ; « Ouvrir le projet » reste un
-  bouton, visible de tous ;
-- chaque action garde **son** gate et **sa** confirmation : quatre hooks
+  « Retirer de l'annuaire » et « Publier dans d'autres annuaires », puis « Rendre privé » / « Rendre
+  public », puis, à l'écart et en rouge, « Supprimer le commun ». Sous `sm`, « Éditeurs » y passe
+  aussi ; « Ouvrir le projet » reste un bouton, visible de tous ;
+- chaque action garde **son** gate et **sa** confirmation : cinq hooks
   (`useCommunSelectionAction`, `useCommunOtherDirectoriesAction`, `useCommunProjectActions`,
-  `useCommunDeleteAction`) portent écriture, dialogue et état ; la barre ne place que les
-  déclencheurs.
+  `useCommunVisibilityAction`, `useCommunDeleteAction`) portent écriture, dialogue et état ; la barre
+  ne place que les déclencheurs.
+
+**Commun privé** : `preferences.private = true` à la racine de la réponse, la convention Communecter des éléments
+privés. Le commun n'est alors lu que par les admins des porteurs dont l'annuaire le montre (dépôt,
+sélection `aapStep2.choose`, appel lié `links.aacForm`), son déposant, ses contributeurs à l'édition
+(`links.canEdit`), les membres validés de son projet lié et les super-admins. « Je contribue »
+(`links.contributors`) n'y donne pas accès : tout connecté peut cocher cette réaction. Le **backend**
+fait la garde (§13.5) : l'annuaire l'écarte pour les autres, `findanswered` leur répond 403 et la
+fiche affiche alors « Commun privé » (statut `restricted` du contrôleur, invitation à se connecter
+pour un anonyme). Avant hydratation, ce refus reste un chargement : le SSR est anonyme, un ayant
+droit ne voit pas la carte clignoter. La fiche d'un commun privé, lisible ou non, porte `noindex`.
+L'écriture passe par `Answer.setAacVisibility` (route `AAC_COMMUN_VISIBILITY`, §13.6) ;
+`updatepathvalue` refuse la racine `preferences` d'une réponse hors super-admin.
 
 **Publier dans d'autres annuaires** (port du legacy « Sélectionner » → « Choisir un appel à commun »,
 `campDetail.php`) : une case par porteur d'appel que l'utilisateur administre, l'annuaire courant
@@ -806,6 +818,7 @@ src/modules/aac/
                             #   quand elle est INTERDITE (versement ou paiement en cours, §6)
   lib/otherDirectories.ts   # publier un commun dans l'annuaire d'autres appels : lecture de
                             #   aapStep2.choose, changements à écrire, « Aussi dans l'annuaire de » (§3.2)
+  lib/communVisibility.ts   # commun privé (preferences.private) et refus 403 de sa lecture (§3.2)
   hooks/useAacConfig.ts     # résolveur câblé (api.form ×2, 0 nouvel endpoint)
   hooks/useCommunFundingContext.ts # où vit un commun : l'appel où il a été DÉPOSÉ
   hooks/useCommunFundingHost.ts    # l'entité de ce contexte — celle qui détient l'enveloppe
@@ -887,9 +900,10 @@ financière.
   `anyOnewithLinkCanAnswer` ni la liste n'y ouvrent —, mais ce n'est **pas** une frontière de
   droit : la question « Référent » reliée à la liste reste modifiable par tout éditeur (parité
   legacy).
-- **Lecture** : publique, sauf `onlymemberaccess` (membres et admins — `Form.php:1869`). Pas de
-  clé `annuaire` : la restriction de **listing** (`onlyAdminCanSeeList`) est appliquée par le
-  backend, §13.5.
+- **Lecture** : publique, sauf `onlymemberaccess` (membres et admins — `Form.php:1869`) et sauf
+  commun **privé** (ses ayants droit seulement, §3.2). Pas de clé `annuaire` : la restriction de
+  **listing** (`onlyAdminCanSeeList`) et celle des communs privés sont appliquées par le backend,
+  §13.5.
 - **Compte temporaire** : un answer peut avoir pour auteur un **compte temporaire (email seul,
   sans `userId`)** → tout calcul ancré sur `userId` doit tolérer son absence.
 - **Garde d'immuabilité `paid`** : une ligne qui porte de l'argent (versement, même en attente,
@@ -916,6 +930,7 @@ ci-dessous.
 | **Ajouter / éditer palier et action** | admin du **projet lié** **ou** déposant | `cagnotte` + `ownerIds` |
 | **Retirer une promesse sans versement** | financeur (soi, admin de l'organisation financeuse) **ou** admin du projet lié ou de son organisation parente **ou** déposant | `useCommunPledgeRetraction` ; serveur `Aap::canDeleteFinancerLine` |
 | **Supprimer DÉFINITIVEMENT un commun** | auteur **ou** admin | `aac` (`canDeleteCommun`) |
+| **Rendre un commun privé / public** | déposant **ou** admin du porteur de l'appel de dépôt (lien direct sur lui ou un parent, ou super-admin) — pas ses éditeurs | `aac` (`canManageVisibility`, affichage) ; serveur `AacAction::commun_visibility` |
 | **Gérer les contributeurs à l'édition** | bouton : auteur **ou** admin ; par la question « Référent » reliée : tout éditeur (parité legacy) | `aac` (`canManageEditors`) |
 
 Porter l'appel autorise à instruire et à **promouvoir** un commun, pas à écrire dans le plan de
@@ -1002,7 +1017,10 @@ parce qu'ils sont volontairement disjoints : le décompte ignore les filtres de 
 survivre à leur changement sans refetch) et les facettes se calculent sur le jeu NON filtré (sinon
 cocher une option ferait disparaître les autres). Un dépôt qui n'invaliderait que le listing laisserait
 un médaillon périmé (M10). `useSaveOtherDirectories` (« Publier dans d'autres annuaires ») invalide les
-mêmes trois préfixes, plus la réponse de la fiche et ses lectures coform.
+mêmes trois préfixes, plus la réponse de la fiche et ses lectures coform. `useSaveCommunVisibility`
+(« Rendre privé / public ») invalide les trois préfixes et la réponse de la fiche.
+
+La lecture de la fiche (`retryCommunAnswer`) ne se retente pas sur le refus d'un commun privé.
 
 `ADMIN_HOSTS(userId)` — les porteurs d'appel que l'utilisateur administre (`useAacAdminHosts`), user-scopé,
 frais 10 min.
@@ -1388,8 +1406,10 @@ jetées**.
 |---|---|
 | `form.params.onlyAdminCanSeeList` | si actif et que l'utilisateur n'est ni admin (élément ou super-admin) ni porteur des rôles `aapStep2.canEdit` / `aapStep3.canEdit`, la requête est **restreinte à ses propres réponses** (`user = <userId>`) |
 | `filters.formStandalone` | bypass du gate ci-dessus |
+| `preferences.private` (commun privé) | hors admin du porteur de l'annuaire (`Aap::isAacHostAdmin`), la requête ne garde que les communs non privés, ceux de l'utilisateur, ceux dont il est contributeur à l'édition et ceux de ses projets (`Aap::privateCommunsFilter`) ; **non** levé par `formStandalone`. Même filtre sur `communs_directory`, et `findanswered` répond 403 `{reason: "private_commun"}` à qui n'y a pas droit (`Aap::canSeePrivateCommun`) |
 
-Rien à réimplémenter côté client pour ces deux-là.
+Rien à réimplémenter côté client pour ces trois-là. L'admin du costum de la requête ne lève pas le
+filtre des communs privés.
 
 > ⚠️ **Constat pour le GATE §10** — la clé réelle du flag « Publier sur l'annuaire des appels à
 > communs » est **`isPublishedInAacOrg`**, portée par le **form**, en **opt-out** : `getAacElements()`
@@ -1415,6 +1435,13 @@ Dans le périmètre, pour « Publier dans d'autres annuaires » (§3.2), toutes 
 - `POST /co2/aap/aac/method/commun_selection` (`AAC_COMMUN_SELECTION`, `Answer.setAacSelection`) —
   `{answerId, selection: {<porteur>: "selected"|"notselected"}}`, tout ou rien ; 400 porteur sans appel
   actif, 403 porteur non administré, 404 commun introuvable.
+
+Pour « Rendre privé / public » (§3.2), **connectée** :
+
+- `POST /co2/aap/aac/method/commun_visibility` (`AAC_COMMUN_VISIBILITY`, `Answer.setAacVisibility`) —
+  `{answerId, visibility: "private"|"public"}` : pose ou retire `preferences.private`, et `updated` ;
+  déposant, admin du porteur de l'appel de dépôt ou super-admin ; 400 paramètres invalides ou commun
+  hors d'un appel, 403 ni déposant ni admin, 404 commun introuvable.
 
 Les routes legacy de la même modale ne sont **pas** reprises : `aac_globalautocomplete` filtre
 `aapType: "aac"` et son filtre de droits est cassé (`Authorisation::isSourceAdmin` teste une variable

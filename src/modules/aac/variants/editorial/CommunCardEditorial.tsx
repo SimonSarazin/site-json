@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Heart, MapPin, Users, type LucideIcon } from "lucide-react";
+import { Heart, Lock, MapPin, Users, type LucideIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -96,6 +96,12 @@ export default function CommunCardEditorial({
           {commun.isSelected === false && (
             <Badge variant="outline" className="border-accent bg-accent/60 text-accent-foreground">
               {String(t("directory.card.pending"))}
+            </Badge>
+          )}
+          {commun.isPrivate && (
+            <Badge variant="outline" className="gap-1">
+              <Lock className="h-3 w-3" aria-hidden="true" />
+              {String(t("directory.card.private"))}
             </Badge>
           )}
           <AacCommunProjectLink

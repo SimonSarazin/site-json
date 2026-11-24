@@ -10,6 +10,11 @@
     "configErrorMessage": "The call's configuration could not be loaded: the sections of this page cannot be resolved.",
     "notFound": "Commun not found",
     "notFoundMessage": "The requested commun could not be found.",
+    "private": {
+      "title": "Private commons",
+      "description": "This commons is reserved for the call admins, its submitter, its editing contributors and the members of its project.",
+      "login": "Log in"
+    },
     "missingAnswer": "No answer identifier was provided.",
     "communLabel": "Commun #{{number}}",
     "updated": "Updated on",
@@ -56,6 +61,7 @@
       "untitled": "Untitled commons",
       "noDescription": "(No description)",
       "pending": "Pending",
+      "private": "Private",
       "project": "Project: {{name}}",
       "inProject": "In project",
       "location": "Municipality",
@@ -284,6 +290,28 @@
         "saveSuccess": "The directories have been updated.",
         "saveError": "Unable to update the directories.",
         "incompleteContext": "Incomplete context: session or commun not found."
+      }
+    },
+    "visibility": {
+      "makePrivateCta": "Make private",
+      "makePrivateHint": "Only the call admins, the submitter, the editors and the project team will see it",
+      "makePublicCta": "Make public",
+      "makePublicHint": "It becomes visible again under the usual directory rules",
+      "confirmPrivate": {
+        "title": "Make this commons private?",
+        "description": "It will disappear from the directory and its page will be refused to other visitors. Still allowed: the call admins, the submitter, the editing contributors and the members of the linked project.",
+        "confirm": "Make private"
+      },
+      "confirmPublic": {
+        "title": "Make this commons public?",
+        "description": "It will become visible again under the usual directory rules, and its page will be open to everyone.",
+        "confirm": "Make public"
+      },
+      "cancel": "Cancel",
+      "toasts": {
+        "saveSuccess": "The commons visibility has been saved.",
+        "saveError": "Unable to change the commons visibility.",
+        "incompleteContext": "Commons not found: unable to change its visibility."
       }
     },
     "project": {

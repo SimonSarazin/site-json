@@ -21,6 +21,7 @@ const card = (p: Partial<AacCommunCard>): AacCommunCard => ({
   usersCount: 0,
   interestCount: 0,
   isSelected: null,
+  isPrivate: false,
   usage: EMPTY_AAC_USAGE,
   address: null,
   project: null,

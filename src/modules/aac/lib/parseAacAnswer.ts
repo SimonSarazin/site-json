@@ -26,6 +26,7 @@ import type { AacCardFieldRef, AacCardFields } from "./resolveAacCardFields";
 import { readUsageAnswer, type AacUsageAnswer } from "./aacUsage";
 import { readCommunAddress, type AacCommunAddress } from "./communAddress";
 import { resolveAnswerAuthorId } from "./answerAuthor";
+import { isPrivateCommun } from "./communVisibility";
 
 type Rec = Record<string, unknown>;
 
@@ -193,6 +194,8 @@ export interface AacCommunCard {
    * sélectionné » (règle du backend), donc `false`.
    */
   isSelected: boolean | null;
+  /** Commun privé (`preferences.private`) : le serveur ne le liste qu'à ses ayants droit. */
+  isPrivate: boolean;
   /** Usage catégorisé — alimente le filtre « Filtrer par besoins ». */
   usage: AacUsageAnswer;
   /** Adresse du commun (filtre « Commune ») ; `null` sans `directory.fields.adresse` ou sans réponse. */
@@ -353,6 +356,7 @@ export function parseAacAnswer(
     usersCount,
     interestCount: toSafeInt(a.interrest_count),
     isSelected,
+    isPrivate: isPrivateCommun(a),
     // L'usage vit dans l'étape de DÉPÔT, celle que porte `fields.title` — jamais
     // une clé d'étape en dur.
     usage: readUsageAnswer(answers[fields.title?.stepKey ?? mainStepKey(answers)], usageId),

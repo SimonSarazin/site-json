@@ -120,6 +120,11 @@ vi.mock("./CommunOtherDirectoriesDialog", () => ({
     </div>
   ),
 }));
+const visibilityMutate = vi.fn();
+let visibilityPending = false;
+vi.mock("../../hooks/useSaveCommunVisibility", () => ({
+  useSaveCommunVisibility: () => ({ mutate: visibilityMutate, isPending: visibilityPending }),
+}));
 // Le dialogue des éditeurs et celui de la suppression ont leurs propres tests.
 vi.mock("./CommunEditorsDialog", () => ({ CommunEditorsDialog: () => <div data-testid="editors-dialog" /> }));
 vi.mock("./CommunDeleteDialog", () => ({
@@ -171,6 +176,7 @@ function base(): Props {
       onLinked: vi.fn(),
     },
     deletion: { canDelete: true, communTitle: "Un commun", resource: null, isResourceLoading: false, onDeleted: vi.fn() },
+    visibility: { isPrivate: false, canManage: false },
   };
 }
 
@@ -228,6 +234,8 @@ beforeEach(() => {
   adminHosts = [];
   otherDirectoriesMutate.mockClear();
   otherDirectoriesPending = false;
+  visibilityMutate.mockClear();
+  visibilityPending = false;
 });
 
 describe("CommunActionBar — l'état se lit, pour tous", () => {
@@ -499,6 +507,53 @@ describe("CommunActionBar — publier dans d'autres annuaires", () => {
     adminHosts = [{ id: AUTRE, name: "Tiers-lieux" }];
     otherDirectoriesPending = true;
     poser("admin");
+    expect(plusDActions()).toBeDisabled();
+  });
+});
+
+describe("CommunActionBar — commun privé", () => {
+  it("pastille « Privé » pour tous ceux qui voient la fiche, visiteur compris", () => {
+    poser("visiteur", (p) => ({ ...p, visibility: { ...p.visibility, isPrivate: true } }));
+    expect(screen.getByText("directory.card.private")).toBeInTheDocument();
+  });
+
+  it("pas de pastille sur un commun public", () => {
+    poser("admin");
+    expect(screen.queryByText("directory.card.private")).toBeNull();
+  });
+
+  it("« Rendre privé » : entrée de « ⋯ », confirmée hors du menu, écrit private", () => {
+    poser("auteur", (p) => ({ ...p, visibility: { ...p.visibility, canManage: true } }));
+    fireEvent.click(entree(/detail\.visibility\.makePrivateCta/) as HTMLElement);
+    expect(visibilityMutate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /detail\.visibility\.confirmPrivate\.confirm/ }));
+    expect(visibilityMutate).toHaveBeenCalledTimes(1);
+    expect(visibilityMutate.mock.calls[0][0]).toEqual({ visibility: "private" });
+  });
+
+  it("commun privé : l'entrée devient « Rendre public » et écrit public", () => {
+    poser("admin", (p) => ({ ...p, visibility: { isPrivate: true, canManage: true } }));
+    expect(entree(/detail\.visibility\.makePrivateCta/)).toBeNull();
+    fireEvent.click(entree(/detail\.visibility\.makePublicCta/) as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: /detail\.visibility\.confirmPublic\.confirm/ }));
+    expect(visibilityMutate.mock.calls[0][0]).toEqual({ visibility: "public" });
+  });
+
+  it("n'écrit rien si l'utilisateur annule", () => {
+    poser("auteur", (p) => ({ ...p, visibility: { ...p.visibility, canManage: true } }));
+    fireEvent.click(entree(/detail\.visibility\.makePrivateCta/) as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: /detail\.visibility\.cancel/ }));
+    expect(visibilityMutate).not.toHaveBeenCalled();
+  });
+
+  it("sans le droit : ni entrée, ni écriture", () => {
+    poser("editeur", (p) => ({ ...p, visibility: { ...p.visibility, isPrivate: true } }));
+    expect(entree(/detail\.visibility\./)).toBeNull();
+  });
+
+  it("« ⋯ » désactivé pendant l'enregistrement", () => {
+    visibilityPending = true;
+    poser("auteur", (p) => ({ ...p, visibility: { ...p.visibility, canManage: true } }));
     expect(plusDActions()).toBeDisabled();
   });
 });

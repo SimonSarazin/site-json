@@ -33,7 +33,9 @@ import { parseAacAnswer, type AacCommunCard } from "../lib/parseAacAnswer";
 import { readUsageLabels } from "../lib/aacUsage";
 import { alsoListedIn } from "../lib/otherDirectories";
 import { DEFAULT_AAC_STEP } from "@/modules/cagnotte/lib/actionMilestonePathUpdates";
-import { COMMUN_ANSWER_QUERY_KEY, COMMUN_FORM_QUERY_KEY, fetchCommunAnswer } from "../prefetch/prefetchCommun";
+import { COMMUN_ANSWER_QUERY_KEY, COMMUN_FORM_QUERY_KEY, fetchCommunAnswer, retryCommunAnswer } from "../prefetch/prefetchCommun";
+import { isCommunAccessDenied, isPrivateCommun } from "../lib/communVisibility";
+import { useIsMounted } from "@/hooks/useIsMounted";
 import type { AacSeoProps } from "../AacSeo";
 import type { PostLoginIntent } from "../components/pageDetail/CommunFinancingCard.tsx";
 import type { CommunFinancingCard } from "../components/pageDetail/CommunFinancingCard.tsx";
@@ -149,6 +151,8 @@ export interface CommunDetailReadyVM extends CommunDetailBaseVM {
 export type CommunDetailVM =
     | ({ status: "missing-answer" } & CommunDetailBaseVM)
     | ({ status: "loading" } & CommunDetailBaseVM)
+    /** Commun privé refusé par le serveur ; `isConnected` décide de l'invitation à se connecter. */
+    | ({ status: "restricted"; isConnected: boolean } & CommunDetailBaseVM)
     | ({ status: "error"; kind: "data" | "config" | "not-found" } & CommunDetailBaseVM)
     | CommunDetailReadyVM;
 
@@ -174,11 +178,16 @@ export function useCommunDetailController(): CommunDetailVM {
         queryKey: COMMUN_ANSWER_QUERY_KEY(answerId ?? null, me?.id ?? null),
         enabled: isReady && !!answerId,
         staleTime: 2 * 60 * 1000,
+        retry: retryCommunAnswer,
         queryFn: async (): Promise<CoFormAnswer> => {
             if (!api || !answerId) throw new Error("Missing answer id");
             return fetchCommunAnswer(api, answerId);
         },
     });
+    // Le rendu SSR est anonyme : avant hydratation, un refus ne dit rien du lecteur réel.
+    const hydrated = useIsMounted();
+    const isAccessDenied = isCommunAccessDenied(answerQuery.error) && !answerQuery.data;
+    const isPrivate = isPrivateCommun(answerQuery.data);
 
     // Contexte AAC du site : contexte de sélection, étape `choose`, formulaire de référence.
     const directory = useAacDirectoryContext();
@@ -338,11 +347,15 @@ export function useCommunDetailController(): CommunDetailVM {
         description: communSeo.description || String(t("page.communDetailDescription")),
         image: communSeo.image,
         path: seoPath,
+        noindex: isAccessDenied || isPrivate,
     };
     const base: CommunDetailBaseVM = { seo, pageVariant: directory.variants.detail };
 
     if (!answerId) return { status: "missing-answer", ...base };
     if (answerQuery.isLoading || formQuery.isLoading || isConfigLoading) return { status: "loading", ...base };
+    if (isAccessDenied) {
+        return hydrated ? { status: "restricted", isConnected: perms.isConnected, ...base } : { status: "loading", ...base };
+    }
     // Seulement SANS données : une RELECTURE ratée (retour sur l'onglet, réseau qui flanche) garde
     // la fiche déjà affichée. La remplacer par la carte d'erreur démontait tout ce qu'elle porte —
     // l'espace de discussion ouvert, et le message qu'on y était en train d'écrire.
@@ -516,6 +529,10 @@ export function useCommunDetailController(): CommunDetailVM {
                 onLinked: async () => {
                     await Promise.all([answerQuery.refetch(), refreshMe()]);
                 },
+            },
+            visibility: {
+                isPrivate,
+                canManage: perms.canManageVisibility({ authorId }),
             },
             deletion: {
                 canDelete: perms.canDeleteCommun({ authorId }),

@@ -17,6 +17,7 @@ export const DEFAULT_AAC_PERMISSIONS: AacPermissions = {
   canContributeFundingReason: "No entity or user provided",
   canSelectCommun: false,
   canDeleteCommun: NEVER,
+  canManageVisibility: NEVER,
   isConnected: false,
   isAdmin: false,
   currentUserId: "",

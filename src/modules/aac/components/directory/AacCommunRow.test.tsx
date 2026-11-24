@@ -31,6 +31,7 @@ function commun(over: Partial<CommunCard> = {}): CommunCard {
     usersCount: 1,
     interestCount: 1,
     isSelected: null,
+    isPrivate: false,
     usage: EMPTY_AAC_USAGE,
     address: null,
     project: null,
