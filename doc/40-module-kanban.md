@@ -35,6 +35,12 @@ site du parc l'active aujourd'hui (Sport Santé Bien-être).
   sur le catch-all du site, comme `aac`. La seule lecture de `config.kanban` est `resolveKanbanConfig`
   (`schema.ts`) : routes, écran de liste et menu du compte disent la même chose.
 - `"boards": ["actions"]` restreint les kanbans proposés et fixe leur ordre.
+- **`<head>`** : chaque page pose `<title>` « Kanbans — Site » / « Actions — Site » / « Rôles — Site » et
+  `robots: noindex, nofollow` (`components/KanbanSeo.tsx`, via `KanbanPageFrame`) : un kanban répond 200 à
+  un anonyme (invitation à se connecter) mais n'a rien à faire dans un moteur.
+- **Adresses réservées** : aucune page de config ne doit occuper `/kanban` ni une adresse en dessous — les
+  routes de config passent avant celles des modules (`buildRoutes.tsx`) et masqueraient le module sans
+  erreur. Le préflight `tests/preflight/kanban-routes.test.ts` le vérifie sur les configs de `sites.json`.
 - **Entrée de menu** : module activé, l'entrée « Kanban » du menu du compte (avatar, et menu mobile) mène à
   `/kanban`, dans le même onglet, **sans autre clé** ; `"auth": { "menu": { "kanban": false } }` la masque
   (les pages restent ouvertes par leur adresse). Elle est montrée aux admins du porteur, aux membres d'une

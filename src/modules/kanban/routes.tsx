@@ -70,7 +70,8 @@ function withViewFallback(element: ReactNode): ReactNode {
  * retombe sur le catch-all du site (même raison qu'`aac/routes.tsx`). Un site qui active le module
  * doit être servi par un backend qui porte le PHP kanban (doc/40 §1 ; le CORS y est `*` depuis le
  * 23/11/2026, §4). Le porteur du site (organisation ou projet), lui, se vérifie dans la page : la
- * fabrique ne connaît que la config.
+ * fabrique ne connaît que la config. Aucune page de config ne doit occuper `/kanban` : les routes de
+ * config passent avant celles des modules (`buildRoutes.tsx`), le préflight `kanban-routes` le garde.
  */
 export const routes: ModuleRouteFactory = (_queryClient, config) => {
   if (resolveKanbanConfig(config?.kanban) === null) return [];
