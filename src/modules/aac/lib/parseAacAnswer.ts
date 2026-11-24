@@ -93,6 +93,11 @@ function absoluteUrl(baseUrl: string, src: string): string {
 /** Les extensions que `ReadOnlyUploaderGallery` tient pour des images. */
 const IMAGE_PATH = /\.(jpe?g|png|gif|webp|svg|bmp)$/i;
 
+/** Vignette générique du backend (`getPropositionThumbnail` sans image) : vaut absence d'image. */
+function isDefaultThumbnail(path: string): boolean {
+  return /\/thumbnail-default\.jpg$/.test(path);
+}
+
 /**
  * Premier visuel d'une réponse `uploader`, dans les formes que le champ écrit :
  *
@@ -285,7 +290,9 @@ export function parseAacAnswer(
   // pas `aapStep1` (`getPropositionThumbnail` cherche `aapStep1.image` en dur).
   // Puis la vignette pré-calculée, qui reste le seul repli pour une réponse
   // legacy dont les fichiers ne sont pas dans `answers`.
-  const imagePath = firstImagePath(readField(a, fields.image)) || toStr(a.image).trim();
+  const backendThumb = toStr(a.image).trim();
+  const imagePath =
+    firstImagePath(readField(a, fields.image)) || (isDefaultThumbnail(backendThumb) ? "" : backendThumb);
   const imageUrl = imagePath ? absoluteUrl(baseUrl, imagePath) : null;
 
   // Membres. Chemin configuré ⇒ on compte ses entrées, **sans repli** : « 0

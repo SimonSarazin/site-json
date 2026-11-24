@@ -589,6 +589,12 @@ describe("parseAacAnswer — image et identifiant", () => {
     expect(parse({ _id: { $id: "a" }, image: "  " }).imageUrl).toBeNull();
   });
 
+  it("vignette générique du backend ⇒ null", () => {
+    expect(
+      parse({ _id: { $id: "a" }, image: "/assets/e4c6cc5a/images/thumbnail-default.jpg" }).imageUrl
+    ).toBeNull();
+  });
+
   it("sans vignette backend, le visuel vient de la question `image` RÉSOLUE", () => {
     // Étape de dépôt ≠ `aapStep1` : `getPropositionThumbnail` cherche
     // `aapStep1.image` en dur, `a.image` revient vide, et toutes les cartes

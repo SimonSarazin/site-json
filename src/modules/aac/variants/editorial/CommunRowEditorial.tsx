@@ -10,6 +10,7 @@ import { AacCommunProjectLink } from "../../components/directory/AacCommunProjec
 import type { AacCommunItemProps } from "../../components/directory/variants/items";
 import { AAC_VISIBLE_TAGS, formatAacAmount, progressBarWidth } from "../../lib/aacDisplay";
 import { communPath } from "../../lib/communPath";
+import { CommunImage } from "./CommunImage";
 
 /**
  * Ligne d'un commun, interface « editorial » : les données de la carte en largeur.
@@ -26,6 +27,10 @@ export default function CommunRowEditorial({ commun, onRequestDelete, isDeleting
         className
       )}
     >
+      <div className="size-14 shrink-0 overflow-hidden rounded-md bg-muted">
+        <CommunImage src={commun.imageUrl} />
+      </div>
+
       <div className="min-w-0 grow">
         <h3 className="truncate font-display text-xl leading-tight">
           <Link to={communPath(commun.id)} className="text-foreground transition-colors group-hover:text-primary after:absolute after:inset-0 after:content-['']">
