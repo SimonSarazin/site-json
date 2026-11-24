@@ -84,7 +84,9 @@ export const CAGNOTTE_QUERY_KEYS = {
   PROJECT_ENTITY_PREFIX: (projectId: string | null) =>
     ["cagnotte-project-entity", projectId] as const,
 
-  // Entité `Action` du SDK lue par id (modale d'édition). Producteur : hooks/useActionEntity.
+  // Entité `Action` du SDK lue par id (modale d'édition). Producteur : hooks/useActionEntity ;
+  // consommateurs invalidants : les mutations de l'éditeur (ActionEditorDialog), et compact
+  // `invalidateActionWrite` (créneaux, clôture) pour l'éditeur accosté.
   ACTION_ENTITY: (actionId: string | null, userId: string | null) =>
     ["cagnotte-action-entity", actionId, userId] as const,
   ACTION_ENTITY_PREFIX: (actionId: string | null) =>

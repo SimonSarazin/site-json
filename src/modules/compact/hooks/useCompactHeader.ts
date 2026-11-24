@@ -8,6 +8,7 @@ import { toPayoutSheet, type PayoutSheet } from "../lib/compactPayables";
 import { toSlots } from "../lib/dayGrid";
 import { aapRecord, field, okRecord, records, refusal, textField } from "../lib/apiResponse";
 import { compactContextType } from "../lib/compactContext";
+import { invalidateActionWrite } from "../lib/invalidateAction";
 import { dayBounds, toRendezVous } from "../lib/compactHeader";
 import type { CompactDayProject, CompactHeaderData, CompactHeaderWidget, CompactMyPayment, CompactMyPayments, CompactPayable, CompactPickerAction, CompactPromise, CompactQueueAction, CompactSlot, CompactToTest } from "../types";
 
@@ -307,8 +308,8 @@ export function useTeamSlots(open: boolean, bounds: { from: number; to: number }
 /**
  * Déplace ou redimensionne un créneau, ou pose sur la grille une action venue
  * des files (`place`) ou une de ses sous-tâches (`declare` : le serveur la coche
- * si le créneau est écoulé et le renvoie dans `declared`). Rafraîchit ensuite tout ce qui lit le temps passé : la
- * grille, le relevé du jour, les files, le sélecteur et la pastille « Aujourd'hui ».
+ * si le créneau est écoulé et le renvoie dans `declared`). Relit ensuite tout ce qui montre
+ * dates, coches ou temps de l'action, éditeur accosté compris (`invalidateActionWrite`).
  *
  * `useMutation` brut, pas `useMutationWithToast` : la grille (`DayGrid`, `MonthGrid`) signale
  * elle-même les échecs, différents selon le geste (glisser, poser), et un glisser réussi est
@@ -347,9 +348,7 @@ export function useMoveSlot() {
       if (!res) throw new Error(refusal(raw, "Créneau non enregistré"));
       return { declared: res.declared === true };
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: COMPACT_QUERY_KEYS.HEADER_PREFIX() });
-    },
+    onSettled: (_data, _error, { slot }) => invalidateActionWrite(queryClient, slot.actionId),
   });
 }
 
@@ -375,9 +374,7 @@ export function useRemoveSlot() {
       });
       if (!okOrNull(raw)) throw new Error(refusal(raw, "Créneau non retiré"));
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: COMPACT_QUERY_KEYS.HEADER_PREFIX() });
-    },
+    onSettled: (_data, _error, slot) => invalidateActionWrite(queryClient, slot.actionId),
   });
 }
 

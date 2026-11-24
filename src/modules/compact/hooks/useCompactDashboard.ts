@@ -6,6 +6,7 @@ import { compactContextType } from "../lib/compactContext";
 import { actionsCriteria, isEmptyFocus } from "../lib/compactFocus";
 import { toFinance } from "../lib/compactFinance";
 import { toHoursRows } from "../lib/compactHours";
+import { invalidateActionWrite } from "../lib/invalidateAction";
 import { COMPACT_QUERY_KEYS } from "../constants/queryKeys";
 import type { CompactAction, CompactDashboardData, CompactFinance, CompactFocus, CompactMilestone, CompactNewsData, FinancerTarget } from "../types";
 
@@ -235,7 +236,7 @@ export class CompactWriteError extends Error {
 /**
  * Termine une action (`/costum/compact/done`) : statut, crédits et jalon côté
  * serveur. Ensuite, tout ce qui dépend des actions est relu — listes, jalons,
- * heures, fil, pastilles, crédits.
+ * heures, fil, pastilles, crédits, et l'éditeur accosté (`invalidateActionWrite`).
  *
  * `useMutation` brut, pas `useMutationWithToast` : chaque appelant a son
  * message (« Terminer », file « À tester », éditeur d'action qui affiche
@@ -263,8 +264,6 @@ export function useCompleteAction() {
       );
       return { credits, myShare: me?.id ? (credits[me.id] ?? 0) : 0 };
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: COMPACT_QUERY_KEYS.ALL_PREFIX() });
-    },
+    onSettled: (_data, _error, { actionId }) => invalidateActionWrite(queryClient, actionId),
   });
 }

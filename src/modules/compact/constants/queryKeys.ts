@@ -10,20 +10,20 @@ import type { CompactFocus } from "../types";
  * autre personne (« Ma journée » d'un membre) ajoutent `personId`, la personne
  * consultée.
  *
- * Deux préfixes d'invalidation : `ALL_PREFIX` (tout le module, après une
- * écriture qui touche tableau de bord, listes et pastilles) et
- * `HEADER_PREFIX` (pastilles, journées, créneaux et files, après une écriture
- * de créneau).
+ * Un préfixe d'invalidation : `ALL_PREFIX` (tout le module), après chaque
+ * écriture — dates, temps et coches d'une action se lisent aussi bien dans le
+ * tableau de bord et les listes que dans les pastilles et « Ma journée ».
  *
  * Consommateurs invalidants : aucune clé n'est invalidée seule ; chaque
- * écriture passe par l'un de ces préfixes, dont la JSDoc liste les appelants.
+ * écriture passe par ce préfixe, dont la JSDoc liste les appelants.
  */
 export const COMPACT_QUERY_KEYS = {
   /**
    * Tout le module.
    *
-   * Consommateurs invalidants : `usePledge`, `usePayFinancer`, `useCompleteAction`,
-   *   `useValidateMyPayment`, `usePayMilestone` (sauf `PAYOUT`), `MilestoneBatchDialog`,
+   * Consommateurs invalidants : `usePledge`, `usePayFinancer`, `useValidateMyPayment`,
+   *   `usePayMilestone` (sauf `PAYOUT`), `MilestoneBatchDialog`, et `invalidateActionWrite`
+   *   (`useCompleteAction`, `useMoveSlot`, `useRemoveSlot`), qui relit aussi l'éditeur accosté ;
    *   les éditeurs d'action et de jalon ouverts par `CompactActionDialogs` (`extraInvalidate`).
    */
   ALL_PREFIX: () => ["compact"] as const,
@@ -42,12 +42,7 @@ export const COMPACT_QUERY_KEYS = {
   /** Producteur : `useCompactNews`. */
   NEWS: (viewerId: string, contextId: string | null) => ["compact", "news", viewerId, contextId] as const,
 
-  /**
-   * Pastilles d'en-tête et « Ma journée ».
-   *
-   * Consommateurs invalidants : `useMoveSlot`, `useRemoveSlot`.
-   */
-  HEADER_PREFIX: () => ["compact", "header"] as const,
+  // Pastilles d'en-tête et « Ma journée » (segment `header`).
   /** Producteur : `useCompactHeader` (pastille « Promesses »). */
   PROMISES: (viewerId: string, scopeProjectId: string | null) => ["compact", "header", "promises", viewerId, scopeProjectId] as const,
   /** Producteur : `useCompactHeader` (pastille « À payer »). */
@@ -76,7 +71,7 @@ export const COMPACT_QUERY_KEYS = {
 
   /**
    * Feuille de virement d'un jalon. Producteur : `useMilestonePayout`.
-   * Hors de `HEADER_PREFIX`, et écartée par `usePayMilestone` de son
+   * Écartée par `usePayMilestone` de son
    * invalidation : les IBAN ne restent pas en cache.
    */
   PAYOUT: (viewerId: string, projectId: string | undefined, milestoneId: string | undefined) =>
