@@ -271,6 +271,21 @@
         "confirmDeselect": "It will no longer appear in this call's directory. The commun and its answers are kept."
       }
     },
+    "otherDirectories": {
+      "cta": "Publish in other directories",
+      "hint": "The calls for commons you administer.",
+      "title": "Publish in other directories",
+      "description": "Tick the calls for commons whose directory should show this commun to all visitors. Untick to remove it. Only the calls you administer are listed.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "alsoIn": "Also in the directory of {{names}}",
+      "quoted": "“{{name}}”",
+      "toasts": {
+        "saveSuccess": "The directories have been updated.",
+        "saveError": "Unable to update the directories.",
+        "incompleteContext": "Incomplete context: session or commun not found."
+      }
+    },
     "project": {
       "openCta": "Open the project",
       "openFullPage": "View full page",

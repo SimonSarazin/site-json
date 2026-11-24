@@ -31,6 +31,7 @@ import { extractGalleryImages, proseOf } from "../lib/communDetailContent";
 import { communPath } from "../lib/communPath";
 import { parseAacAnswer, type AacCommunCard } from "../lib/parseAacAnswer";
 import { readUsageLabels } from "../lib/aacUsage";
+import { alsoListedIn } from "../lib/otherDirectories";
 import { DEFAULT_AAC_STEP } from "@/modules/cagnotte/lib/actionMilestonePathUpdates";
 import { COMMUN_ANSWER_QUERY_KEY, COMMUN_FORM_QUERY_KEY, fetchCommunAnswer } from "../prefetch/prefetchCommun";
 import type { AacSeoProps } from "../AacSeo";
@@ -419,6 +420,7 @@ export function useCommunDetailController(): CommunDetailVM {
             answerData: answer.answers ?? {},
             aacConfig: config,
             depositedOnName: originFormName,
+            alsoListedIn: alsoListedIn(answer, directory.contextId),
         },
         summary: {
             card,

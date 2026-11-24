@@ -1,5 +1,5 @@
 import { Fragment, useState, type ReactNode } from "react";
-import { FolderPlus, Link2, ListMinus, ListPlus, Loader2, MoreHorizontal, Pencil, Trash2, UserPen } from "lucide-react";
+import { FolderPlus, Link2, ListChecks, ListMinus, ListPlus, Loader2, MoreHorizontal, Pencil, Trash2, UserPen } from "lucide-react";
 import type { Api } from "@communecter/cocolight-api-client";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +16,7 @@ import { editorIdsOf, type EditorsQuestion } from "../../lib/communEditors";
 import { useCommunSelectionAction, type CommunSelectionActionOptions } from "../../hooks/useCommunSelectionAction";
 import { useCommunProjectActions, type CommunProjectActionsOptions } from "../../hooks/useCommunProjectActions";
 import { useCommunDeleteAction, type CommunDeleteActionOptions } from "../../hooks/useCommunDeleteAction";
+import { useCommunOtherDirectoriesAction } from "../../hooks/useCommunOtherDirectoriesAction";
 import { CommunEditorsDialog } from "./CommunEditorsDialog";
 import { CommunProjectBadge, CommunProjectOpenButton } from "./CommunProjectStatus";
 import { CommunSelectionBadge } from "./CommunSelectionBadge";
@@ -26,8 +27,9 @@ import { StatusPillSkeleton } from "./CommunSkeletons";
  *  - à gauche l'ÉTAT, pour tous — admin compris : une action ne remplace plus une pastille ;
  *  - à droite les actions, avec AU PLUS un bouton plein, la décision encore ouverte — la
  *    sélection dans l'annuaire —, en dernier avant « ⋯ » ;
- *  - dans « ⋯ » : le passage en projet (générer ou associer), le retrait de l'annuaire et, à
- *    l'écart, la suppression. Sous `sm`, « Éditeurs » y passe aussi.
+ *  - dans « ⋯ » : le passage en projet (générer ou associer), le retrait de l'annuaire, la
+ *    publication dans d'autres annuaires et, à l'écart, la suppression. Sous `sm`, « Éditeurs »
+ *    y passe aussi.
  *
  * Les confirmations sont rendues HORS du menu : son contenu est démonté à la fermeture, et
  * emporterait un dialogue ouvert depuis l'une de ses entrées (même idiome qu'`EntityStatusButton`).
@@ -100,11 +102,22 @@ export function CommunActionBar({
     onLinked: project.onLinked,
   });
   const suppression = useCommunDeleteAction({ api, answerId, ...deletionOptions });
+  const autresAnnuaires = useCommunOtherDirectoriesAction({
+    api,
+    answerId,
+    answer,
+    formId,
+    contextId: selectionOptions.contextId,
+  });
 
   const peutRetirer = selection.canWrite && selection.isSelected;
   const nbEditeurs = editorIdsOf(answer).length;
   // Une action lancée depuis « ⋯ » se suit sur son déclencheur : le menu, lui, est déjà refermé.
-  const menuOccupe = projet.isPending || suppression.isPending || (peutRetirer && selection.isPending);
+  const menuOccupe =
+    projet.isPending ||
+    suppression.isPending ||
+    autresAnnuaires.isPending ||
+    (peutRetirer && selection.isPending);
 
   // Le compteur seul, collé au libellé, se lirait « Éditeurs1 » : le nom accessible le met en clair.
   const libelleEditeurs = String(t("detail.editors.cta"));
@@ -150,14 +163,27 @@ export function CommunActionBar({
       ),
     });
   }
-  if (peutRetirer) {
+  if (peutRetirer || autresAnnuaires.canManage) {
     groupes.push({
-      cle: "retirer",
+      cle: "annuaires",
       contenu: (
-        <DropdownMenuItem onClick={selection.request}>
-          <ListMinus />
-          {String(t("detail.selection.deselectCta"))}
-        </DropdownMenuItem>
+        <>
+          {peutRetirer && (
+            <DropdownMenuItem onClick={selection.request}>
+              <ListMinus />
+              {String(t("detail.selection.deselectCta"))}
+            </DropdownMenuItem>
+          )}
+          {autresAnnuaires.canManage && (
+            <DropdownMenuItem className="items-start" onClick={autresAnnuaires.request}>
+              <ListChecks className="mt-0.5" />
+              <span className="grid gap-0.5">
+                <span>{String(t("detail.otherDirectories.cta"))}</span>
+                <span className="text-xs text-muted-foreground">{String(t("detail.otherDirectories.hint"))}</span>
+              </span>
+            </DropdownMenuItem>
+          )}
+        </>
       ),
     });
   }
@@ -271,6 +297,7 @@ export function CommunActionBar({
       {selection.dialog}
       {projet.dialog}
       {suppression.dialog}
+      {autresAnnuaires.dialog}
       {editorsOpen && (
         <CommunEditorsDialog
           api={api}

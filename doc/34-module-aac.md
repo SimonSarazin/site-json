@@ -408,11 +408,26 @@ arbitrage du 01/10) suit quatre règles :
 - **un seul bouton plein**, la décision encore ouverte : « Ajouter à l'annuaire » (admin, commun non
   sélectionné), en dernier avant « ⋯ » ;
 - **« ⋯ »** porte le passage en projet (« Générer le projet », « Associer un projet existant »), puis
-  « Retirer de l'annuaire », puis, à l'écart et en rouge, « Supprimer le commun ». Sous `sm`,
-  « Éditeurs » y passe aussi ; « Ouvrir le projet » reste un bouton, visible de tous ;
-- chaque action garde **son** gate et **sa** confirmation : trois hooks
-  (`useCommunSelectionAction`, `useCommunProjectActions`, `useCommunDeleteAction`) portent écriture,
-  dialogue et état ; la barre ne place que les déclencheurs.
+  « Retirer de l'annuaire » et « Publier dans d'autres annuaires », puis, à l'écart et en rouge,
+  « Supprimer le commun ». Sous `sm`, « Éditeurs » y passe aussi ; « Ouvrir le projet » reste un
+  bouton, visible de tous ;
+- chaque action garde **son** gate et **sa** confirmation : quatre hooks
+  (`useCommunSelectionAction`, `useCommunOtherDirectoriesAction`, `useCommunProjectActions`,
+  `useCommunDeleteAction`) portent écriture, dialogue et état ; la barre ne place que les
+  déclencheurs.
+
+**Publier dans d'autres annuaires** (port du legacy « Sélectionner » → « Choisir un appel à commun »,
+`campDetail.php`) : une case par porteur d'appel que l'utilisateur administre, l'annuaire courant
+exclu — il garde « Ajouter à l'annuaire ». Cochée, la case écrit
+`answers.aapStep2.choose.<porteur> = {value: "selected", type, name}` ; décochée, `"notselected"`. Le
+commun n'est jamais copié : l'annuaire du porteur le ramasse par le `$or` de `directoryproposal`
+(§13.2), qui lit l'étape `aapStep2` **en dur** — d'où `OTHER_DIRECTORIES_STEP`
+([`lib/otherDirectories.ts`](../src/modules/aac/lib/otherDirectories.ts)) plutôt que `fields.choose`.
+L'entrée n'apparaît que si l'utilisateur administre un autre porteur (`useAacAdminHosts`, route
+`AAC_ADMIN_HOSTS`) ; l'écriture passe par `Answer.setAacSelection` (route `AAC_COMMUN_SELECTION`, §13.6),
+jamais par `updatepathvalue`, qui refuserait l'admin du porteur cible s'il n'administre pas l'appel
+d'origine. La fiche affiche, pour tous, « Aussi dans l'annuaire de … » : les autres porteurs dont
+l'entrée vaut `selected` (`alsoListedIn`, nom enregistré dans l'entrée).
 
 Deux pièges : les dialogues sont rendus **hors** du menu (son contenu est démonté à la fermeture), et
 le menu est **non modal** — modal, il laissait `pointer-events: none` sur `<body>` à la fermeture de
@@ -789,6 +804,8 @@ src/modules/aac/
   lib/associateExistingProject.ts # rattacher un commun à un projet DÉJÀ existant (§9 piège n°11)
   lib/communDeletion.ts     # resolveCommunDeletionPlan : ce qu'une suppression emporterait, et
                             #   quand elle est INTERDITE (versement ou paiement en cours, §6)
+  lib/otherDirectories.ts   # publier un commun dans l'annuaire d'autres appels : lecture de
+                            #   aapStep2.choose, changements à écrire, « Aussi dans l'annuaire de » (§3.2)
   hooks/useAacConfig.ts     # résolveur câblé (api.form ×2, 0 nouvel endpoint)
   hooks/useCommunFundingContext.ts # où vit un commun : l'appel où il a été DÉPOSÉ
   hooks/useCommunFundingHost.ts    # l'entité de ce contexte — celle qui détient l'enveloppe
@@ -894,6 +911,7 @@ ci-dessous.
 | Action | Qui | Où |
 |---|---|---|
 | Sélectionner / valider un commun | admin de l'appel | `aac` (`canSelectCommun`) |
+| **Publier un commun dans l'annuaire d'un AUTRE appel** | admin du porteur de CET appel (lien d'admin direct sur lui ou sur un parent, ou super-admin) — l'admin de l'appel courant n'y suffit pas | `useCommunOtherDirectoriesAction` ; serveur `Aap::isAacHostAdmin` (contrôlé à l'écriture) |
 | **Générer / Associer un projet** | admin de l'appel **ou** déposant | `project.canManage` de `CommunActionBar` (entrées de « ⋯ ») |
 | **Ajouter / éditer palier et action** | admin du **projet lié** **ou** déposant | `cagnotte` + `ownerIds` |
 | **Retirer une promesse sans versement** | financeur (soi, admin de l'organisation financeuse) **ou** admin du projet lié ou de son organisation parente **ou** déposant | `useCommunPledgeRetraction` ; serveur `Aap::canDeleteFinancerLine` |
@@ -983,7 +1001,11 @@ invalident les **TROIS** préfixes `COMMUNS_PREFIX()` / `COUNT_PREFIX()` / `FACE
 parce qu'ils sont volontairement disjoints : le décompte ignore les filtres de l'annuaire (il doit
 survivre à leur changement sans refetch) et les facettes se calculent sur le jeu NON filtré (sinon
 cocher une option ferait disparaître les autres). Un dépôt qui n'invaliderait que le listing laisserait
-un médaillon périmé (M10).
+un médaillon périmé (M10). `useSaveOtherDirectories` (« Publier dans d'autres annuaires ») invalide les
+mêmes trois préfixes, plus la réponse de la fiche et ses lectures coform.
+
+`ADMIN_HOSTS(userId)` — les porteurs d'appel que l'utilisateur administre (`useAacAdminHosts`), user-scopé,
+frais 10 min.
 
 **Hors module** : la clé du cache brut `depense[]` d'une réponse
 (`[aac-milestone-list-depenses, answerId, step]`) vit **côté cagnotte** —
@@ -1053,7 +1075,8 @@ mentionne pour ces deux surfaces est périmée.
 8. **Dérive de version SDK** : le repo `cocolight-api-client` peut être **en retard** sur le paquet
    installé. **Coder contre `node_modules`**, pas contre les sources du repo.
 9. **Un commun listé ici n'y a pas forcément été DÉPOSÉ.** Il suffit qu'un admin d'ici l'ait
-   sélectionné (`answers.aapStep2.choose.<contextId>`, où `<contextId>` est la **1ʳᵉ entrée de
+   sélectionné, ici ou depuis la fiche d'un autre site (« Publier dans d'autres annuaires », §3.2)
+   (`answers.aapStep2.choose.<contextId>`, où `<contextId>` est la **1ʳᵉ entrée de
    `form.parent`** — `firstParent` —, ni le costum courant ni l'entité du slug du site : c'est la
    clé qu'emploie le backend AAP et celle sur laquelle l'annuaire filtre). Sa **fiche** est rendue avec le formulaire
    de l'appel COURANT (`directory.formId ?? answer.form`), mais son **financement** appartient à
@@ -1382,6 +1405,21 @@ Mêmes fondations, **hors périmètre du module** aujourd'hui :
 
 - `POST /co2/aap/aac/method/aac_directory` — annuaire **des AAC** (`Aap::aacQuery` + `parseAacData`)
 - `POST /co2/aap/aac/method/communs_directory` — communs **inter-AAC** (`Aap::communsQuery`)
+
+Dans le périmètre, pour « Publier dans d'autres annuaires » (§3.2), toutes deux **connectées** :
+
+- `POST /co2/aap/aac/method/admin_aac_hosts` (`AAC_ADMIN_HOSTS`, `User.getAacAdminHosts`) — les porteurs
+  que l'utilisateur administre **directement** et qui sont le 1er parent d'un appel AAP actif
+  (`aapType` ≠ `disabled`, absent compris : les formulaires CAE, projetsre et Open Atlas n'en ont pas) et
+  publié (`isPublishedInAacOrg`), avec leurs appels ; `Aap::adminAacHosts` ;
+- `POST /co2/aap/aac/method/commun_selection` (`AAC_COMMUN_SELECTION`, `Answer.setAacSelection`) —
+  `{answerId, selection: {<porteur>: "selected"|"notselected"}}`, tout ou rien ; 400 porteur sans appel
+  actif, 403 porteur non administré, 404 commun introuvable.
+
+Les routes legacy de la même modale ne sont **pas** reprises : `aac_globalautocomplete` filtre
+`aapType: "aac"` et son filtre de droits est cassé (`Authorisation::isSourceAdmin` teste une variable
+non définie : seuls super-admins et admins du costum courant voient la liste, et ils voient tout) ;
+`commonaap/action/updateSelection` écrit sans aucun contrôle de droits.
 
 ---
 

@@ -100,6 +100,26 @@ vi.mock("@/modules/coform/components/FinderSearchModal", () => ({
   ),
 }));
 vi.mock("@/modules/profil/components/shared/EntityPreviewDrawer", () => ({ EntityPreviewDrawer: () => null }));
+// Autres annuaires : les porteurs administrés (réseau) et l'écriture sont simulés ; le dialogue a ses tests.
+let adminHosts: Array<{ id: string; name: string }> = [];
+vi.mock("../../hooks/useAacAdminHosts", () => ({ useAacAdminHosts: () => ({ hosts: adminHosts, isLoading: false }) }));
+const otherDirectoriesMutate = vi.fn();
+let otherDirectoriesPending = false;
+vi.mock("../../hooks/useSaveOtherDirectories", () => ({
+  useSaveOtherDirectories: () => ({ mutate: otherDirectoriesMutate, isPending: otherDirectoriesPending }),
+}));
+vi.mock("./CommunOtherDirectoriesDialog", () => ({
+  CommunOtherDirectoriesDialog: (props: {
+    hosts: Array<{ id: string }>;
+    onSave: (selection: Record<string, string>) => void;
+  }) => (
+    <div data-testid="other-directories-dialog" data-hosts={props.hosts.map((h) => h.id).join(",")}>
+      <button type="button" onClick={() => props.onSave({ [props.hosts[0].id]: "selected" })}>
+        publier-ailleurs
+      </button>
+    </div>
+  ),
+}));
 // Le dialogue des éditeurs et celui de la suppression ont leurs propres tests.
 vi.mock("./CommunEditorsDialog", () => ({ CommunEditorsDialog: () => <div data-testid="editors-dialog" /> }));
 vi.mock("./CommunDeleteDialog", () => ({
@@ -205,6 +225,9 @@ beforeEach(() => {
   generatePending = false;
   associatePending = false;
   deletePending = false;
+  adminHosts = [];
+  otherDirectoriesMutate.mockClear();
+  otherDirectoriesPending = false;
 });
 
 describe("CommunActionBar — l'état se lit, pour tous", () => {
@@ -442,6 +465,41 @@ describe("CommunActionBar — l'annuaire", () => {
     savePending = true;
     poser("admin");
     expect(screen.getByRole("button", { name: /detail\.selection\.selectCta/ })).toBeDisabled();
+  });
+});
+
+describe("CommunActionBar — publier dans d'autres annuaires", () => {
+  const AUTRE = "5ec3b895690864db108b46b8";
+
+  it("absente sans autre porteur administré que celui de l'annuaire courant", () => {
+    adminHosts = [{ id: CONTEXTE, name: "Fédération des CAE" }];
+    poser("admin");
+    expect(entree(/detail\.otherDirectories\.cta/)).toBeNull();
+  });
+
+  it("offerte dès un autre porteur administré, même sans droit sur l'annuaire courant", () => {
+    adminHosts = [{ id: AUTRE, name: "Tiers-lieux" }];
+    poser("visiteur");
+    expect(entree(/detail\.otherDirectories\.cta/)).not.toBeNull();
+  });
+
+  it("ouvre le dialogue HORS du menu, sans l'annuaire courant, et écrit ce qu'il rend", () => {
+    adminHosts = [{ id: CONTEXTE, name: "Fédération des CAE" }, { id: AUTRE, name: "Tiers-lieux" }];
+    poser("admin");
+    fireEvent.click(entree(/detail\.otherDirectories\.cta/)!);
+    expect(screen.queryByRole("menu")).toBeNull();
+    const dialogue = screen.getByTestId("other-directories-dialog");
+    expect(dialogue).toHaveAttribute("data-hosts", AUTRE);
+    fireEvent.click(screen.getByRole("button", { name: "publier-ailleurs" }));
+    expect(otherDirectoriesMutate).toHaveBeenCalledTimes(1);
+    expect(otherDirectoriesMutate.mock.calls[0][0]).toEqual({ selection: { [AUTRE]: "selected" } });
+  });
+
+  it("« ⋯ » désactivé pendant l'enregistrement", () => {
+    adminHosts = [{ id: AUTRE, name: "Tiers-lieux" }];
+    otherDirectoriesPending = true;
+    poser("admin");
+    expect(plusDActions()).toBeDisabled();
   });
 });
 

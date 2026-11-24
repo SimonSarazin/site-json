@@ -20,6 +20,7 @@ import { CommunNewsSection } from "../../components/pageDetail/CommunNewsSection
 import { CommunAgendaSection } from "../../components/pageDetail/CommunAgendaSection.tsx";
 import { CommunCofinancersTable } from "../../components/pageDetail/CommunCofinancersTable.tsx";
 import { CommunImpactList } from "../../components/pageDetail/CommunImpactList.tsx";
+import { CommunOtherDirectoriesLine } from "../../components/pageDetail/CommunOtherDirectoriesLine.tsx";
 import { CommunProse } from "../../components/pageDetail/CommunProse.tsx";
 import { GallerySection } from "../../components/pageDetail/CommunContentSections.tsx";
 import { SectionBodySkeleton } from "../../components/pageDetail/CommunSkeletons.tsx";
@@ -102,6 +103,7 @@ export default function CommunDetailEditorial({ vm }: CommunDetailViewProps) {
                 {String(t("detail.origin.deposedOn", undefined, { name: vm.hero.depositedOnName }))}
               </p>
             ) : null}
+            <CommunOtherDirectoriesLine names={vm.hero.alsoListedIn ?? []} className="mt-2" />
 
             {/* Même grille que le bloc financement : réactions dans la colonne Exporter / Soutenir. */}
             <div className="mt-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">

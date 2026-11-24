@@ -271,6 +271,21 @@
         "confirmDeselect": "Il n'apparaîtra plus dans l'annuaire de cet appel à communs. Le commun et ses réponses sont conservés."
       }
     },
+    "otherDirectories": {
+      "cta": "Publier dans d'autres annuaires",
+      "hint": "Les appels à communs que vous administrez.",
+      "title": "Publier dans d'autres annuaires",
+      "description": "Cochez les appels à communs dont l'annuaire doit montrer ce commun, à tous les visiteurs. Décochez pour l'en retirer. Seuls les appels que vous administrez sont listés.",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "alsoIn": "Aussi dans l'annuaire de {{names}}",
+      "quoted": "« {{name}} »",
+      "toasts": {
+        "saveSuccess": "Les annuaires ont été mis à jour.",
+        "saveError": "Impossible de mettre à jour les annuaires.",
+        "incompleteContext": "Contexte incomplet : session ou commun introuvable."
+      }
+    },
     "project": {
       "openCta": "Ouvrir le projet",
       "openFullPage": "Voir la page complète",
