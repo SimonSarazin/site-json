@@ -1,3 +1,4 @@
+import Cocolight from "@communecter/cocolight-api-client";
 import { isPlainObj } from "@/lib/costumLists";
 
 /**
@@ -45,6 +46,47 @@ export function okRecord(value: unknown): JsonRecord | null {
 /** Réponse acceptée des opérations AAP (`{ success: 1, … }`), sinon `null`. */
 export function aapRecord(value: unknown): JsonRecord | null {
   return isRecord(value) && value.success === 1 ? value : null;
+}
+
+/**
+ * Réponse d'un endpoint, refus compris. Sur un `{result: false}` servi en 200, le SDK lève
+ * `ApiResponseError` avec pour message `msg`, absent des refus compact (`error`, `code`) : il
+ * vaudrait « Erreur inconnue » et le code serait perdu. On rend alors l'enveloppe du refus, que
+ * l'appelant lit comme toute réponse (`okRecord`, `refusal`, `code`).
+ */
+export async function settle(call: Promise<unknown>): Promise<unknown> {
+  try {
+    return await call;
+  } catch (error) {
+    if (error instanceof Cocolight.error.ApiResponseError) return error.responseData;
+    throw error;
+  }
+}
+
+export type CompactAccessReason = "notMember" | "authRequired";
+
+/** Refus d'accès des endpoints compact (`CompactPayload::accessError`), lus à leur texte exact. */
+const ACCESS_REFUSALS = new Map<string, CompactAccessReason>([
+  ["You are not a member of this element.", "notMember"],
+  ["Authentication required.", "authRequired"],
+]);
+
+/** Le backend refuse l'accès au contexte : l'écran l'explique, sans « Réessayer ». */
+export class CompactAccessError extends Error {
+  constructor(
+    message: string,
+    readonly reason: CompactAccessReason,
+  ) {
+    super(message);
+    this.name = "CompactAccessError";
+  }
+}
+
+/** Refus d'accès lu dans une réponse refusée, sinon `null`. */
+export function accessRefusal(value: unknown): CompactAccessError | null {
+  const message = textField(value, "error");
+  const reason = message ? ACCESS_REFUSALS.get(message) : undefined;
+  return message && reason ? new CompactAccessError(message, reason) : null;
 }
 
 /** Message d'une erreur attrapée (`catch` reçoit un `unknown`). */

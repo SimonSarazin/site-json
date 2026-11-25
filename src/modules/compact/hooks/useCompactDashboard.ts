@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useMutationWithToast } from "@/hooks/useMutationWithToast";
-import { aapRecord, field, isRecord, okRecord, refusal, textField, type JsonRecord } from "../lib/apiResponse";
+import { aapRecord, accessRefusal, CompactAccessError, field, isRecord, okRecord, refusal, settle, textField, type JsonRecord } from "../lib/apiResponse";
 import { compactContextType } from "../lib/compactContext";
 import { actionsCriteria, isEmptyFocus } from "../lib/compactFocus";
 import { toFinance } from "../lib/compactFinance";
@@ -11,12 +11,13 @@ import { COMPACT_QUERY_KEYS } from "../constants/queryKeys";
 import type { CompactAction, CompactDashboardData, CompactFinance, CompactFocus, CompactMilestone, CompactNewsData, FinancerTarget } from "../types";
 
 /**
- * Le backend répond `{result:false, error}` pour un refus (non membre…) : on le lève en erreur.
+ * Le backend répond `{result:false, error}` pour un refus : on le lève en erreur, en
+ * `CompactAccessError` pour un refus d'accès (non membre, non connecté).
  * `hasShape` vérifie la forme attendue avant de typer la réponse — une garde, pas un cast.
  */
 function accepted<T>(response: unknown, hasShape: (res: JsonRecord) => res is JsonRecord & T): T {
   const res = okRecord(response);
-  if (!res) throw new Error(refusal(response, "Réponse invalide"));
+  if (!res) throw accessRefusal(response) ?? new Error(refusal(response, "Réponse invalide"));
   if (!hasShape(res)) throw new Error("Réponse invalide");
   return res;
 }
@@ -40,10 +41,14 @@ export function useCompactDashboard() {
   return useQuery({
     queryKey: COMPACT_QUERY_KEYS.DASHBOARD(me?.id ?? "", contextId ?? null),
     queryFn: async () => {
-      const response = await api!.endpointApi.compactDashboard({ contextId: contextId!, contextType: compactContextType(contextType) });
+      const response = await settle(
+        api!.endpointApi.compactDashboard({ contextId: contextId!, contextType: compactContextType(contextType) }),
+      );
       return accepted(response, isDashboard);
     },
     enabled,
+    // Un refus d'accès ne change pas d'un essai à l'autre : affiché tout de suite.
+    retry: (failures, error) => !(error instanceof CompactAccessError) && failures < 3,
     staleTime: 60 * 1000,
   });
 }
@@ -59,12 +64,14 @@ export function useCompactActions(focus: CompactFocus, rangeDays: number) {
   return useQuery({
     queryKey: COMPACT_QUERY_KEYS.ACTIONS(me?.id ?? "", contextId ?? null, focus),
     queryFn: async () => {
-      const response = await api!.endpointApi.compactActions({
-        contextId: contextId!,
-        contextType: compactContextType(contextType),
-        range: rangeDays,
-        ...actionsCriteria(focus),
-      });
+      const response = await settle(
+        api!.endpointApi.compactActions({
+          contextId: contextId!,
+          contextType: compactContextType(contextType),
+          range: rangeDays,
+          ...actionsCriteria(focus),
+        }),
+      );
       return accepted(response, hasActions).actions;
     },
     enabled,
@@ -159,11 +166,13 @@ export function useCompactMilestones(projectId: string | null) {
   return useQuery({
     queryKey: COMPACT_QUERY_KEYS.MILESTONES(me?.id ?? "", contextId ?? null, projectId),
     queryFn: async () => {
-      const response = await api!.endpointApi.compactMilestones({
-        contextId: contextId!,
-        contextType: compactContextType(contextType),
-        projectId: projectId!,
-      });
+      const response = await settle(
+        api!.endpointApi.compactMilestones({
+          contextId: contextId!,
+          contextType: compactContextType(contextType),
+          projectId: projectId!,
+        }),
+      );
       return accepted(response, hasMilestones).milestones;
     },
     enabled,
@@ -212,10 +221,12 @@ export function useCompactNews() {
   return useQuery({
     queryKey: COMPACT_QUERY_KEYS.NEWS(me?.id ?? "", contextId ?? null),
     queryFn: async () => {
-      const response = await api!.endpointApi.compactNews({
-        contextId: contextId!,
-        contextType: compactContextType(contextType),
-      });
+      const response = await settle(
+        api!.endpointApi.compactNews({
+          contextId: contextId!,
+          contextType: compactContextType(contextType),
+        }),
+      );
       return accepted(response, isNews);
     },
     enabled,
@@ -249,13 +260,15 @@ export function useCompleteAction() {
   return useMutation({
     // `at` : date de la clôture, en secondes ; absente : maintenant.
     mutationFn: async ({ actionId, at }: { actionId: string; at?: number }) => {
-      const raw: unknown = await api!.endpointApi.compactDone({
-        contextId: contextId!,
-        contextType: compactContextType(contextType),
-        actionId,
-        pageUrl: window.location.href,
-        ...(at !== undefined ? { at } : {}),
-      });
+      const raw: unknown = await settle(
+        api!.endpointApi.compactDone({
+          contextId: contextId!,
+          contextType: compactContextType(contextType),
+          actionId,
+          pageUrl: window.location.href,
+          ...(at !== undefined ? { at } : {}),
+        }),
+      );
       const res = okRecord(raw);
       if (!res) throw new CompactWriteError(refusal(raw, "Action non terminée"), textField(raw, "code") ?? null);
       // Crédits versés par la clôture, par contributeur ; la part de l'utilisateur connecté.

@@ -1,6 +1,6 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
-import { AlertCircle, LogIn } from "lucide-react";
+import { AlertCircle, LogIn, UsersRound } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,7 +15,7 @@ import { useCompactActions, useCompactDashboard, useCompactHours, useCompactMile
 import { useCompactFold } from "../hooks/useCompactFold";
 import { useIsXl } from "../hooks/useIsXl";
 import { useCompactHeader } from "../hooks/useCompactHeader";
-import { errorMessage } from "../lib/apiResponse";
+import { CompactAccessError, errorMessage } from "../lib/apiResponse";
 import { DEFAULT_ACTION_EDITOR_FIELDS } from "../lib/actionEditor";
 import { closingDeclarationAt } from "@/modules/cagnotte/lib/actionClosingGuard";
 import { completeErrorCode, progressModal } from "../lib/compactActions";
@@ -115,18 +115,30 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
     if (next) setModal(next);
   };
 
-  if (hydrated && !sessionLoading && !me) {
+  const accessReason = dashboard.error instanceof CompactAccessError ? dashboard.error.reason : null;
+
+  // Session expirée côté serveur : même invitation que sans session.
+  if ((hydrated && !sessionLoading && !me) || accessReason === "authRequired") {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <div className="max-w-md rounded-md border bg-card p-8 text-center">
-          <LogIn className="mx-auto mb-3 size-8 text-primary" />
-          <h2 className="text-lg font-semibold">{t("login.title")}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">{t("login.text")}</p>
-          <Button asChild className="mt-4">
-            <Link to="/login">{t("login.button")}</Link>
-          </Button>
-        </div>
-      </div>
+      <AccessPanel icon={<LogIn className="mx-auto mb-3 size-8 text-primary" />} title={t("login.title")} text={t("login.text")}>
+        <Button asChild className="mt-4">
+          <Link to="/login">{t("login.button")}</Link>
+        </Button>
+      </AccessPanel>
+    );
+  }
+
+  if (accessReason === "notMember") {
+    return (
+      <AccessPanel
+        icon={<UsersRound className="mx-auto mb-3 size-8 text-primary" />}
+        title={t("notMember.title")}
+        text={t("notMember.text")}
+      >
+        <Button asChild variant="outline" className="mt-4">
+          <Link to="/">{t("notMember.button")}</Link>
+        </Button>
+      </AccessPanel>
     );
   }
 
@@ -350,5 +362,19 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
         </div>
       </CompactCurrentModalContext.Provider>
     </CompactModalContext.Provider>
+  );
+}
+
+/** Écran d'accès refusé (non connecté, non membre) : explication et seule issue utile. */
+function AccessPanel({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-1 items-center justify-center">
+      <div className="max-w-md rounded-md border bg-card p-8 text-center">
+        {icon}
+        <h2 className="text-lg font-semibold">{title}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{text}</p>
+        {children}
+      </div>
+    </div>
   );
 }

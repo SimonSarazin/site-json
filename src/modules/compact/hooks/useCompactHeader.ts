@@ -6,7 +6,7 @@ import { toDay } from "../lib/compactDay";
 import { toFinIndex } from "../lib/compactFinance";
 import { toPayoutSheet, type PayoutSheet } from "../lib/compactPayables";
 import { toSlots } from "../lib/dayGrid";
-import { aapRecord, field, okRecord, records, refusal, textField } from "../lib/apiResponse";
+import { aapRecord, field, okRecord, records, refusal, settle, textField } from "../lib/apiResponse";
 import { compactContextType } from "../lib/compactContext";
 import { invalidateActionWrite } from "../lib/invalidateAction";
 import { dayBounds, toRendezVous } from "../lib/compactHeader";
@@ -333,17 +333,19 @@ export function useMoveSlot() {
       place?: boolean;
       declare?: boolean;
     }): Promise<{ declared: boolean }> => {
-      const raw = await api!.endpointApi.compactSlot({
-        contextId: contextId!,
-        contextType: compactContextType(contextType),
-        actionId: slot.actionId,
-        ...(slot.taskId ? { taskId: slot.taskId } : {}),
-        startAt,
-        endAt,
-        // Pose depuis une file : les dates seulement, le temps déclaré reste.
-        ...(place ? { place: true } : {}),
-        ...(declare ? { declare: true } : {}),
-      });
+      const raw = await settle(
+        api!.endpointApi.compactSlot({
+          contextId: contextId!,
+          contextType: compactContextType(contextType),
+          actionId: slot.actionId,
+          ...(slot.taskId ? { taskId: slot.taskId } : {}),
+          startAt,
+          endAt,
+          // Pose depuis une file : les dates seulement, le temps déclaré reste.
+          ...(place ? { place: true } : {}),
+          ...(declare ? { declare: true } : {}),
+        }),
+      );
       const res = okOrNull(raw);
       if (!res) throw new Error(refusal(raw, "Créneau non enregistré"));
       return { declared: res.declared === true };
@@ -362,16 +364,18 @@ export function useRemoveSlot() {
 
   return useMutation({
     mutationFn: async (slot: Pick<CompactSlot, "actionId" | "taskId" | "startAt" | "endAt">) => {
-      const raw = await api!.endpointApi.compactSlot({
-        contextId: contextId!,
-        contextType: compactContextType(contextType),
-        actionId: slot.actionId,
-        ...(slot.taskId ? { taskId: slot.taskId } : {}),
-        // Exigées par le contrat, ignorées au retrait.
-        startAt: slot.startAt,
-        endAt: slot.endAt,
-        remove: true,
-      });
+      const raw = await settle(
+        api!.endpointApi.compactSlot({
+          contextId: contextId!,
+          contextType: compactContextType(contextType),
+          actionId: slot.actionId,
+          ...(slot.taskId ? { taskId: slot.taskId } : {}),
+          // Exigées par le contrat, ignorées au retrait.
+          startAt: slot.startAt,
+          endAt: slot.endAt,
+          remove: true,
+        }),
+      );
       if (!okOrNull(raw)) throw new Error(refusal(raw, "Créneau non retiré"));
     },
     onSettled: (_data, _error, slot) => invalidateActionWrite(queryClient, slot.actionId),

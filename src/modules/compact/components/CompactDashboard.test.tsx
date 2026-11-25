@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import type { CompactAction, CompactDashboardData, CompactMilestone, CompactProject } from "../types";
 import type { CompactDashboardSectionProps } from "../schema";
 
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   milestoneEditor: vi.fn(),
   access: {} as Record<string, unknown>,
   data: null as unknown,
+  dashboardError: null as Error | null,
   milestones: [] as unknown[],
   completeAction: vi.fn(),
 }));
@@ -36,8 +38,8 @@ vi.mock("../hooks/useIsXl", () => ({ useIsXl: () => false }));
 vi.mock("../hooks/useCompactHeader", () => ({ useCompactHeader: () => ({}) }));
 vi.mock("../hooks/useCompactDashboard", () => ({
   CompactWriteError: class extends Error {},
-  useCompactDashboard: () => ({ data: mocks.data, error: null }),
-  useCompactActions: () => ({ data: (mocks.data as CompactDashboardData).actions, isPending: false }),
+  useCompactDashboard: () => ({ data: mocks.data, error: mocks.dashboardError, refetch: vi.fn() }),
+  useCompactActions: () => ({ data: (mocks.data as CompactDashboardData | undefined)?.actions, isPending: false }),
   useCompactMilestones: () => ({ data: mocks.milestones, isPending: false, error: null }),
   useCompactHours: () => ({ data: undefined, isPending: false, error: null }),
   useCompactNews: () => ({ data: undefined, isPending: false, error: null }),
@@ -155,6 +157,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.access = {};
   mocks.milestones = [];
+  mocks.dashboardError = null;
   mocks.data = {
     context: { id: "org", type: "organizations", name: "Org", slug: "org" },
     me: { id: "u1", credits: 0 },
@@ -382,5 +385,45 @@ describe("Panneau Jalons — édition et création", () => {
 
     expect(screen.queryByRole("button", { name: "milestones.edit" })).toBeNull();
     expect(screen.queryByRole("button", { name: "milestones.add" })).toBeNull();
+  });
+});
+
+describe("CompactDashboard — refus du backend", () => {
+  // Les écrans d'accès portent un lien : il leur faut un routeur.
+  const renderRouted = () =>
+    render(
+      <MemoryRouter>
+        <CompactDashboard props={{ defaultActionFilter: "all" }} />
+      </MemoryRouter>,
+    );
+
+  it("non membre : l'écran réservé aux membres, sans « Réessayer »", async () => {
+    const { CompactAccessError } = await import("../lib/apiResponse");
+    mocks.data = undefined;
+    mocks.dashboardError = new CompactAccessError("You are not a member of this element.", "notMember");
+    renderRouted();
+
+    expect(screen.getByText("notMember.title")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "notMember.button" }).getAttribute("href")).toBe("/");
+    expect(screen.queryByText("error.retry")).toBeNull();
+  });
+
+  it("session expirée côté serveur : l'invitation à se connecter", async () => {
+    const { CompactAccessError } = await import("../lib/apiResponse");
+    mocks.data = undefined;
+    mocks.dashboardError = new CompactAccessError("Authentication required.", "authRequired");
+    renderRouted();
+
+    expect(screen.getByRole("link", { name: "login.button" }).getAttribute("href")).toBe("/login");
+  });
+
+  it("autre refus : le message du backend et « Réessayer »", () => {
+    mocks.data = undefined;
+    mocks.dashboardError = new Error("Invalid contextId.");
+    renderDashboard();
+
+    expect(screen.getByText("error.title")).toBeTruthy();
+    expect(screen.getByText("Invalid contextId.")).toBeTruthy();
+    expect(screen.getByText("error.retry")).toBeTruthy();
   });
 });

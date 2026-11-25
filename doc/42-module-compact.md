@@ -23,7 +23,7 @@ Code : `src/modules/compact/` · section : `sections/CompactDashboardSection.tsx
 | **Backend costum** : `/costum/compact/*` (costum MR 420 du legacy) | Données du tableau de bord, des actions, des jalons, du fil ; écritures « Terminer » et créneaux. |
 | **Backend citizenToolKit** : `/co2/action/*` de la section 2 (citizenToolKit MR 103 du legacy) | Pastilles d'en-tête, « Ma journée », calendrier, paiements, heures. Routes déclarées dans `co2/controllers/ActionController.php`, actions dans `citizenToolKit/controllers/action/`. |
 | **Client `@communecter/cocolight-api-client` ≥ 1.0.210** | Les méthodes `endpointApi.*` de la section 2 et les captures d'action (`Action.addCaptures`, `getCaptures`, `deleteCapture`) n'existent pas avant. |
-| **Utilisateur connecté, membre de l'entité** | Les endpoints refusent les autres (`{ result: false }`). Un visiteur voit une invitation à se connecter. |
+| **Utilisateur connecté, membre de l'entité** | Les endpoints refusent les autres (`{ result: false, error }`). Un visiteur voit une invitation à se connecter, un connecté non membre l'écran « Tableau de bord réservé aux membres » (sans « Réessayer »). |
 | **Entité porteuse : organisation ou projet** | Les endpoints compact n'acceptent que `organizations` et `projects` (`lib/compactContext.ts` lève une erreur sinon). |
 
 **Avant de déployer un site qui a la section** : vérifier en production que les deux modules PHP
@@ -39,6 +39,14 @@ partir de `xl`, la section prend la hauteur de l'écran sous l'en-tête et seuls
 Tous passent par `api.endpointApi.*` du SDK, sans `fetch` direct. Le SDK type ces réponses `any` :
 compact les lit par gardes de type (`lib/apiResponse.ts`), et une réponse qui n'a pas la forme
 attendue lève « Réponse invalide ».
+
+**Refus.** Sur un `{ result: false }` servi en 200, le SDK lève `ApiResponseError` avec pour message
+`msg`, absent des refus compact (`error`, `code`) : il afficherait « Erreur inconnue » et perdrait le
+code. Les appels `/costum/compact/*` passent donc par `settle()`, qui rend l'enveloppe du refus pour
+la lire comme une réponse. Les deux refus d'accès de `CompactPayload::accessError`, reconnus à leur
+texte exact (« You are not a member of this element. », « Authentication required. »), deviennent une
+`CompactAccessError` (`notMember` / `authRequired`) : le tableau de bord ne la réessaie pas et affiche
+l'écran d'accès correspondant.
 
 ### `/costum/compact/*` (module costum)
 

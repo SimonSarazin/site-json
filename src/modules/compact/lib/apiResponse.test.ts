@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { aapRecord, field, isRecord, okRecord, records, refusal, textField } from "./apiResponse";
+import Cocolight from "@communecter/cocolight-api-client";
+import {
+  aapRecord,
+  accessRefusal,
+  CompactAccessError,
+  field,
+  isRecord,
+  okRecord,
+  records,
+  refusal,
+  settle,
+  textField,
+} from "./apiResponse";
 
 describe("apiResponse", () => {
   it("isRecord : un objet, ni tableau ni null", () => {
@@ -36,5 +48,37 @@ describe("apiResponse", () => {
     expect(aapRecord({ success: 1 })).toEqual({ success: 1 });
     expect(aapRecord({ success: 0, msg: "non" })).toBeNull();
     expect(aapRecord(undefined)).toBeNull();
+  });
+});
+
+describe("settle", () => {
+  it("rend la réponse acceptée telle quelle", async () => {
+    await expect(settle(Promise.resolve({ result: true }))).resolves.toEqual({ result: true });
+  });
+
+  it("un refus levé par le SDK (`{result:false}` en 200) rend son enveloppe, code compris", async () => {
+    const body = { result: false, error: "Action non terminée", code: "noTime" };
+    const sdkError = new Cocolight.error.ApiResponseError("Erreur inconnue", 200, body);
+
+    await expect(settle(Promise.reject(sdkError))).resolves.toBe(body);
+  });
+
+  it("toute autre erreur (réseau, bug) remonte", async () => {
+    await expect(settle(Promise.reject(new Error("Network Error")))).rejects.toThrow("Network Error");
+  });
+});
+
+describe("accessRefusal", () => {
+  it("non membre et non connecté : un refus d'accès, avec sa raison", () => {
+    const notMember = accessRefusal({ result: false, error: "You are not a member of this element." });
+    expect(notMember).toBeInstanceOf(CompactAccessError);
+    expect(notMember?.reason).toBe("notMember");
+    expect(accessRefusal({ result: false, error: "Authentication required." })?.reason).toBe("authRequired");
+  });
+
+  it("un autre refus n'en est pas un", () => {
+    expect(accessRefusal({ result: false, error: "Invalid contextId." })).toBeNull();
+    expect(accessRefusal({ result: false })).toBeNull();
+    expect(accessRefusal(null)).toBeNull();
   });
 });
