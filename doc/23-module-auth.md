@@ -109,8 +109,8 @@ en un seul point. Plus aucun header (ni aucun module) ne déclare son propre
 ### Montage
 
 `AuthModalProvider` est monté **une seule fois** dans `SiteShell`
-(`src/RootLayout.tsx:44`), à l'intérieur de `CommandPaletteProvider`, autour
-de `<Outlet />`. Il rend en interne le `<AuthModalLazy>` global et expose le
+(`src/RootLayout.tsx:54`), au-dessus de `CommandPaletteProvider`, autour
+de `<Outlet />` : les fiches que la palette affiche peuvent ainsi ouvrir la connexion. Il rend en interne le `<AuthModalLazy>` global et expose le
 contexte `AuthModalContext`. Pattern calqué sur `CommandPaletteProvider`.
 
 ```tsx

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { Reservation, ReservationSlot } from "@/modules/search/lib/reservations";
 import {
-  audienceOf, bandLabel, computePoiUsage, plannedRates, plannedResourceIds, usageDimensionIds, usageFields, usagerIdsOf,
+  activeSlots, audienceOf, bandLabel, computePoiUsage, plannedRates, plannedResourceIds, usageDimensionIds, usageFields, usagerIdsOf,
   withUsage,
   type PoiUsage, type UsageConf, type UsageLabels,
 } from "./usage";
@@ -104,6 +104,12 @@ describe("plannedResourceIds / plannedRates — équipements qui ont un planning
 
   it("un créneau en cours ou à venir fait un planning ; une saison terminée ou une durée nulle, non", () => {
     expect([...plannedResourceIds(reservations, TODAY)].sort()).toEqual(["a", "b"]);
+  });
+
+  it("activeSlots : les seuls créneaux en cours ou à venir, de durée positive — la règle exportée aux filtres", () => {
+    expect(activeSlots(reservations[0], TODAY)).toHaveLength(1);
+    expect(activeSlots(reservations[3], TODAY)).toEqual([]);
+    expect(activeSlots(reservations[4], TODAY)).toEqual([]);
   });
 
   it("même règle que le statut « sans planning » de la mesure d'usage", () => {

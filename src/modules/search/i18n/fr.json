@@ -301,6 +301,12 @@
         "retry": "Réessayer",
         "chip": "Statut : {{status}}"
     },
+    "ReservationFilters": {
+        "avec": "Avec créneaux en cours ou à venir",
+        "sans": "Sans créneau en cours ou à venir",
+        "pending": "Lecture des créneaux…",
+        "retry": "Réessayer"
+    },
     "SlotFilter": {
         "from": "De",
         "to": "À",
