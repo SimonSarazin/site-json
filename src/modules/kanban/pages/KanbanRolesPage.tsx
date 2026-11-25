@@ -1,3 +1,4 @@
+import { useT } from "@/hooks/useT";
 import { KanbanPageFrame } from "../components/KanbanPageFrame";
 import { KanbanBoardPage } from "../components/board/KanbanBoardPage";
 import { boardTypeOf } from "../components/home/boardTypes";
@@ -11,8 +12,9 @@ const TYPE = boardTypeOf("roles");
  * tableau occupe la hauteur (RFC §6.3).
  */
 export default function KanbanRolesPage() {
+  const t = useT("modules/kanban");
   return (
-    <KanbanPageFrame board>
+    <KanbanPageFrame board title={String(t(TYPE.titleKey))}>
       <KanbanBoardPage type={TYPE} renderBoard={({ boardId, titleRef }) => <RolesView boardId={boardId} titleRef={titleRef} />} />
     </KanbanPageFrame>
   );

@@ -90,9 +90,10 @@ a changé.
     par le classmap seulement — sinon page d'erreur HTML en 500, sans en-tête CORS), puis vérifier qu'un `POST`
     sans jeton répond 401 `missingToken` en JSON (`citizenToolKit/controllers/kanban/README.md` §2).
   - Le chemin authentifié n'a jamais été éprouvé contre le serveur de dev (BLUEPRINT §11.10, Q6).
-  - Le CORS n'est ouvert qu'aux origines de `kanbanCorsOrigins` (`paramsconfig.php`, D40). L'allow-list accepte
-    désormais les motifs de sous-domaine, et sa valeur par défaut couvre `https://*.00.re`, l'hébergement des sites
-    SiteForge (`KanbanBaseController::originAllowed()`). Seul un domaine propre (`www.ssbe.re`) reste à déclarer.
+  - CORS : depuis le 23/11/2026 (costum `0f840683b`, citizenToolKit `aa1622b3`), les contrôleurs kanban répondent
+    `Access-Control-Allow-Origin: *` comme le reste de l'API ; plus d'allow-list ni de param `kanbanCorsOrigins`,
+    aucun domaine à déclarer (doc/40 §4). Tant que la prod n'a pas ces commits, elle reflète l'ancienne allow-list
+    (`https://*.00.re` par défaut) et refuse les domaines propres (`www.parent62.org`, mesuré le 24/11/2026).
 - **Transport (identique pour les 20)** :
   - Méthode `POST`.
   - `contentType: "application/json"` **obligatoire**. Sinon : 415 `unsupportedMediaType`

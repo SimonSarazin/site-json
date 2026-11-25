@@ -48,9 +48,10 @@
 1. **Le SDK n'a aucune route kanban**, ni de méthode qui appelle une URL quelconque. Or la règle est
    « lecture seule, endpoint à décrire dans `ENDPOINT.md` ». Il faut donc **22 fiches** et une
    livraison du mainteneur avant qu'un écran ne parle au vrai backend (§4).
-2. **CORS** : le navigateur appelle le backend en direct (`VITE_BASE_URL_BACKEND`), et les routes
-   kanban ne répondent qu'aux origines de la liste `kanbanCorsOrigins`. Chaque domaine de site
-   qui active le module doit y figurer (§3.2).
+2. **CORS** : le navigateur appelle le backend en direct (`VITE_BASE_URL_BACKEND`). Au moment de ce
+   RFC, les routes kanban ne répondaient qu'aux origines de la liste `kanbanCorsOrigins`, à compléter
+   pour chaque domaine de site activant le module (§3.2) ; depuis le 23/11/2026 elles répondent `*`
+   (option C, Q2), plus rien à déclarer.
 
 **Ordre de grandeur** : 14 à 20 jours de développement en 8 lots (§9), plus le délai de livraison du SDK.
 
@@ -159,6 +160,12 @@ avec le **vrai** code HTTP.
 | **A. Ajouter chaque domaine à `kanbanCorsOrigins` (recommandé)** | Aucun code. Le module est activé site par site, donc la liste reste courte | Une étape de déploiement par site, à ne pas oublier |
 | B. Accepter les domaines des costums enregistrés | Automatique | Code backend nouveau, et il faut une source fiable des domaines |
 | C. Répondre `*` | Simple. Le jeton Bearer et le JSON, tous deux obligatoires, ferment déjà la porte au CSRF | Revient sur la défense en profondeur de D40 |
+
+**Retranché le 23/11/2026 : C.** L'option A a été mesurée en production : la liste par défaut ne couvrait
+que `https://*.00.re`, et `www.parent62.org`, `www.tiers-lieux.org`, `communs.les-cae.coop` étaient refusés —
+l'étape « à ne pas oublier » avait été oubliée pour les trois domaines propres du parc. Comme l'identité
+vient du seul jeton Bearer (la session n'est jamais lue) et que `Allow-Credentials` n'est pas posé, `*`
+ne rouvre rien ; costum `0f840683b` et citizenToolKit `aa1622b3` retirent l'allow-list (doc/40 §4).
 
 ### 3.3 Erreurs et session
 
@@ -367,7 +374,7 @@ Les lots 1 à 6 avancent sur les faux pendant que le SDK se livre (option A du �
 | # | Question | Recommandation |
 |---|---|---|
 | Q1 | Avant la livraison du SDK : attendre (A) ou transport `fetch` temporaire (B) ? | **A**. B demande l'accord de la revue. **Tranché (28/10) : ni A ni B** — un pont qui passe PAR le SDK (instance `ApiClient` dédiée, option publique `endpoints`), sans `fetch` brut ni SDK modifié (doc/40 §3) |
-| Q2 | CORS : liste par site (A), domaines des costums (B) ou `*` (C) ? | **A**, le module étant activé site par site. **Tranché (28/10)** : A, avec des motifs de sous-domaine ; `https://*.00.re` par défaut couvre tous les sites SiteForge (doc/40 §4) |
+| Q2 | CORS : liste par site (A), domaines des costums (B) ou `*` (C) ? | **A**, le module étant activé site par site. **Tranché (28/10)** : A, avec des motifs de sous-domaine ; `https://*.00.re` par défaut couvre tous les sites SiteForge. **Retranché (23/11)** : C, `*` comme le reste de l'API, après mesure en prod des trois domaines propres refusés (§3.2, doc/40 §4) |
 | Q3 | Apparence : thème du site (géométrie de co-kanban, couleurs du site) ou look co-kanban figé ? | **Thème du site** |
 | Q4 | Vues de la V1 : Tableau, Liste et Rôles, ou les sept vues de co-kanban d'emblée ? | **Tableau, Liste et Rôles en V1**, le reste au lot 6 |
 | Q5 | Qui voit l'entrée « Kanban » : membres et contributeurs, ou admins seulement (comme le lien legacy) ? | **Membres et contributeurs** |

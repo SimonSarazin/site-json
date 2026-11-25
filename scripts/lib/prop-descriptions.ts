@@ -572,7 +572,7 @@ export const PROP_DESCRIPTIONS: Record<string, Record<string, string>> = {
     "menu.showName": "Affiche le nom à côté de l'avatar connecté (masqué sous le breakpoint sm) ; surcharge le choix du header ; repli code : oui si la density résolue est normal.",
     "menu.showDropdownHeader": "Ajoute un en-tête nom + email en tête du dropdown du compte ; surcharge le choix du header (activé d'office sur mega-menu et transparent-scroll, masqué ailleurs).",
     "menu.loginLabel": "Libellé du bouton de connexion (déconnecté) — ⚠ précédence INVERSE : la prop du header (souvent header.ctaButton.label) gagne sur la config ; défaut i18n « Se connecter ».",
-    "menu.kanban": "Opt-in : entrée « Kanban » du menu avatar — nouvel onglet vers la vue actions de la plateforme ; admins du costum seulement (gate isKanbanEntryVisible), indépendante de config.admin, aucune entrée sans slug résolu.",
+    "menu.kanban": "Entrée « Kanban » (gate resolveKanbanEntry). Module kanban activé : lien /kanban sans clé pour admins, membres, contributeurs (false le masque) ; sans module, opt-in true → vue actions de la plateforme, admins seulement.",
     "menu.rocketChat": "Entrée « Chat » du menu avatar, ACTIVE PAR DÉFAUT (false explicite pour désactiver) — lien nouvel onglet vers le chat de la plateforme (Rocket.Chat) ; admins du costum seulement, indépendante de config.admin.",
     hideHeader: "Masque le SiteHeader sur les pages auth (/login, /register, /recover-password) — mode page uniquement, sans effet sur le modal global ; défaut code : affiché.",
     hideFooter: "Masque le SiteFooter sur les pages auth — même logique que hideHeader (mode page seulement) ; défaut code : affiché.",
