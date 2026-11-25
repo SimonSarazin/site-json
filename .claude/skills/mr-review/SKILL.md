@@ -44,7 +44,9 @@ contient jamais une valeur de `.env` (`check-refs` le bloque).
 `/mr-review` sans argument → étape 1 seulement. `/mr-review <iid>` → tout.
 
 1. **File et fiche.** `npm run mr:review -- list` (✓ relue / ✗ à relire / ⚠ branche a bougé),
-   puis `info <iid>`. MR non `opened` → on s'arrête. `⚠ conflits` → le dire ; proposer de relire
+   puis `info <iid>` — et `info <iid> --full` dès que la description est tronquée : on la lit
+   **entière** (un plafond, une gate sautée ou un prérequis backend peut être au-delà des 40 lignes).
+   MR non `opened` → on s'arrête. `⚠ conflits` → le dire ; proposer de relire
    la branche telle quelle (défaut) ou de demander un rebase à l'auteur.
 2. **Worktree.** `prepare <iid>`. `--merge-main` seulement si l'utilisateur veut « ce que
    donnerait main » : par défaut on relit la branche telle quelle, car les permaliens visent le
