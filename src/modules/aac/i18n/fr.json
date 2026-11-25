@@ -10,6 +10,11 @@
     "configErrorMessage": "La configuration de l'appel n'a pas pu être chargée : les blocs de cette fiche ne peuvent pas être résolus.",
     "notFound": "Commun introuvable",
     "notFoundMessage": "Le commun demandé n'a pas été trouvé.",
+    "private": {
+      "title": "Commun privé",
+      "description": "Ce commun est réservé aux admins de l'appel, à son déposant, à ses contributeurs à l'édition et aux membres de son projet.",
+      "login": "Se connecter"
+    },
     "missingAnswer": "Aucun identifiant de réponse n'a été fourni.",
     "communLabel": "Commune #{{number}}",
     "updated": "Modifié le",
@@ -56,6 +61,7 @@
       "untitled": "Commun sans titre",
       "noDescription": "(Pas de description)",
       "pending": "En attente",
+      "private": "Privé",
       "project": "Projet : {{name}}",
       "inProject": "En projet",
       "location": "Commune",
@@ -271,6 +277,43 @@
         "confirmDeselect": "Il n'apparaîtra plus dans l'annuaire de cet appel à communs. Le commun et ses réponses sont conservés."
       }
     },
+    "otherDirectories": {
+      "cta": "Publier dans d'autres annuaires",
+      "hint": "Les appels à communs que vous administrez.",
+      "title": "Publier dans d'autres annuaires",
+      "description": "Cochez les appels à communs dont l'annuaire doit montrer ce commun, à tous les visiteurs. Décochez pour l'en retirer. Seuls les appels que vous administrez sont listés.",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "alsoIn": "Aussi dans l'annuaire de {{names}}",
+      "quoted": "« {{name}} »",
+      "toasts": {
+        "saveSuccess": "Les annuaires ont été mis à jour.",
+        "saveError": "Impossible de mettre à jour les annuaires.",
+        "incompleteContext": "Contexte incomplet : session ou commun introuvable."
+      }
+    },
+    "visibility": {
+      "makePrivateCta": "Rendre privé",
+      "makePrivateHint": "Seuls les admins de l'appel, le déposant, les éditeurs et l'équipe du projet le verront",
+      "makePublicCta": "Rendre public",
+      "makePublicHint": "Il redevient visible selon les règles habituelles de l'annuaire",
+      "confirmPrivate": {
+        "title": "Rendre ce commun privé ?",
+        "description": "Il disparaîtra de l'annuaire et sa fiche sera refusée aux autres visiteurs. Resteront autorisés : les admins de l'appel, le déposant, les contributeurs à l'édition et les membres du projet lié.",
+        "confirm": "Rendre privé"
+      },
+      "confirmPublic": {
+        "title": "Rendre ce commun public ?",
+        "description": "Il redeviendra visible selon les règles habituelles de l'annuaire, et sa fiche sera ouverte à tous.",
+        "confirm": "Rendre public"
+      },
+      "cancel": "Annuler",
+      "toasts": {
+        "saveSuccess": "La visibilité du commun a été enregistrée.",
+        "saveError": "Impossible de changer la visibilité du commun.",
+        "incompleteContext": "Commun introuvable : impossible de changer sa visibilité."
+      }
+    },
     "project": {
       "openCta": "Ouvrir le projet",
       "openFullPage": "Voir la page complète",
@@ -409,6 +452,12 @@
       "hideDoneActions": "Masquer les terminées ({{count}})",
       "allActionsDone": "Toutes les tâches sont terminées.",
       "impact": "Indicateurs d'impact",
+      "impactIndicators": {
+        "structures": "Structures utilisatrices",
+        "people": "Personnes impliquées",
+        "volunteers": "Bénévoles",
+        "empty": "Indicateurs en cours de définition."
+      },
       "calls": {
         "title": "Compagnon appels à projets",
         "intro": "Quels appels ouverts correspondent à ce projet, et que faut-il préparer ?",

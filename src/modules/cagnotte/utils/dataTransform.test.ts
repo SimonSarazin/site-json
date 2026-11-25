@@ -25,6 +25,7 @@ import {
   toNumber,
   toSafeInt,
   toString,
+  toTimestampMs,
 } from "./dataTransform";
 import { readFinancerPaymentState } from "./financerPayment";
 import { normalizeFundingEnvelope } from "../hooks/useFundingEnvelope";
@@ -741,5 +742,28 @@ describe("buildItemsFromRawDepenses — la ligne brute (saisie) prime sur la pho
     expect(items.map((i) => i.name)).toEqual(["Hébergement"]);
     expect(items[0].status).toBe("close");
     expect(items[0].price).toBe(7000);
+  });
+});
+
+describe("toTimestampMs", () => {
+  it("lit les formats de date d'un document", () => {
+    const ms = Date.UTC(2026, 8, 17, 16, 30);
+    expect(toTimestampMs(new Date(ms))).toBe(ms);
+    expect(toTimestampMs("2026-09-17T16:30:00.000Z")).toBe(ms);
+    expect(toTimestampMs(ms / 1000)).toBe(ms);
+    expect(toTimestampMs(ms)).toBe(ms);
+    expect(toTimestampMs({ sec: ms / 1000, usec: 0 })).toBe(ms);
+    expect(toTimestampMs({ $date: ms })).toBe(ms);
+  });
+
+  it("lit JJ/MM/AAAA en jour français, à minuit local", () => {
+    expect(toTimestampMs("05/11/2026")).toBe(new Date(2026, 10, 5).getTime());
+    expect(toTimestampMs("31/02/2026")).toBeUndefined();
+  });
+
+  it("rend undefined pour une valeur illisible", () => {
+    expect(toTimestampMs(undefined)).toBeUndefined();
+    expect(toTimestampMs("pas une date")).toBeUndefined();
+    expect(toTimestampMs(new Date("invalide"))).toBeUndefined();
   });
 });

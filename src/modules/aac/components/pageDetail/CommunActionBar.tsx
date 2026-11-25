@@ -1,5 +1,5 @@
 import { Fragment, useState, type ReactNode } from "react";
-import { FolderPlus, Link2, ListMinus, ListPlus, Loader2, MoreHorizontal, Pencil, Trash2, UserPen } from "lucide-react";
+import { FolderPlus, Link2, ListChecks, ListMinus, ListPlus, Loader2, Lock, LockOpen, MoreHorizontal, Pencil, Trash2, UserPen } from "lucide-react";
 import type { Api } from "@communecter/cocolight-api-client";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +16,9 @@ import { editorIdsOf, type EditorsQuestion } from "../../lib/communEditors";
 import { useCommunSelectionAction, type CommunSelectionActionOptions } from "../../hooks/useCommunSelectionAction";
 import { useCommunProjectActions, type CommunProjectActionsOptions } from "../../hooks/useCommunProjectActions";
 import { useCommunDeleteAction, type CommunDeleteActionOptions } from "../../hooks/useCommunDeleteAction";
+import { useCommunOtherDirectoriesAction } from "../../hooks/useCommunOtherDirectoriesAction";
+import { useCommunVisibilityAction, type CommunVisibilityActionOptions } from "../../hooks/useCommunVisibilityAction";
+import { AacPrivateBadge } from "../AacPrivateBadge";
 import { CommunEditorsDialog } from "./CommunEditorsDialog";
 import { CommunProjectBadge, CommunProjectOpenButton } from "./CommunProjectStatus";
 import { CommunSelectionBadge } from "./CommunSelectionBadge";
@@ -26,8 +29,9 @@ import { StatusPillSkeleton } from "./CommunSkeletons";
  *  - à gauche l'ÉTAT, pour tous — admin compris : une action ne remplace plus une pastille ;
  *  - à droite les actions, avec AU PLUS un bouton plein, la décision encore ouverte — la
  *    sélection dans l'annuaire —, en dernier avant « ⋯ » ;
- *  - dans « ⋯ » : le passage en projet (générer ou associer), le retrait de l'annuaire et, à
- *    l'écart, la suppression. Sous `sm`, « Éditeurs » y passe aussi.
+ *  - dans « ⋯ » : le passage en projet (générer ou associer), le retrait de l'annuaire, la
+ *    publication dans d'autres annuaires, le passage en privé ou en public et, à l'écart, la
+ *    suppression. Sous `sm`, « Éditeurs » y passe aussi.
  *
  * Les confirmations sont rendues HORS du menu : son contenu est démonté à la fermeture, et
  * emporterait un dialogue ouvert depuis l'une de ses entrées (même idiome qu'`EntityStatusButton`).
@@ -60,6 +64,7 @@ export interface CommunActionBarProps {
     projectSlug?: string | null;
   };
   deletion: Omit<CommunDeleteActionOptions, "api" | "answerId">;
+  visibility: Omit<CommunVisibilityActionOptions, "api" | "answerId">;
   /**
    * En tête des actions, pour tous — visiteur compris : le bouton de l'espace de discussion du
    * commun, qui se lit sans session. Rendu tel quel : la page garde son `key`.
@@ -79,6 +84,7 @@ export function CommunActionBar({
   selection: selectionOptions,
   project,
   deletion: deletionOptions,
+  visibility: visibilityOptions,
   discussion,
 }: CommunActionBarProps) {
   useLoadNamespace("modules/aac");
@@ -100,11 +106,24 @@ export function CommunActionBar({
     onLinked: project.onLinked,
   });
   const suppression = useCommunDeleteAction({ api, answerId, ...deletionOptions });
+  const autresAnnuaires = useCommunOtherDirectoriesAction({
+    api,
+    answerId,
+    answer,
+    formId,
+    contextId: selectionOptions.contextId,
+  });
+  const visibilite = useCommunVisibilityAction({ api, answerId, ...visibilityOptions });
 
   const peutRetirer = selection.canWrite && selection.isSelected;
   const nbEditeurs = editorIdsOf(answer).length;
   // Une action lancée depuis « ⋯ » se suit sur son déclencheur : le menu, lui, est déjà refermé.
-  const menuOccupe = projet.isPending || suppression.isPending || (peutRetirer && selection.isPending);
+  const menuOccupe =
+    projet.isPending ||
+    suppression.isPending ||
+    autresAnnuaires.isPending ||
+    visibilite.isPending ||
+    (peutRetirer && selection.isPending);
 
   // Le compteur seul, collé au libellé, se lirait « Éditeurs1 » : le nom accessible le met en clair.
   const libelleEditeurs = String(t("detail.editors.cta"));
@@ -150,13 +169,43 @@ export function CommunActionBar({
       ),
     });
   }
-  if (peutRetirer) {
+  if (peutRetirer || autresAnnuaires.canManage) {
     groupes.push({
-      cle: "retirer",
+      cle: "annuaires",
       contenu: (
-        <DropdownMenuItem onClick={selection.request}>
-          <ListMinus />
-          {String(t("detail.selection.deselectCta"))}
+        <>
+          {peutRetirer && (
+            <DropdownMenuItem onClick={selection.request}>
+              <ListMinus />
+              {String(t("detail.selection.deselectCta"))}
+            </DropdownMenuItem>
+          )}
+          {autresAnnuaires.canManage && (
+            <DropdownMenuItem className="items-start" onClick={autresAnnuaires.request}>
+              <ListChecks className="mt-0.5" />
+              <span className="grid gap-0.5">
+                <span>{String(t("detail.otherDirectories.cta"))}</span>
+                <span className="text-xs text-muted-foreground">{String(t("detail.otherDirectories.hint"))}</span>
+              </span>
+            </DropdownMenuItem>
+          )}
+        </>
+      ),
+    });
+  }
+  if (visibilite.canWrite) {
+    const versPublic = visibilite.isPrivate;
+    groupes.push({
+      cle: "visibilite",
+      contenu: (
+        <DropdownMenuItem className="items-start" onClick={visibilite.request}>
+          {versPublic ? <LockOpen className="mt-0.5" /> : <Lock className="mt-0.5" />}
+          <span className="grid gap-0.5">
+            <span>{String(t(versPublic ? "detail.visibility.makePublicCta" : "detail.visibility.makePrivateCta"))}</span>
+            <span className="text-xs text-muted-foreground">
+              {String(t(versPublic ? "detail.visibility.makePublicHint" : "detail.visibility.makePrivateHint"))}
+            </span>
+          </span>
         </DropdownMenuItem>
       ),
     });
@@ -178,6 +227,7 @@ export function CommunActionBar({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" data-commun-action-bar="">
         <div className="flex flex-wrap items-center gap-2" data-commun-status="">
           <CommunSelectionBadge isSelected={selectionOptions.isSelected} />
+          {visibilityOptions.isPrivate ? <AacPrivateBadge size="md" /> : null}
           {project.isLoading ? <StatusPillSkeleton /> : !projectId ? <CommunProjectBadge /> : null}
         </div>
 
@@ -271,6 +321,8 @@ export function CommunActionBar({
       {selection.dialog}
       {projet.dialog}
       {suppression.dialog}
+      {autresAnnuaires.dialog}
+      {visibilite.dialog}
       {editorsOpen && (
         <CommunEditorsDialog
           api={api}

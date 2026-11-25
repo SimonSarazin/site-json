@@ -7,6 +7,7 @@ import { Layers } from "lucide-react";
 import { ProseContent } from "@/components/shared/ProseContent";
 import { DEFAULT_AAC_STEP } from "@/modules/cagnotte/lib/actionMilestonePathUpdates";
 import { useAacDirectoryContext } from "../../hooks/useAacDirectoryContext";
+import { CommunOtherDirectoriesLine } from "./CommunOtherDirectoriesLine";
 import type { AacCardFieldRef } from "../../lib/resolveAacCardFields";
 
 interface CommunHeroProps {
@@ -20,9 +21,11 @@ interface CommunHeroProps {
      * d'actions où elle s'intercalait entre deux boutons.
      */
     depositedOnName?: string | null;
+    /** Noms des autres appels qui publient ce commun dans leur annuaire. */
+    alsoListedIn?: string[];
 }
 
-export function CommunHero({formData: _formData, answerData, aacConfig, depositedOnName}: CommunHeroProps) {
+export function CommunHero({formData: _formData, answerData, aacConfig, depositedOnName, alsoListedIn = []}: CommunHeroProps) {
     useLoadNamespace("modules/aac");
     const t = useT("modules/aac");
 
@@ -80,6 +83,7 @@ export function CommunHero({formData: _formData, answerData, aacConfig, deposite
                     {String(t("detail.origin.deposedOn", undefined, { name: depositedOnName }))}
                 </p>
             ) : null}
+            <CommunOtherDirectoriesLine names={alsoListedIn} />
 
             <div className="flex flex-wrap gap-2">
                 {Array.isArray(keywords) ? keywords.map((keyword, i) => (

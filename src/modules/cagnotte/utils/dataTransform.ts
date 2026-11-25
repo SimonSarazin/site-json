@@ -158,6 +158,46 @@ export function resolveActionAuthorId(actionLike: unknown): string {
   );
 }
 
+/** `JJ/MM/AAAA` (minuit local), format legacy ; `Date.parse` le lirait MM/JJ. */
+const FRENCH_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+
+/**
+ * Date d'un document (Date du SDK, ISO, `JJ/MM/AAAA`, secondes ou ms, `{ sec, usec }`, `{ $date }`) en
+ * timestamp ms. `undefined` si illisible.
+ */
+export function toTimestampMs(value: unknown): number | undefined {
+  // Le SDK normalise les champs de `_dateFields` (startDate, endDate, date…) en `Date`.
+  if (value instanceof Date) {
+    const ms = value.getTime();
+    return Number.isFinite(ms) ? ms : undefined;
+  }
+
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value > 10_000_000_000 ? value : value * 1000;
+  }
+
+  if (typeof value === "string") {
+    const french = FRENCH_DATE.exec(value.trim());
+    if (french) {
+      const [, day, month, year] = french.map(Number);
+      const date = new Date(year, month - 1, day);
+      return date.getMonth() === month - 1 && date.getDate() === day ? date.getTime() : undefined;
+    }
+    const ms = Date.parse(value);
+    if (Number.isFinite(ms)) return ms;
+  }
+
+  const record = asRecord(value);
+  if (typeof record.sec === "number") {
+    return record.sec * 1000 + Math.floor(toNumber(record.usec) / 1000);
+  }
+  if (typeof record.$date === "number") {
+    return record.$date;
+  }
+
+  return undefined;
+}
+
 /**
  * Statut d'action ramené aux deux valeurs du domaine (`todo` | `done`).
  *

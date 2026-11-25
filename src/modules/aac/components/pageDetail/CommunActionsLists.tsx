@@ -2,7 +2,7 @@
  * Paliers et actions en deux listes (onglet « Passage à l'action » de l'interface editorial), sur le
  * contrôleur et les droits de `CommunActionsSection` ; les dialogues sont montés par la page.
  */
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { CheckCircle2, CircleDashed, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import {
     splitOpenAndClosedMilestones,
     uniqueActionRows,
 } from "@/modules/aac/lib/objectiveHelpers";
+import { useCommunMilestoneSpans } from "@/modules/aac/hooks/useCommunMilestoneSpans";
 import type { CommunObjectivesController } from "./CommunMilestoneDialogs";
 import { ListRowsSkeleton } from "./CommunSkeletons";
 import {
@@ -38,22 +39,26 @@ type ActionsListProps = Pick<CommunActionsSectionProps, "funding" | "ctrl">;
  * Les paliers en frise : état, description, avancement des tâches ; gestion au survol.
  * Les clos sont rangés dessous, masqués par défaut.
  * Avec `onSelectMilestone`, un clic sur un palier le sélectionne (`itemId`), un second le désélectionne.
+ * Avec `showTimeline`, la période propre d'un palier daté s'affiche sur une frise commune.
  */
 export function CommunMilestonesList({
     funding,
     ctrl,
     selectedMilestoneId = null,
     onSelectMilestone,
+    showTimeline = false,
 }: ActionsListProps & {
     selectedMilestoneId?: string | null;
     onSelectMilestone?: (itemId: string | null) => void;
+    showTimeline?: boolean;
 }) {
     useLoadNamespace("modules/aac");
     const t = useT("modules/aac");
+    const items = funding?.items ?? [];
+    const milestoneSpan = useCommunMilestoneSpans(items, ctrl.projectEntity, showTimeline && ctrl.canManageActions);
 
     if (!ctrl.canManageActions) return null;
 
-    const items = funding?.items ?? [];
     const { open, closed } = splitOpenAndClosedMilestones(items);
     const row = ({ item, index }: { item: CagnotteFundableItem; index: number }) => (
         <MilestoneRow
@@ -61,6 +66,7 @@ export function CommunMilestonesList({
             item={item}
             ctrl={ctrl}
             isSelected={item.itemId === selectedMilestoneId}
+            timeline={milestoneSpan(item, "flex-1")}
             onSelect={
                 onSelectMilestone
                     ? () => onSelectMilestone(item.itemId === selectedMilestoneId ? null : item.itemId)
@@ -95,11 +101,14 @@ function MilestoneRow({
     ctrl,
     isSelected,
     onSelect,
+    timeline,
 }: {
     item: CagnotteFundableItem;
     ctrl: CommunObjectivesController;
     isSelected: boolean;
     onSelect?: () => void;
+    /** Frise de la période du palier, à droite de l'avancement des tâches. */
+    timeline?: ReactNode;
 }) {
     const t = useT("modules/aac");
     const isClosed = isClosedMilestone(item);
@@ -140,9 +149,12 @@ function MilestoneRow({
                 </Badge>
             </div>
             {item.description ? <p className="mt-1 text-sm text-muted-foreground">{item.description}</p> : null}
-            <p className="mt-1 text-xs text-muted-foreground">
-                {tasksDone}/{item.actions.length} {String(t("detail.objectives.tasksLabel"))}
-            </p>
+            <div className="mt-1 flex items-center gap-3">
+                <p className="shrink-0 text-xs text-muted-foreground">
+                    {tasksDone}/{item.actions.length} {String(t("detail.objectives.tasksLabel"))}
+                </p>
+                {timeline}
+            </div>
             <MilestoneManageBar
                 item={item}
                 permissions={ctrl.cagnottePerms}

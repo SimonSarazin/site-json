@@ -132,6 +132,7 @@ function makeVM(overrides: Partial<CommunDetailReadyVM> = {}): CommunDetailReady
     isProseLoading: false,
     gallery: { images: [{ src: "http://b/a.jpg", alt: "a.jpg" }] },
     demoBlocks: false,
+    impact: { items: [{ id: "people", value: 3 }], isLoading: false },
     actions: pack("action-bar"),
     discussion: { answerId: "a1", communTitle: "Commun", scopeEntity: null },
     overlays: { edit: null, editDiscussions: null, milestones: {} },
@@ -344,6 +345,21 @@ describe("interface « editorial » — contenu de démonstration", () => {
 
     expect(demoTabs()).toHaveLength(2);
     expect(document.querySelector("[data-demo-notice]")).not.toBeNull();
+  });
+
+  it("indicateurs d'impact réels, sans `demoBlocks` ni bandeau « Exemple »", async () => {
+    await renderVariant("editorial", makeVM());
+
+    expect(screen.getByText("editorial.detail.impactIndicators.people")).toBeTruthy();
+    const bloc = document.getElementById("impact");
+    expect(bloc).not.toBeNull();
+    expect(bloc!.querySelector("[data-demo-notice]")).toBeNull();
+  });
+
+  it("aucun indicateur : le bloc reste, avec son message", async () => {
+    await renderVariant("editorial", makeVM({ impact: { items: [], isLoading: false } }));
+
+    expect(screen.getByText("editorial.detail.impactIndicators.empty")).toBeTruthy();
   });
 
   it("sans projet lié, `demoBlocks` coupé : l'onglet Communauté n'est pas vide", async () => {

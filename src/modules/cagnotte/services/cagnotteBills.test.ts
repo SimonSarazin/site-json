@@ -3,7 +3,7 @@ import { billStatusKey, isBillToReconcile, readCagnotteBills, type CagnotteBill 
 
 const facture = (over: Partial<CagnotteBill> = {}): CagnotteBill => ({
   id: "b1",
-  created: 1760000000,
+  created: 1760000000000,
   provider: "stripe",
   amount: 50,
   status: "settled",
@@ -39,7 +39,7 @@ describe("readCagnotteBills", () => {
     expect(bills).toEqual([
       {
         id: "b1",
-        created: 1760000000,
+        created: 1760000000000,
         provider: "helloasso",
         amount: 33.5,
         status: "failed",
@@ -50,6 +50,17 @@ describe("readCagnotteBills", () => {
         lines: [{ kind: "contribution", answerId: "ans1", amount: 33.5, done: false }],
       },
     ]);
+  });
+
+  it("lit la date de création en secondes ou en `Date` (champ normalisé par le SDK)", () => {
+    const { bills } = readCagnotteBills({
+      bills: [
+        { id: "b1", created: 1760000000 },
+        { id: "b2", created: new Date(1760000000000) },
+        { id: "b3" },
+      ],
+    });
+    expect(bills.map((bill) => bill.created)).toEqual([1760000000000, 1760000000000, 0]);
   });
 
   it("rend une liste vide sans factures", () => {

@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Heart, MapPin, Users } from "lucide-react";
+import { Heart, Lock, MapPin, Users } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -10,6 +10,7 @@ import { AacCommunProjectLink } from "../../components/directory/AacCommunProjec
 import type { AacCommunItemProps } from "../../components/directory/variants/items";
 import { AAC_VISIBLE_TAGS, formatAacAmount, progressBarWidth } from "../../lib/aacDisplay";
 import { communPath } from "../../lib/communPath";
+import { CommunImage } from "./CommunImage";
 
 /**
  * Ligne d'un commun, interface « editorial » : les données de la carte en largeur.
@@ -26,6 +27,10 @@ export default function CommunRowEditorial({ commun, onRequestDelete, isDeleting
         className
       )}
     >
+      <div className="size-14 shrink-0 overflow-hidden rounded-md bg-muted">
+        <CommunImage src={commun.imageUrl} />
+      </div>
+
       <div className="min-w-0 grow">
         <h3 className="truncate font-display text-xl leading-tight">
           <Link to={communPath(commun.id)} className="text-foreground transition-colors group-hover:text-primary after:absolute after:inset-0 after:content-['']">
@@ -65,10 +70,16 @@ export default function CommunRowEditorial({ commun, onRequestDelete, isDeleting
         )}
         {commun.maturity && <Badge variant="secondary">{commun.maturity}</Badge>}
       </div>
-      {/* Sous `lg`, seul le badge « en attente » reste. */}
+      {/* Sous `lg`, seul « en attente » reste ; « privé » s'affiche à toutes les tailles. */}
       {commun.isSelected === false && (
         <Badge variant="outline" className="shrink-0 border-accent bg-accent/60 text-accent-foreground lg:hidden">
           {String(t("directory.card.pending"))}
+        </Badge>
+      )}
+      {commun.isPrivate && (
+        <Badge variant="outline" className="shrink-0 gap-1">
+          <Lock className="h-3 w-3" aria-hidden="true" />
+          {String(t("directory.card.private"))}
         </Badge>
       )}
 

@@ -19,6 +19,8 @@ import { CommunContributorsSection } from "../../components/pageDetail/CommunCon
 import { CommunNewsSection } from "../../components/pageDetail/CommunNewsSection.tsx";
 import { CommunAgendaSection } from "../../components/pageDetail/CommunAgendaSection.tsx";
 import { CommunCofinancersTable } from "../../components/pageDetail/CommunCofinancersTable.tsx";
+import { CommunImpactList } from "../../components/pageDetail/CommunImpactList.tsx";
+import { CommunOtherDirectoriesLine } from "../../components/pageDetail/CommunOtherDirectoriesLine.tsx";
 import { CommunProse } from "../../components/pageDetail/CommunProse.tsx";
 import { GallerySection } from "../../components/pageDetail/CommunContentSections.tsx";
 import { SectionBodySkeleton } from "../../components/pageDetail/CommunSkeletons.tsx";
@@ -30,7 +32,6 @@ import {
   DemoCallsBlock,
   DemoCooperationsTab,
   DemoFeedbackBlock,
-  DemoImpactBlock,
   DemoMaturationTab,
   DemoSupportsBlock,
 } from "./demo/DemoBlocks";
@@ -102,6 +103,7 @@ export default function CommunDetailEditorial({ vm }: CommunDetailViewProps) {
                 {String(t("detail.origin.deposedOn", undefined, { name: vm.hero.depositedOnName }))}
               </p>
             ) : null}
+            <CommunOtherDirectoriesLine names={vm.hero.alsoListedIn ?? []} className="mt-2" />
 
             {/* Même grille que le bloc financement : réactions dans la colonne Exporter / Soutenir. */}
             <div className="mt-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
@@ -215,12 +217,12 @@ export default function CommunDetailEditorial({ vm }: CommunDetailViewProps) {
                   </EditorialSection>
                 )}
               </div>
-              {vm.demoBlocks && (
-                <aside className="min-w-0 space-y-6">
-                  <DemoImpactBlock />
-                  <DemoCallsBlock />
-                </aside>
-              )}
+              <aside className="min-w-0 space-y-6">
+                <EditorialSection id="impact" title={String(t("editorial.detail.impact"))}>
+                  <CommunImpactList {...vm.impact} />
+                </EditorialSection>
+                {vm.demoBlocks && <DemoCallsBlock />}
+              </aside>
             </TabsContent>
 
             {/* Jalons à gauche, actions à droite. */}
@@ -241,6 +243,7 @@ export default function CommunDetailEditorial({ vm }: CommunDetailViewProps) {
                     {...project.actions}
                     selectedMilestoneId={milestoneFilter}
                     onSelectMilestone={selectMilestone}
+                    showTimeline={vm.planning}
                   />
                 )}
               </ProjectPhaseSection>
@@ -270,6 +273,7 @@ export default function CommunDetailEditorial({ vm }: CommunDetailViewProps) {
                     <CommunFinancingSection
                       {...funding.section}
                       layout="list"
+                      showTimeline={vm.planning}
                       renderMilestoneDiscussion={({ lineKey, name }) => (
                         <CommunMilestoneDiscussionButton answerId={vm.discussion.answerId} lineKey={lineKey} name={name} compact />
                       )}
