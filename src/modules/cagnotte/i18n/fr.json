@@ -290,6 +290,7 @@
     },
     "actionsButtons": {
       "candidate": "Candidater",
+      "leave": "Se retirer",
       "complete": "Terminer",
       "edit": "Modifier",
       "delete": "Supprimer"
@@ -368,7 +369,8 @@
         "editAction": "Vous devez être connecté pour modifier une action.",
         "deleteAction": "Vous devez être connecté pour supprimer une action.",
         "completeAction": "Vous devez être connecté pour terminer une action.",
-        "candidate": "Vous devez être connecté pour candidater."
+        "candidate": "Vous devez être connecté pour candidater.",
+        "leave": "Vous devez être connecté pour vous retirer d'une action."
       },
       "createMilestone": {
         "title": "Création impossible",

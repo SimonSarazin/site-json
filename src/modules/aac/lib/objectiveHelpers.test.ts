@@ -229,6 +229,7 @@ describe("actionRights", () => {
     const canCandidateAction = vi.fn(() => false);
     const permissions = {
       canCandidateAction,
+      canLeaveAction: () => false,
       canMarkActionDone: () => false,
       canEditAction: () => false,
       canDeleteAction: () => false,
@@ -237,5 +238,20 @@ describe("actionRights", () => {
 
     expect(actionRights(permissions, action).canCandidate).toBe(false);
     expect(canCandidateAction).toHaveBeenCalledWith({ status: "todo", contributorIds: ["u2"], authorId: "", max: 1 });
+  });
+
+  it("se retirer suit `canLeaveAction`", () => {
+    const canLeaveAction = vi.fn(() => true);
+    const permissions = {
+      canCandidateAction: () => false,
+      canLeaveAction,
+      canMarkActionDone: () => false,
+      canEditAction: () => false,
+      canDeleteAction: () => false,
+    } as unknown as MilestoneCardPermissions;
+    const action = normalizeActionForEdit({ id: "a1", status: "todo", links: { contributors: { u2: {} } } });
+
+    expect(actionRights(permissions, action).canLeave).toBe(true);
+    expect(canLeaveAction).toHaveBeenCalledWith(expect.objectContaining({ status: "todo", contributorIds: ["u2"] }));
   });
 });

@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
-import { ChevronDown, Plus, Pencil, Trash2, UserPlus, Loader2 } from "lucide-react";
+import { ChevronDown, Plus, Pencil, Trash2, UserMinus, UserPlus, Loader2 } from "lucide-react";
 import type { CoFormData } from "@/modules/coform/types";
 import type { AacResolvedConfig } from "../../types";
 import { useT } from "@/hooks/useT";
@@ -75,19 +75,21 @@ function ActionRowButton({
     );
 }
 
-/** Candidater, modifier, supprimer : les boutons d'une ligne d'action, selon ses droits. */
+/** Candidater, se retirer, modifier, supprimer : les boutons d'une ligne d'action, selon ses droits. */
 export function ActionRowButtons({
     action,
     rights,
     loadingIds,
     onCandidate,
+    onLeave,
     onEdit,
     onDelete,
 }: {
     action: ProjectAction;
     rights: ReturnType<typeof actionRights>;
-    loadingIds: Pick<ActionLoadingIds, "candidateActionId" | "deletingActionId">;
+    loadingIds: Pick<ActionLoadingIds, "candidateActionId" | "leaveActionId" | "deletingActionId">;
     onCandidate: () => void;
+    onLeave: () => void;
     onEdit: () => void;
     onDelete: () => void;
 }) {
@@ -100,6 +102,14 @@ export function ActionRowButtons({
                     icon={<UserPlus className="size-3.5" />}
                     onClick={onCandidate}
                     isPending={loadingIds.candidateActionId === action.id}
+                />
+            ) : null}
+            {rights.canLeave ? (
+                <ActionRowButton
+                    label={String(c("detail.objectives.actionsButtons.leave"))}
+                    icon={<UserMinus className="size-3.5" />}
+                    onClick={onLeave}
+                    isPending={loadingIds.leaveActionId === action.id}
                 />
             ) : null}
             {rights.canEdit ? (
@@ -268,6 +278,7 @@ function ActionsMilestoneCard({
     onActionEdit,
     onActionDelete,
     onActionCandidate,
+    onActionLeave,
     onActionDone,
     onMilestoneClose,
     onMilestoneDelete,
@@ -286,6 +297,7 @@ function ActionsMilestoneCard({
     onActionEdit: (milestoneId: string, milestoneTitle: string, action: ProjectAction) => void;
     onActionDelete: (milestoneId: string, action: ProjectAction) => void;
     onActionCandidate: (milestoneId: string, action: ProjectAction) => void;
+    onActionLeave: (milestoneId: string, action: ProjectAction) => void;
     onActionDone: (milestoneId: string, action: ProjectAction) => void;
     onMilestoneClose: (itemId: string, milestone: Milestone) => void;
     onMilestoneDelete: (itemId: string, milestone: Milestone) => void;
@@ -293,6 +305,7 @@ function ActionsMilestoneCard({
     permissions: MilestoneCardPermissions & Pick<CagnottePermissions, "canRestoreMilestone">;
     loadingIds: {
         candidateActionId: string;
+        leaveActionId: string;
         doneActionId: string;
         deletingActionId: string;
         deletingItemId: string;
@@ -398,6 +411,7 @@ function ActionsMilestoneCard({
                                                     rights={rights}
                                                     loadingIds={loadingIds}
                                                     onCandidate={() => onActionCandidate(item.milestoneId, action)}
+                                                    onLeave={() => onActionLeave(item.milestoneId, action)}
                                                     onEdit={() => onActionEdit(item.milestoneId, item.name, action)}
                                                     onDelete={() => onActionDelete(item.milestoneId, action)}
                                                 />
@@ -449,6 +463,7 @@ export function CommunActionsSection({ funding, ctrl }: CommunActionsSectionProp
             onActionEdit={ctrl.handleActionEdit}
             onActionDelete={ctrl.handleActionDelete}
             onActionCandidate={ctrl.handleActionCandidate}
+            onActionLeave={ctrl.handleActionLeave}
             onActionDone={ctrl.handleActionDone}
             permissions={ctrl.cagnottePerms}
             loadingIds={ctrl.loadingIds}

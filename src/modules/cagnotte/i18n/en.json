@@ -290,6 +290,7 @@
     },
     "actionsButtons": {
       "candidate": "Apply",
+      "leave": "Withdraw",
       "complete": "Complete",
       "edit": "Edit",
       "delete": "Delete"
@@ -368,7 +369,8 @@
         "editAction": "You must be logged in to edit an action.",
         "deleteAction": "You must be logged in to delete an action.",
         "completeAction": "You must be logged in to complete an action.",
-        "candidate": "You must be logged in to apply."
+        "candidate": "You must be logged in to apply.",
+        "leave": "You must be logged in to withdraw from an action."
       },
       "createMilestone": {
         "title": "Creation impossible",

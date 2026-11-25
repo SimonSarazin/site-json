@@ -62,6 +62,7 @@ vi.mock("@/modules/cagnotte/actions/mutations", () => {
   const mutation = () => ({ mutate: vi.fn(), isPending: false });
   return {
     useCandidateAction: mutation,
+    useLeaveAction: mutation,
     useMarkActionDone: mutation,
     useDeleteAction: mutation,
     useDeleteMilestone: mutation,

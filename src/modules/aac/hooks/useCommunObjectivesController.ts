@@ -19,7 +19,7 @@ import type {
   CagnotteResource,
   CagnotteFundableItem,
 } from "@/modules/cagnotte/types";
-import { useCandidateAction, useDeleteAction, useMarkActionDone } from "@/modules/cagnotte/actions/mutations";
+import { useCandidateAction, useDeleteAction, useLeaveAction, useMarkActionDone } from "@/modules/cagnotte/actions/mutations";
 import { useDeleteMilestone, useEditMilestone, useCloseMilestone, useRestoreMilestone } from "@/modules/cagnotte/actions/mutations";
 import { useFundingEnvelope } from "@/modules/cagnotte/hooks/useFundingEnvelope";
 import { getEntityId } from "@/modules/cagnotte/utils/dataTransform";
@@ -70,6 +70,7 @@ export function useCommunObjectivesController({
   const [pendingDeleteAction, setPendingDeleteAction] = useState<{ milestoneId: string; action: ProjectAction } | null>(null);
   const [loadingIds, setLoadingIds] = useState({
     candidateActionId: "",
+    leaveActionId: "",
     doneActionId: "",
     deletingActionId: "",
     deletingItemId: "",
@@ -173,6 +174,7 @@ export function useCommunObjectivesController({
   }), [api, fundingEnvelopeData?.rawEnvelope, milestoneDocs, resolvedProjectId, resolvedAnswerId]);
 
   const candidateActionMutation = useCandidateAction(actionCtx);
+  const leaveActionMutation = useLeaveAction(actionCtx);
   const markActionDoneMutation = useMarkActionDone(actionCtx);
   const deleteActionMutation = useDeleteAction(actionCtx);
 
@@ -309,6 +311,19 @@ export function useCommunObjectivesController({
     });
   };
 
+  const handleActionLeave = (_milestoneId: string, action: ProjectAction) => {
+    if (!requireConnected("leave")) return;
+    if (!requireApiAacContext("leave")) return;
+    if (!requireProjectEntity("leaveFailed")) return;
+    setLoadingIds((prev) => ({ ...prev, leaveActionId: action.id }));
+    leaveActionMutation.mutate({ actionId: action.id }, {
+      onSuccess: async () => {
+        await refetchFundingEnvelope();
+      },
+      onSettled: () => setLoadingIds((prev) => ({ ...prev, leaveActionId: "" })),
+    });
+  };
+
   const handleActionDone = (_milestoneId: string, action: ProjectAction) => {
     if (!requireConnected("complete")) return;
     if (!requireApiAacContext("complete")) return;
@@ -434,6 +449,7 @@ export function useCommunObjectivesController({
     // Handlers actions
     handleCreateAction,
     handleActionCandidate,
+    handleActionLeave,
     handleActionDone,
     handleActionDelete: requestDeleteAction,
     handleActionEdit,

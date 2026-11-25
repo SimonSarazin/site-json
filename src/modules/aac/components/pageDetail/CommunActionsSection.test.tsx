@@ -71,6 +71,7 @@ const DROITS_ADMIN = {
   canDeleteAction: () => true,
   canMarkActionDone: () => true,
   canCandidateAction: () => false,
+  canLeaveAction: () => false,
   isConnected: true,
   isAdmin: true,
   currentUserId: "u1",
@@ -78,6 +79,7 @@ const DROITS_ADMIN = {
 
 const AUCUN_CHARGEMENT = {
   candidateActionId: "",
+  leaveActionId: "",
   doneActionId: "",
   deletingActionId: "",
   deletingItemId: "",
@@ -112,6 +114,7 @@ function controleur(over: Record<string, unknown> = {}): CommunObjectivesControl
     handleRestoreMilestone: vi.fn(),
     handleCreateAction: vi.fn(),
     handleActionCandidate: vi.fn(),
+    handleActionLeave: vi.fn(),
     handleActionDone: vi.fn(),
     handleActionDelete: vi.fn(),
     handleActionEdit: vi.fn(),
@@ -298,5 +301,31 @@ describe("CommunActionsSection — paliers en cours, puis paliers clos masqués"
     fireEvent.click(bascule());
     expect(enTete("Étude").textContent).toContain("Palier 1");
     expect(enTete("Étude").getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("CommunActionsSection — candidater et se retirer d'une action", () => {
+  const droits = (contributeur: boolean) => ({
+    ...DROITS_ADMIN,
+    canEditAction: () => false,
+    canDeleteAction: () => false,
+    canCandidateAction: () => !contributeur,
+    canLeaveAction: () => contributeur,
+  });
+
+  it("un contributeur se retire depuis la ligne de l'action, avec son palier", () => {
+    const ctrl = controleur({ cagnottePerms: droits(true) });
+    poser(ctrl, [palier({ actions: [action({ contributors: [{ id: "u1", name: "Moi" }] as never })] })]);
+
+    expect(screen.queryByRole("button", { name: "Candidater à cette action" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Me retirer de cette action" }));
+    expect(ctrl.handleActionLeave).toHaveBeenCalledWith("m1", expect.objectContaining({ id: "a1" }));
+  });
+
+  it("un non-contributeur ne voit que « Candidater »", () => {
+    poser(controleur({ cagnottePerms: droits(false) }), [palier()]);
+
+    expect(screen.getByRole("button", { name: "Candidater à cette action" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Me retirer de cette action" })).toBeNull();
   });
 });

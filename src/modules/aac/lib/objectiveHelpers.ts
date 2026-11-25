@@ -239,6 +239,7 @@ export function actionRights(permissions: MilestoneCardPermissions, action: Proj
   };
   return {
     canCandidate: permissions.canCandidateAction(actionLike),
+    canLeave: permissions.canLeaveAction(actionLike),
     canMarkDone: permissions.canMarkActionDone(actionLike),
     canEdit: permissions.canEditAction(actionLike),
     canDelete: permissions.canDeleteAction(actionLike),

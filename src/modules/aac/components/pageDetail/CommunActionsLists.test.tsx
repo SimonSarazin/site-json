@@ -48,6 +48,7 @@ const DROITS_ADMIN = {
   canDeleteAction: () => true,
   canMarkActionDone: () => true,
   canCandidateAction: () => false,
+  canLeaveAction: () => false,
   isConnected: true,
   isAdmin: true,
   currentUserId: "u1",
@@ -60,6 +61,7 @@ function controleur(over: Record<string, unknown> = {}): CommunObjectivesControl
     isLoadingData: false,
     loadingIds: {
       candidateActionId: "",
+      leaveActionId: "",
       doneActionId: "",
       deletingActionId: "",
       deletingItemId: "",
@@ -73,6 +75,7 @@ function controleur(over: Record<string, unknown> = {}): CommunObjectivesControl
     handleRestoreMilestone: vi.fn(),
     handleCreateAction: vi.fn(),
     handleActionCandidate: vi.fn(),
+    handleActionLeave: vi.fn(),
     handleActionDone: vi.fn(),
     handleActionDelete: vi.fn(),
     handleActionEdit: vi.fn(),

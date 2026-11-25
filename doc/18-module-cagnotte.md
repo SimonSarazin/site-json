@@ -1020,6 +1020,14 @@ Le module enregistre un namespace `cagnotte` via `register.ts` (side-effect). 14
 | `canCandidateAction(a)` | `currentUserId` non vide + `a.status === "todo"` + pas déjà contributeur + `a.max` absent ou non atteint (`contributorIds.length < max`) |
 | `canLeaveAction(a)` | contributeur de l'action + `a.status === "todo"` |
 
+**Candidater et se retirer depuis les listes.** Les cartes d'action (`MilestoneCard` côté cagnotte,
+`ActionRowButtons` côté fiche AAC) affichent « Candidater » (`canCandidateAction`) et « Se retirer »
+(`canLeaveAction`) ; les deux passent par `set_contributors` (`joinContributor` / `leaveContributor`),
+qui refuse sans erreur HTTP un maximum dépassé ou un minimum non atteint (toast d'échec). Sur les sites
+sans `actionFields`, la modale n'a pas le bloc `candidatures` et son sélecteur de contributeurs est
+réservé à l'auteur et aux admins : le bouton de la carte est le seul moyen, pour un simple contributeur,
+de quitter une action.
+
 Métadonnées exposées : `isConnected`, `isAdmin`, `isContributor`, `currentUserId`.
 
 **« admin » = admin de l'entité passée OU porteur déclaré de la ressource.**

@@ -62,6 +62,7 @@ export interface MilestoneCardPermissions {
   canCloseMilestone: (input: { status: CagnotteMilestoneStatus }) => boolean;
   canDeleteMilestone: (input: { status: CagnotteMilestoneStatus; hasTransactions: boolean }) => boolean;
   canCandidateAction: (input: ActionPermissionInput) => boolean;
+  canLeaveAction: (input: ActionPermissionInput) => boolean;
   canMarkActionDone: (input: ActionPermissionInput) => boolean;
   canEditAction: (input: ActionPermissionInput) => boolean;
   canDeleteAction: (input: ActionPermissionInput) => boolean;
