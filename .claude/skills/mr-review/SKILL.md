@@ -26,7 +26,7 @@ MR, mes notes, le POST — soit ~1 appel pour `info`/`prepare`, 0 pour `gates`/`
 
 | Fait dans la note | Le lire via |
 |---|---|
-| Résultats des gates (lint, typecheck, preflight, tests, config) | `.mr-review/mr-<iid>/gates.md` — collé **tel quel**, jamais résumé de mémoire |
+| Résultats des gates (lint, typecheck, preflight, tests, config, build) | `.mr-review/mr-<iid>/gates.md` — collé **tel quel**, jamais résumé de mémoire |
 | Auteur, branches, head, conflits, nombre de fichiers | `npm run mr:review -- info <iid>` |
 | Ce que le code fait vraiment à la ligne citée | `git show <headSha>:<fichier>` (c'est ce que `check-refs` affiche) |
 | Verdict bloquant / non bloquant | **dérivé** par `post` : section « À corriger » non vide ou gate rouge ⇒ bloquant |
@@ -51,7 +51,10 @@ contient jamais une valeur de `.env` (`check-refs` le bloque).
 2. **Worktree.** `prepare <iid>`. `--merge-main` seulement si l'utilisateur veut « ce que
    donnerait main » : par défaut on relit la branche telle quelle, car les permaliens visent le
    head de la MR. Si `prepare` signale un push entre-temps, c'est le SHA fetché qui fait foi.
-3. **Gates.** `gates <iid>` → lire `.mr-review/mr-<iid>/gates.md`. Une gate rouge est un point
+3. **Gates.** `gates <iid>` → lire `.mr-review/mr-<iid>/gates.md`. Ajouter `--build` dès que la
+   description ou le diff parle de poids, de bundle ou de build, ou qu'une dépendance arrive dans
+   `package.json` : sans lui, `bundle-size.test.ts` est sauté (par la gate comme par `test:preflight`)
+   et le plafond du bundle principal n'est jamais mesuré. Une gate rouge est un point
    « À corriger avant le merge », avec la fin de sortie que le script affiche.
 4. **Review automatique.** `Skill: code-review`, cible la branche locale `mr/<iid>`. Effort
    `medium` ; `high` si `changes_count` > 30 ou si le diff touche `src/types/site-schema.ts`,
