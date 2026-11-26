@@ -97,7 +97,7 @@ describe("useEditAction — ordre des écritures", () => {
       milestone: null,
       importance: "urgent",
     });
-    expect(action.updateField).toHaveBeenCalledWith("max", null);
+    expect(action.updateField).toHaveBeenCalledWith("max", "");
     expect(action.updateField).toHaveBeenCalledWith("timeSpent", 45, { setType: "int" });
   });
 
@@ -155,7 +155,7 @@ describe("useEditAction — ordre des écritures", () => {
     });
 
     expect(calls).toEqual(["save", "field:timeSpent"]);
-    expect(action.updateField).toHaveBeenCalledWith("timeSpent", null);
+    expect(action.updateField).toHaveBeenCalledWith("timeSpent", "");
   });
 
   it("rattache à un jalon et fixe un maximum via save()", async () => {

@@ -18,6 +18,7 @@ import { CAGNOTTE_QUERY_KEYS } from "@/modules/cagnotte/constants/queryKeys";
 import type { ActionCommentDraft } from "@/modules/cagnotte/lib/actionCommentDrafts";
 import { deleteActionById } from "@/modules/cagnotte/lib/actionMilestonePathUpdates";
 import { applyContributorChanges, type ActionUpdateFields } from "@/modules/cagnotte/lib/actionDiffCalculator";
+import { clearField } from "@/modules/cagnotte/lib/clearField";
 import { pushTask, writeMinutes, type ActionTask } from "@/modules/cagnotte/lib/actionTasks";
 import { toIsoOrNull } from "@/modules/cagnotte/utils/actionDateHelpers";
 import { asRecord, getServerData } from "@/modules/cagnotte/utils/dataTransform";
@@ -377,7 +378,7 @@ export const useEditAction = createActionMutation<EditActionParams>({
     await action.save();
 
     // Hors du schéma d'édition du SDK : écriture directe par chemin.
-    if (updates.max === null) await action.updateField("max", null);
+    if (updates.max === null) await clearField(action, "max");
 
     // Après le maximum : le backend contrôle la liste contre le maximum enregistré.
     if (updates["links.contributors"] !== undefined) {

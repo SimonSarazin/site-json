@@ -4,6 +4,7 @@
  * l'index `tasks.<i>` se recalcule sur l'action relue juste avant chaque écriture.
  */
 import type { Action } from "@communecter/cocolight-api-client";
+import { clearField } from "./clearField";
 import { asRecord, toId, toString, toTimestampMs } from "@/modules/cagnotte/utils/dataTransform";
 
 export interface ActionTask {
@@ -106,7 +107,7 @@ export function applyTaskOperationLocally(tasks: readonly ActionTask[], operatio
 export function writeMinutes(action: Action, path: string, minutes: number): Promise<unknown> {
   return minutes > 0
     ? action.updateField(path, minutes, { setType: "int" })
-    : action.updateField(path, null);
+    : clearField(action, path);
 }
 
 /**

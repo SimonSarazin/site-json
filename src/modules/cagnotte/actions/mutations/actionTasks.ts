@@ -6,7 +6,8 @@
  * sous-tâches cochées.
  *
  * Backend (`UpdatePathValuedAction`, PHP 7.4) : après `setType`, `0 == "true"` devient `true`,
- * donc des minutes nulles ne partent jamais typées (omises à l'ajout, effacées ensuite) ;
+ * donc des minutes nulles ne partent jamais typées (omises à l'ajout, effacées ensuite par
+ * `clearField`, la valeur vide : le SDK refuse `null`) ;
  * `checked` passe par `setType: "boolean"`, sinon `"false"` compterait comme cochée.
  */
 import type { Action } from "@communecter/cocolight-api-client";
@@ -21,6 +22,7 @@ import {
   writeMinutes,
   type ActionTaskOperation,
 } from "@/modules/cagnotte/lib/actionTasks";
+import { clearField } from "@/modules/cagnotte/lib/clearField";
 import { getServerData } from "@/modules/cagnotte/utils/dataTransform";
 import { ActionContextError, createActionMutation } from "./action";
 
@@ -70,8 +72,8 @@ async function applyTaskOperation(action: Action, userId: string, operation: Act
       await action.updateField(`${path}.checked`, true, { setType: "boolean" });
     } else {
       await action.updateField(`${path}.checked`, false, { setType: "boolean" });
-      await action.updateField(`${path}.checkedAt`, null);
-      await action.updateField(`${path}.checkedUserId`, null);
+      await clearField(action, `${path}.checkedAt`);
+      await clearField(action, `${path}.checkedUserId`);
     }
     const total = sumCheckedMinutes(withTask(tasks, operation.taskId, { checked: operation.checked }));
     if (total !== storedMinutes) await writeMinutes(action, "timeSpent", total);

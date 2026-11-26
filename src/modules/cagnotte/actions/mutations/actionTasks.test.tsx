@@ -81,9 +81,9 @@ describe("useActionTasks — ajout", () => {
   it("première sous-tâche sur un temps saisi à la main : le temps de l'action est effacé, après l'ajout", async () => {
     const calls = await run(actionWith({ timeSpent: 120 }), { kind: "add", label: "Maquette" });
 
-    expect(calls.map(([path, value]) => [path, value === null ? null : typeof value])).toEqual([
+    expect(calls.map(([path, value]) => [path, value === "" ? "" : typeof value])).toEqual([
       ["tasks", "object"],
-      ["timeSpent", null],
+      ["timeSpent", ""],
     ]);
   });
 
@@ -117,9 +117,9 @@ describe("useActionTasks — coche", () => {
 
     expect(calls).toEqual([
       ["tasks.0.checked", false, { setType: "boolean" }],
-      ["tasks.0.checkedAt", null],
-      ["tasks.0.checkedUserId", null],
-      ["timeSpent", null],
+      ["tasks.0.checkedAt", ""],
+      ["tasks.0.checkedUserId", ""],
+      ["timeSpent", ""],
     ]);
   });
 
@@ -142,8 +142,8 @@ describe("useActionTasks — modification", () => {
 
     expect(calls).toEqual([
       ["tasks.0.task", "Maquette v2"],
-      ["tasks.0.timeSpent", null],
-      ["timeSpent", null],
+      ["tasks.0.timeSpent", ""],
+      ["timeSpent", ""],
     ]);
   });
 
@@ -160,7 +160,7 @@ describe("useActionTasks — suppression", () => {
 
     expect(calls).toEqual([
       ["tasks.0", null, { pull: "tasks" }],
-      ["timeSpent", null],
+      ["timeSpent", ""],
     ]);
   });
 
