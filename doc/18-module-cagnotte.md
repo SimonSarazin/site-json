@@ -658,7 +658,7 @@ interface MilestoneEditDialogProps {
 - `CreateMilestoneDialog` (`components/sections/`)
 - `MilestoneEditDialog` (`parts/`)
 - `ActionCreateDialog` (`parts/`) — utilise `useCreateAction`, renvoie `{ actionId, status }` (statut ramené à `todo` / `done`) en callback `onSuccess` pour orchestrer le scroll target côté parent
-- `ActionEditDialog` (`parts/`) — calcule le diff via `calculateActionDiff` avant la mutation ; si delta vide (`Object.keys(diff).length === 0`), affiche toast `"noModification"` et ferme sans appel API ; « Action modifiée » si une sous-tâche ou une capture a été enregistrée entre-temps
+- `ActionEditDialog` (`parts/`) — calcule le diff via `calculateActionDiff` avant la mutation ; si delta vide (`Object.keys(diff).length === 0`), affiche toast `"noModification"` et ferme sans appel API ; « Action modifiée » si une sous-tâche ou une capture a été enregistrée entre-temps. Modale ouverte, l'action relue (`liveAction` : créneau étiré ou déplacé, « Terminer », coche) remplace statut, tags, dates et temps dans les champs que l'utilisateur n'a pas modifiés, et devient la base du diff ; un champ modifié garde la saisie
 
 **Une seule modale d'action** pour l'AAC, les sections cagnotte et compact. Seule la **liste des
 champs** (`features?: ActionDialogFeatures`, construite par `featuresFromFields`, `types.ts`) change

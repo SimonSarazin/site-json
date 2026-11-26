@@ -282,6 +282,7 @@ function ActionEditSession({
         docked={docked}
         actionCtx={actionCtx}
         editingAction={editingAction}
+        liveAction={live.action}
         milestoneTitle={findMilestoneName(milestones, editingAction.milestoneId) ?? ""}
         projectEntity={project}
         // Remplacer la liste des contributeurs (`set_contributors`) : l'auteur ou un admin du projet,

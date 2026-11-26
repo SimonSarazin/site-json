@@ -5,7 +5,7 @@
  * différence avec l'action ouverte (`calculateActionDiff`), sans appel si rien ne change.
  */
 import "@/modules/cagnotte/i18n";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, ListChecks, Loader2, Lock, Maximize2, Trash2, Users } from "lucide-react";
@@ -131,7 +131,28 @@ export interface ActionEditDialogProps {
   completeAction?: HostCompleteAction;
   /** Ouvre la vue « Avancement » (statut, dates, sous-tâches, temps) ; sans section Avancement, la fiche complète. */
   initialView?: "progress";
+  /**
+   * L'action relue pendant que la modale est ouverte. Statut, tags, dates et temps écrits hors du
+   * formulaire (créneau étiré ou déplacé, « Terminer », coche d'une sous-tâche) remplacent ceux
+   * des champs que l'utilisateur n'a pas modifiés.
+   */
+  liveAction?: EditingActionContext["action"];
 }
+
+type EditingAction = EditingActionContext["action"];
+
+/** Valeurs de formulaire des champs qu'une écriture hors du formulaire peut changer. */
+function externalFormValues(action: EditingAction, statusOwnsTags: boolean) {
+  return {
+    status: action.status,
+    tags: statusOwnsTags ? withoutStatusTags(action.tags) : action.tags,
+    startDate: timestampToIso(action.date_start),
+    endDate: timestampToIso(action.date_end),
+    timeSpent: action.timeSpent ?? 0,
+  };
+}
+
+const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 export function ActionEditDialog({
   open,
@@ -159,6 +180,7 @@ export function ActionEditDialog({
   closingGuard = false,
   completeAction,
   initialView,
+  liveAction,
 }: ActionEditDialogProps) {
   const t = useT("modules/cagnotte");
   const formId = useId();
@@ -223,6 +245,37 @@ export function ActionEditDialog({
     form.clearErrors();
   }, [open, defaultValues, form]);
 
+  // Base du diff : l'action à l'ouverture, puis relue (`liveAction`) pour les champs écrits hors
+  // du formulaire. Sans elle, « Enregistrer » renverrait les anciennes valeurs. Lue à l'envoi.
+  const baselineRef = useRef({ source: editingAction, action: editingAction.action });
+  const currentBaseline = () =>
+    baselineRef.current.source === editingAction ? baselineRef.current.action : editingAction.action;
+
+  useEffect(() => {
+    if (!open || !liveAction) return;
+    const baseline = currentBaseline();
+    const before = externalFormValues(baseline, statusOwnsTags);
+    const after = externalFormValues(liveAction, statusOwnsTags);
+    const changed = (Object.keys(after) as Array<keyof typeof after>).filter((key) => !sameValue(before[key], after[key]));
+    if (changed.length === 0) return;
+    for (const key of changed) {
+      // Un champ modifié dans la modale garde la saisie : elle l'emportera à l'enregistrement.
+      if (sameValue(form.getValues(key), before[key])) form.setValue(key, after[key]);
+    }
+    baselineRef.current = {
+      source: editingAction,
+      action: {
+        ...baseline,
+        status: liveAction.status,
+        tags: liveAction.tags,
+        date_start: liveAction.date_start,
+        date_end: liveAction.date_end,
+        timeSpent: liveAction.timeSpent,
+      },
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- currentBaseline lit une ref.
+  }, [open, liveAction, editingAction, statusOwnsTags, form]);
+
   const isPending = mutation.isPending;
   const locked = isPending || readOnly;
 
@@ -241,13 +294,14 @@ export function ActionEditDialog({
 
   const onValid = (submitted: ActionEditFormData) => {
     if (readOnly) return;
+    const baseline = currentBaseline();
     // Clôture sans temps saisi : la durée des dates en tient lieu.
-    const closing = (submitted.status === "totest" || submitted.status === "done") && submitted.status !== editingAction.action.status;
+    const closing = (submitted.status === "totest" || submitted.status === "done") && submitted.status !== baseline.status;
     const derived = closing ? fillTimeFromDates({ start: "", end: "" }, { start: submitted.startDate, end: submitted.endDate }) : null;
     const data = derived ? { ...submitted, timeSpent: derived } : submitted;
     const closingIssues = closingGuard
       ? closingGuardIssues({
-          previousStatus: editingAction.action.status,
+          previousStatus: baseline.status,
           status: data.status,
           endDate: data.endDate,
           minutes: timeSpentFromSubtasks ? subtasksMinutes : (data.timeSpent ?? 0),
@@ -259,13 +313,13 @@ export function ActionEditDialog({
       return;
     }
     const updates = calculateActionDiff({
-      previous: { ...editingAction.action, milestoneId: editingAction.milestoneId },
+      previous: { ...baseline, milestoneId: editingAction.milestoneId },
       next: {
         name: data.name,
         credits: data.credits,
         status: data.status,
         tags: statusOwnsTags
-          ? mergeStatusTags(editingAction.action.tags, editingAction.action.status, data.tags, data.status)
+          ? mergeStatusTags(baseline.tags, baseline.status, data.tags, data.status)
           : data.tags,
         contributors: data.contributors,
         startDate: data.startDate,
