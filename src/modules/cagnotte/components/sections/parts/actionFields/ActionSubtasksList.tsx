@@ -12,6 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
 import {
+  DEFAULT_SUBTASK_MINUTES,
   tasksProgress,
   toMinutes,
   type ActionTask,
@@ -48,7 +49,8 @@ export function ActionSubtasksList({ tasks, canEdit, pending, addDisabledReason,
   const t = useT("modules/cagnotte");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [newLabel, setNewLabel] = useState("");
-  const [newMinutes, setNewMinutes] = useState("");
+  // Préremplie : une sous-tâche ajoutée sans y penser compte 15 min, pas zéro.
+  const [newMinutes, setNewMinutes] = useState(String(DEFAULT_SUBTASK_MINUTES));
   const minutesRef = useRef<HTMLInputElement>(null);
 
   const add = () => {
@@ -56,7 +58,7 @@ export function ActionSubtasksList({ tasks, canEdit, pending, addDisabledReason,
     if (!label || pending) return;
     onOperation({ kind: "add", label, minutes: toMinutes(newMinutes) }, () => {
       setNewLabel("");
-      setNewMinutes("");
+      setNewMinutes(String(DEFAULT_SUBTASK_MINUTES));
     });
   };
 
@@ -91,7 +93,7 @@ export function ActionSubtasksList({ tasks, canEdit, pending, addDisabledReason,
       setDraft(null);
     }
   };
-  // Entrée enchaîne libellé → minutes → ajout : une sous-tâche sans durée compte pour zéro.
+  // Entrée enchaîne libellé → minutes → ajout ; les minutes partent de la durée par défaut.
   const onLabelKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== "Enter") return;
     event.preventDefault();

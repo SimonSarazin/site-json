@@ -28,6 +28,9 @@ export type ActionTaskOperation =
   | { kind: "edit"; taskId: string; label?: string; minutes?: number }
   | { kind: "remove"; taskId: string };
 
+/** Durée proposée pour une sous-tâche ajoutée ; la saisie la remplace, vidée elle vaut zéro. */
+export const DEFAULT_SUBTASK_MINUTES = 15;
+
 /** Minutes entières positives, comme `toMinutesInt` côté PHP (« 1,5 » → 2). */
 export function toMinutes(value: unknown): number {
   if (typeof value === "number") return Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
