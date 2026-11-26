@@ -52,7 +52,9 @@
       "project": "Search a project…",
       "milestone": "Search a milestone…"
     },
-    "noResult": "No result"
+    "noResult": "No result",
+    "withoutProject": "No project",
+    "allProjects": "All projects"
   },
   "greeting": {
     "morning": "Good morning",
@@ -80,7 +82,15 @@
     "durationPlaceholder": "1h30, 90m, 45…",
     "durationFromTasks": "Sum of checked sub-actions",
     "invalidDuration": "Unreadable duration: try “1h30”, “90m” or “45”.",
-    "completed": "Action done"
+    "completed": "Action done",
+    "emptyNoProject": "No open action on the organization outside projects — pick a project at the top to see its own.",
+    "emptyAll": "No open action you contribute to. Pick a project at the top to add one.",
+    "sort": {
+      "newest": "Newest",
+      "oldest": "Oldest",
+      "newestLabel": "Sorted by date added, newest first. Reverse the order",
+      "oldestLabel": "Sorted by date added, oldest first. Reverse the order"
+    }
   },
   "errors": {
     "noTime": "Declare some time on the action before finishing it.",
@@ -209,5 +219,11 @@
     "close": "Close",
     "loading": "Loading time slots…",
     "tomorrow": "Tomorrow"
+  },
+  "settings": {
+    "title": "Settings",
+    "open": "Settings",
+    "signedIn": "Signed in",
+    "logout": "Log out"
   }
 }

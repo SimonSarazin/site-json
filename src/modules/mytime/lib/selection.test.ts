@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MyTimeAction, MyTimeProject } from "../types";
-import { contextFromParents, cycleProject, directContext, inScope, toOrg, withSiteOrg, workedProjects } from "./selection";
+import { contextFromParents, cycleProject, directContext, inScope, inSelection, toOrg, withSiteOrg, workedProjects } from "./selection";
 
 function action(over: Partial<MyTimeAction>): MyTimeAction {
   return { actionId: "a", name: "A", parentId: "p1", parentType: "projects", parentName: "Projet 1", milestoneId: "", milestoneName: "", minutes: 0, tasks: [], ...over };
@@ -55,8 +55,38 @@ describe("cycleProject", () => {
   it("passe au voisin, en boucle", () => {
     expect(cycleProject(list, "c", 1)?.id).toBe("a");
     expect(cycleProject(list, "a", -1)?.id).toBe("c");
-    expect(cycleProject(list, "inconnu", 1)?.id).toBe("b");
     expect(cycleProject([], null, 1)).toBeNull();
+  });
+
+  it("part du premier ou du dernier sans projet", () => {
+    expect(cycleProject(list, null, 1)?.id).toBe("a");
+    expect(cycleProject(list, null, -1)?.id).toBe("c");
+    expect(cycleProject(list, "inconnu", 1)?.id).toBe("a");
+  });
+});
+
+describe("inSelection", () => {
+  const orgAction = action({ parentId: "org", parentType: "organizations" });
+  const projectAction = action({ parentId: "p1", milestoneId: "m1" });
+
+  it("sans projet : les actions posées sur l'organisation, aucune de ses projets", () => {
+    const selection = { orgId: "org", projectId: null, milestoneId: null };
+    expect(inSelection(orgAction, selection)).toBe(true);
+    expect(inSelection(projectAction, selection)).toBe(false);
+    expect(inSelection(action({ parentId: "autre", parentType: "organizations" }), selection)).toBe(false);
+  });
+
+  it("sans organisation ni projet : toutes, quel que soit leur parent", () => {
+    const all = { orgId: null, projectId: null, milestoneId: null };
+    expect(inSelection(action({ parentId: "autre", parentType: "organizations" }), all)).toBe(true);
+    expect(inSelection(projectAction, all)).toBe(true);
+    expect(inSelection(action({ parentId: "moi", parentType: "citoyens" }), all)).toBe(true);
+  });
+
+  it("avec un projet : ses actions, filtrées par jalon s'il y en a un", () => {
+    expect(inSelection(projectAction, { orgId: "org", projectId: "p1", milestoneId: null })).toBe(true);
+    expect(inSelection(projectAction, { orgId: "org", projectId: "p1", milestoneId: "m2" })).toBe(false);
+    expect(inSelection(orgAction, { orgId: "org", projectId: "p1", milestoneId: null })).toBe(false);
   });
 });
 

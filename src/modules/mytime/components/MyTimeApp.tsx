@@ -8,12 +8,13 @@ import { useIsFetching } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
 import { lazy } from "vite-preload";
 import { createPortal } from "react-dom";
-import { Building2, Check, ChevronDown, Flag, Folder, FolderKanban, Globe, History, ListChecks, LogIn, Search, Timer, Users, X } from "lucide-react";
+import { Building2, Check, ChevronDown, Flag, Folder, FolderKanban, Globe, History, ListChecks, LogIn, LogOut, Search, Settings, Timer, Users, X, type LucideIcon } from "lucide-react";
 import { ClientOnly } from "@/components/layout/ClientOnly";
 import { Input } from "@/components/ui/input";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useT } from "@/hooks/useT";
 import { buildReturnTo, LOGIN_PATH, type AuthReturnState } from "@/lib/authRedirect";
+import { useAuthActions } from "@/modules/auth/hooks/useAuthActions";
 import { cn } from "@/lib/utils";
 import { MyTimeProvider, useMyTimeContext } from "../contexts/MyTimeContext";
 import { MYTIME_QUERY_KEYS } from "../constants/queryKeys";
@@ -155,14 +156,103 @@ function TopBar() {
   return (
     <header
       aria-busy={fetching || undefined}
-      className="sticky top-[var(--mytime-offset,0px)] z-30 flex has-[[data-context-open]]:z-50 items-center justify-between gap-2 bg-[color-mix(in_oklab,var(--background)_80%,transparent)] px-4 pb-2 pt-3 backdrop-blur-md"
+      className="sticky top-[var(--mytime-offset,0px)] z-30 flex has-[[data-header-open]]:z-50 items-center justify-between gap-2 bg-[color-mix(in_oklab,var(--background)_80%,transparent)] px-4 pb-2 pt-3 backdrop-blur-md"
     >
       {fetching && <span aria-hidden className="mt-loading-bar" />}
       <button type="button" onClick={() => navigate("stats")} title={t("header.toStats")} className="shrink-0 text-sm font-bold transition-transform active:scale-95">
         <span className="mt-text-gradient">My</span> Time
       </button>
-      <ContextPicker />
+      <div className="flex min-w-0 items-center gap-1.5">
+        <ContextPicker />
+        <SettingsMenu />
+      </div>
     </header>
+  );
+}
+
+/**
+ * Réglages du compte, à droite du sélecteur de contexte : qui est connecté et la
+ * déconnexion. En app installée (PWA) il n'y a ni en-tête du site ni menu de compte :
+ * sans ce bouton, impossible de changer d'utilisateur. La déconnexion passe par
+ * `useAuthActions`, la même que le menu de compte du site.
+ */
+function SettingsMenu() {
+  const t = useT("modules/mytime");
+  const { name, email, avatarUrl, logout } = useAuthActions();
+  const [open, setOpen] = useState(false);
+  // Racine `.mytime` qui reçoit la couche de fermeture : lue au clic, pas au rendu.
+  const [host, setHost] = useState<Element | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  const toggle = () => {
+    setHost(trigger.current?.closest(".mytime") ?? document.body);
+    setOpen((v) => !v);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      trigger.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  return (
+    <div data-header-open={open || undefined} className="relative shrink-0">
+      <button
+        ref={trigger}
+        type="button"
+        onClick={toggle}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={t("settings.open")}
+        title={t("settings.open")}
+        className={cn(
+          "mt-elevated grid size-8 place-items-center rounded-full text-muted-foreground ring-1 ring-transparent outline-none transition-[transform,color] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:scale-95",
+          open && "text-foreground ring-primary/60",
+        )}
+      >
+        <Settings className={cn("size-4 transition-transform duration-300", open && "rotate-90")} />
+      </button>
+
+      {/* Clic hors du menu : le ferme. Transparent, contrairement au voile du contexte (un
+          si petit menu n'a pas à assombrir la page) ; dans la racine `.mytime` pour la même
+          raison : le flou de l'en-tête confinerait un `fixed` à sa boîte. */}
+      {open &&
+        host &&
+        createPortal(<button type="button" tabIndex={-1} aria-label={t("header.close")} onClick={() => setOpen(false)} className="fixed inset-0 z-[45] cursor-default" />, host)}
+
+      {open && (
+        <div
+          role="menu"
+          aria-label={t("settings.title")}
+          className="mt-sheet absolute right-0 z-50 mt-2 w-60 origin-top-right overflow-hidden rounded-2xl motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:slide-in-from-top-1"
+        >
+          <div className="flex items-center gap-3 px-3.5 py-3">
+            <EntityBadge name={name ?? "?"} image={avatarUrl} className="size-9 rounded-full text-sm" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">{name ?? t("settings.signedIn")}</p>
+              {email && <p className="truncate text-xs text-muted-foreground">{email}</p>}
+            </div>
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            autoFocus
+            onClick={() => {
+              setOpen(false);
+              logout();
+            }}
+            className="flex w-full items-center gap-2.5 border-t border-[var(--border)] px-3.5 py-3 text-sm font-medium text-destructive outline-none hover:bg-destructive/10 focus-visible:bg-destructive/10"
+          >
+            <LogOut className="size-4" /> {t("settings.logout")}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -172,6 +262,13 @@ interface Option {
   id: string | null;
   name: string;
   image?: string | null;
+  /** Icône du choix « aucun » (id null) quand elle diffère de celle du niveau. */
+  icon?: LucideIcon;
+}
+
+/** Icône d'un choix « aucun » : la sienne, à défaut le globe (« tous »). */
+function NoneGlyph({ icon: Icon = Globe, className }: { icon?: LucideIcon; className?: string }) {
+  return <Icon className={className} />;
 }
 
 /** Au-delà, la liste d'un niveau prend un champ de recherche (comme compact). */
@@ -223,6 +320,7 @@ function ContextPicker() {
     trigger.current?.focus();
   };
 
+  const noProject: Option = { id: null, name: t(org ? "header.withoutProject" : "header.allProjects"), icon: org ? Building2 : Globe };
   const rows: {
     level: Level;
     current: Option | null;
@@ -242,12 +340,14 @@ function ContextPicker() {
       pick: (id) => setOrgId(id),
     },
     {
+      // Le choix « aucun » d'abord : sans organisation, toutes les actions (l'arrivée) ;
+      // avec une organisation, celles posées sur elle hors projet.
       level: "project",
-      current: project,
-      options: projects,
+      current: project ?? noProject,
+      options: [noProject, ...projects],
       loading: projectsLoading,
       empty: t("header.noProjectInContext"),
-      pick: (id) => id && setProjectId(id),
+      pick: (id) => setProjectId(id),
     },
   ];
   // La ligne Jalon apparaît dès que ses jalons se chargent (puis seulement s'il y en a) :
@@ -263,16 +363,13 @@ function ContextPicker() {
       clear: milestone ? () => setMilestoneId(null) : undefined,
     });
   }
-  // Pas encore de projet parce que la liste charge : le bouton l'annonce au lieu d'un nom vide.
-  const waiting = !project && projectsLoading;
-
   // Le bouton dit le niveau le plus fin posé : jalon, sinon projet, sinon organisation.
   const deepestLabel = milestone ? `${project?.name} · ${milestone.name}` : (project?.name ?? org?.name ?? t("header.allContexts"));
   // Ce même niveau, mis en avant sur le fil : c'est lui qui filtre l'écran.
   const deepestIndex = rows.reduce((last, row, i) => (row.current ? i : last), 0);
 
   return (
-    <div ref={root} data-context-open={open || undefined} className="relative min-w-0">
+    <div ref={root} data-header-open={open || undefined} className="relative min-w-0">
       <button
         ref={trigger}
         type="button"
@@ -285,11 +382,7 @@ function ContextPicker() {
           open && "ring-primary/60",
         )}
       >
-        {waiting ? (
-          <span className="grid size-6 place-items-center rounded-full bg-[var(--mt-surface)]">
-            <Spinner />
-          </span>
-        ) : project ? (
+        {project ? (
           <EntityBadge name={project.name} image={project.image} className="size-6 rounded-full text-[10px]" />
         ) : org ? (
           <EntityBadge name={org.name} image={org.image} className="size-6 rounded-full text-[10px]" />
@@ -298,7 +391,7 @@ function ContextPicker() {
             <Globe className="size-3.5" />
           </span>
         )}
-        <span className={cn("max-w-[9.5rem] truncate", waiting && "text-muted-foreground")}>{waiting ? t("loading.projects") : deepestLabel}</span>
+        <span className="max-w-[9.5rem] truncate">{deepestLabel}</span>
         <ChevronDown className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
 
@@ -368,7 +461,8 @@ function ContextPicker() {
 
 /**
  * Nœud du fil : la pastille de l'entité choisie (image, sinon initiale), un globe pour
- * « Tous les contextes », un drapeau pour un jalon ; un emplacement pointillé tant que rien
+ * « Tous les … », un bâtiment pour « Sans projet », un
+ * drapeau pour un jalon ; un emplacement pointillé tant que rien
  * n'est choisi. Le niveau le plus fin posé porte l'anneau citron.
  */
 function LevelNode({ level, current, loading, deepest }: { level: Level; current: Option | null; loading: boolean; deepest: boolean }) {
@@ -384,7 +478,7 @@ function LevelNode({ level, current, loading, deepest }: { level: Level; current
   if (current.id === null) {
     return (
       <span className={cn("mt-elevated grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground", accent)}>
-        <Globe className="size-4" />
+        <NoneGlyph icon={current.icon} className="size-4" />
       </span>
     );
   }
@@ -516,7 +610,7 @@ function LevelRow({
                         )}
                       >
                         {o.id === null ? (
-                          <Globe className="size-4 shrink-0 text-muted-foreground" />
+                          <NoneGlyph icon={o.icon} className="size-4 shrink-0 text-muted-foreground" />
                         ) : level === "milestone" ? (
                           <Flag className="size-4 shrink-0 text-muted-foreground" />
                         ) : (

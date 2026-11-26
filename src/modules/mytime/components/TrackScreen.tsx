@@ -4,7 +4,7 @@
  * les actions terminées aujourd'hui.
  */
 import { useMemo, useState, type ReactNode } from "react";
-import { CalendarClock, Check, ChevronRight, Clock, Plus, Trash2 } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, CalendarClock, Check, ChevronRight, Clock, Plus, Trash2 } from "lucide-react";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useLocalization } from "@/hooks/useLocalization";
@@ -18,26 +18,32 @@ import type { CompactSlot } from "@/modules/compact/types";
 import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { MYTIME_QUERY_KEYS } from "../constants/queryKeys";
 import { useCompleteMyAction, useMyActions, useMyPeriod, useMySlots } from "../hooks/useMyTime";
+import { sortByAdded, type AddedOrder } from "../lib/addedOrder";
 import { str } from "../lib/coerce";
 import { formatDuration, greetingKey } from "../lib/format";
 import { periodBounds } from "../lib/period";
 import { latestPlacements, placementLabel } from "../lib/slots";
-import { inScope } from "../lib/selection";
+import { inScope, inSelection } from "../lib/selection";
 import type { MyTimeAction, MyTimeSlotTarget, MyTimeTask } from "../types";
 import { ActionCardSkeleton, DurationEdit, SectionTitle, Shimmer } from "./parts";
 
 export default function TrackScreen() {
   const t = useT("modules/mytime");
-  const { project, projectsLoading, milestone, scope } = useMyTimeContext();
+  const { org, project, milestone, scope } = useMyTimeContext();
   const today = useMyPeriod(1);
   const actions = useMyActions("all");
   // L'heure locale n'est connue que côté navigateur.
   const greeting = useHydrated() ? greetingKey(new Date().getHours()) : null;
 
-  const todo = useMemo(
-    () => (actions.data ?? []).filter((a) => project && a.parentId === project.id && (!milestone || a.milestoneId === milestone.id)),
-    [actions.data, project, milestone],
-  );
+  // Par date d'ajout, les plus récentes d'abord ; le bouton de la section inverse.
+  const [order, setOrder] = useState<AddedOrder>("newest");
+  const todo = useMemo(() => {
+    const selection = { orgId: org?.id ?? null, projectId: project?.id ?? null, milestoneId: milestone?.id ?? null };
+    return sortByAdded(
+      (actions.data ?? []).filter((a) => inSelection(a, selection)),
+      order,
+    );
+  }, [actions.data, org, project, milestone, order]);
   const done = useMemo(
     () => (today.data?.actions ?? []).filter((a) => a.doneAt !== null && inScope(scope, a.projectId)).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
     [today.data, scope],
@@ -68,18 +74,31 @@ export default function TrackScreen() {
       </header>
 
       <section className="space-y-3">
-        <SectionTitle className="px-1">{t("track.todo")}</SectionTitle>
+        <div className="flex items-center justify-between gap-2 px-1">
+          <SectionTitle>{t("track.todo")}</SectionTitle>
+          {todo.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setOrder(order === "newest" ? "oldest" : "newest")}
+              aria-label={t(`track.sort.${order}Label`)}
+              title={t(`track.sort.${order}Label`)}
+              className="mt-elevated flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-muted-foreground outline-none transition-transform hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
+            >
+              {order === "newest" ? <ArrowDownWideNarrow className="size-3.5" /> : <ArrowUpNarrowWide className="size-3.5" />}
+              {t(`track.sort.${order}`)}
+            </button>
+          )}
+        </div>
         <NewActionForm />
         {actions.error ? (
           <p className="mt-glass rounded-2xl p-4 text-sm text-destructive">{t("error.title")}</p>
-        ) : actions.isLoading || (projectsLoading && !project) ? (
-          // Les actions, mais aussi les projets du contexte : sans projet actif, la liste
-          // serait vide et annoncerait à tort « aucune action ».
+        ) : actions.isLoading ? (
           <ActionCardSkeleton label={t("loading.actions")} />
         ) : todo.length === 0 ? (
-          <div className="mt-glass rounded-2xl p-6 text-center text-sm text-muted-foreground">{t("track.empty")}</div>
+          <div className="mt-glass rounded-2xl p-6 text-center text-sm text-muted-foreground">{t(project ? "track.empty" : org ? "track.emptyNoProject" : "track.emptyAll")}</div>
         ) : (
-          todo.map((a) => <ActionCard key={a.actionId} action={a} placements={placements} />)
+          // Hors projet, les cartes mêlent plusieurs parents : chacune dit le sien.
+          todo.map((a) => <ActionCard key={a.actionId} action={a} placements={placements} showParent={!project} />)
         )}
       </section>
 
@@ -168,11 +187,12 @@ function useActionWrites(action: MyTimeAction) {
   return { ready: isProject && !!entity.data, edit: useEditAction(ctx), remove: useDeleteAction(ctx), tasks: useActionTasks(ctx) };
 }
 
-function ActionCard({ action, placements }: { action: MyTimeAction; placements: ReadonlyMap<string, CompactSlot> }) {
+function ActionCard({ action, placements, showParent }: { action: MyTimeAction; placements: ReadonlyMap<string, CompactSlot>; showParent: boolean }) {
   const t = useT("modules/mytime");
   const { me } = useCocolight();
   const { org, orgs } = useMyTimeContext();
-  const [open, setOpen] = useState(true);
+  // Repliée par défaut : la liste se lit d'un coup d'œil, les sous-tâches s'ouvrent à la demande.
+  const [open, setOpen] = useState(false);
   const [subtask, setSubtask] = useState("");
   const writes = useActionWrites(action);
   const complete = useCompleteMyAction(org?.id ?? null, orgs.map((o) => o.id));
@@ -208,6 +228,7 @@ function ActionCard({ action, placements }: { action: MyTimeAction; placements: 
                 <DurationEdit minutes={action.minutes} />
               </span>
             )}
+            {showParent && action.parentName && ` · ${action.parentName}`}
             {action.milestoneName && ` · ${action.milestoneName}`}
           </div>
         </div>

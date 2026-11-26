@@ -50,11 +50,32 @@ export function workedProjects(actions: readonly MyTimeAction[], hours: readonly
   return [...all.values()].filter((p) => p.id).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Projet voisin de `currentId` (`step` = 1 suivant, -1 précédent), en boucle. */
+/**
+ * Projet voisin de `currentId` (`step` = 1 suivant, -1 précédent), en boucle. Sans projet
+ * (ou inconnu), le suivant est le premier et le précédent le dernier.
+ */
 export function cycleProject(projects: readonly MyTimeProject[], currentId: string | null, step: 1 | -1): MyTimeProject | null {
   if (projects.length === 0) return null;
-  const index = Math.max(0, projects.findIndex((p) => p.id === currentId));
+  const index = projects.findIndex((p) => p.id === currentId);
+  if (index < 0) return step === 1 ? projects[0] : projects[projects.length - 1];
   return projects[(index + step + projects.length) % projects.length];
+}
+
+export interface MyTimeSelection {
+  orgId: string | null;
+  projectId: string | null;
+  milestoneId: string | null;
+}
+
+/**
+ * L'action est à faire dans la sélection : sur le projet choisi (et son jalon) ; sans projet,
+ * posée sur l'organisation choisie elle-même ; sans rien de choisi, toutes (les actions
+ * reçues sont déjà les ouvertes de l'utilisateur).
+ */
+export function inSelection(action: Pick<MyTimeAction, "parentId" | "parentType" | "milestoneId">, selection: MyTimeSelection): boolean {
+  if (selection.projectId) return action.parentId === selection.projectId && (!selection.milestoneId || action.milestoneId === selection.milestoneId);
+  if (selection.orgId) return action.parentType === "organizations" && action.parentId === selection.orgId;
+  return true;
 }
 
 export interface CompactContext {
