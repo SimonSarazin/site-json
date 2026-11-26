@@ -35,6 +35,16 @@ Le module **Interop** (`src/modules/interop/`) gère l'interopérabilité entre 
 
 L'interop est activé **par costum** : si la config du site (`entity.serverData.costum.interop`) contient `DISCOURSE_URL` et/ou `WIKI_BASE_URL`, les fonctionnalités correspondantes sont activées.
 
+La section de page `discourse-groups` est une exception : elle affiche uniquement les
+groupes publics de l'Agora des CAE, indépendamment de la configuration interop du costum.
+Elle passe par `GET /api/discourse/groups`, relais serveur fixé à cette instance, qui
+parcourt les pages de l'API publique sans transmettre de session. Les liens ouvrent le
+groupe sur Discourse, où se font la connexion et l'adhésion. Les groupes non publics ne
+sont pas visibles ; une erreur de chargement laisse accessible l'annuaire du forum.
+Les filtres se combinent avec la recherche : modalité d'adhésion, nombre minimum
+de membres et type déduit des préfixes des noms de groupes (les noms non reconnus
+restent dans « Autres », ce n'est pas une catégorie fournie par Discourse).
+
 ---
 
 ## Architecture interne
@@ -44,6 +54,7 @@ src/modules/interop/
 ├── components/
 │   ├── DiscourseAutoLinkModal.tsx   # Modale proposant de lier le compte si email détecté
 │   ├── DiscourseGlobalModal.tsx     # Wrapper global : délègue à useDiscourseAutoDetect + DiscourseAutoLinkModal
+│   ├── DiscourseGroupsSection.tsx   # Annuaire des groupes publics de l'Agora des CAE
 │   ├── DiscourseLink.tsx            # Formulaire de liaison Discourse (react-hook-form + Zod)
 │   ├── DiscoursePod.tsx             # Pod profil Discourse (stats, badges, top replies/topics, catégories)
 │   ├── MediawikiLink.tsx            # Formulaire de liaison Mediawiki (react-hook-form + Zod)

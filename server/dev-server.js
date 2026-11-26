@@ -7,6 +7,7 @@ import serialize from "serialize-javascript";
 import dotenv from "dotenv";
 import { realtimeFluxHandler, realtimePushHandler } from "./api/realtime.js";
 import { helloassoCallbackRedirect } from "./api/helloasso-callback.js";
+import { discourseGroupsHandler } from "./api/discourse-groups.js";
 import { createImageOptimizer } from "./middleware/imageOptimizer.js";
 import { createImageUpload } from "./middleware/imageUpload.js";
 import { normalizeSiteConfig } from "./utils/normalizeSiteConfig.js";
@@ -87,6 +88,7 @@ async function createServer() {
   app.get("/api/realtime/flux", realtimeFluxHandler);
   // Retour HelloAsso de l'ancienne route : redirigé vers le backend (temporaire).
   app.get("/api/helloasso/callback", helloassoCallbackRedirect);
+  app.get("/api/discourse/groups", discourseGroupsHandler);
 
   // Route /api/* INCONNUE : 404 franc (même garde que prod-server) — sinon le catch-all SSR
   // répond 200 avec la page HTML et un client testant `response.ok` croit à un succès.

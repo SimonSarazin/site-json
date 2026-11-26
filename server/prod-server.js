@@ -10,6 +10,7 @@ import { findSiteBySlug, knownSlugs } from "./utils/sites.js";
 import { registerSeoRoutes } from "./lib/sitemap.js";
 import { realtimeFluxHandler, realtimePushHandler } from "./api/realtime.js";
 import { helloassoCallbackRedirect } from "./api/helloasso-callback.js";
+import { discourseGroupsHandler } from "./api/discourse-groups.js";
 import { canonicalHostRedirect, regleHoteCanonique } from "./lib/canonicalHost.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -154,6 +155,7 @@ app.use(express.json());
 app.all("/api/realtime/push/*splat", realtimePushHandler);
 // Retour HelloAsso de l'ancienne route : redirigé vers le backend (temporaire).
 app.get("/api/helloasso/callback", helloassoCallbackRedirect);
+app.get("/api/discourse/groups", discourseGroupsHandler);
 
 // Flux RSS des articles blog (SEO/distribution). costumSlug : ?costum= > config.blog.feedCostumSlug > env.
 app.get("/blog/feed.xml", async (req, res) => {

@@ -1,4 +1,43 @@
 {
+  "groups": {
+    "joinInfo": "Pour rejoindre un groupe ou demander à le rejoindre, connectez-vous sur le forum Agora.",
+    "forum": "Voir tous les groupes sur Agora",
+    "search": "Rechercher un groupe",
+    "type": "Type de groupe",
+    "typeInfo": "Le type est déduit du nom du groupe sur Agora ; les groupes non reconnus sont classés dans « Autres ».",
+    "allTypes": "Tous les types",
+    "types": {
+      "working": "Groupes de travail",
+      "commission": "Commissions",
+      "cae": "CAE",
+      "network": "Réseaux",
+      "collective": "Collectifs",
+      "exchange": "Groupes d'échanges",
+      "group": "Groupes thématiques",
+      "other": "Autres"
+    },
+    "admission": "Adhésion",
+    "allAdmissions": "Toutes les modalités",
+    "admissions": {
+      "open": "Adhésion ouverte",
+      "request": "Sur demande",
+      "closed": "Non ouverte"
+    },
+    "minMembers": "Nombre minimum de membres",
+    "invalidMinMembers": "Saisissez un nombre entier positif ou nul.",
+    "reset": "Réinitialiser",
+    "count_one": "{{count}} groupe",
+    "count_other": "{{count}} groupes",
+    "members_one": "{{count}} membre",
+    "members_other": "{{count}} membres",
+    "join": "Rejoindre sur Agora",
+    "request": "Demander à rejoindre sur Agora",
+    "view": "Voir sur Agora",
+    "loading": "Chargement des groupes…",
+    "error": "Impossible de charger les groupes. Vous pouvez les consulter directement sur Agora.",
+    "retry": "Réessayer",
+    "empty": "Aucun groupe trouvé."
+  },
   "toasts": {
     "discourse": {
       "linkSuccess": "Compte Discourse lié avec succès",

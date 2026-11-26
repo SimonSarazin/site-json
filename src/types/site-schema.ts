@@ -10,6 +10,7 @@ import { SearchProSectionSchema, SearchProStaticSectionSchema, CardCountCTSectio
 import { DataObservatorySectionSchema } from "@/modules/observatoire/schema";
 import { MyPlacesSectionSchema } from "@/modules/profil/schema";
 import { NewsSectionSchema } from "@/modules/news/schema";
+import { DiscourseGroupsSectionSchema } from "@/modules/interop/schema";
 import { NotificationsSectionSchema } from "@/modules/notification/schema";
 import { JsonFormModalConfigSchema } from "./form-modal-schema";
 import { ActionButtonSchema } from "./action-button-schema";
@@ -1839,6 +1840,7 @@ export const Section = z.discriminatedUnion("type", [
   ThematicsSectionSchema,
   CoformResourceDirectorySectionSchema,
   NetworkMembersDirectorySectionSchema,
+  DiscourseGroupsSectionSchema,
   FeaturedCarouselSectionSchema,
   GridLayoutSectionSchema,
   NewsSectionSchema,

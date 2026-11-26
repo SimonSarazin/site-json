@@ -115,6 +115,7 @@ const SECTION_META: Record<string, SectionMeta> = {
   thematics: { label: "Thématiques", desc: "Grille des filières/thématiques (icône + nom) lues depuis serverData.filiere de l'entité Cocolight, sans requête supplémentaire (module search)", image: "https://placehold.co/300x180/6c5ce7/eee?text=Thematics", family: "search" },
   "coform-resource-directory": { label: "Annuaire de ressources", desc: "Annuaire à plat des ressources d'un tiers-lieu (coworking / salle de réunion / hébergement), une carte par réponse coform : facette par type, capacités/tarifs (service-pricing), résolution du tiers-lieu porteur et garde région côté client (portage de Navigator::getRessourceTL, sans nouvel endpoint)", image: "https://placehold.co/300x180/74b9ff/333?text=Resource+Dir", family: "search" },
   "network-members-directory": { label: "Annuaire des personnes", desc: "Membres directs du porteur et des organisations du réseau, avec filtre sur leurs compétences renseignées", image: "https://placehold.co/300x180/74b9ff/333?text=Members", family: "search" },
+  "discourse-groups": { label: "Groupes Discourse", desc: "Groupes publics du forum Agora des CAE et liens d'adhésion", image: "https://placehold.co/300x180/74b9ff/333?text=Groups", family: "search" },
   "featured-carousel": { label: "Carrousel à la une", desc: "Carrousel plein écran d'entités (POI…) filtrées par tag, une par diapositive : badge, titre, description, CTA et image", image: "https://placehold.co/300x180/74b9ff/333?text=Featured", family: "search" },
 
   // news

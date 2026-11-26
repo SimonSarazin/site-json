@@ -1,4 +1,43 @@
 {
+  "groups": {
+    "joinInfo": "To join a group or request membership, sign in to the Agora forum.",
+    "forum": "View all groups on Agora",
+    "search": "Search groups",
+    "type": "Group type",
+    "typeInfo": "The type is inferred from the group's Agora name; unrecognized groups are listed under “Other”.",
+    "allTypes": "All types",
+    "types": {
+      "working": "Working groups",
+      "commission": "Commissions",
+      "cae": "CAE",
+      "network": "Networks",
+      "collective": "Collectives",
+      "exchange": "Discussion groups",
+      "group": "Thematic groups",
+      "other": "Other"
+    },
+    "admission": "Membership",
+    "allAdmissions": "All membership options",
+    "admissions": {
+      "open": "Open",
+      "request": "By request",
+      "closed": "Not open"
+    },
+    "minMembers": "Minimum number of members",
+    "invalidMinMembers": "Enter a non-negative whole number.",
+    "reset": "Reset",
+    "count_one": "{{count}} group",
+    "count_other": "{{count}} groups",
+    "members_one": "{{count}} member",
+    "members_other": "{{count}} members",
+    "join": "Join on Agora",
+    "request": "Request membership on Agora",
+    "view": "View on Agora",
+    "loading": "Loading groups…",
+    "error": "Unable to load groups. You can view them directly on Agora.",
+    "retry": "Try again",
+    "empty": "No groups found."
+  },
   "toasts": {
     "discourse": {
       "linkSuccess": "Discourse account linked successfully",

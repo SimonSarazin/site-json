@@ -248,6 +248,12 @@
           "fr": "Les personnes"
         },
         "path": "/personnes"
+      },
+      {
+        "label": {
+          "fr": "Groupes"
+        },
+        "path": "/groupes"
       }
     ],
     "utilities": {
@@ -660,6 +666,26 @@
       ]
     },
     {
+      "path": "/groupes",
+      "title": {
+        "fr": "Groupes — Fédération des CAE"
+      },
+      "sections": [
+        {
+          "type": "discourse-groups",
+          "id": "groupes-agora",
+          "props": {
+            "title": {
+              "fr": "Les groupes du réseau"
+            },
+            "description": {
+              "fr": "Découvrez les groupes de l'Agora des CAE et participez aux échanges qui vous intéressent."
+            }
+          }
+        }
+      ]
+    },
+    {
       "path": "/mentions-legales",
       "title": {
         "fr": "Mentions légales — Fédération des CAE"
@@ -744,6 +770,12 @@
             "href": "/personnes",
             "label": {
               "fr": "Les personnes"
+            }
+          },
+          {
+            "href": "/groupes",
+            "label": {
+              "fr": "Groupes"
             }
           }
         ]

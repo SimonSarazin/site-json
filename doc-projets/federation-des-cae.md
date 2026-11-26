@@ -16,7 +16,7 @@
 > vit sur la branche `aac-dev` et n'a rien à voir avec le site des tiers-lieux, qui vit sur `jdev`
 > et `main` : leurs dossiers devaient être séparés. Cf. §10 31/08.
 
-Dernière mise à jour : **2026-11-18** (annuaire public des personnes, cf. §10 18/11). Précédent : **2026-11-17** (`/annuaire` : bouton d'export CSV réservé aux admins, cf. §10 17/11). Précédent : **2026-11-12** (onglet admin « Formulaires » : réponses des CAE au formulaire de l'appel et envoi d'e-mail, cf. §10 12/11). Précédent : **2026-11-05** (entrée « Kanban » du menu du compte, cf. §10 05/11bis ; onglets admin et leurs actions vérifiés par un admin connecté, en local, cf. §10 05/11). Précédent : **2026-11-04** (`admin.enabled` et `admin.access` écrits en config, cf. §10 04/11). Précédent : **2026-10-29** (bouton « Ajouter une organisation » retiré de `/annuaire`,
+Dernière mise à jour : **2026-11-26** (groupes Agora, cf. §10 26/11). Précédent : **2026-11-18** (annuaire public des personnes, cf. §10 18/11). Précédent : **2026-11-17** (`/annuaire` : bouton d'export CSV réservé aux admins, cf. §10 17/11). Précédent : **2026-11-12** (onglet admin « Formulaires » : réponses des CAE au formulaire de l'appel et envoi d'e-mail, cf. §10 12/11). Précédent : **2026-11-05** (entrée « Kanban » du menu du compte, cf. §10 05/11bis ; onglets admin et leurs actions vérifiés par un admin connecté, en local, cf. §10 05/11). Précédent : **2026-11-04** (`admin.enabled` et `admin.access` écrits en config, cf. §10 04/11). Précédent : **2026-10-29** (bouton « Ajouter une organisation » retiré de `/annuaire`,
 cf. §10 29/10). Précédent : **2026-10-28** (module `admin` activé : onglets Membres, Annuaire et
 Référencement des CAE, cf. §10 28/10). Précédent : **2026-10-23** (suites de la revue de la MR `aac-dev`, commitées et
 poussées : la tirelire et « Mes promesses » lisent le formulaire de l'AAC ; « terminée » lu sans
@@ -297,6 +297,23 @@ rouge — `public/images/federationDesCae/` vide et non déclaré. Réglé le 09
 ---
 
 ## 10. Impacts des modifications
+
+### 26/11 — Groupes Agora
+
+La page `/groupes`, accessible depuis la navigation et le pied de page, affiche les groupes
+publics retournés par l'API Discourse de l'Agora, avec recherche et liens vers chaque groupe.
+Elle propose des filtres combinables par modalité d'adhésion, nombre minimum de membres et
+type déduit du nom Discourse ; les noms non reconnus sont classés dans « Autres ».
+Les libellés distinguent l'adhésion ouverte, la demande d'adhésion et la simple consultation ;
+l'inscription elle-même reste sur Discourse et nécessite une connexion au forum. Un relais
+serveur limité à `https://agora.les-cae.coop/groups.json` lit toutes les pages, sans identifiant
+ni session, car l'API ne permet pas l'accès direct depuis le navigateur. Les groupes privés
+non visibles publiquement ne sont donc pas affichés. En cas d'erreur, un lien vers l'annuaire
+Discourse reste disponible.
+
+Vérifications : schéma et audit config valides, préflight vert, rendu SSR des 8 pages,
+sonde des données et tests ciblés réussis. Dans le navigateur, les 36 groupes publics
+renvoyés le 26/11 s'affichent et la recherche « numérique » filtre la liste.
 
 ### 18/11 — Annuaire public des personnes et compétences
 
