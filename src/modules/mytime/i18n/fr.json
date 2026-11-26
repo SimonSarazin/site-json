@@ -53,8 +53,7 @@
       "milestone": "Rechercher un jalon…"
     },
     "noResult": "Aucun résultat",
-    "withoutProject": "Sans projet",
-    "allProjects": "Tous les projets"
+    "withoutProject": "Sans projet"
   },
   "greeting": {
     "morning": "Bonjour",
@@ -84,7 +83,7 @@
     "invalidDuration": "Durée illisible : essaie « 1h30 », « 90m » ou « 45 ».",
     "completed": "Action terminée",
     "emptyNoProject": "Aucune action en cours sur l'organisation hors projet — choisis un projet en haut pour voir les siennes.",
-    "emptyAll": "Aucune action ouverte où tu contribues. Choisis un projet en haut pour en ajouter une.",
+    "emptyAll": "Aucune action ouverte où tu contribues. Choisis une organisation puis un projet en haut pour en ajouter une.",
     "sort": {
       "newest": "Plus récentes",
       "oldest": "Plus anciennes",
@@ -103,10 +102,11 @@
   "projects": {
     "title": "Projets",
     "inContext": "Contexte :",
-    "allContexts": "Tous tes projets, tous contextes confondus.",
+    "allContexts": "Aucune organisation choisie.",
     "empty": "Aucun projet dans ce contexte.",
     "open": "Ouvrir la fiche du projet",
-    "openActions": "{{count}} en cours"
+    "openActions": "{{count}} en cours",
+    "chooseOrganization": "Choisis une organisation en haut pour voir ses projets."
   },
   "project": {
     "back": "Retour",
@@ -136,7 +136,8 @@
     "community": "Personnes actives ({{count}})",
     "me": "moi",
     "projects": "Projets ({{count}})",
-    "noProjects": "Aucun projet pour ce contexte."
+    "noProjects": "Aucun projet pour ce contexte.",
+    "organizations": "Organisations"
   },
   "scrum": {
     "title": "Scrum",
@@ -218,12 +219,14 @@
     "saveFailed": "L'horaire n'a pas été enregistré",
     "close": "Fermer",
     "loading": "Chargement des créneaux…",
-    "tomorrow": "Demain"
+    "tomorrow": "Demain",
+    "resize": "Étirer pour changer la durée"
   },
   "settings": {
     "title": "Réglages",
     "open": "Réglages",
     "signedIn": "Connecté",
     "logout": "Se déconnecter"
-  }
+  },
+  "favorite": "Favori"
 }

@@ -20,7 +20,7 @@ import { MyTimeProvider, useMyTimeContext } from "../contexts/MyTimeContext";
 import { MYTIME_QUERY_KEYS } from "../constants/queryKeys";
 import { cycleProject } from "../lib/selection";
 import type { MyTimeTab } from "../types";
-import { AppSkeleton, EntityBadge, OptionsSkeleton, ScreenSkeleton, Spinner } from "./parts";
+import { AppSkeleton, EntityBadge, OptionsSkeleton, ScreenSkeleton, Spinner, StarMark } from "./parts";
 import TrackScreen from "./TrackScreen";
 
 // Un seul écran est rendu à la fois : les autres ne sont téléchargés qu'à leur première
@@ -264,6 +264,7 @@ interface Option {
   image?: string | null;
   /** Icône du choix « aucun » (id null) quand elle diffère de celle du niveau. */
   icon?: LucideIcon;
+  starred?: boolean;
 }
 
 /** Icône d'un choix « aucun » : la sienne, à défaut le globe (« tous »). */
@@ -320,7 +321,6 @@ function ContextPicker() {
     trigger.current?.focus();
   };
 
-  const noProject: Option = { id: null, name: t(org ? "header.withoutProject" : "header.allProjects"), icon: org ? Building2 : Globe };
   const rows: {
     level: Level;
     current: Option | null;
@@ -339,17 +339,20 @@ function ContextPicker() {
       empty: t("header.noOrganization"),
       pick: (id) => setOrgId(id),
     },
-    {
-      // Le choix « aucun » d'abord : sans organisation, toutes les actions (l'arrivée) ;
-      // avec une organisation, celles posées sur elle hors projet.
+  ];
+  // Les projets sont ceux d'une organisation : leur ligne n'apparaît qu'une fois celle-ci choisie.
+  if (org) {
+    // « Sans projet » d'abord : les actions posées sur l'organisation elle-même.
+    const noProject: Option = { id: null, name: t("header.withoutProject"), icon: Building2 };
+    rows.push({
       level: "project",
       current: project ?? noProject,
       options: [noProject, ...projects],
       loading: projectsLoading,
       empty: t("header.noProjectInContext"),
       pick: (id) => setProjectId(id),
-    },
-  ];
+    });
+  }
   // La ligne Jalon apparaît dès que ses jalons se chargent (puis seulement s'il y en a) :
   // l'utilisateur voit qu'elle arrive au lieu de la voir surgir.
   if (project && (milestonesLoading || milestones.length > 0)) {
@@ -433,9 +436,13 @@ function ContextPicker() {
                 onToggle={() => setLevel(level === row.level ? null : row.level)}
                 onPick={(id) => {
                   row.pick(id);
-                  // On descend la pile : l'organisation ouvre les projets ; le projet replie
-                  // (sa ligne Jalon apparaît une fois ses jalons chargés) ; le jalon ferme.
-                  if (row.level === "organization") setLevel("project");
+                  // On descend la pile : l'organisation ouvre ses projets (« Tous les contextes »
+                  // n'en a pas : on ferme) ; le projet replie (sa ligne Jalon apparaît une fois
+                  // ses jalons chargés) ; le jalon ferme.
+                  if (row.level === "organization") {
+                    if (id) setLevel("project");
+                    else close();
+                  }
                   else if (row.level === "project") setLevel(null);
                   else close();
                 }}
@@ -549,7 +556,10 @@ function LevelRow({
           <span className="min-w-0 flex-1">
             <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</span>
             {current ? (
-              <span className="block truncate text-[15px] font-semibold leading-snug">{current.name}</span>
+              <span className="flex items-center gap-1.5 text-[15px] font-semibold leading-snug">
+                <span className="truncate">{current.name}</span>
+                {current.starred && <StarMark />}
+              </span>
             ) : loading ? (
               <span className="flex items-center gap-1.5 truncate text-sm leading-snug text-muted-foreground">{t(LOADING_KEYS[level])}</span>
             ) : (
@@ -617,6 +627,7 @@ function LevelRow({
                           <EntityBadge name={o.name} image={o.image ?? null} className="size-6 rounded-lg text-[10px]" />
                         )}
                         <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                        {o.starred && <StarMark />}
                         {selected && <Check className="size-4 shrink-0 text-primary" strokeWidth={3} />}
                       </button>
                     </li>

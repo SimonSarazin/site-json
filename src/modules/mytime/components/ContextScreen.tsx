@@ -3,7 +3,7 @@
  * l'utilisateur dans ce périmètre, ses personnes actives et ses projets.
  */
 import { useMemo } from "react";
-import { CheckCircle2, Clock, Folder, ListTodo, Users } from "lucide-react";
+import { Building2, CheckCircle2, Clock, Folder, ListTodo, Users } from "lucide-react";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useLocalization } from "@/hooks/useLocalization";
 import { useT } from "@/hooks/useT";
@@ -13,13 +13,13 @@ import { useMyActions, useMyPeriod, useOrgDashboard } from "../hooks/useMyTime";
 import { formatDuration, shortWeekday } from "../lib/format";
 import { lastDays, minutesPerDay, minutesPerProject, toEntries } from "../lib/period";
 import { inScope } from "../lib/selection";
-import { Card, DayBars, EntityBadge, OptionsSkeleton, SectionTitle, Shimmer, StatTile } from "./parts";
+import { Card, DayBars, EntityBadge, OptionsSkeleton, SectionTitle, Shimmer, StarMark, StatTile } from "./parts";
 
 export default function ContextScreen() {
   const t = useT("modules/mytime");
   const { currentLocale } = useLocalization();
   const { me } = useCocolight();
-  const { org, orgs, setOrgId, scope, projects, projectsLoading, navigate, openProject } = useMyTimeContext();
+  const { org, orgs, orgsLoading, setOrgId, scope, projects, projectsLoading, navigate, openProject } = useMyTimeContext();
   const dashboard = useOrgDashboard(org?.id ?? null);
   const period = useMyPeriod(30);
   const actions = useMyActions("all");
@@ -49,14 +49,15 @@ export default function ContextScreen() {
 
       {orgs.length > 0 && (
         <div className="mt-scrollbar-none -mx-1 flex gap-1.5 overflow-x-auto px-1">
-          {[{ id: null, name: t("header.allContexts") }, ...orgs].map((o) => (
+          {[{ id: null, name: t("header.allContexts"), starred: false }, ...orgs].map((o) => (
             <button
               key={o.id ?? "all"}
               type="button"
               onClick={() => setOrgId(o.id)}
               data-active={(org?.id ?? null) === o.id}
-              className="mt-elevated shrink-0 rounded-full px-3 py-1.5 text-xs font-medium data-[active=true]:bg-[image:var(--mt-gradient)] data-[active=true]:text-primary-foreground"
+              className="mt-elevated flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium data-[active=true]:bg-[image:var(--mt-gradient)] data-[active=true]:text-primary-foreground"
             >
+              {o.starred && <StarMark className="size-3" />}
               {o.name}
             </button>
           ))}
@@ -68,7 +69,7 @@ export default function ContextScreen() {
         {org ? (
           <StatTile icon={<Users className="size-4" />} label={t("context.members")} value={String(dashboard.data?.community.members.length ?? "—")} loading={dashboard.isLoading} />
         ) : (
-          <StatTile icon={<Folder className="size-4" />} label={t("projects.title")} value={String(projects.length)} loading={projectsLoading} />
+          <StatTile icon={<Building2 className="size-4" />} label={t("context.organizations")} value={String(orgs.length)} loading={orgsLoading} />
         )}
         <StatTile icon={<CheckCircle2 className="size-4" />} label={t("context.done")} value={String(doneCount)} loading={period.isLoading} />
         <StatTile icon={<ListTodo className="size-4" />} label={t("context.open")} value={String(openCount)} loading={actions.isLoading} />
@@ -110,33 +111,36 @@ export default function ContextScreen() {
         </Card>
       )}
 
-      <Card>
-        <div className="mb-3 flex items-center gap-2">
-          <Folder className="size-4 text-primary" />
-          <SectionTitle>{t("context.projects", undefined, { count: projects.length })}</SectionTitle>
-        </div>
-        {projectsLoading ? (
-          <OptionsSkeleton count={3} label={t("loading.projects")} />
-        ) : projects.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("context.noProjects")}</p>
-        ) : (
-          <div className="space-y-1">
-            {projects.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => openProject(p.id)}
-                className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition-all hover:bg-[var(--mt-surface-elevated)] active:scale-[0.98]"
-              >
-                <EntityBadge name={p.name} image={p.image} className="size-6 rounded-lg text-xs" />
-                <span className="flex-1 truncate text-left">{p.name}</span>
-                <span className="font-mono text-xs tabular-nums text-muted-foreground">{formatDuration(perProject.get(p.id) ?? 0)}</span>
-                <span className="text-muted-foreground">›</span>
-              </button>
-            ))}
+      {/* Les projets sont ceux d'une organisation : sous « Tous les contextes », pas de liste. */}
+      {org && (
+        <Card>
+          <div className="mb-3 flex items-center gap-2">
+            <Folder className="size-4 text-primary" />
+            <SectionTitle>{t("context.projects", undefined, { count: projects.length })}</SectionTitle>
           </div>
-        )}
-      </Card>
+          {projectsLoading ? (
+            <OptionsSkeleton count={3} label={t("loading.projects")} />
+          ) : projects.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("context.noProjects")}</p>
+          ) : (
+            <div className="space-y-1">
+              {projects.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => openProject(p.id)}
+                  className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition-all hover:bg-[var(--mt-surface-elevated)] active:scale-[0.98]"
+                >
+                  <EntityBadge name={p.name} image={p.image} className="size-6 rounded-lg text-xs" />
+                  <span className="flex-1 truncate text-left">{p.name}</span>
+                  <span className="font-mono text-xs tabular-nums text-muted-foreground">{formatDuration(perProject.get(p.id) ?? 0)}</span>
+                  <span className="text-muted-foreground">›</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
     </div>
   );
 }

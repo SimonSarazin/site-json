@@ -50,6 +50,14 @@ export function clampDuration(minutes: number): number {
   return Math.min(MAX_SLOT_MINUTES, Math.max(SNAP_MIN, snapped));
 }
 
+/**
+ * Durée après étirement du bloc : `base` allongée (ou raccourcie) de `delta` minutes, par pas
+ * de 15 min, sans dépasser `room` — la place qui reste jusqu'au bout de la journée affichée.
+ */
+export function resizeDuration(base: number, delta: number, room: number): number {
+  return Math.max(SNAP_MIN, Math.min(clampDuration(base + delta), Math.floor(room / SNAP_MIN) * SNAP_MIN));
+}
+
 /** Jours (`dayKey`) qui portent au moins un créneau : les points du calendrier. */
 export function slotDays(slots: readonly CompactSlot[]): Set<string> {
   const days = new Set<string>();

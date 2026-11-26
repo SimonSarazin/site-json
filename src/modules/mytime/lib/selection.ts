@@ -3,7 +3,7 @@
  * sortie du contexte React et des hooks pour être testée seule.
  */
 import { getServerData } from "@/modules/cagnotte/utils/dataTransform";
-import type { MyTimeAction, MyTimeOrg, MyTimeProject, MyTimeProjectHours } from "../types";
+import type { MyTimeAction, MyTimeOrg, MyTimeProject } from "../types";
 import { record, str } from "./coerce";
 
 /** Le parent `id` est dans le contexte choisi ; sans contexte (`null`), tout l'est. */
@@ -32,22 +32,6 @@ export function withSiteOrg(list: readonly MyTimeOrg[], siteOrg: MyTimeOrg | nul
   const listed = list.find((o) => o.id === siteOrg.id);
   const head = { ...siteOrg, name: siteOrg.name || listed?.name || "", image: siteOrg.image ?? listed?.image ?? null };
   return [head, ...list.filter((o) => o.id !== siteOrg.id)];
-}
-
-/**
- * Projets de « Tous les contextes » : ceux où l'utilisateur a une action ouverte ou des
- * heures validées, triés par nom. Les heures donnent le nom et l'image les plus sûrs.
- */
-export function workedProjects(actions: readonly MyTimeAction[], hours: readonly MyTimeProjectHours[]): MyTimeProject[] {
-  const all = new Map<string, MyTimeProject>();
-  for (const a of actions) {
-    if (!all.has(a.parentId)) all.set(a.parentId, { id: a.parentId, type: a.parentType, name: a.parentName, image: null });
-  }
-  for (const h of hours) {
-    const known = all.get(h.id);
-    all.set(h.id, { id: h.id, type: known?.type ?? "projects", name: h.name || known?.name || "", image: h.image });
-  }
-  return [...all.values()].filter((p) => p.id).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CompactSlot } from "@/modules/compact/types";
-import { clampDuration, clock, dayBlocks, findOverlap, latestPlacements, monthBounds, monthCells, placementLabel, slotDays, toTimestamp } from "./slots";
+import { clampDuration, clock, dayBlocks, findOverlap, latestPlacements, monthBounds, monthCells, placementLabel, resizeDuration, slotDays, toTimestamp } from "./slots";
 
 const at = (day: number, hour: number, minute = 0) => Math.floor(new Date(2026, 10, day, hour, minute).getTime() / 1000);
 
@@ -35,6 +35,13 @@ describe("clock / clampDuration", () => {
     expect(clampDuration(22)).toBe(15);
     expect(clampDuration(23)).toBe(30);
     expect(clampDuration(2000)).toBe(720);
+  });
+
+  it("étire par 15 min sans sortir de la journée", () => {
+    expect(resizeDuration(60, 20, 600)).toBe(75);
+    expect(resizeDuration(60, -100, 600)).toBe(15);
+    expect(resizeDuration(60, 300, 120)).toBe(120);
+    expect(resizeDuration(60, 300, 130)).toBe(120);
   });
 });
 

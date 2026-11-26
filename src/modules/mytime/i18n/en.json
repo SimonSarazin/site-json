@@ -53,8 +53,7 @@
       "milestone": "Search a milestone…"
     },
     "noResult": "No result",
-    "withoutProject": "No project",
-    "allProjects": "All projects"
+    "withoutProject": "No project"
   },
   "greeting": {
     "morning": "Good morning",
@@ -84,7 +83,7 @@
     "invalidDuration": "Unreadable duration: try “1h30”, “90m” or “45”.",
     "completed": "Action done",
     "emptyNoProject": "No open action on the organization outside projects — pick a project at the top to see its own.",
-    "emptyAll": "No open action you contribute to. Pick a project at the top to add one.",
+    "emptyAll": "No open action you contribute to. Pick an organization, then a project at the top to add one.",
     "sort": {
       "newest": "Newest",
       "oldest": "Oldest",
@@ -103,10 +102,11 @@
   "projects": {
     "title": "Projects",
     "inContext": "Context:",
-    "allContexts": "All your projects, across all contexts.",
+    "allContexts": "No organization selected.",
     "empty": "No project in this context.",
     "open": "Open the project page",
-    "openActions": "{{count}} in progress"
+    "openActions": "{{count}} in progress",
+    "chooseOrganization": "Pick an organization at the top to see its projects."
   },
   "project": {
     "back": "Back",
@@ -136,7 +136,8 @@
     "community": "Active people ({{count}})",
     "me": "me",
     "projects": "Projects ({{count}})",
-    "noProjects": "No project for this context."
+    "noProjects": "No project for this context.",
+    "organizations": "Organizations"
   },
   "scrum": {
     "title": "Scrum",
@@ -218,12 +219,14 @@
     "saveFailed": "The time was not saved",
     "close": "Close",
     "loading": "Loading time slots…",
-    "tomorrow": "Tomorrow"
+    "tomorrow": "Tomorrow",
+    "resize": "Drag to change the duration"
   },
   "settings": {
     "title": "Settings",
     "open": "Settings",
     "signedIn": "Signed in",
     "logout": "Log out"
-  }
+  },
+  "favorite": "Favorite"
 }

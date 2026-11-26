@@ -1,6 +1,7 @@
 /**
  * Sélection de MyTime : l'organisation (« contexte », null = toutes), le
- * projet courant et l'un de ses jalons (null = tous), l'écran affiché. Projet
+ * projet courant et l'un de ses jalons (null = tous), l'écran affiché. Les
+ * projets ne se proposent qu'une organisation choisie : ce sont les siens. Projet
  * null : toutes les actions sous « Tous les contextes », celles posées sur
  * l'organisation même (hors projet) sinon. Chaque visite s'ouvre sur « Tous les
  * contextes » sans projet : tout ce que l'utilisateur a d'ouvert, d'où qu'il
@@ -8,8 +9,10 @@
  */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useCocolight } from "@/hooks/useCocolight";
-import { useMyActions, useMyOrganizations, useMyProjectHours, useOrgDashboard, useProjectMilestones } from "../hooks/useMyTime";
-import { toOrg, withSiteOrg, workedProjects } from "../lib/selection";
+import { getServerData } from "@/modules/cagnotte/utils/dataTransform";
+import { useMyOrganizations, useOrgDashboard, useProjectMilestones } from "../hooks/useMyTime";
+import { favoriteIds, starredFirst } from "../lib/favorites";
+import { toOrg, withSiteOrg } from "../lib/selection";
 import type { CompactSlot } from "@/modules/compact/types";
 import type { MyTimeMilestone, MyTimeOrg, MyTimeProject, MyTimeSlotTarget, MyTimeTab } from "../types";
 
@@ -18,7 +21,7 @@ interface MyTimeContextValue {
   orgsLoading: boolean;
   org: MyTimeOrg | null;
   setOrgId: (id: string | null) => void;
-  /** Projets du contexte : ceux de l'organisation, ou tous ceux où l'utilisateur a travaillé. */
+  /** Projets de l'organisation choisie ; aucun sous « Tous les contextes ». */
   projects: MyTimeProject[];
   projectsLoading: boolean;
   /** Projet choisi ; null : toutes les actions sans organisation, celles de l'organisation hors projet sinon. */
@@ -56,7 +59,7 @@ export function useMyTimeContext() {
 }
 
 export function MyTimeProvider({ children }: { children: ReactNode }) {
-  const { contextId, contextType, entity } = useCocolight();
+  const { contextId, contextType, entity, me } = useCocolight();
   const orgsQuery = useMyOrganizations();
 
   // L'organisation du site, connue dès le chargement (entité du site) : en tête de liste,
@@ -65,7 +68,15 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
     if (contextType !== "organizations" || !contextId) return null;
     return toOrg(entity, contextId);
   }, [contextType, contextId, entity]);
-  const orgs = useMemo(() => withSiteOrg(orgsQuery.data ?? [], siteOrg), [orgsQuery.data, siteOrg]);
+  // Les étoilés en tête de chaque liste, signalés par l'étoile ; l'ordre reçu est gardé.
+  const favorites = useMemo(() => {
+    const person = getServerData(me);
+    return { organizations: favoriteIds(person, "organizations"), projects: favoriteIds(person, "projects") };
+  }, [me]);
+  const orgs = useMemo(
+    () => starredFirst(withSiteOrg(orgsQuery.data ?? [], siteOrg).map((o) => ({ ...o, starred: favorites.organizations.has(o.id) }))),
+    [orgsQuery.data, siteOrg, favorites],
+  );
 
   const [orgChoice, setOrgChoice] = useState<string | null>(null);
   const [projectChoice, setProjectChoice] = useState<string | null>(null);
@@ -79,17 +90,14 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
   const org = useMemo(() => orgs.find((o) => o.id === orgChoice) ?? null, [orgChoice, orgs]);
 
   const dashboard = useOrgDashboard(org?.id ?? null);
-  const actions = useMyActions("all");
-  const hours = useMyProjectHours();
 
-  // Sans les organisations que compact et les actions listent comme parents : leurs actions
-  // sont celles de « Sans projet » (`project` null), pas un projet de plus.
+  // Sans l'organisation elle-même, que compact liste parmi ses projets : ses actions sont
+  // celles de « Sans projet » (`project` null), pas un projet de plus.
   const projects = useMemo<MyTimeProject[]>(() => {
-    const all = org
-      ? (dashboard.data?.projects ?? []).map((p) => ({ id: p.id, type: p.type, name: p.name, image: p.image }))
-      : workedProjects(actions.data ?? [], hours.data ?? []);
-    return all.filter((p) => p.type !== "organizations");
-  }, [org, dashboard.data, actions.data, hours.data]);
+    if (!org) return [];
+    const all = (dashboard.data?.projects ?? []).map((p) => ({ id: p.id, type: p.type, name: p.name, image: p.image, starred: p.isFavorite || favorites.projects.has(p.id) }));
+    return starredFirst(all.filter((p) => p.type !== "organizations"));
+  }, [org, dashboard.data, favorites]);
 
   const project = projects.find((p) => p.id === projectChoice) ?? null;
 
@@ -127,7 +135,7 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const orgsLoading = orgsQuery.isLoading;
-  const projectsLoading = org ? dashboard.isLoading : actions.isLoading || hours.isLoading;
+  const projectsLoading = !!org && dashboard.isLoading;
   const milestonesLoading = milestonesQuery.isLoading;
   // Référence stable : tous les écrans lisent ce contexte, un objet neuf à chaque rendu du
   // provider les ferait tous re-rendre.

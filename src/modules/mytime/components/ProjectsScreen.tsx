@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { useMyActions, useMyProjectHours } from "../hooks/useMyTime";
 import { formatDuration } from "../lib/format";
-import { EntityBadge, Shimmer } from "./parts";
+import { EntityBadge, Shimmer, StarMark } from "./parts";
 
 export default function ProjectsScreen() {
   const t = useT("modules/mytime");
@@ -36,7 +36,9 @@ export default function ProjectsScreen() {
         </p>
       </header>
 
-      {projectsLoading ? (
+      {!org ? (
+        <div className="mt-glass rounded-2xl p-6 text-center text-sm text-muted-foreground">{t("projects.chooseOrganization")}</div>
+      ) : projectsLoading ? (
         <div role="status" aria-label={t("loading.projects")} className="space-y-2">
           {[0, 1, 2].map((i) => (
             <div key={i} className="mt-glass flex items-center gap-3 rounded-2xl p-3">
@@ -60,7 +62,10 @@ export default function ProjectsScreen() {
                 <button type="button" onClick={() => setProjectId(p.id)} aria-pressed={active} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                   <EntityBadge name={p.name} image={p.image} className="size-12 rounded-2xl text-xl" />
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">{p.name}</p>
+                    <p className="flex items-center gap-1.5 font-semibold">
+                      <span className="truncate">{p.name}</span>
+                      {p.starred && <StarMark />}
+                    </p>
                     <p className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span className="font-mono tabular-nums">{formatDuration(hoursOf(p.id) * 60)}</span>
                       {open > 0 && <span className="truncate">· {t("projects.openActions", undefined, { count: open })}</span>}

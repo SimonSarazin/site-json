@@ -6,6 +6,8 @@ export interface MyTimeOrg {
   id: string;
   name: string;
   image: string | null;
+  /** Dans les favoris de l'utilisateur (étoile). */
+  starred?: boolean;
 }
 
 /** Projet proposé au sélecteur : projet d'une organisation, ou l'organisation elle-même. */
@@ -15,6 +17,8 @@ export interface MyTimeProject {
   type: string;
   name: string;
   image: string | null;
+  /** Dans les favoris de l'utilisateur : Communecter, ou compact pour l'organisation. */
+  starred?: boolean;
 }
 
 /** Sous-tâche d'une action ouverte (getmyinprogressactions `tasks`). */

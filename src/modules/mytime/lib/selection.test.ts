@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MyTimeAction, MyTimeProject } from "../types";
-import { contextFromParents, cycleProject, directContext, inScope, inSelection, toOrg, withSiteOrg, workedProjects } from "./selection";
+import { contextFromParents, cycleProject, directContext, inScope, inSelection, toOrg, withSiteOrg } from "./selection";
 
 function action(over: Partial<MyTimeAction>): MyTimeAction {
   return { actionId: "a", name: "A", parentId: "p1", parentType: "projects", parentName: "Projet 1", milestoneId: "", milestoneName: "", minutes: 0, tasks: [], ...over };
@@ -33,20 +33,6 @@ describe("organisations", () => {
       { id: "b", name: "B", image: null },
     ]);
     expect(withSiteOrg(list, null)).toEqual(list);
-  });
-});
-
-describe("workedProjects", () => {
-  it("réunit actions ouvertes et heures validées, triés par nom", () => {
-    const projects = workedProjects(
-      [action({ parentId: "p2", parentName: "Zèbre" }), action({ parentId: "org", parentType: "organizations", parentName: "Asso" })],
-      [{ id: "p2", name: "Zèbre", image: "/z.png", totalHours: 1, actionsCount: 1 }, { id: "p3", name: "Bureau", image: null, totalHours: 2, actionsCount: 1 }],
-    );
-    expect(projects).toEqual([
-      { id: "org", type: "organizations", name: "Asso", image: null },
-      { id: "p3", type: "projects", name: "Bureau", image: null },
-      { id: "p2", type: "projects", name: "Zèbre", image: "/z.png" },
-    ]);
   });
 });
 

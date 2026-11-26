@@ -5,7 +5,7 @@
  * et « aujourd'hui » s'y lisent sans écart possible avec le SSR. Passé comme à venir se
  * placent : on date du travail fait ou on planifie.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
 import { useLocalization } from "@/hooks/useLocalization";
 import { useT } from "@/hooks/useT";
@@ -23,6 +23,7 @@ import {
   HALF_HOUR,
   monthBounds,
   monthCells,
+  resizeDuration,
   sameDay,
   slotDays,
   startOfDay,
@@ -110,6 +111,32 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
   const monthTitle = capitalize(month.toLocaleDateString(locale, { month: "long", year: "numeric" }));
   const dayTitle = day ? capitalize(day.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })) : "";
   const range = hasStart ? `${clock(start)} → ${clock(start + duration)}` : "";
+
+  // Étirer le bloc par sa poignée : la durée suit le doigt, par pas de 15 min, jusqu'au bout de
+  // la journée affichée. Le doigt est capturé, la liste ne défile pas pendant le geste.
+  const resize = useRef<{ y: number; base: number } | null>(null);
+  const [resizing, setResizing] = useState(false);
+  const room = hasStart ? LAST - start : 0;
+  const onResizeStart = (e: PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    resize.current = { y: e.clientY, base: duration };
+    setResizing(true);
+  };
+  const onResizeMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!resize.current) return;
+    const delta = ((e.clientY - resize.current.y) / HOUR_PX) * 60;
+    setDuration(resizeDuration(resize.current.base, delta, room));
+  };
+  const onResizeEnd = () => {
+    resize.current = null;
+    setResizing(false);
+  };
+  const onResizeKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    setDuration((d) => resizeDuration(d, e.key === "ArrowDown" ? SNAP_MIN : -SNAP_MIN, room));
+  };
 
   const onSave = () => {
     if (!day || start === null) return;
@@ -354,11 +381,43 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
 
                 {hasStart && (
                   <div
-                    className="mt-gradient pointer-events-none absolute left-[52px] right-2.5 z-20 flex items-center justify-between gap-2 overflow-hidden rounded-[10px] px-2.5 text-xs shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_22%,transparent),var(--mt-shadow-glow)]"
-                    style={{ top: px(start), height: Math.max((duration / 60) * HOUR_PX - 2, 22) }}
+                    className="pointer-events-none absolute left-[52px] right-2.5 z-20"
+                    style={{ top: px(start), height: Math.max((Math.min(duration, room) / 60) * HOUR_PX - 2, 22) }}
                   >
-                    <span className="truncate font-bold">{target.name}</span>
-                    <span className="shrink-0 font-mono font-semibold">{range}</span>
+                    <div
+                      className={cn(
+                        "mt-gradient flex size-full items-start justify-between gap-2 overflow-hidden rounded-[10px] px-2.5 pt-1 text-xs shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_22%,transparent),var(--mt-shadow-glow)] transition-shadow",
+                        resizing && "shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_40%,transparent),var(--mt-shadow-glow)]",
+                      )}
+                    >
+                      <span className="truncate font-bold">{target.name}</span>
+                      <span className="shrink-0 font-mono font-semibold">{range}</span>
+                    </div>
+                    {/* Poignée d'étirement : zone de 28 px à cheval sur le bas du bloc, assez
+                        grande pour le pouce ; flèches haut/bas au clavier. */}
+                    <div
+                      role="slider"
+                      tabIndex={0}
+                      aria-label={t("slot.resize")}
+                      aria-valuemin={SNAP_MIN}
+                      aria-valuemax={Math.max(SNAP_MIN, room)}
+                      aria-valuenow={duration}
+                      aria-valuetext={formatDuration(duration)}
+                      title={t("slot.resize")}
+                      onPointerDown={onResizeStart}
+                      onPointerMove={onResizeMove}
+                      onPointerUp={onResizeEnd}
+                      onPointerCancel={onResizeEnd}
+                      onKeyDown={onResizeKey}
+                      className="group pointer-events-auto absolute inset-x-0 -bottom-3.5 flex h-7 cursor-ns-resize touch-none items-center justify-center outline-none"
+                    >
+                      <span
+                        className={cn(
+                          "h-1.5 w-10 rounded-full bg-primary-foreground/70 ring-2 ring-[var(--background)] transition-[width,background-color] group-hover:w-14 group-focus-visible:w-14 group-focus-visible:ring-ring",
+                          resizing && "w-14 bg-primary-foreground",
+                        )}
+                      />
+                    </div>
                   </div>
                 )}
               </div>

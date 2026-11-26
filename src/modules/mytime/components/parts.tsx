@@ -1,10 +1,21 @@
 /** Briques visuelles partagées par les écrans de MyTime (cartes « verre », tuiles, barres). */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Star } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
 import { formatDuration, parseDuration } from "../lib/format";
+
+/** Étoile d'un favori, à côté de son nom. */
+export function StarMark({ className }: { className?: string }) {
+  const t = useT("modules/mytime");
+  return (
+    <span title={t("favorite")} className="inline-flex shrink-0">
+      <Star aria-hidden className={cn("size-3.5 fill-current text-amber-400", className)} />
+      <span className="sr-only">{t("favorite")}</span>
+    </span>
+  );
+}
 
 export function SectionTitle({ children, className }: { children: ReactNode; className?: string }) {
   return <h2 className={cn("text-xs uppercase tracking-widest text-muted-foreground", className)}>{children}</h2>;
