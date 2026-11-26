@@ -447,6 +447,12 @@
       "leaveFailed": {
         "title": "Cannot withdraw the application"
       },
+      "contributorRemoved": {
+        "title": "Contributor removed"
+      },
+      "contributorRemoveFailed": {
+        "title": "Cannot remove the contributor"
+      },
       "actionCompleted": {
         "title": "Action completed",
         "description": "The action \"{{name}}\" has been marked as completed."
@@ -1025,7 +1031,8 @@
       "leave": "Withdraw",
       "listLabel": "Action contributors",
       "empty": "Nobody has applied yet.",
-      "unknown": "Contributor"
+      "unknown": "Contributor",
+      "remove": "Remove {{name}} from the action"
     },
     "readOnly": "You can view this action but not edit it.",
     "fullView": "Full details"

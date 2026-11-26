@@ -680,7 +680,7 @@ par un simple contributeur, seulement par l'auteur ou un admin du projet.
 | `max` | champ entier dans l'en-tête de la section des personnes, vide = sans limite (`maxReadOnly`) | `max`, ou `$unset` |
 | `timeSpent` | `ActionTimeSpentFields` : minutes (lecture seule si `timeSpentFromSubtasks`, qui affiche alors `subtasksMinutes`) + « Chacun a passé ce temps », affiché seulement sans sous-tâche et avec au moins deux contributeurs (la valeur enregistrée reste). Sans sous-tâche, un temps vide prend la durée des dates (`minutesBetween`), recalculée tant qu'elle n'a pas été retouchée, et à la clôture si le temps est encore vide | `timeSpent` (int), `timeSharing` |
 | `subtasks` | `ActionSubtasksList` : progression, cocher, ajouter, renommer, minutes, supprimer ; Entrée enchaîne libellé → minutes → ajout, comme le legacy. En édition (`ActionSubtasksBlock`), chaque geste est enregistré aussitôt, et une action terminée n'accepte plus d'ajout (« Impossible d'ajouter des sous-tâches sur une action terminée. ») ; sans droit de modifier, « Participer » (`canJoin` : `canCandidateAction`) rejoint l'action, qui, relue, donne le droit. En création, la liste reste locale et part après la création | `tasks[]` par chemin (voir ci-dessous) |
-| `candidatures` | `ActionCandidaturesBlock` (en édition) : noms, « Candidater · n crédits » / « Se retirer » ; compte `n/max` et badge Ouvert / Complet / Fermé (`CandidatureBadge`) dans l'en-tête | `set_contributors` (`joinContributor` / `leaveContributor`) |
+| `candidatures` | `ActionCandidaturesBlock` (en édition) : noms, « Candidater · n crédits » / « Se retirer » ; pour l'auteur ou l'admin (`canManageActionContributors`), un × sur chaque autre contributeur le retire aussitôt (et du sélecteur `contributors`) ; compte `n/max` et badge Ouvert / Complet / Fermé (`CandidatureBadge`) dans l'en-tête | `set_contributors` (`joinContributor` / `leaveContributor` pour soi ; `contributor` + `participate: 0` pour un autre, `useRemoveActionContributor`) |
 | `captures` | `ActionCapturesSection` (en édition) : vignettes, collage (Ctrl+V) dans la modale, dépôt, sélection, retrait confirmé ; à la création, une ligne d'aide | `add_image_media` / `media` / `delete_media` (costum), par `action.addCaptures` / `getCaptures` / `deleteCapture` du SDK |
 | `comments` | `ActionCommentsSection` (en édition) : le fil de l'action du module comment (`CommentThread`), chargé en différé. À la création, `ActionCommentDraftsSection` : le composer du fil range chaque message (texte, mentions, images téléversées sous l'auteur) dans une liste « à publier », chaque brouillon se retire ; un texte tapé mais pas ajouté bloque la création | `/co2/comment/*` (module comment, doc/38). À la création, après `save()` et les sous-tâches, un par un dans l'ordre (`action.comment(buildCommentPayload(…)).save()`) ; un refus arrête les suivants sans annuler la création : avertissement, et les restants, fusionnés (`mergeDrafts`), sont garés sous `REFUSED_DRAFT` pour le fil de l'action |
 
@@ -861,10 +861,16 @@ saisie `data-inline-edit` l'annule sans fermer la modale.
   Les droits, eux, se calculent sur l'action courante.
 - **Droits** : lecture seule si `!canEditAction` ; « Supprimer » si `canDeleteAction` ; récompense et
   maximum modifiables par l'admin (`canEditActionCredits`, `canEditActionMax`) ; sélecteur de
-  contributeurs, en édition, à l'auteur et à l'admin, pas à un simple contributeur
-  (`set_contributors` remplace la liste, et le backend ne contrôle aucun droit) ; sous-tâches
-  modifiables avec `canEditAction` ; candidatures : `canCandidateAction` / `canLeaveAction` ; jalon :
-  `canCreateMilestone` / `canEditMilestone`.
+  contributeurs et retrait d'un autre contributeur, en édition, à l'auteur et à l'admin
+  (`canManageActionContributors`), pas à un simple contributeur (`set_contributors` remplace la
+  liste, et le backend ne contrôle aucun droit) ; sous-tâches modifiables avec `canEditAction` ;
+  candidatures : `canCandidateAction` / `canLeaveAction` ; jalon : `canCreateMilestone` /
+  `canEditMilestone`.
+- **`set_contributors` pour un autre que soi passe par l'endpoint du SDK**
+  (`api.endpointApi.costumProjectActionRequestSetContributors`, `setContributors` dans
+  `mutations/action.ts`), pas par l'entité : `Action.updateContributors()` et
+  `leaveContributor(id)` exigent un admin du projet parent et refuseraient l'auteur. Le contrôle
+  « auteur ou admin » est donc celui du site (`canManageActionContributors`).
 - **Blocs vivants** : en édition, `subtasks` et `candidatures` (props `subtasks` / `candidatures` de
   `ActionEditDialog`) se rendent sur l'action relue après chaque écriture (`ACTION_ENTITY_PREFIX`).
   À la création, les sous-tâches forment une liste locale ; les candidatures n'existent qu'en édition.
@@ -1019,6 +1025,7 @@ Le module enregistre un namespace `cagnotte` via `register.ts` (side-effect). 14
 | `canDeleteAction(a)` | si `a.status === "done"` : admin uniquement ; sinon : admin OU **auteur** (`a.authorId`) — les contributeurs assignés, non (supprimer est plus fort que corriger ; aligné sur le garde backend `Action.delete()`, `isAuthorOrAdmin`) |
 | `canCandidateAction(a)` | `currentUserId` non vide + `a.status === "todo"` + pas déjà contributeur + `a.max` absent ou non atteint (`contributorIds.length < max`) |
 | `canLeaveAction(a)` | contributeur de l'action + `a.status === "todo"` |
+| `canManageActionContributors(a)` | ajouter ou retirer d'autres contributeurs : si `a.status === "done"` : admin uniquement ; sinon admin OU **auteur** — pas un contributeur assigné, qui se retire lui-même (`canLeaveAction`) |
 
 **Candidater et se retirer depuis les listes.** Les cartes d'action (`MilestoneCard` côté cagnotte,
 `ActionRowButtons` côté fiche AAC) affichent « Candidater » (`canCandidateAction`) et « Se retirer »

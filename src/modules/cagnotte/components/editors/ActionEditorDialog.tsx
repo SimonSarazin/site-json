@@ -270,8 +270,8 @@ function ActionEditSession({
   };
   const tasks = getServerData(action).tasks;
   const authorId = live.action.authorId ?? "";
-  const isAuthor = !!authorId && authorId === perms.currentUserId;
   const canEdit = perms.canEditAction(rightsInput);
+  const canManageContributors = perms.canManageActionContributors(rightsInput);
 
   return (
     <>
@@ -286,7 +286,7 @@ function ActionEditSession({
         projectEntity={project}
         // Remplacer la liste des contributeurs (`set_contributors`) : l'auteur ou un admin du projet,
         // pas un simple contributeur (l'ancien dialogue le laissait à tous ceux qui modifient l'action).
-        features={{ ...features, contributors: !!features.contributors && (perms.isAdmin || isAuthor) }}
+        features={{ ...features, contributors: !!features.contributors && canManageContributors }}
         milestones={milestones}
         readOnly={!canEdit}
         creditsReadOnly={!perms.canEditActionCredits}
@@ -321,6 +321,9 @@ function ActionEditSession({
                 people,
                 canCandidate: perms.canCandidateAction(rightsInput),
                 canLeave: perms.canLeaveAction(rightsInput),
+                // Retirer un autre contributeur : l'auteur ou un admin, enregistré aussitôt.
+                canRemoveOthers: canManageContributors,
+                currentUserId: perms.currentUserId,
               }
             : undefined
         }

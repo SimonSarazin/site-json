@@ -105,6 +105,11 @@ export interface CagnottePermissions {
   canCandidateAction: (action: CagnotteActionLike | null | undefined) => boolean;
   /** Retirer sa candidature (contributeur de l'action + action `todo`) */
   canLeaveAction: (action: CagnotteActionLike | null | undefined) => boolean;
+  /**
+   * Ajouter ou retirer d'AUTRES contributeurs (admin OU auteur de l'action) — `done` : admin seul.
+   * Se porter candidat ou se retirer relève de `canCandidateAction` / `canLeaveAction`.
+   */
+  canManageActionContributors: (action: CagnotteActionLike | null | undefined) => boolean;
 
   // Méta-info utile aux call-sites
   isConnected: boolean;

@@ -294,6 +294,8 @@ describe("ActionEditorDialog — sous-tâches et candidatures", () => {
       people: { u2: { name: "Tibor" } },
       canCandidate: true,
       canLeave: false,
+      canRemoveOthers: false,
+      currentUserId: "u1",
     });
   });
 
@@ -337,6 +339,27 @@ describe("ActionEditorDialog — sous-tâches et candidatures", () => {
     setAccess({ admin: true });
     open();
     expect(lastEditProps().features.contributors).toBe(true);
+  });
+
+  it("candidatures : chacun candidate ou se retire ; seuls l'auteur et l'admin retirent les autres", () => {
+    const candidatures = () => lastEditProps().candidatures;
+    const open = () =>
+      render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ candidatures: true }} />);
+
+    // Membre qui n'y contribue pas.
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u2", links: { contributors: { u2: {} } } } };
+    open();
+    expect(candidatures()).toMatchObject({ canCandidate: true, canLeave: false, canRemoveOthers: false, currentUserId: "u1" });
+
+    // Contributeur assigné, pas auteur.
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u2", links: { contributors: { u1: {}, u2: {} } } } };
+    open();
+    expect(candidatures()).toMatchObject({ canCandidate: false, canLeave: true, canRemoveOthers: false });
+
+    // Auteur.
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u1", links: { contributors: { u2: {} } } } };
+    open();
+    expect(candidatures().canRemoveOthers).toBe(true);
   });
 });
 

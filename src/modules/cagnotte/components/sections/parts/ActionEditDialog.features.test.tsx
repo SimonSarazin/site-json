@@ -388,6 +388,18 @@ describe("ActionEditDialog — commentaires", () => {
     expect(mocks.successToast).toHaveBeenLastCalledWith("ActionsSection.toasts.actionUpdated.title", expect.anything());
   });
 
+  it("formulaire inchangé après une candidature ou un retrait : « Action modifiée »", async () => {
+    renderDialog({
+      features: { ...ALL, candidatures: true },
+      candidatures: { status: "todo", credits: 0, max: null, contributors: [], canCandidate: true, canLeave: false },
+    });
+    act(() => mocks.candidatures.mock.lastCall?.[0].onChanged());
+    submit();
+    await waitFor(() => expect(mocks.successToast).toHaveBeenCalledTimes(1));
+    expect(mocks.successToast).toHaveBeenLastCalledWith("ActionsSection.toasts.actionUpdated.title", expect.anything());
+    expect(mocks.mutate).not.toHaveBeenCalled();
+  });
+
   it("Échap dans l'éditeur du fil ne ferme pas la modale", () => {
     const onOpenChange = vi.fn();
     renderDialog({ features: ALL, comments, onOpenChange });

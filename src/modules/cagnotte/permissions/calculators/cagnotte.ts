@@ -151,6 +151,14 @@ export function calculateCagnottePermissions(
       return !action.max || (action.contributorIds ?? []).length < action.max;
     },
     canLeaveAction: (action) => Boolean(action) && action!.status === "todo" && isUserContributorOf(action),
+    canManageActionContributors: (action) => {
+      if (!action) return false;
+      // Même garde de statut que `canEditAction` : les contributeurs d'une action terminée
+      // portent ses crédits, seul l'admin y touche.
+      if (action.status === "done") return isAdmin;
+      // Pas les contributeurs assignés : ils se retirent eux-mêmes, sans écarter les autres.
+      return isAdmin || isUserAuthorOf(action);
+    },
 
     isConnected,
     isAdmin,

@@ -78,6 +78,9 @@ export interface ActionCandidaturesLive {
   people?: CandidatePeople;
   canCandidate: boolean;
   canLeave: boolean;
+  /** Retirer un autre contributeur, enregistré aussitôt (`canManageActionContributors`). */
+  canRemoveOthers?: boolean;
+  currentUserId?: string;
 }
 
 export interface ActionEditDialogProps {
@@ -536,6 +539,16 @@ export function ActionEditDialog({
                     people={candidatures.people}
                     canCandidate={candidatures.canCandidate}
                     canLeave={candidatures.canLeave}
+                    canRemoveOthers={candidatures.canRemoveOthers}
+                    currentUserId={candidatures.currentUserId}
+                    onChanged={() => setSavedOutsideForm(true)}
+                    // Déjà retiré côté serveur : le sélecteur ne le garde pas pour « Enregistrer ».
+                    onRemoved={(userId) =>
+                      form.setValue(
+                        "contributors",
+                        (form.getValues("contributors") ?? []).filter((contributor) => contributor.id !== userId),
+                      )
+                    }
                   />
                 ) : null}
                 {withContributors ? (

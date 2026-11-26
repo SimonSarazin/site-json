@@ -340,4 +340,16 @@ describe("calculateCagnottePermissions — candidatures", () => {
     expect(perms.canLeaveAction({ status: "done", contributorIds: ["u1"] })).toBe(false);
     expect(perms.canLeaveAction(null)).toBe(false);
   });
+
+  it("gérer les autres contributeurs : l'auteur ou un admin ; action terminée : l'admin seul", () => {
+    const admin = calculateCagnottePermissions(makeOrgEntity(true), makeMe("u1"));
+
+    expect(perms.canManageActionContributors({ ...open, authorId: "u1" })).toBe(true);
+    // Contributeur assigné sans être l'auteur : il se retire, il n'écarte pas les autres.
+    expect(perms.canManageActionContributors({ ...open, contributorIds: ["u1", "u2"], authorId: "u2" })).toBe(false);
+    expect(perms.canManageActionContributors({ ...open, status: "done", authorId: "u1" })).toBe(false);
+    expect(admin.canManageActionContributors(open)).toBe(true);
+    expect(admin.canManageActionContributors({ ...open, status: "done" })).toBe(true);
+    expect(perms.canManageActionContributors(null)).toBe(false);
+  });
 });

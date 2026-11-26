@@ -10,6 +10,7 @@ import {
   useCreateAction,
   useEditAction,
   useLeaveAction,
+  useRemoveActionContributor,
   type CreateActionParams,
   type CreateActionResult,
 } from "./action";
@@ -28,9 +29,19 @@ function wrapper({ children }: { children: ReactNode }) {
 
 const LINK = { type: "citoyens", isAdmin: true, name: "" };
 
+/** Journal des écritures de l'action simulée courante (l'endpoint `set_contributors` y écrit aussi). */
+let currentCalls: string[] = [];
+
+/** `set_contributors` appelé par l'endpoint du SDK (sans la garde « admin du projet » de l'entité). */
+const setContributors = vi.fn(async (_data: Record<string, unknown>): Promise<unknown> => {
+  currentCalls.push("contributors");
+  return { result: true };
+});
+
 /** Entité `Action` du SDK simulée : journalise l'ordre des écritures. */
 function actionMock() {
   const calls: string[] = [];
+  currentCalls = calls;
   const action = {
     id: "act-1",
     data: {} as Record<string, unknown>,
@@ -45,17 +56,14 @@ function actionMock() {
     }),
     leaveContributor: vi.fn().mockResolvedValue(undefined),
     serverData: { links: { contributors: {} as Record<string, unknown> } },
-    updateContributors: vi.fn(async (_value: { contributors?: Record<string, unknown> }): Promise<unknown> => {
-      calls.push("contributors");
-      return { result: true };
-    }),
   };
   return { action, calls };
 }
 
 function ctxFor(action: ReturnType<typeof actionMock>["action"], extraInvalidate?: unknown[][]) {
   const project = { action: vi.fn().mockResolvedValue(action) } as unknown as Project;
-  return { api: {} as Api, projectId: "proj-1", project, extraInvalidate };
+  const api = { endpointApi: { costumProjectActionRequestSetContributors: setContributors } } as unknown as Api;
+  return { api, projectId: "proj-1", project, extraInvalidate };
 }
 
 beforeEach(() => {
@@ -193,7 +201,7 @@ describe("useEditAction — ordre des écritures", () => {
     });
 
     expect(calls).toEqual(["status:next", "save", "contributors"]);
-    expect(Object.keys(action.updateContributors.mock.lastCall?.[0].contributors ?? {})).toEqual(["u1", "u3", "u4"]);
+    expect(setContributors).toHaveBeenLastCalledWith({ action: "act-1", contributors: ["u1", "u3", "u4"] });
     expect(action.data).not.toHaveProperty("links");
   });
 
@@ -235,12 +243,12 @@ describe("useEditAction — ordre des écritures", () => {
       });
     });
 
-    expect(action.updateContributors).not.toHaveBeenCalled();
+    expect(setContributors).not.toHaveBeenCalled();
   });
 
   it("refus de `set_contributors` (maximum) : erreur, avec le message du backend", async () => {
     const { action } = actionMock();
-    action.updateContributors.mockResolvedValueOnce({ success: false, content: "Nombre maximum atteint" });
+    setContributors.mockResolvedValueOnce({ success: false, content: "Nombre maximum atteint" });
     const { result } = renderHook(() => useEditAction(ctxFor(action)), { wrapper });
 
     await act(async () => {
@@ -581,6 +589,30 @@ describe("useLeaveAction", () => {
 
     await act(async () => {
       await expect(result.current.mutateAsync({ actionId: "act-1" })).rejects.toThrow("Minimum non atteint");
+    });
+  });
+});
+
+describe("useRemoveActionContributor", () => {
+  it("retire ce contributeur par `set_contributors`, sans passer par la garde admin de l'entité", async () => {
+    const { action } = actionMock();
+    const { result } = renderHook(() => useRemoveActionContributor(ctxFor(action)), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ actionId: "act-1", userId: "u2" });
+    });
+
+    expect(setContributors).toHaveBeenCalledWith({ action: "act-1", contributor: "u2", participate: 0 });
+    expect(action.leaveContributor).not.toHaveBeenCalled();
+  });
+
+  it("refus (minimum non atteint) : erreur avec le message du backend", async () => {
+    const { action } = actionMock();
+    setContributors.mockResolvedValueOnce({ success: false, content: "Minimum non atteint" });
+    const { result } = renderHook(() => useRemoveActionContributor(ctxFor(action)), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.mutateAsync({ actionId: "act-1", userId: "u2" })).rejects.toThrow("Minimum non atteint");
     });
   });
 });

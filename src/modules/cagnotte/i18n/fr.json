@@ -447,6 +447,12 @@
       "leaveFailed": {
         "title": "Impossible de retirer la candidature"
       },
+      "contributorRemoved": {
+        "title": "Contributeur retiré"
+      },
+      "contributorRemoveFailed": {
+        "title": "Impossible de retirer le contributeur"
+      },
       "actionCompleted": {
         "title": "Action terminée",
         "description": "L'action « {{name}} » a été marquée comme terminée."
@@ -1025,7 +1031,8 @@
       "leave": "Se retirer",
       "listLabel": "Contributeurs de l'action",
       "empty": "Personne ne s'est encore proposé.",
-      "unknown": "Contributeur"
+      "unknown": "Contributeur",
+      "remove": "Retirer {{name}} de l'action"
     },
     "readOnly": "Vous pouvez consulter cette action, pas la modifier.",
     "fullView": "Fiche complète"
