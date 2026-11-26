@@ -269,7 +269,7 @@ export function useCommunObjectivesController({
     }
   }, [api, me, profileProjectEntity, projectEntity, queryClient, resolvedProjectId]);
 
-  const openCreateActionModal = async (milestoneId: string, _milestoneTitle: string) => {
+  const openCreateActionModal = async (milestoneId: string) => {
     if (!canManageActions) return;
     if (!requireConnected("openCreateAction")) return;
     if (!requireApiAacContext("openCreateAction")) return;
@@ -294,8 +294,8 @@ export function useCommunObjectivesController({
     setIsEditMilestoneOpen(true);
   };
 
-  const handleCreateAction = (milestoneId: string, milestoneTitle: string) => {
-    openCreateActionModal(milestoneId, milestoneTitle);
+  const handleCreateAction = (milestoneId: string) => {
+    openCreateActionModal(milestoneId);
   };
 
   const handleActionCandidate = (_milestoneId: string, action: ProjectAction) => {
@@ -361,7 +361,7 @@ export function useCommunObjectivesController({
     });
   };
 
-  const handleActionEdit = async (milestoneId: string, _milestoneTitle: string, action: ProjectAction) => {
+  const handleActionEdit = async (milestoneId: string, action: ProjectAction) => {
     if (!canManageActions) return;
     if (!requireConnected("editAction")) return;
     if (!requireApiAacContext("editAction")) return;

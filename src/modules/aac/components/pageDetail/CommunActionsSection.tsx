@@ -213,7 +213,7 @@ export function MilestoneManageBar({
     onMilestoneClose: (itemId: string, milestone: Milestone) => void;
     onMilestoneDelete: (itemId: string, milestone: Milestone) => void;
     onMilestoneRestore: (itemId: string, milestone: Milestone) => void;
-    onActionCreate: (milestoneId: string, milestoneTitle: string) => void;
+    onActionCreate: (milestoneId: string) => void;
     /** Une contribution est en cours de paiement sur ce palier : il ne se supprime pas avant son issue. */
     paymentInProgress?: boolean;
     /** Marges du contenu déplié. */
@@ -258,7 +258,7 @@ export function MilestoneManageBar({
                         <Button
                             size="sm"
                             className="h-7 text-[11px] gap-1 px-2 bg-primary hover:bg-primary/90 mb-2"
-                            onClick={() => onActionCreate(item.milestoneId, item.name)}
+                            onClick={() => onActionCreate(item.milestoneId)}
                         >
                             <Plus className="h-3 w-3" /> {String(c("detail.addAction"))}
                         </Button>
@@ -293,8 +293,8 @@ function ActionsMilestoneCard({
     defaultOpen: boolean;
     item: CagnotteFundableItem;
     openEditMilestoneModal: (milestone: Milestone) => void;
-    onActionCreate: (milestoneId: string, milestoneTitle: string) => void;
-    onActionEdit: (milestoneId: string, milestoneTitle: string, action: ProjectAction) => void;
+    onActionCreate: (milestoneId: string) => void;
+    onActionEdit: (milestoneId: string, action: ProjectAction) => void;
     onActionDelete: (milestoneId: string, action: ProjectAction) => void;
     onActionCandidate: (milestoneId: string, action: ProjectAction) => void;
     onActionLeave: (milestoneId: string, action: ProjectAction) => void;
@@ -412,7 +412,7 @@ function ActionsMilestoneCard({
                                                     loadingIds={loadingIds}
                                                     onCandidate={() => onActionCandidate(item.milestoneId, action)}
                                                     onLeave={() => onActionLeave(item.milestoneId, action)}
-                                                    onEdit={() => onActionEdit(item.milestoneId, item.name, action)}
+                                                    onEdit={() => onActionEdit(item.milestoneId, action)}
                                                     onDelete={() => onActionDelete(item.milestoneId, action)}
                                                 />
                                             </span>

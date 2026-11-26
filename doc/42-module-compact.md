@@ -32,6 +32,11 @@ contiennent ces MR. En local, sur `master` de `costum` et de `citizenToolKit`, t
 Mise en page conseillée (celle d'open-atlas) : page `layout: "fullwidth"` et `hideFooter: true`. À
 partir de `xl`, la section prend la hauteur de l'écran sous l'en-tête et seuls les panneaux défilent.
 
+**Design-system** : la section n'a pas de story `.design-sync/previews/`, choix assumé. Elle ne rend
+rien sans les endpoints de la section 2 ni un membre connecté, donc une story statique ne
+montrerait que le squelette. Sa carte retombe sur la carte plancher, comme `HeroEntityBanner`
+(voir `.design-sync/NOTES.md`).
+
 ---
 
 ## 2. Endpoints

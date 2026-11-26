@@ -141,7 +141,7 @@ describe("useCommunObjectivesController — projet résolu pour la modale (M7)",
 
     // « Ajouter une action » : la résolution est refaite et réussit.
     await act(async () => {
-      result.current.handleCreateAction("m1", "Palier 1");
+      result.current.handleCreateAction("m1");
     });
     await waitFor(() => expect(result.current.isCreateActionOpen).toBe(true));
 
@@ -161,7 +161,7 @@ describe("useCommunObjectivesController — projet résolu pour la modale (M7)",
     await waitFor(() => expect(result.current.projectEntity).toBe(project));
 
     await act(async () => {
-      result.current.handleCreateAction("m1", "Palier 1");
+      result.current.handleCreateAction("m1");
     });
     await waitFor(() => expect(result.current.isCreateActionOpen).toBe(true));
 

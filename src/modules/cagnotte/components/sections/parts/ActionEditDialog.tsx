@@ -379,6 +379,8 @@ export function ActionEditDialog({
             : "flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden border bg-card p-0 sm:max-h-[min(calc(100dvh-2rem),max(calc(100dvh-5rem),30rem))] sm:max-w-2xl",
           contentClassName,
         )}
+        // Pas de description : le formulaire se lit par ses champs.
+        aria-describedby={undefined}
         onEscapeKeyDown={preventCloseOnInlineEscape}
         onOpenAutoFocus={(event) => {
           if (!progressView) return;
