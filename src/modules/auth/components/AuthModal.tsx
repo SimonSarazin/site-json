@@ -86,6 +86,8 @@ export default function AuthModal({
         <SheetContent
           side="bottom"
           className="max-h-[90vh] gap-0 overflow-y-auto rounded-t-2xl border-border bg-card p-4"
+          // Pas de description : le formulaire se lit par ses champs.
+          aria-describedby={undefined}
         >
           <SheetTitle className="sr-only">{title}</SheetTitle>
           {content}
@@ -96,7 +98,7 @@ export default function AuthModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-card border-border">
+      <DialogContent className="sm:max-w-md bg-card border-border" aria-describedby={undefined}>
         <DialogTitle className="sr-only">{title}</DialogTitle>
         {content}
       </DialogContent>
