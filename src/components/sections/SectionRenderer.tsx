@@ -4,6 +4,8 @@ import type { PreloadableComponent } from "react-lazy-with-preload";
 import type { Section, SectionPropsMap } from "@/types/site";
 import { useCocolight } from "@/hooks/useCocolight";
 import { ErrorBoundary } from "../layout/ErrorBoundary";
+// Fenêtres code-splittées de compact, déclarées depuis le chunk d'entrée (cf. le module).
+import "@/modules/compact/lazyDialogs";
 
 // vite-preload retourne PreloadableComponent au lieu de LazyExoticComponent
 type LazySectionComponent<T extends Section['type']> =
@@ -88,6 +90,7 @@ const LazySections: {
   meeteem: lazy(() => import("@/modules/ampli/components/sections/MeeteemSection")),
   coform: lazy(() => import("@/modules/coform/components/CoFormSection")),
   toolsCatalog: lazy(() => import("@/modules/toolsCatalog/sections/ToolsCatalogSection")),
+  compactDashboard: lazy(() => import("@/modules/compact/sections/CompactDashboardSection")),
   "aac-directory": lazy(() => import("@/modules/aac/sections/AacDirectorySection")),
   "aac-highlight": lazy(() => import("@/modules/aac/sections/AacHighlightSection")),
   actions: lazy(() => import("@/modules/cagnotte/components/sections/ActionsSection")),

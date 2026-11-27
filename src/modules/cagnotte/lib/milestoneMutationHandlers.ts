@@ -12,10 +12,12 @@ import {
   getEntityIdFromUnknown,
   getEnvelopeProjects,
   resolveMilestoneSyncContext,
+  resolveMilestoneSyncContextFromDocs,
   type MilestoneSyncContext,
   type MilestoneSyncDocs,
 } from '@/modules/cagnotte/lib/milestoneSyncContext';
 import type { FundingMilestoneStatus } from "@/modules/cagnotte/types";
+import { getServerData } from "@/modules/cagnotte/utils/dataTransform";
 
 const t = (key: string): string =>
   String(i18n.t(key, { ns: "modules/cagnotte" }));
@@ -366,6 +368,41 @@ export async function editMilestoneWithSync(input: EditMilestoneParams): Promise
   }
 
   await Promise.all(writes);
+}
+
+/**
+ * Édite le jalon d'un projet sans réponse AAP : seul `oceco.milestones[]` le porte. L'index
+ * est résolu sur le projet relu, juste avant l'écriture.
+ */
+export async function editProjectMilestone(input: {
+  source: UpdateSource;
+  projectId: string;
+  milestoneId: string;
+  name: string;
+  description: string;
+  status: FundingMilestoneStatus;
+}): Promise<void> {
+  const api = requireSource(input.source);
+  const project = await api.project({ id: input.projectId });
+  const milestones = asRecord(getServerData(project).oceco).milestones;
+  const syncContext = resolveMilestoneSyncContextFromDocs({
+    projectMilestones: Array.isArray(milestones) ? milestones : [],
+    depenses: [],
+    milestoneId: input.milestoneId,
+  });
+  if (syncContext?.projectMilestoneIndex == null) {
+    throw new Error(t("milestone.errors.incompleteForEdit.missingProjectSide"));
+  }
+
+  await updateProjectMilestoneFields({
+    project,
+    index: syncContext.projectMilestoneIndex,
+    fields: {
+      name: input.name,
+      description: input.description,
+      status: input.status,
+    },
+  });
 }
 
 export async function closeMilestoneWithSync(input: CloseMilestoneParams): Promise<void> {

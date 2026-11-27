@@ -639,7 +639,14 @@ clos masqués sous « Afficher les jalons clos (n) », cf. §3.3) et
 `CommunActionsFeed` (toutes les actions à plat, commandes en ligne), dans
 `components/pageDetail/CommunActionsLists.tsx`. Les dialogues d'action (`CommunActionDialogs`) sont
 montés une fois par la page (`AacCommunDetailPage`), à côté de `CommunMilestoneDialogs`, pour toutes
-les interfaces : une vue ne les monte pas. La liste ne montre chaque action qu'une fois
+les interfaces : une vue ne les monte pas. Création et édition passent par la modale d'action unique
+du module cagnotte (`ActionEditorDialog`, la même que compact). Ses champs se règlent par
+`config.cagnotteModuleConfig.actionFields` (défaut : contributeurs, tags, dates, statut ; vocabulaire
+dans [doc/18](18-module-cagnotte.md#dialogs-autonomes-rhf)), sa garde de clôture par
+`config.cagnotteModuleConfig.actionClosingGuard` (défaut non). Ses droits se calculent sur le projet
+lié, comme le contrôle du SDK : le déposant du commun (`ownerIds`) qui n'est ni admin du projet, ni
+auteur, ni contributeur d'une action la voit en lecture seule. Les commandes de la liste gardent les
+droits de la fiche. La liste ne montre chaque action qu'une fois
 (`uniqueActionRows`, `lib/objectiveHelpers.ts`). Un clic sur un palier filtre la liste des actions sur
 ce palier, un second clic ou « Toutes les actions » retire le filtre. Pour qu'une longue liste de
 jalons ne cache pas les actions filtrées, la carte « Actions » reste collée sous l'en-tête à partir de

@@ -3905,8 +3905,45 @@ livraison) ; « Copier le lien » d'un message, qui ne confirme rien ; et les ne
 effet sur l'utilisateur — exports et clés de traduction sans lecteur, doublons de composants,
 commentaires périmés.
 
+## 23. Un hôte de plus : la modale d'action (26/10)
+
+La modale d'action unique de la cagnotte (AAC, sections `actions`, tableau de bord compact) monte le
+fil d'une **action** (`actions` est dans `COMMENTABLE_TYPES`) quand l'hôte active le champ opt-in
+`comments` (doc/18, « Commentaires »). Le legacy compact montait le même fil
+(`commentObj.showComment('actions', id)`).
+
+- **Cible et contexte** : `entity` = l'entité `Action` déjà chargée par la modale ; `scopeEntity` =
+  son projet, car `searchMembers` refuse `actions` (sans lui, les mentions ne trouvent personne).
+- **Écrire** : `enabled` = membre du projet (`canCreateActionInProject`), l'équivalent du
+  `canParticipate` du legacy ; le backend (`/co2/comment/save`) n'exige, lui, que la connexion.
+- **Hors du `<form>`** de la modale : les boutons du module sans `type`, et un submit qui traverse
+  les portails React, enregistreraient l'action.
+- **Échap** : la modale respecte `[data-comment-escape]`, comme `DiscussionModalShell`.
+- **Différé** : seuls `ActionCommentThread.tsx` et `ActionCommentDrafts.tsx` (cagnotte) importent
+  `@/modules/comment`, chacun par un `lazy` de `vite-preload` ; un test de graphe garde la modale sans
+  import statique du module.
+- Limites : « Copier le lien » d'un message ne rouvre pas la modale ; ni compteur ni non-lus côté
+  liste d'actions.
+
+**À la création (27/10)**, la modale saisit des commentaires avant que l'action existe. Le composer
+y sert seul, hors de tout fil (`ActionCommentDrafts.tsx`, cagnotte, lui aussi différé) :
+- **Deux options du composer**, sans effet sur les autres hôtes :
+  - `submitLabel` renomme le bouton d'envoi (« Ajouter ») ;
+  - `onEmptyChange(empty)` suit le champ, qu'on sache qu'un texte n'est pas parti.
+- **Les images** passent par `useCommentImages` et `useInlineImageUpload` (désormais exporté),
+  téléversées sous l'auteur comme dans le fil : rien n'y dépend du message.
+- **La publication** suit la création de l'action : `action.comment(buildCommentPayload(…))` puis
+  `save()`. `buildCommentPayload` est sorti de `useCommentMutations` (`lib/commentPayload.ts`). La
+  cagnotte l'importe en différé par son fichier, comme `constants/queryKeys.ts` : l'entrée complète
+  importée en différé ôterait sa façade à `SpaceModal`, qu'elle réexporte, et l'entrée légère
+  (`launch.ts`) ne grossit pas. Le type `SendDraft` est exporté par l'entrée complète.
+- **Un refus** après la création : les messages non publiés, fusionnés, sont garés sous
+  `REFUSED_DRAFT` (la cible `{ type: "actions", id }`, sous l'auteur). Le fil de l'action les reprend
+  à son ouverture, comme un envoi refusé fil fermé.
+
 ## Voir aussi
 
+- [Module Cagnotte](18-module-cagnotte.md) — la modale d'action, hôte du fil d'une action (§23)
 - [Module Actualités](09-module-news.md) — l'implémentation d'origine, rebranchée au J8
 - [Permissions](10-permissions.md) — le registre de calculateurs utilisé par le module
 - [API & authentification](11-api-authentification.md)

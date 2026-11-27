@@ -19,7 +19,7 @@ import type {
   CagnotteResource,
   CagnotteFundableItem,
 } from "@/modules/cagnotte/types";
-import { useCandidateAction, useDeleteAction, useMarkActionDone } from "@/modules/cagnotte/actions/mutations";
+import { useCandidateAction, useDeleteAction, useLeaveAction, useMarkActionDone } from "@/modules/cagnotte/actions/mutations";
 import { useDeleteMilestone, useEditMilestone, useCloseMilestone, useRestoreMilestone } from "@/modules/cagnotte/actions/mutations";
 import { useFundingEnvelope } from "@/modules/cagnotte/hooks/useFundingEnvelope";
 import { getEntityId } from "@/modules/cagnotte/utils/dataTransform";
@@ -64,13 +64,13 @@ export function useCommunObjectivesController({
   const [isEditMilestoneOpen, setIsEditMilestoneOpen] = useState(false);
   const [isCreateMilestoneOpen, setIsCreateMilestoneOpen] = useState(false);
   const [selectedMilestoneId, setSelectedMilestoneId] = useState<string>("");
-  const [selectedMilestoneTitle, setSelectedMilestoneTitle] = useState<string>("");
   const [selectedAction, setSelectedAction] = useState<ProjectAction | null>(null);
   const [selectedMilestone, setSelectedMilestone] = useState<Milestone | null>(null);
   const [pendingDeleteMilestone, setPendingDeleteMilestone] = useState<{ itemId: string; milestone: Milestone } | null>(null);
   const [pendingDeleteAction, setPendingDeleteAction] = useState<{ milestoneId: string; action: ProjectAction } | null>(null);
   const [loadingIds, setLoadingIds] = useState({
     candidateActionId: "",
+    leaveActionId: "",
     doneActionId: "",
     deletingActionId: "",
     deletingItemId: "",
@@ -174,6 +174,7 @@ export function useCommunObjectivesController({
   }), [api, fundingEnvelopeData?.rawEnvelope, milestoneDocs, resolvedProjectId, resolvedAnswerId]);
 
   const candidateActionMutation = useCandidateAction(actionCtx);
+  const leaveActionMutation = useLeaveAction(actionCtx);
   const markActionDoneMutation = useMarkActionDone(actionCtx);
   const deleteActionMutation = useDeleteAction(actionCtx);
 
@@ -253,13 +254,9 @@ export function useCommunObjectivesController({
         ? await me.project({ id: effectiveProjectId })
         : await api!.project({ id: effectiveProjectId })) as Project;
       /**
-       * On arrive ici parce que le cache n'avait PAS l'entité — typiquement
-       * `useCommunProjectEntity` a avalé un échec et mis `null` en cache pour
-       * deux minutes. La modale reçoit `projectEntity` / `actionCtx.project`,
-       * c'est-à-dire cette valeur de cache : sans l'y écrire, elle s'ouvrirait
-       * sur un projet nul et `useCreateAction` lèverait `projectMissing` une
-       * fois la saisie faite. L'écriture sert aussi les droits (`isAdmin()`) et
-       * le repli `oceco.milestones[]`, qui lisent la même entrée.
+       * Le cache n'avait pas l'entité (`useCommunProjectEntity` met `null` en cache après un
+       * échec) : l'y écrire sert `actionCtx.project` (mutations de la liste), les droits
+       * (`isAdmin()`) et le repli `oceco.milestones[]`, qui lisent cette entrée.
        */
       queryClient.setQueryData(
         AAC_QUERY_KEYS.COMMUN_PROJECT(effectiveProjectId, me?.id ?? null),
@@ -272,7 +269,7 @@ export function useCommunObjectivesController({
     }
   }, [api, me, profileProjectEntity, projectEntity, queryClient, resolvedProjectId]);
 
-  const openCreateActionModal = async (milestoneId: string, milestoneTitle: string) => {
+  const openCreateActionModal = async (milestoneId: string) => {
     if (!canManageActions) return;
     if (!requireConnected("openCreateAction")) return;
     if (!requireApiAacContext("openCreateAction")) return;
@@ -281,7 +278,6 @@ export function useCommunObjectivesController({
     if (!resolvedEntity && resolvedProjectId) return;
 
     setSelectedMilestoneId(milestoneId);
-    setSelectedMilestoneTitle(milestoneTitle);
     setIsCreateActionOpen(true);
   };
 
@@ -298,8 +294,8 @@ export function useCommunObjectivesController({
     setIsEditMilestoneOpen(true);
   };
 
-  const handleCreateAction = (milestoneId: string, milestoneTitle: string) => {
-    openCreateActionModal(milestoneId, milestoneTitle);
+  const handleCreateAction = (milestoneId: string) => {
+    openCreateActionModal(milestoneId);
   };
 
   const handleActionCandidate = (_milestoneId: string, action: ProjectAction) => {
@@ -312,6 +308,19 @@ export function useCommunObjectivesController({
         await refetchFundingEnvelope();
       },
       onSettled: () => setLoadingIds((prev) => ({ ...prev, candidateActionId: "" })),
+    });
+  };
+
+  const handleActionLeave = (_milestoneId: string, action: ProjectAction) => {
+    if (!requireConnected("leave")) return;
+    if (!requireApiAacContext("leave")) return;
+    if (!requireProjectEntity("leaveFailed")) return;
+    setLoadingIds((prev) => ({ ...prev, leaveActionId: action.id }));
+    leaveActionMutation.mutate({ actionId: action.id }, {
+      onSuccess: async () => {
+        await refetchFundingEnvelope();
+      },
+      onSettled: () => setLoadingIds((prev) => ({ ...prev, leaveActionId: "" })),
     });
   };
 
@@ -352,7 +361,7 @@ export function useCommunObjectivesController({
     });
   };
 
-  const handleActionEdit = async (milestoneId: string, milestoneTitle: string, action: ProjectAction) => {
+  const handleActionEdit = async (milestoneId: string, action: ProjectAction) => {
     if (!canManageActions) return;
     if (!requireConnected("editAction")) return;
     if (!requireApiAacContext("editAction")) return;
@@ -362,7 +371,6 @@ export function useCommunObjectivesController({
 
     setSelectedAction(action);
     setSelectedMilestoneId(milestoneId);
-    setSelectedMilestoneTitle(milestoneTitle);
     setIsEditActionOpen(true);
   };
 
@@ -415,7 +423,6 @@ export function useCommunObjectivesController({
     isCreateMilestoneOpen,
     setIsCreateMilestoneOpen,
     selectedMilestoneId,
-    selectedMilestoneTitle,
     selectedAction,
     selectedMilestone,
     setSelectedMilestone,
@@ -442,6 +449,7 @@ export function useCommunObjectivesController({
     // Handlers actions
     handleCreateAction,
     handleActionCandidate,
+    handleActionLeave,
     handleActionDone,
     handleActionDelete: requestDeleteAction,
     handleActionEdit,

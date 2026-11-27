@@ -6,15 +6,18 @@
     "action": {
       "nameRequired": "Le nom de l'action est requis",
       "idRequired": "Identifiant d'action manquant",
-      "tagsMax": "Au maximum 10 tags",
-      "dateRange": "La date de fin doit être postérieure à la date de début"
+      "tagsMax": "Au maximum 30 tags",
+      "dateRange": "La date de fin doit être postérieure à la date de début",
+      "maxInvalid": "Le maximum doit être un nombre entier supérieur ou égal à 1",
+      "timeSpentInvalid": "Le temps passé doit être un nombre entier de minutes"
     },
     "amount": {
       "nonNegative": "Le montant doit être positif ou nul",
-      "invalid": "Montant invalide"
+      "invalid": "Montant invalide",
+      "integer": "Le montant doit être un nombre entier"
     },
     "date": {
-      "frenchFormat": "Format attendu : JJ/MM/AAAA"
+      "invalid": "Date invalide."
     },
     "id": {
       "format": "Identifiant invalide"
@@ -74,7 +77,11 @@
       "noIndexForDelete": "Aucun index valide trouvé pour supprimer ce jalon.",
       "actionIdMissing": "Certaines actions du jalon n'ont pas d'identifiant valide.",
       "deleteActionUnavailable": "Suppression action indisponible : apiClient manquant.",
-      "projectMissing": "Entité Project Cocolight indisponible — création impossible."
+      "projectMissing": "Entité Project Cocolight indisponible — création impossible.",
+      "apiClientUnavailable": "Client API indisponible.",
+      "answerIdMissing": "Réponse liée introuvable : impossible de modifier ce jalon.",
+      "projectIdMissing": "Projet introuvable : impossible de modifier ce jalon.",
+      "projectOnlyUnsupported": "Opération indisponible pour un jalon sans plan de financement."
     }
   },
   "PaymentConfigPage": {
@@ -283,31 +290,13 @@
     },
     "actionsButtons": {
       "candidate": "Candidater",
+      "leave": "Se retirer",
       "complete": "Terminer",
       "edit": "Modifier",
       "delete": "Supprimer"
     },
     "createActionDialog": {
-      "title": "Ajouter une action",
-      "milestoneLabel": "Jalon :",
-      "noMilestoneSelected": "Non sélectionné",
-      "nameLabel": "Nom de l'action",
-      "contributorsLabel": "Contributeurs",
-      "contributorsPlaceholder": "Rechercher puis cliquer pour ajouter...",
-      "tagsLabel": "Tags",
-      "tagsPlaceholder": "Ajouter des tags",
-      "tagsMaxReached": "Maximum {{max}} tags autorisés",
-      "startDateLabel": "Date début",
-      "startDatePlaceholder": "Sélectionner une date de début",
-      "endDateLabel": "Date fin",
-      "endDatePlaceholder": "Sélectionner une date de fin",
-      "invalidDateFormat": "Format invalide (attendu: dd/MM/aaaa).",
-      "invalidDateRange": "La date de fin doit être supérieure ou égale à la date de début.",
-      "creditsLabel": "Credits",
-      "statusLabel": "Statut initial",
-      "statusPlaceholder": "Choisir un statut",
-      "statusOptionTodo": "En cours",
-      "statusOptionDone": "Terminée",
+      "title": "Nouvelle action",
       "savingState": "Enregistrement...",
       "cancel": "Annuler",
       "submit": "Créer l'action",
@@ -315,29 +304,10 @@
     },
     "editActionDialog": {
       "title": "Modifier l'action",
-      "milestoneLabel": "Jalon :",
-      "noMilestoneSelected": "Non sélectionné",
-      "nameLabel": "Nom de l'action",
-      "namePlaceholder": "Ex: Organiser un atelier de sensibilisation",
-      "contributorsLabel": "Contributeurs (citoyens)",
-      "contributorsPlaceholder": "Rechercher puis cliquer pour ajouter...",
-      "tagsLabel": "Tags",
-      "tagsPlaceholder": "Ajouter des tags pour l'action...",
-      "tagsMaxReached": "Maximum {{max}} tags autorisés",
-      "startDateLabel": "Date début",
-      "startDatePlaceholder": "Sélectionner une date de début",
-      "endDateLabel": "Date fin",
-      "endDatePlaceholder": "Sélectionner une date de fin",
-      "invalidDateFormat": "Format invalide (attendu: dd/MM/aaaa).",
-      "invalidDateRange": "La date de fin doit être supérieure ou égale à la date de début.",
-      "creditsLabel": "Credits",
-      "statusLabel": "Statut",
-      "statusPlaceholder": "Choisir un statut",
-      "statusOptionTodo": "En cours",
-      "statusOptionDone": "Terminée",
+      "progressTitle": "Avancement de la tâche",
       "updatingState": "Mise à jour...",
       "cancel": "Annuler",
-      "submit": "Mettre à jour",
+      "submit": "Enregistrer",
       "submitting": "Mise à jour..."
     },
     "editMilestoneDialog": {
@@ -371,7 +341,6 @@
       "actionFormInvalid": "Le formulaire n'a pas pu être soumis. Vérifie les champs, ou recharge la page si le problème persiste.",
       "actionNameRequired": "Le nom de l'action est obligatoire.",
       "invalidCredits": "Le montant des crédits doit être supérieur ou égal à 0.",
-      "invalidDates": "Les dates doivent être au format dd/MM/aaaa et la date de fin doit être supérieure ou égale à la date de début.",
       "projectNotFoundForEdit": "Projet introuvable pour la mise à jour de l'action.",
       "noActionSelected": "Aucune action sélectionnée.",
       "actionEditNameRequired": "Le nom de l'action est obligatoire.",
@@ -400,7 +369,8 @@
         "editAction": "Vous devez être connecté pour modifier une action.",
         "deleteAction": "Vous devez être connecté pour supprimer une action.",
         "completeAction": "Vous devez être connecté pour terminer une action.",
-        "candidate": "Vous devez être connecté pour candidater."
+        "candidate": "Vous devez être connecté pour candidater.",
+        "leave": "Vous devez être connecté pour vous retirer d'une action."
       },
       "createMilestone": {
         "title": "Création impossible",
@@ -469,6 +439,19 @@
       },
       "candidateFailed": {
         "title": "Impossible de candidater"
+      },
+      "leaveSuccess": {
+        "title": "Candidature retirée",
+        "description": "Vous ne faites plus partie des contributeurs de cette action."
+      },
+      "leaveFailed": {
+        "title": "Impossible de retirer la candidature"
+      },
+      "contributorRemoved": {
+        "title": "Contributeur retiré"
+      },
+      "contributorRemoveFailed": {
+        "title": "Impossible de retirer le contributeur"
       },
       "actionCompleted": {
         "title": "Action terminée",
@@ -891,5 +874,176 @@
       "login": "Connectez-vous pour retirer une promesse.",
       "generic": "Le retrait a échoué, réessayez."
     }
+  },
+  "ActionFields": {
+    "milestone": {
+      "label": "Jalon",
+      "none": "Aucun",
+      "missing": "Jalon introuvable"
+    },
+    "dates": {
+      "start": "Date de début",
+      "end": "Date d'échéance",
+      "placeholder": "jj/mm/aaaa hh:mm"
+    },
+    "status": {
+      "label": "Statut",
+      "todo": "À faire",
+      "totest": "À tester",
+      "tracking": "En cours",
+      "next": "Prochaine",
+      "discuter": "À discuter",
+      "done": "Terminée",
+      "notCompleted": "L'action est créée, mais n'a pas pu être terminée : terminez-la en la modifiant."
+    },
+    "importance": {
+      "label": "Priorité",
+      "none": "Aucune",
+      "low": "Basse",
+      "medium": "Moyenne",
+      "urgent": "Urgente"
+    },
+    "max": {
+      "label": "Contributeurs max.",
+      "inline": "max",
+      "hint": "Sans maximum, les candidatures restent ouvertes à tous les membres."
+    },
+    "timeSpent": {
+      "label": "Temps passé (minutes)",
+      "fromSubtasks": "Somme des sous-tâches cochées.",
+      "sharing": "Chacun a passé ce temps",
+      "sharingHint": "Réunion, atelier : le temps n'est pas divisé entre les participants. Les crédits, eux, restent partagés."
+    },
+    "header": {
+      "noMilestone": "Sans jalon",
+      "createdBy": "Créée par {{name}}",
+      "createdOn": "le {{date}}"
+    },
+    "name": {
+      "label": "Titre",
+      "placeholder": "Ex. : Organiser un atelier de sensibilisation"
+    },
+    "sections": {
+      "tracking": "Suivi",
+      "schedule": "Quand et pour combien",
+      "reward": "Récompense",
+      "progress": "Avancement",
+      "contributors": "Contributeurs",
+      "captures": "Captures",
+      "comments": "Commentaires"
+    },
+    "captures": {
+      "loading": "Chargement des captures…",
+      "empty": "Aucune capture.",
+      "drop": "Collez une capture (Ctrl+V), déposez une image ou choisissez un fichier",
+      "open": "Ouvrir la capture « {{name}} »",
+      "remove": "Retirer cette capture",
+      "uploading": "Envoi de la capture…",
+      "unsupported": "Seules les images PNG, JPEG, WebP ou GIF sont acceptées.",
+      "unreadable": "Image illisible : {{name}}",
+      "skipped_one": "{{count}} fichier ignoré : seules les images PNG, JPEG, WebP ou GIF sont acceptées.",
+      "skipped_other": "{{count}} fichiers ignorés : seules les images PNG, JPEG, WebP ou GIF sont acceptées.",
+      "removeConfirm": {
+        "title": "Retirer cette capture ?",
+        "description": "L'image est supprimée de l'action.",
+        "confirm": "Retirer",
+        "cancel": "Annuler"
+      },
+      "toasts": {
+        "added_one": "Capture ajoutée",
+        "added_other": "{{count}} captures ajoutées",
+        "addFailed": "Capture non ajoutée",
+        "removed": "Capture retirée",
+        "removeFailed": "Capture non retirée"
+      }
+    },
+    "comments": {
+      "loading": "Chargement des commentaires…",
+      "drafts": {
+        "list": "Commentaires à publier",
+        "hint": "Publiés à la création de l'action, dans cet ordre.",
+        "add": "Ajouter",
+        "remove": "Retirer ce commentaire",
+        "pending": "Un commentaire est en cours de saisie : ajoutez-le ou effacez-le."
+      },
+      "toasts": {
+        "notPosted_one": "L'action est créée, mais {{count}} commentaire n'a pas été publié : rouvrez l'action pour le reprendre dans le fil.",
+        "notPosted_other": "L'action est créée, mais {{count}} commentaires n'ont pas été publiés : rouvrez l'action pour les reprendre dans le fil."
+      }
+    },
+    "closingGuard": {
+      "endDate": "Renseignez la date de fin avant de terminer cette tâche : elle datera la clôture.",
+      "timeSpent": "Renseignez le temps passé avant de terminer cette tâche."
+    },
+    "afterCreate": {
+      "captures": "Les captures s'ajoutent une fois l'action créée."
+    },
+    "progress": {
+      "summary": "{{done}}/{{total}} sous-tâches · {{minutes}} min"
+    },
+    "credits": {
+      "label": "Récompense",
+      "unit": "crédits"
+    },
+    "tags": {
+      "label": "Tags",
+      "placeholder": "Ajouter des tags",
+      "maxReached": "Maximum {{max}} tags autorisés",
+      "offWarning": "Masque l'action des relevés, des files et de la grille horaire."
+    },
+    "contributors": {
+      "label": "Assigner des contributeurs",
+      "placeholder": "Rechercher un membre du projet…"
+    },
+    "subtasks": {
+      "minutes": "{{count}} min",
+      "empty": "Aucune sous-tâche.",
+      "progressLabel": "Sous-tâches terminées",
+      "addPlaceholder": "+ Nouvelle sous-tâche",
+      "minutesPlaceholder": "min",
+      "minutesInput": "Minutes passées",
+      "labelInput": "Libellé de la sous-tâche",
+      "add": "Ajouter",
+      "check": "Cocher « {{name}} »",
+      "edit": "Modifier « {{name}} »",
+      "remove": "Supprimer « {{name}} »",
+      "save": "Enregistrer la sous-tâche",
+      "cancel": "Annuler la modification",
+      "unsupported": "Ces sous-tâches sont enregistrées dans un ancien format : elles ne se modifient pas ici.",
+      "doneLocked": "Impossible d'ajouter des sous-tâches sur une action terminée.",
+      "join": "Participer",
+      "joinHint": "Participez à l'action pour cocher et ajouter ses sous-tâches.",
+      "toasts": {
+        "saved": "Sous-tâche enregistrée",
+        "failed": "Sous-tâche non enregistrée",
+        "notSaved_one": "L'action est créée, mais {{count}} sous-tâche n'a pas été enregistrée : ajoutez-la en modifiant l'action.",
+        "notSaved_other": "L'action est créée, mais {{count}} sous-tâches n'ont pas été enregistrées : ajoutez-les en modifiant l'action."
+      }
+    },
+    "candidatures": {
+      "count": "Candidatures ({{count}})",
+      "countMax": "Candidatures {{count}}/{{max}}",
+      "open": "Ouvert",
+      "full": "Complet",
+      "closed": "Fermé",
+      "apply": "Candidater",
+      "applyCredits": "Candidater · {{credits}} crédits",
+      "leave": "Se retirer",
+      "listLabel": "Contributeurs de l'action",
+      "empty": "Personne ne s'est encore proposé.",
+      "unknown": "Contributeur",
+      "remove": "Retirer {{name}} de l'action"
+    },
+    "readOnly": "Vous pouvez consulter cette action, pas la modifier.",
+    "fullView": "Fiche complète"
+  },
+  "ActionEditor": {
+    "loading": "Chargement…",
+    "projectMissing": "Projet introuvable.",
+    "actionMissing": "Action introuvable : elle a peut-être été supprimée.",
+    "close": "Fermer",
+    "milestoneTitle": "Jalon",
+    "milestoneMissing": "Jalon introuvable dans ce projet.",
+    "milestoneForbidden": "Seuls les administrateurs du projet gèrent ses jalons."
   }
 }

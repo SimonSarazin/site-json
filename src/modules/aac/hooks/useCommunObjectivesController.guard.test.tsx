@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   markDone: vi.fn(),
   deleteAction: vi.fn(),
   candidate: vi.fn(),
+  leave: vi.fn(),
 }));
 
 vi.mock("@/lib/toastUtils", () => ({ showErrorToast: vi.fn(), showSuccessToast: vi.fn() }));
@@ -63,6 +64,7 @@ vi.mock("@/modules/cagnotte/hooks/useCagnottePermissions", () => ({
 const mutationInerte = () => ({ mutate: vi.fn(), isPending: false });
 vi.mock("@/modules/cagnotte/actions/mutations", () => ({
   useCandidateAction: () => ({ mutate: mocks.candidate, isPending: false }),
+  useLeaveAction: () => ({ mutate: mocks.leave, isPending: false }),
   useMarkActionDone: () => ({ mutate: mocks.markDone, isPending: false }),
   useDeleteAction: () => ({ mutate: mocks.deleteAction, isPending: false }),
   useEditMilestone: mutationInerte,
@@ -129,16 +131,27 @@ describe("useCommunObjectivesController — entité projet absente (M41)", () =>
     expect(vi.mocked(showErrorToast).mock.calls[0][1]).toBe("ActionsSection.toasts.candidateFailed.title");
   });
 
-  it("TÉMOIN : entité résolue, les trois gestes partent", () => {
+  it("« Se retirer » ne lance pas la mutation", () => {
+    const { result } = monter();
+
+    act(() => result.current.handleActionLeave("m1", ACTION));
+
+    expect(mocks.leave).not.toHaveBeenCalled();
+    expect(vi.mocked(showErrorToast).mock.calls[0][1]).toBe("ActionsSection.toasts.leaveFailed.title");
+  });
+
+  it("TÉMOIN : entité résolue, les gestes partent", () => {
     mocks.projectEntity = { id: "proj-1", serverData: {} };
     const { result } = monter();
 
     act(() => result.current.handleActionDone("m1", ACTION));
     act(() => result.current.handleActionCandidate("m1", ACTION));
+    act(() => result.current.handleActionLeave("m1", ACTION));
     act(() => result.current.handleActionDelete("m1", ACTION));
 
     expect(mocks.markDone).toHaveBeenCalledWith({ actionId: "a1", name: "Maquettes" }, expect.anything());
     expect(mocks.candidate).toHaveBeenCalledWith({ actionId: "a1" }, expect.anything());
+    expect(mocks.leave).toHaveBeenCalledWith({ actionId: "a1" }, expect.anything());
     expect(result.current.pendingDeleteAction).toEqual({ milestoneId: "m1", action: ACTION });
     expect(showErrorToast).not.toHaveBeenCalled();
   });

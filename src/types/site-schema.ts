@@ -24,6 +24,7 @@ import { AdminConfigSchema } from "../modules/admin/schema";
 import { CommandPaletteConfigSchema } from "@/modules/commandPalette/schema";
 import { BlogConfigSchema } from "@/modules/blog/configSchema";
 import { VisibilityConditionSchema, type VisibilityCondition } from "@/lib/visibility/schema";
+import { ACTION_EDITOR_FIELDS } from "@/modules/cagnotte/schema";
 
 /**
  * Schéma réutilisable pour les champs qui acceptent soit un nom d'icône
@@ -1724,6 +1725,7 @@ import {
 } from "@/modules/cagnotte/schema";
 import { CoFormSectionSchema } from "@/modules/coform/schema";
 import { ToolsCatalogSectionSchema } from "@/modules/toolsCatalog/schema";
+import { CompactDashboardSectionSchema } from "@/modules/compact/schema";
 import {
   AacConfigSchema,
   AacDirectorySectionSchema,
@@ -1850,6 +1852,7 @@ export const Section = z.discriminatedUnion("type", [
   CagnotteLayoutSectionSchema,
   CoFormSectionSchema,
   ToolsCatalogSectionSchema,
+  CompactDashboardSectionSchema,
   AacDirectorySectionSchema,
   AacHighlightSectionSchema,
   DataObservatorySectionSchema,
@@ -2443,6 +2446,10 @@ const CagnotteModuleConfig = z.object({
     context: z.string().optional(),
     // Bouton « Retirer » d'une promesse sans versement (fiche commun, « Mes promesses ») ; OFF par défaut.
     pledgeRetraction: z.boolean().optional(),
+    /** Champs de la modale d'action de l'AAC et des sections cagnotte ; défaut : contributeurs, tags, dates, statut. */
+    actionFields: z.array(z.enum(ACTION_EDITOR_FIELDS)).optional(),
+    /** Garde de clôture de cette modale : « À tester » et « Terminé » exigent échéance et temps déclaré. */
+    actionClosingGuard: z.boolean().optional(),
 });
 
 export type CagnotteModuleConfig = z.infer<typeof CagnotteModuleConfig>;

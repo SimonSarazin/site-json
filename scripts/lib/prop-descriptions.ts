@@ -497,6 +497,15 @@ export const PROP_DESCRIPTIONS: Record<string, Record<string, string>> = {
 
   // ─── 2e passe (2026-07-24) : profiles / admin / auth ───
 
+  "section:compactDashboard": {
+    "props.defaultActionFilter": "Filtre d'actions à l'ouverture : all, todo (défaut code) ou done.",
+    "props.actionEditor": "Création/édition d'actions et de jalons dans les modales cagnotte ; absent = tableau de bord en lecture seule (OFF par défaut).",
+    "props.actionEditor.enabled": "Active les modales : clic sur une action de projet, bouton « Nouvelle action » (projet sélectionné, membres seulement ; jalon et personne filtrés proposés).",
+    "props.actionEditor.milestones": "Panneau Jalons : crayon d'édition et « + » de création (admins du projet) ; projet sans réponse AAP → jalon sans montant.",
+    "props.actionEditor.fields": "Champs de la modale d'action (milestone, dates, status, importance, tags, contributors, max, timeSpent, subtasks, candidatures, captures, comments) ; défaut code milestone + dates + contributors.",
+    "props.actionEditor.closingGuard": "Garde de clôture : « À tester » et « Terminé » exigent une échéance et du temps déclaré, comme la fiche legacy (défaut non).",
+  },
+
   profiles: {
     default: "Config de repli : utilisée quand le type d'entité n'a pas sa clé dédiée (ou type inconnu) ; une clé par type la REMPLACE en bloc — aucune fusion clé à clé.",
     organizations: "Config des profils d'organisations (clé = pluriel renvoyé par getEntityType) ; même forme que default, qu'elle remplace entièrement si présente.",

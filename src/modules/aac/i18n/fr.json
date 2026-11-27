@@ -173,6 +173,7 @@
       "inProgress": "En cours",
       "actionsButtons": {
         "candidate": "Candidater à cette action",
+        "leave": "Me retirer de cette action",
         "edit": "Modifier l'action",
         "delete": "Supprimer l'action"
       },

@@ -12,12 +12,20 @@
 
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ActionStatus, Api, Project } from "@communecter/cocolight-api-client";
+import type { Action, ActionStatus, Api, Project } from "@communecter/cocolight-api-client";
 import { useMutationWithToast } from "@/hooks/useMutationWithToast";
 import { CAGNOTTE_QUERY_KEYS } from "@/modules/cagnotte/constants/queryKeys";
+import type { ActionCommentDraft } from "@/modules/cagnotte/lib/actionCommentDrafts";
 import { deleteActionById } from "@/modules/cagnotte/lib/actionMilestonePathUpdates";
-import type { ActionUpdateFields } from "@/modules/cagnotte/lib/actionDiffCalculator";
-import { parseFrenchDateToIso } from "@/modules/cagnotte/utils/actionDateHelpers";
+import { applyContributorChanges, type ActionUpdateFields } from "@/modules/cagnotte/lib/actionDiffCalculator";
+import { clearField } from "@/modules/cagnotte/lib/clearField";
+import { pushTask, writeMinutes, type ActionTask } from "@/modules/cagnotte/lib/actionTasks";
+import { toIsoOrNull } from "@/modules/cagnotte/utils/actionDateHelpers";
+import { asRecord, getServerData } from "@/modules/cagnotte/utils/dataTransform";
+import type { ActionTimeSharing } from "@/modules/cagnotte/types";
+
+/** Clôture propre à l'hôte (compact : `/costum/compact/done`) ; `at` : date de la clôture, en secondes. */
+export type HostCompleteAction = (actionId: string, options?: { at?: number }) => Promise<void>;
 
 export interface ActionMutationContext {
   /**
@@ -38,6 +46,18 @@ export interface ActionMutationContext {
    *  - `useDeleteAction` : `action.delete(reason)` (guard isAuthorOrAdmin)
    */
   project: Project | null;
+  /**
+   * Clés à invalider EN PLUS du défaut — caches de l'hôte qui relisent les actions par une
+   * autre entrée que `funding-envelope` (même rôle que sur `MilestoneMutationContext`).
+   */
+  extraInvalidate?: QueryKey[];
+  /**
+   * Appelé après chaque écriture tentée, réussie ou non (un échec peut être partiel) : l'hôte
+   * qui relit ses caches une fois, à la fermeture de la modale, sait qu'il y a lieu de le faire.
+   */
+  onWritten?: () => void;
+  /** « compact » : `set_status` garde les dates de l'action, et une clôture se date sur l'échéance passée. */
+  statusSource?: "compact";
 }
 
 export interface ResolvedActionContext {
@@ -51,6 +71,8 @@ export interface ResolvedActionContext {
   project: Project | null;
   /** Exposé pour les actions composites qui en ont besoin (rétrocompat). */
   queryClient: QueryClient;
+  /** Passthrough de `ActionMutationContext.statusSource`. */
+  statusSource?: "compact";
 }
 
 export interface ActionMutationConfig<TParams, TData = void> {
@@ -66,6 +88,8 @@ export interface ActionMutationConfig<TParams, TData = void> {
    */
   invalidate?: (ctx: ActionMutationContext) => QueryKey[];
   getSuccessParams?: (params: TParams, data: TData) => Record<string, string>;
+  /** Pas de toast de succès (écritures fréquentes et visibles) ; les erreurs restent signalées. */
+  silentSuccess?: boolean;
 }
 
 class ActionContextError extends Error {
@@ -90,6 +114,7 @@ function resolveContextOrThrow(
     projectId: ctx.projectId,
     project: ctx.project,
     queryClient,
+    ...(ctx.statusSource ? { statusSource: ctx.statusSource } : {}),
   };
 }
 
@@ -101,7 +126,11 @@ export function createActionMutation<TParams = void, TData = void>(
     return useMutationWithToast<TData, TParams>({
       mutationFn: async (params) => {
         const resolved = resolveContextOrThrow(ctx, queryClient);
-        return await config.action(resolved, params);
+        try {
+          return await config.action(resolved, params);
+        } finally {
+          ctx.onWritten?.();
+        }
       },
       namespace: "modules/cagnotte",
       successKey: config.i18n.successKey,
@@ -109,9 +138,13 @@ export function createActionMutation<TParams = void, TData = void>(
       getSuccessParams: config.getSuccessParams
         ? (data, variables) => config.getSuccessParams!(variables, data)
         : undefined,
-      invalidateQueries: config.invalidate
-        ? config.invalidate(ctx)
-        : [CAGNOTTE_QUERY_KEYS.FUNDING_ENVELOPE_PREFIX()],
+      silentSuccess: config.silentSuccess,
+      invalidateQueries: [
+        ...(config.invalidate
+          ? config.invalidate(ctx)
+          : [CAGNOTTE_QUERY_KEYS.FUNDING_ENVELOPE_PREFIX()]),
+        ...(ctx.extraInvalidate ?? []),
+      ],
     });
   };
 }
@@ -122,6 +155,30 @@ export function createActionMutation<TParams = void, TData = void>(
 
 export interface CandidateActionParams {
   actionId: string;
+}
+
+/**
+ * `set_contributors` répond `{success: false, content}` sans erreur HTTP quand il refuse
+ * (maximum de contributeurs dépassé, minimum non atteint) ; le SDK le renvoie tel quel.
+ */
+function assertContributorsAccepted(result: unknown): void {
+  if (result && typeof result === "object" && (result as { success?: unknown }).success === false) {
+    const content = (result as { content?: unknown }).content;
+    throw new Error(typeof content === "string" && content.trim() ? content : "set_contributors refused");
+  }
+}
+
+/**
+ * `set_contributors` sur d'autres que soi : remplacer la liste ou retirer quelqu'un. Le SDK
+ * (`updateContributors`, `leaveContributor(id)`) le réserve à un admin du projet parent ; le site
+ * l'ouvre aussi à l'auteur de l'action (`canManageActionContributors`), et le backend ne contrôle
+ * pas qui écrit. On appelle donc l'endpoint du SDK, sans la garde de l'entité.
+ */
+async function setContributors(
+  api: Api,
+  data: { action: string; contributors?: string[]; contributor?: string; participate?: 0 | 1 },
+): Promise<void> {
+  assertContributorsAccepted(await api.endpointApi.costumProjectActionRequestSetContributors(data));
 }
 
 /**
@@ -137,11 +194,46 @@ export const useCandidateAction = createActionMutation<CandidateActionParams>({
       throw new ActionContextError("milestone.errors.projectMissing");
     }
     const action = await ctx.project.action({ id: params.actionId });
-    await action.joinContributor();
+    assertContributorsAccepted(await action.joinContributor());
   },
   i18n: {
     successKey: "ActionsSection.toasts.candidateSuccess.title",
     errorKey: "ActionsSection.toasts.candidateFailed.title",
+  },
+});
+
+/** Hook : retire l'utilisateur courant des contributeurs d'une action (`action.leaveContributor()`). */
+export const useLeaveAction = createActionMutation<CandidateActionParams>({
+  action: async (ctx, params) => {
+    if (!ctx.project) {
+      throw new ActionContextError("milestone.errors.projectMissing");
+    }
+    const action = await ctx.project.action({ id: params.actionId });
+    assertContributorsAccepted(await action.leaveContributor());
+  },
+  i18n: {
+    successKey: "ActionsSection.toasts.leaveSuccess.title",
+    errorKey: "ActionsSection.toasts.leaveFailed.title",
+  },
+});
+
+export interface RemoveActionContributorParams {
+  actionId: string;
+  /** Contributeur retiré (un autre que soi : se retirer passe par `useLeaveAction`). */
+  userId: string;
+}
+
+/**
+ * Hook : retire un contributeur d'une action — l'auteur ou un admin du projet
+ * (`canManageActionContributors`), enregistré aussitôt.
+ */
+export const useRemoveActionContributor = createActionMutation<RemoveActionContributorParams>({
+  action: async (ctx, params) => {
+    await setContributors(ctx.api, { action: params.actionId, contributor: params.userId, participate: 0 });
+  },
+  i18n: {
+    successKey: "ActionsSection.toasts.contributorRemoved.title",
+    errorKey: "ActionsSection.toasts.contributorRemoveFailed.title",
   },
 });
 
@@ -214,6 +306,15 @@ export interface EditActionParams {
   updates: ActionUpdateFields;
   /** Nom utilisé pour les paramètres de toast */
   name?: string;
+  /** Contributeurs à l'ouverture du formulaire : seuls ses ajouts et retraits s'appliquent à la liste relue. */
+  contributorIdsBefore?: string[];
+  /**
+   * Clôture propre à l'hôte (compact : `/costum/compact/done`, crédits et jalon) : remplace
+   * `set_status` « done », appelée en dernier, une fois le temps passé enregistré.
+   */
+  complete?: HostCompleteAction;
+  /** Date d'un statut de clôture, en secondes (`closingDeclarationAt`) ; absente : maintenant. */
+  statusAt?: number;
 }
 
 /**
@@ -221,19 +322,25 @@ export interface EditActionParams {
  *
  * Flow :
  *  1. `ctx.project.action({ id })` charge l'entité Action existante.
- *  2. On assigne les diffs sur `action.data.*` (proxy du SDK qui track les changements).
- *  3. `action.save()` envoie uniquement les champs modifiés au backend (diff fait
- *     par le SDK via `_extractChangedFields`).
+ *  2. Statut via `action.updateStatus()` (endpoint `set_status`, tous les statuts), sauf
+ *     « done » quand l'hôte fournit `complete`.
+ *  3. On assigne les diffs sur `action.data.*` (proxy du SDK qui track les changements).
+ *  4. `action.save()` envoie uniquement les champs modifiés au backend (diff fait
+ *     par le SDK via `_extractChangedFields`), puis `max` vidé par `action.updateField()`.
+ *  5. Contributeurs par `set_contributors` (cf. `setContributors`), une fois le
+ *     maximum enregistré : les ajouts et retraits du formulaire, appliqués à la liste relue.
+ *  6. `timeSpent` et `timeSharing`, hors du schéma d'édition du SDK, passent par
+ *     `action.updateField()`.
+ *  7. « done » avec `complete` : la clôture de l'hôte, en dernier.
  *
  * Conversions et garanties SDK :
- *  - **Dates** : le SDK exige ISO 8601 et throw sinon. On convertit DD/MM/YYYY →
- *    ISO ici (les call-sites passent encore du DD/MM/YYYY via `<DatePickerInput>`).
+ *  - **Dates** : le SDK exige ISO 8601 et throw sinon ; `toIsoOrNull` normalise ici.
  *  - **Champs entiers** (`credits`, `min`, `max`) : le SDK rejette les non-entiers
  *    (1.5 → throw `/entier/i`).
  *  - **Diff atomique** : `save()` est no-op si `action.hasChanges()` est faux.
  *  - **Champs read-only** : `parentId`, `parentType` throw si assignés.
  *  - **Champs create-only** : `mentions`, `timeSpent`, `idParentRoom`, `is_contributor`,
- *    `assign`, `urls` throw si assignés en update (cf. SDK CREATE_ONLY_FIELDS).
+ *    `assign`, `urls` throw si assignés sur `action.data` (cf. SDK CREATE_ONLY_FIELDS).
  *
  * Le call-site (`<ActionEditDialog>`) calcule encore les diffs via `calculateActionDiff`
  * pour éviter d'envoyer au SDK des assignments inutiles. À long terme, on peut
@@ -247,30 +354,56 @@ export const useEditAction = createActionMutation<EditActionParams>({
     const action = await ctx.project.action({ id: params.actionId });
     const updates = params.updates;
 
-    // Assignment direct sur les champs typés du SDK (le proxy `action.data` track
-    // les modifications). Tout est strictement typé grâce à `ActionUpdateFields`.
+    // Statut d'abord, par l'endpoint dédié : le schéma d'édition du SDK ne connaît que
+    // todo | done, et `set_status` peut effacer les dates, réécrites ensuite par `save()`.
+    const completeByHost = updates.status === "done" ? params.complete : undefined;
+    if (updates.status !== undefined && !completeByHost) {
+      await action.updateStatus(updates.status, {
+        ...(params.statusAt !== undefined ? { at: params.statusAt } : {}),
+        ...(ctx.statusSource ? { source: ctx.statusSource } : {}),
+      });
+    }
 
     if (updates.name !== undefined) action.data.name = updates.name;
     if (updates.credits !== undefined) action.data.credits = updates.credits;
-    if (updates.status !== undefined) action.data.status = updates.status;
     if (updates.tags !== undefined) action.data.tags = updates.tags;
-    if (updates["links.contributors"] !== undefined) {
-      // `calculateActionDiff` produit la clé dotée `"links.contributors"`. Le SDK
-      // expose le champ `links` à plat, donc on encapsule l'objet contributors.
-      action.data.links = { contributors: updates["links.contributors"] };
+    if (updates.startDate !== undefined) action.data.startDate = toIsoOrNull(updates.startDate);
+    if (updates.endDate !== undefined) action.data.endDate = toIsoOrNull(updates.endDate);
+    if (updates.milestoneId !== undefined) {
+      action.data.milestone = updates.milestoneId ? { milestoneId: updates.milestoneId } : null;
     }
-    if (updates.startDate !== undefined) {
-      const raw = updates.startDate;
-      action.data.startDate =
-        typeof raw === "string" && raw.trim() ? parseFrenchDateToIso(raw.trim()) : null;
-    }
-    if (updates.endDate !== undefined) {
-      const raw = updates.endDate;
-      action.data.endDate =
-        typeof raw === "string" && raw.trim() ? parseFrenchDateToIso(raw.trim()) : null;
-    }
+    if (updates.importance !== undefined) action.data.importance = updates.importance;
+    if (typeof updates.max === "number") action.data.max = updates.max;
 
     await action.save();
+
+    // Hors du schéma d'édition du SDK : écriture directe par chemin.
+    if (updates.max === null) await clearField(action, "max");
+
+    // Après le maximum : le backend contrôle la liste contre le maximum enregistré.
+    if (updates["links.contributors"] !== undefined) {
+      // La liste relue garde les candidatures arrivées depuis l'ouverture du formulaire.
+      const current = Object.keys(asRecord(asRecord(getServerData(action).links).contributors));
+      const desired = Object.keys(updates["links.contributors"]);
+      const next = params.contributorIdsBefore
+        ? applyContributorChanges(current, desired, params.contributorIdsBefore)
+        : desired;
+      const unchanged = next.length === current.length && next.every((id) => current.includes(id));
+      if (!unchanged) {
+        // `set_contributors` remplace la liste.
+        await setContributors(ctx.api, { action: params.actionId, contributors: next });
+      }
+    }
+
+    // Zéro efface le champ : typé, un 0 serait stocké en chaîne "0".
+    if (updates.timeSpent !== undefined) await writeMinutes(action, "timeSpent", updates.timeSpent);
+    if (updates.timeSharing !== undefined) await action.updateField("timeSharing", updates.timeSharing);
+
+    if (completeByHost) {
+      await (params.statusAt !== undefined
+        ? completeByHost(params.actionId, { at: params.statusAt })
+        : completeByHost(params.actionId));
+    }
   },
   i18n: {
     successKey: "ActionsSection.toasts.actionUpdated.title",
@@ -304,7 +437,8 @@ export interface CreateActionParams {
   name: string;
   credits: number;
   status: ActionStatus;
-  milestoneId: string;
+  /** Jalon de rattachement ; vide ou absent = action sans jalon. */
+  milestoneId?: string;
   tags?: string[];
   /**
    * Liste des **usernames** Cocolight des contributeurs à assigner (collection citoyens).
@@ -313,10 +447,29 @@ export interface CreateActionParams {
    * juste l'auteur courant). Voir `CostumProjectActionRequestNewData.mentions` côté SDK.
    */
   contributorUsernames?: string[];
-  /** Date FR `DD/MM/YYYY` ou `""` — convertie en ISO 8601 avant envoi au SDK. */
+  /** ISO 8601 ; `""` = sans date. */
   startDate?: string;
-  /** Date FR `DD/MM/YYYY` ou `""` — convertie en ISO 8601 avant envoi au SDK. */
+  /** ISO 8601 ; `""` = sans date. */
   endDate?: string;
+  importance?: string;
+  /** Nombre maximum de contributeurs. */
+  max?: number;
+  /** Temps passé en minutes. */
+  timeSpent?: number;
+  timeSharing?: ActionTimeSharing;
+  /** Sous-tâches ajoutées après la création, dans l'ordre. */
+  subtasks?: readonly ActionTask[];
+  /** Utilisateur connecté : auteur des sous-tâches et de leurs coches. */
+  userId?: string;
+  /** Commentaires publiés après la création, dans l'ordre. */
+  comments?: readonly ActionCommentDraft[];
+  /**
+   * Clôture propre à l'hôte (compact : `/costum/compact/done`) : avec « done », l'action est créée
+   * à faire puis close en dernier.
+   */
+  complete?: HostCompleteAction;
+  /** Date de la clôture par l'hôte, en secondes ; absente : maintenant. */
+  statusAt?: number;
 }
 
 /**
@@ -327,6 +480,67 @@ export interface CreateActionParams {
  */
 export interface CreateActionResult {
   actionId: string;
+  /** Sous-tâches non enregistrées ; absent si toutes l'ont été. */
+  subtasksNotSaved?: number;
+  /** Commentaires non publiés ; absent si tous l'ont été. */
+  commentsNotPosted?: readonly ActionCommentDraft[];
+  /** Refus de la clôture de l'hôte (message) ; l'action reste créée, à faire. */
+  notCompleted?: string;
+}
+
+/**
+ * Ajoute les sous-tâches une à une ; un refus arrête les suivantes sans annuler la création.
+ * Renvoie le nombre de sous-tâches non enregistrées.
+ */
+async function pushSubtasks(action: Action, subtasks: readonly ActionTask[], userId: string): Promise<number> {
+  if (!action.id) return subtasks.length;
+  for (const [index, task] of subtasks.entries()) {
+    try {
+      await pushTask(action, task, userId);
+    } catch (error) {
+      console.warn("[useCreateAction] sous-tâche non enregistrée", error);
+      return subtasks.length - index;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Publie les commentaires un à un, comme les sous-tâches : un refus arrête les suivants sans
+ * annuler la création. Renvoie les commentaires non publiés.
+ */
+async function postComments(
+  action: Action,
+  comments: readonly ActionCommentDraft[],
+): Promise<readonly ActionCommentDraft[]> {
+  if (!action.id || comments.length === 0) return comments;
+  // Import différé, par son fichier : la modale d'action ne tire pas le module comment en statique,
+  // et l'entrée complète importée en différé ôterait sa façade à la modale de l'espace.
+  const { buildCommentPayload } = await import("@/modules/comment/lib/commentPayload");
+  for (const [index, comment] of comments.entries()) {
+    try {
+      const imageDocIds = comment.images.map((image) => image.id);
+      const draft = await action.comment(buildCommentPayload({ text: comment.text, mentions: comment.mentions, imageDocIds }, null));
+      await draft.save();
+    } catch (error) {
+      console.warn("[useCreateAction] commentaire non publié", error);
+      return comments.slice(index);
+    }
+  }
+  return [];
+}
+
+/** Clôture de l'hôte après la création : un refus ne l'annule pas. Renvoie le message du refus. */
+async function completeCreated(action: Action, complete: HostCompleteAction, at?: number): Promise<string | null> {
+  const fallback = "Action non terminée";
+  if (!action.id) return fallback;
+  try {
+    await (at !== undefined ? complete(action.id, { at }) : complete(action.id));
+    return null;
+  } catch (error) {
+    console.warn("[useCreateAction] action non terminée", error);
+    return error instanceof Error && error.message ? error.message : fallback;
+  }
 }
 
 /**
@@ -337,8 +551,10 @@ export interface CreateActionResult {
  *  2. `await action.save()` persiste : `parentId` / `parentType` sont injectés automatiquement
  *     depuis l'entité parente, et `action.id` est peuplé via le `content.id` de la réponse
  *     serveur (cf. `Action._add()` SDK).
- *  3. On retourne `action.id` — plus besoin de refetch + parse du cache RQ pour le
- *     résoudre (workaround qui vivait dans `actionIdResolvers.ts`, désormais inutile).
+ *  3. `timeSharing` puis les sous-tâches saisies (`pushSubtasks`) s'écrivent par chemin.
+ *  4. Les commentaires saisis sont publiés sur l'action (`postComments`).
+ *  5. « done » avec `complete` : créée à faire, close par l'hôte en dernier (`completeCreated`).
+ *  6. On retourne `action.id`.
  *
  * Toast et invalidation gérés par `createActionMutation` (factory).
  */
@@ -347,31 +563,7 @@ export const useCreateAction = createActionMutation<CreateActionParams, CreateAc
     if (!ctx.project) {
       throw new ActionContextError("milestone.errors.projectMissing");
     }
-
-    const startDateIso = params.startDate?.trim()
-      ? parseFrenchDateToIso(params.startDate.trim())
-      : null;
-    const endDateIso = params.endDate?.trim()
-      ? parseFrenchDateToIso(params.endDate.trim())
-      : null;
-    const cleanedUsernames = (params.contributorUsernames ?? [])
-      .map((u) => u.trim())
-      .filter((u): u is string => u.length > 0);
-    const cleanedTags = (params.tags ?? []).filter((tag) => tag && tag.length > 0);
-
-    const action = await ctx.project.action({
-      name: params.name,
-      status: params.status,
-      credits: params.credits,
-      milestone: { milestoneId: params.milestoneId },
-      ...(startDateIso ? { startDate: startDateIso } : {}),
-      ...(endDateIso ? { endDate: endDateIso } : {}),
-      ...(cleanedTags.length > 0 ? { tags: cleanedTags } : {}),
-      ...(cleanedUsernames.length > 0 ? { mentions: cleanedUsernames } : {}),
-    });
-    await action.save();
-
-    return { actionId: action.id ?? "" };
+    return createProjectAction(ctx.project, params);
   },
   i18n: {
     successKey: "ActionsSection.toasts.actionCreated.title",
@@ -379,5 +571,55 @@ export const useCreateAction = createActionMutation<CreateActionParams, CreateAc
   },
   getSuccessParams: (params) => ({ name: params.name }),
 });
+
+/**
+ * La création elle-même, sans toast ni invalidation : `useCreateAction` l'enveloppe, et un
+ * appelant qui crée en série (ajout en lot sur un jalon, compact) l'enchaîne et rend compte
+ * une seule fois.
+ */
+export async function createProjectAction(project: Project, params: CreateActionParams): Promise<CreateActionResult> {
+  const startDateIso = toIsoOrNull(params.startDate);
+  const endDateIso = toIsoOrNull(params.endDate);
+  const milestoneId = params.milestoneId?.trim() ?? "";
+  const importance = params.importance?.trim() ?? "";
+  const cleanedUsernames = (params.contributorUsernames ?? [])
+    .map((u) => u.trim())
+    .filter((u): u is string => u.length > 0);
+  const cleanedTags = (params.tags ?? []).filter((tag) => tag && tag.length > 0);
+  const completeByHost = params.status === "done" ? params.complete : undefined;
+
+  const action = await project.action({
+    name: params.name,
+    status: completeByHost ? "todo" : params.status,
+    credits: params.credits,
+    ...(milestoneId ? { milestone: { milestoneId } } : {}),
+    ...(startDateIso ? { startDate: startDateIso } : {}),
+    ...(endDateIso ? { endDate: endDateIso } : {}),
+    ...(cleanedTags.length > 0 ? { tags: cleanedTags } : {}),
+    ...(cleanedUsernames.length > 0 ? { mentions: cleanedUsernames } : {}),
+    ...(importance ? { importance } : {}),
+    ...(typeof params.max === "number" ? { max: params.max } : {}),
+    ...(typeof params.timeSpent === "number" ? { timeSpent: params.timeSpent } : {}),
+  });
+  await action.save();
+
+  // `timeSharing` n'est pas dans le schéma de création : écrit après, par chemin.
+  if (params.timeSharing && action.id) {
+    await action.updateField("timeSharing", params.timeSharing);
+  }
+
+  // `tasks` n'est pas dans le schéma de création : ajout par chemin.
+  const subtasksNotSaved = await pushSubtasks(action, params.subtasks ?? [], params.userId ?? "");
+  const commentsNotPosted = await postComments(action, params.comments ?? []);
+  // En dernier : la clôture de l'hôte lit le temps déclaré, sous-tâches cochées comprises.
+  const notCompleted = completeByHost ? await completeCreated(action, completeByHost, params.statusAt) : null;
+
+  return {
+    actionId: action.id ?? "",
+    ...(subtasksNotSaved > 0 ? { subtasksNotSaved } : {}),
+    ...(commentsNotPosted.length > 0 ? { commentsNotPosted } : {}),
+    ...(notCompleted ? { notCompleted } : {}),
+  };
+}
 
 export { ActionContextError };

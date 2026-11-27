@@ -71,6 +71,7 @@ describe("registre prop-descriptions ⇄ schéma (garde-fou)", () => {
     "section:featured-carousel": 5,
     "section:agenda": 15,
     "section:cardCountCT": 4,
+    "section:compactDashboard": 6,
     "section:content": 1,
     "section:cookieConsent": 7,
     "section:data-observatory": 13,

@@ -286,3 +286,70 @@ describe("calculateCagnottePermissions — porteur sans entité", () => {
     expect(perms.canContributeReason).toBe("User not connected");
   });
 });
+
+describe("calculateCagnottePermissions — création et réglages d'action dans un projet", () => {
+  function makeProjectEntity(roles: { admin?: boolean; contributor?: boolean }): EntityTypes {
+    return {
+      getEntityType: () => "projects",
+      isAdmin: () => roles.admin ?? false,
+      isContributor: () => roles.contributor ?? false,
+    } as unknown as EntityTypes;
+  }
+
+  it("un membre du projet crée une action, sans jalon requis", () => {
+    const perms = calculateCagnottePermissions(makeProjectEntity({ contributor: true }), makeMe("u1"));
+    expect(perms.canCreateActionInProject).toBe(true);
+    expect(perms.canCreateAction(null)).toBe(false);
+    expect(perms.canEditActionCredits).toBe(false);
+    expect(perms.canEditActionMax).toBe(false);
+  });
+
+  it("l'admin du projet fixe récompense et maximum", () => {
+    const perms = calculateCagnottePermissions(makeProjectEntity({ admin: true }), makeMe("u1"));
+    expect(perms.canCreateActionInProject).toBe(true);
+    expect(perms.canEditActionCredits).toBe(true);
+    expect(perms.canEditActionMax).toBe(true);
+  });
+
+  it("un non-membre ne crée rien, et un visiteur non connecté non plus", () => {
+    expect(calculateCagnottePermissions(makeProjectEntity({}), makeMe("u1")).canCreateActionInProject).toBe(false);
+    expect(calculateCagnottePermissions(makeProjectEntity({ admin: true }), null).canCreateActionInProject).toBe(false);
+  });
+});
+
+describe("calculateCagnottePermissions — candidatures", () => {
+  const perms = calculateCagnottePermissions(makeOrgEntity(false), makeMe("u1"));
+  const open = { status: "todo" as const, contributorIds: ["u2"] };
+
+  it("candidater : connecté, action à faire, pas déjà contributeur", () => {
+    expect(perms.canCandidateAction(open)).toBe(true);
+    expect(perms.canCandidateAction({ ...open, contributorIds: ["u1"] })).toBe(false);
+    expect(perms.canCandidateAction({ ...open, status: "done" })).toBe(false);
+    expect(calculateCagnottePermissions(makeOrgEntity(false), null).canCandidateAction(open)).toBe(false);
+  });
+
+  it("le maximum atteint ferme les candidatures ; sans maximum, pas de limite", () => {
+    expect(perms.canCandidateAction({ ...open, max: 1 })).toBe(false);
+    expect(perms.canCandidateAction({ ...open, max: 2 })).toBe(true);
+    expect(perms.canCandidateAction({ ...open, max: null })).toBe(true);
+  });
+
+  it("se retirer : contributeur d'une action à faire seulement", () => {
+    expect(perms.canLeaveAction({ ...open, contributorIds: ["u1", "u2"] })).toBe(true);
+    expect(perms.canLeaveAction(open)).toBe(false);
+    expect(perms.canLeaveAction({ status: "done", contributorIds: ["u1"] })).toBe(false);
+    expect(perms.canLeaveAction(null)).toBe(false);
+  });
+
+  it("gérer les autres contributeurs : l'auteur ou un admin ; action terminée : l'admin seul", () => {
+    const admin = calculateCagnottePermissions(makeOrgEntity(true), makeMe("u1"));
+
+    expect(perms.canManageActionContributors({ ...open, authorId: "u1" })).toBe(true);
+    // Contributeur assigné sans être l'auteur : il se retire, il n'écarte pas les autres.
+    expect(perms.canManageActionContributors({ ...open, contributorIds: ["u1", "u2"], authorId: "u2" })).toBe(false);
+    expect(perms.canManageActionContributors({ ...open, status: "done", authorId: "u1" })).toBe(false);
+    expect(admin.canManageActionContributors(open)).toBe(true);
+    expect(admin.canManageActionContributors({ ...open, status: "done" })).toBe(true);
+    expect(perms.canManageActionContributors(null)).toBe(false);
+  });
+});

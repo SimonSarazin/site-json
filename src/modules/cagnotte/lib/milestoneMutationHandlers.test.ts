@@ -11,6 +11,7 @@ import {
   closeMilestoneWithSync,
   deleteMilestoneWithSync,
   editMilestoneWithSync,
+  editProjectMilestone,
   getApiErrorMessage,
   restoreMilestoneWithSync,
 } from "./milestoneMutationHandlers";
@@ -963,5 +964,38 @@ describe("editMilestoneWithSync — description écrite sur la dépense (H22)", 
       index: 0,
       fields: { name: "Palier", description: "Description saisie", status: "open" },
     });
+  });
+});
+
+describe("editProjectMilestone — projet sans réponse AAP", () => {
+  function projectApi(milestones: unknown) {
+    const projectEntity = { id: "project1", serverData: { oceco: { milestones } } };
+    return { api: { project: vi.fn().mockResolvedValue(projectEntity) } as unknown as Api, projectEntity };
+  }
+
+  const INPUT = { projectId: "project1", milestoneId: "m2", name: "Jalon 2", description: "Desc", status: "open" as const };
+
+  it("écrit seulement oceco.milestones, à l'index relu sur le projet", async () => {
+    const { api, projectEntity } = projectApi([{ milestoneId: "m1" }, { milestoneId: "m2" }]);
+
+    await editProjectMilestone({ source: api, ...INPUT });
+
+    expect(mockUpdateProjectMilestoneFields).toHaveBeenCalledWith({
+      project: projectEntity,
+      index: 1,
+      fields: { name: "Jalon 2", description: "Desc", status: "open" },
+    });
+    expect(mockUpdateAnswerDepenseFields).not.toHaveBeenCalled();
+  });
+
+  it("refuse un jalon absent du projet", async () => {
+    const { api } = projectApi([{ milestoneId: "m1" }]);
+    await expect(editProjectMilestone({ source: api, ...INPUT })).rejects.toThrow();
+    expect(mockUpdateProjectMilestoneFields).not.toHaveBeenCalled();
+  });
+
+  it("refuse des jalons stockés en objet (index non fiable)", async () => {
+    const { api } = projectApi({ 0: { milestoneId: "m2" } });
+    await expect(editProjectMilestone({ source: api, ...INPUT })).rejects.toThrow();
   });
 });

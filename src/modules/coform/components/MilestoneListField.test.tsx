@@ -166,6 +166,7 @@ describe("MilestoneListField", () => {
       canDeleteMilestone: () => false,
       canCreateAction: () => false,
       canCandidateAction: () => false,
+      canLeaveAction: () => false,
       canMarkActionDone: () => false,
       canEditAction: () => false,
       canDeleteAction: () => false,
