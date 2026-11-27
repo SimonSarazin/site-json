@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useMutationWithToast } from "@/hooks/useMutationWithToast";
@@ -19,6 +20,16 @@ const WINDOW_DAYS = 120;
 const okOrNull = okRecord;
 
 const rows = records;
+
+/**
+ * Journal d'une pastille en échec : une ligne par erreur, quand elle survient — pas à chaque
+ * rendu du tableau de bord (filtre, repli…), ce que ferait un `console.error` dans le rendu.
+ */
+function useLogWidgetError(key: CompactHeaderWidget, error: Error | null) {
+  useEffect(() => {
+    if (error) console.error(`[compact] pastille ${key} :`, error);
+  }, [key, error]);
+}
 
 /** Pastilles d'en-tête, dans l'ordre d'affichage (clés de `CompactHeaderData["errors"]`). */
 const HEADER_WIDGETS: readonly CompactHeaderWidget[] = ["promises", "payables", "toTest", "today", "rendezVous"];
@@ -161,14 +172,16 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
 
   // Le legacy masque une pastille en échec ; ici on le signale, sinon une
   // requête cassée (schéma, droits…) passe pour une pastille vide.
+  useLogWidgetError("promises", promises.error);
+  useLogWidgetError("payables", payables.error);
+  useLogWidgetError("toTest", toTest.error);
+  useLogWidgetError("today", today.error);
+  useLogWidgetError("rendezVous", rendezVous.error);
   const errors: CompactHeaderData["errors"] = {};
   const all: Record<CompactHeaderWidget, { error: Error | null }> = { promises, payables, toTest, today, rendezVous };
   for (const key of HEADER_WIDGETS) {
-    const query = all[key];
-    if (query.error) {
-      errors[key] = query.error.message;
-      console.error(`[compact] pastille ${key} :`, query.error);
-    }
+    const error = all[key].error;
+    if (error) errors[key] = error.message;
   }
 
   return {
