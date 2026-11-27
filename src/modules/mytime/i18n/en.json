@@ -228,5 +228,9 @@
     "signedIn": "Signed in",
     "logout": "Log out"
   },
-  "favorite": "Favorite"
+  "favorite": "Favorite",
+  "confirm": {
+    "irreversible": "Deleting can't be undone.",
+    "cancel": "Cancel"
+  }
 }

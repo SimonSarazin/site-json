@@ -30,6 +30,8 @@ export default function MyTimeSection({ id, props }: MyTimeSectionWrapperProps) 
   return (
     <section
       id={id}
+      // Seule conversion du module : les types React ne connaissent pas les propriétés CSS
+      // personnalisées (`--…`), qui sont pourtant des valeurs de style valides.
       style={{ "--mytime-offset": `${headerPx}px` } as CSSProperties}
       className={cn("mytime min-h-[calc(100dvh-var(--mytime-offset))]", "[&_button:not(:disabled)]:cursor-pointer", props?.className)}
     >

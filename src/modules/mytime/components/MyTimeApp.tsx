@@ -402,11 +402,13 @@ function ContextPicker() {
         host &&
         createPortal(<button type="button" tabIndex={-1} aria-label={t("header.close")} onClick={close} className="mt-scrim fixed inset-0 z-[45] cursor-default" />, host)}
 
+      {/* Centré sous l'en-tête plutôt qu'accroché au bouton, que l'engrenage décale vers la
+          gauche. `fixed` se place ici dans la boîte de l'en-tête (son flou la rend conteneur). */}
       {open && (
         <div
           role="dialog"
           aria-label={t("header.context")}
-          className="mt-sheet absolute right-0 z-50 mt-2 flex max-h-[min(72vh,36rem)] w-[min(22rem,calc(100vw-2rem))] origin-top-right flex-col overflow-hidden rounded-3xl motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:slide-in-from-top-1"
+          className="mt-sheet fixed inset-x-4 top-full z-50 mx-auto flex max-h-[min(72vh,36rem)] max-w-[22rem] origin-top flex-col overflow-hidden rounded-3xl motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:slide-in-from-top-1"
         >
           <div className="flex items-center justify-between pb-1 pl-4 pr-2 pt-2">
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{t("header.context")}</p>

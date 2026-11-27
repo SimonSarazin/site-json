@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Loader2, Star } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/hooks/useT";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { formatDuration, parseDuration } from "../lib/format";
 
@@ -166,7 +167,7 @@ export function DurationEdit({ minutes, onCommit, className }: { minutes: number
   };
 
   return editing ? (
-    <input
+    <Input
       ref={input}
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
@@ -177,7 +178,7 @@ export function DurationEdit({ minutes, onCommit, className }: { minutes: number
       }}
       placeholder={t("track.durationPlaceholder")}
       aria-label={t("track.editDuration")}
-      className={cn("mt-elevated w-24 rounded-md px-1.5 py-0.5 font-mono outline-none focus:ring-2 focus:ring-primary", className)}
+      className={cn("mt-elevated h-7 w-24 rounded-md border-0 px-1.5 py-0.5 font-mono text-xs shadow-none md:text-xs", className)}
     />
   ) : (
     <button

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useLocalization } from "@/hooks/useLocalization";
 import { useT } from "@/hooks/useT";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { useMyActions, useMyPeriod } from "../hooks/useMyTime";
@@ -86,13 +87,13 @@ function Field({ label, value, onChange, rows, mono, placeholder }: { label: str
   return (
     <label className="block">
       <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
-      <textarea
+      <Textarea
         value={value}
         onChange={(e) => onChange(e.target.value)}
         // Grandit avec la liste (une ligne par action ou sous-tâche), plafonnée.
         rows={Math.min(Math.max(rows, value.split("\n").length + 1), 16)}
         placeholder={placeholder}
-        className={cn("mt-glass mt-1.5 w-full resize-none rounded-2xl p-3 text-sm outline-none focus:border-primary", mono && "font-mono text-xs leading-relaxed")}
+        className={cn("mt-glass mt-1.5 field-sizing-fixed resize-none rounded-2xl p-3 text-sm shadow-none md:text-sm", mono && "font-mono text-xs leading-relaxed md:text-xs")}
       />
     </label>
   );

@@ -3,12 +3,14 @@
  * (sous-actions dépliables, durée modifiable, clôture par compact/done) et
  * les actions terminées aujourd'hui.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, CalendarClock, Check, ChevronRight, Clock, Plus, Trash2 } from "lucide-react";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useLocalization } from "@/hooks/useLocalization";
 import { useT } from "@/hooks/useT";
+import { lazy } from "vite-preload";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useActionTasks, useCreateAction, useDeleteAction, useEditAction } from "@/modules/cagnotte/actions/mutations";
 import { useProjectEntity } from "@/modules/cagnotte/hooks/useProjectEntity";
@@ -26,6 +28,9 @@ import { latestPlacements, placementLabel } from "../lib/slots";
 import { inScope, inSelection } from "../lib/selection";
 import type { MyTimeAction, MyTimeSlotTarget, MyTimeTask } from "../types";
 import { ActionCardSkeleton, DurationEdit, SectionTitle, Shimmer } from "./parts";
+
+// Chargée à la première suppression demandée : rien à télécharger tant qu'on ne supprime pas.
+const ConfirmDialog = lazy(() => import("./ConfirmDialog"));
 
 export default function TrackScreen() {
   const t = useT("modules/mytime");
@@ -159,7 +164,7 @@ function NewActionForm() {
       }}
       className="mt-glass flex items-center gap-2 rounded-2xl p-2"
     >
-      <input
+      <Input
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder={
@@ -170,7 +175,8 @@ function NewActionForm() {
               : t("track.newActionNoProject")
         }
         disabled={!isProject}
-        className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
+        aria-label={t("track.newAction")}
+        className="h-10 min-w-0 flex-1 rounded-xl border-0 bg-transparent px-3 text-sm shadow-none dark:bg-transparent"
       />
       <button type="submit" disabled={disabled || !name.trim()} aria-label={t("track.add")} className="mt-gradient mt-glow grid size-9 shrink-0 place-items-center rounded-xl transition-transform active:scale-95 disabled:opacity-50">
         <Plus className="size-4" strokeWidth={3} />
@@ -194,6 +200,8 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
   // Repliée par défaut : la liste se lit d'un coup d'œil, les sous-tâches s'ouvrent à la demande.
   const [open, setOpen] = useState(false);
   const [subtask, setSubtask] = useState("");
+  // Suppression en attente de confirmation (l'action ou l'une de ses sous-actions).
+  const [confirm, setConfirm] = useState<{ title: string; run: () => void } | null>(null);
   const writes = useActionWrites(action);
   const complete = useCompleteMyAction(org?.id ?? null, orgs.map((o) => o.id));
   const userId = me?.id ?? "";
@@ -242,7 +250,12 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
         {writes.ready && (
           <button
             type="button"
-            onClick={() => window.confirm(t("track.deleteConfirm", undefined, { name: action.name })) && writes.remove.mutate({ actionId: action.actionId, name: action.name })}
+            onClick={() =>
+              setConfirm({
+                title: t("track.deleteConfirm", undefined, { name: action.name }),
+                run: () => writes.remove.mutate({ actionId: action.actionId, name: action.name }),
+              })
+            }
             aria-label={t("track.delete")}
             title={t("track.delete")}
             className="grid size-10 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-destructive/20 hover:text-destructive"
@@ -268,8 +281,10 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
               onToggle={() => writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "toggle", taskId: task.taskId, checked: !task.checked } })}
               onMinutes={(minutes) => writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "edit", taskId: task.taskId, minutes } })}
               onRemove={() =>
-                window.confirm(t("track.deleteTaskConfirm", undefined, { name: task.name })) &&
-                writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "remove", taskId: task.taskId } })
+                setConfirm({
+                  title: t("track.deleteTaskConfirm", undefined, { name: task.name }),
+                  run: () => writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "remove", taskId: task.taskId } }),
+                })
               }
             />
           ))}
@@ -283,16 +298,28 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
               }}
               className="flex items-center gap-2 pl-6"
             >
-              <input
+              <Input
                 value={subtask}
                 onChange={(e) => setSubtask(e.target.value)}
                 placeholder={t("track.addSubtask")}
                 aria-label={t("track.addSubtask")}
-                className="min-w-0 flex-1 bg-transparent py-1 text-xs outline-none placeholder:text-muted-foreground"
+                className="h-8 min-w-0 flex-1 rounded-lg border-0 bg-transparent px-2 text-xs shadow-none md:text-xs dark:bg-transparent"
               />
             </form>
           )}
         </div>
+      )}
+      {confirm && (
+        <Suspense fallback={null}>
+          <ConfirmDialog
+            title={confirm.title}
+            onConfirm={() => {
+              confirm.run();
+              setConfirm(null);
+            }}
+            onClose={() => setConfirm(null)}
+          />
+        </Suspense>
       )}
     </div>
   );

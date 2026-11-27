@@ -35,6 +35,7 @@
 | Module observatoire (dashboard déclaratif) | [Module Observatoire](27-module-observatoire.md) |
 | Module admin (back-office /admin config-driven) | [Module Admin](30-module-admin.md) |
 | Module comment (discussions génériques, toutes entités) | [Module Comment](38-module-comment.md) — fil, panneau « Discussions », non-lus, temps réel et parcours clavier |
+| Module MyTime (temps, actions et scrum de l'utilisateur, app mobile installable) | [Module MyTime](39-module-mytime.md) — sélection organisation/projet/jalon, panneau d'horaire, favoris, test sur téléphone |
 | Panneau d'administration (live edit) | [Admin Panel](24-admin-panel.md) |
 | Assistant de configuration | [Assistant Config](26-assistant-config.md) |
 | Système de visibilité | [Visibility System](19-visibility-system.md) |

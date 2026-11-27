@@ -228,5 +228,9 @@
     "signedIn": "Connecté",
     "logout": "Se déconnecter"
   },
-  "favorite": "Favori"
+  "favorite": "Favori",
+  "confirm": {
+    "irreversible": "La suppression est définitive.",
+    "cancel": "Annuler"
+  }
 }
