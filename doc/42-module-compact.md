@@ -146,8 +146,8 @@ Sans `actionEditor.enabled`, la section est **en lecture seule** : aucune modale
 
 Options :
 
-- `fields` : champs de la fiche (`ACTION_EDITOR_FIELD_VALUES` de `schema.ts`) ; défaut
-  `["milestone", "dates", "contributors"]`. Avec `status`, la case d'une action à sous-tâches ouvre
+- `fields` : champs de la fiche (`ACTION_EDITOR_FIELDS` de `cagnotte/schema.ts`, seule liste, que
+  reprennent les deux schémas de config) ; défaut `["milestone", "dates", "contributors"]`. Avec `status`, la case d'une action à sous-tâches ouvre
   « Avancement », dont le statut « Terminé » clôt l'action.
 - `closingGuard` : « À tester » et « Terminé » exigent échéance et temps déclaré, comme la fiche legacy.
 - Le menu d'une plage tracée (créer, assigner) n'existe qu'avec `actionEditor`, et pas sur « Ma

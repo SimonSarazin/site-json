@@ -14,6 +14,7 @@
  */
 
 import type { Action, ActionStatus } from "@communecter/cocolight-api-client";
+import { ACTION_EDITOR_FIELDS } from "./schema";
 
 /**
  * Sous-ensemble explicite des statuts SDK (`ActionStatus` = 8 valeurs) que le form
@@ -52,25 +53,8 @@ export const ACTION_MAX_TAGS = 30;
 /** Priorités d'une action, de la plus basse à la plus haute. */
 export const ACTION_IMPORTANCES = ["low", "medium", "urgent"] as const;
 
-/**
- * Champs facultatifs de la modale d'action, choisis par l'hôte — même vocabulaire que la config
- * (`actionEditor.fields` de compact, `cagnotteModuleConfig.actionFields` de l'AAC et de la
- * cagnotte). Le titre et la récompense sont toujours affichés.
- */
-export const ACTION_EDITOR_FIELDS = [
-  "milestone",
-  "dates",
-  "status",
-  "importance",
-  "tags",
-  "contributors",
-  "max",
-  "timeSpent",
-  "subtasks",
-  "candidatures",
-  "captures",
-  "comments",
-] as const;
+// Liste dans `schema.ts` : `site-schema` (tiré par les headers) la lit sans embarquer ce fichier.
+export { ACTION_EDITOR_FIELDS };
 
 export type ActionEditorField = (typeof ACTION_EDITOR_FIELDS)[number];
 

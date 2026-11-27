@@ -1,21 +1,5 @@
 import { z } from "zod";
-import type { ActionEditorField } from "@/modules/cagnotte/types";
-
-/** Champs de la modale d'action (cf. `ACTION_EDITOR_FIELDS`, cagnotte). */
-export const ACTION_EDITOR_FIELD_VALUES = [
-  "milestone",
-  "dates",
-  "status",
-  "importance",
-  "tags",
-  "contributors",
-  "max",
-  "timeSpent",
-  "subtasks",
-  "candidatures",
-  "captures",
-  "comments",
-] as const satisfies readonly ActionEditorField[];
+import { ACTION_EDITOR_FIELDS } from "@/modules/cagnotte/schema";
 
 /**
  * Section `compactDashboard` : tableau de bord de pilotage de l'entité du site
@@ -40,7 +24,7 @@ export const CompactDashboardSectionSchema = z.object({
           /** Création et édition des jalons dans le panneau Jalons. */
           milestones: z.boolean().optional(),
           /** Champs de la fiche d'action ; défaut `["milestone", "dates", "contributors"]`. */
-          fields: z.array(z.enum(ACTION_EDITOR_FIELD_VALUES)).optional(),
+          fields: z.array(z.enum(ACTION_EDITOR_FIELDS)).optional(),
           /** « À tester » et « Terminé » exigent échéance et temps déclaré (fiche legacy) ; défaut non. */
           closingGuard: z.boolean().optional(),
         })
