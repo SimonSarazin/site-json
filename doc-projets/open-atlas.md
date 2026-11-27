@@ -10,15 +10,12 @@
 > [Module Profil](../doc/08-module-profil.md) · [Module Compact](../doc/42-module-compact.md) · dossier voisin [Fédération des CAE](federation-des-cae.md)
 > (même gabarit, AAC en service). Mémoire : `[[project-open-atlas]]`.
 
-Dernière mise à jour : **2026-11-05** (fiche des projets : un bloc « Indicateurs d'impact » réel dans
-l'aside de « La fiche », §10 — commité sur `aac-dev` le 06/11, non poussé). Précédent : **2026-10-23** (suites de la revue de la MR `aac-dev`, commitées et poussées : statut
-« terminée » lu sans tenir compte de la casse, date des actions dans la langue active, §10. Le
-formulaire de contact n'a toujours **pas de destinataire** tant que `costum.contactMail` n'est pas
-renseigné, cf. §13).
 Dernière mise à jour : **2026-11-24** (page `/compact` — tableau de bord de pilotage des membres,
 section `compactDashboard` — en revue dans la MR `compact-dev` → `main` : elle dépend de backends
 legacy hors dépôt, **à vérifier en PROD avant de déployer**, §9, §12. Le formulaire de contact n'a
 toujours **pas de destinataire** tant que `costum.contactMail` n'est pas renseigné, cf. §13).
+Précédent : **2026-11-05** (fiche des projets : un bloc « Indicateurs d'impact » réel dans l'aside de
+« La fiche », §10).
 
 ---
 
