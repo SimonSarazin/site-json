@@ -1,14 +1,9 @@
 import type { CompactAction, CompactFinance, CompactFinanceMilestone, CompactFinancer } from "../types";
-import { isRecord, records } from "./apiResponse";
+import { isRecord, records, toNumber, toText } from "./apiResponse";
 import { parseMongoDate } from "./compactHeader";
 
 type Raw = Record<string, unknown>;
 
-const num = (v: unknown) => {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : 0;
-};
-const str = (v: unknown) => (v == null ? "" : String(v));
 const rows = records;
 
 /** Part en pourcentage, bornée à 0–100 ; 0 sans total. */
@@ -18,28 +13,28 @@ export function percent(part: number, whole: number): number {
 
 /** Un jalon clôturé ne se finance plus : le modal ne le liste pas (règle du legacy). */
 function isClosed(m: Raw): boolean {
-  return ["close", "closed"].includes(str(m.status || "open").toLowerCase());
+  return ["close", "closed"].includes(toText(m.status || "open").toLowerCase());
 }
 
 function toFinancer(f: Raw): CompactFinancer {
-  const engaged = num(f.engaged);
-  const paid = num(f.paid);
+  const engaged = toNumber(f.engaged);
+  const paid = toNumber(f.paid);
   return {
-    id: str(f.id),
-    name: str(f.name),
+    id: toText(f.id),
+    name: toText(f.name),
     engaged,
     paid,
-    remaining: f.remaining != null ? num(f.remaining) : Math.max(engaged - paid, 0),
+    remaining: f.remaining != null ? toNumber(f.remaining) : Math.max(engaged - paid, 0),
     logs: rows(f.logs).map((l) => ({
-      amount: num(l.amount),
+      amount: toNumber(l.amount),
       date: parseMongoDate(l.date)?.toISOString() ?? null,
       validated: l.confirmation === "validated",
     })),
     canPay: f.canPay === true,
     target: {
-      answerId: str(f.answerId),
-      depenseKey: str(f.depenseKey),
-      finkey: str(f.finkey),
+      answerId: toText(f.answerId),
+      depenseKey: toText(f.depenseKey),
+      finkey: toText(f.finkey),
       finIndex: toFinIndex(f.finIndex),
     },
   };
@@ -61,31 +56,31 @@ export function toFinance(raw: Raw): CompactFinance {
   const all = rows(raw.milestonesFinancement);
   const open = all.filter((m) => !isClosed(m));
   const milestones: CompactFinanceMilestone[] = open.map((m) => {
-    const target = num(m.target);
-    const raised = num(m.raised);
+    const target = toNumber(m.target);
+    const raised = toNumber(m.raised);
     return {
-      id: str(m.milestoneId),
-      name: str(m.name),
+      id: toText(m.milestoneId),
+      name: toText(m.name),
       target,
       raised,
-      paid: num(m.paid),
-      spent: num(m.spent),
+      paid: toNumber(m.paid),
+      spent: toNumber(m.spent),
       reached: target > 0 && raised >= target,
       financers: rows(m.financers).map(toFinancer),
-      answerId: str(m.answerId),
+      answerId: toText(m.answerId),
     };
   });
   return {
-    name: str(raw.name),
-    financed: num(pay.totalFinancement),
-    budget: num(pay.totalDepense),
-    received: num(pay.totalPaid),
-    spent: num(pay.totalSpent),
+    name: toText(raw.name),
+    financed: toNumber(pay.totalFinancement),
+    budget: toNumber(pay.totalDepense),
+    received: toNumber(pay.totalPaid),
+    spent: toNumber(pay.totalSpent),
     milestones,
     closedCount: all.length - open.length,
-    financeActive: str(raw.answerId) !== "" || all.some((m) => str(m.answerId) !== ""),
+    financeActive: toText(raw.answerId) !== "" || all.some((m) => toText(m.answerId) !== ""),
     identities: rows(raw.financerIdentities)
-      .map((i) => ({ id: str(i.id), name: str(i.name) }))
+      .map((i) => ({ id: toText(i.id), name: toText(i.name) }))
       .filter((i) => i.id !== ""),
   };
 }

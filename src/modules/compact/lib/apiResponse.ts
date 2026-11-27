@@ -30,6 +30,25 @@ export function textField(value: unknown, key: string): string | undefined {
   return typeof v === "string" ? v : undefined;
 }
 
+/** Nombre fini (nombre ou texte numérique), sinon 0. */
+export function toNumber(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Texte tel quel, nombre fini écrit en texte ; tout le reste (`null`, objet, booléen) vaut `""`. */
+export function toText(value: unknown): string {
+  if (typeof value === "string") return value;
+  return typeof value === "number" && Number.isFinite(value) ? String(value) : "";
+}
+
+/** Horodatage numérique non nul ; `null` si absent, vide, illisible ou à 0. */
+export function toTimestamp(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n !== 0 ? n : null;
+}
+
 /**
  * Message d'un refus : `msg` (opérations AAP, listes) ou `error` (écritures
  * compact), le premier texte non vide ; sinon `fallback`.

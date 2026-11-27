@@ -6,7 +6,7 @@ import { toDay } from "../lib/compactDay";
 import { toFinIndex } from "../lib/compactFinance";
 import { toPayoutSheet, type PayoutSheet } from "../lib/compactPayables";
 import { toSlots } from "../lib/dayGrid";
-import { aapRecord, field, okRecord, records, refusal, settle, textField } from "../lib/apiResponse";
+import { aapRecord, field, okRecord, records, refusal, settle, textField, toNumber, toText } from "../lib/apiResponse";
 import { compactContextType } from "../lib/compactContext";
 import { invalidateActionWrite } from "../lib/invalidateAction";
 import { dayBounds, toRendezVous } from "../lib/compactHeader";
@@ -18,7 +18,6 @@ const WINDOW_DAYS = 120;
 /** `{result:false}` ⇒ pas de pastille : le legacy la masque, on fait pareil (null). */
 const okOrNull = okRecord;
 
-const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const rows = records;
 
 /** Pastilles d'en-tête, dans l'ordre d'affichage (clés de `CompactHeaderData["errors"]`). */
@@ -43,26 +42,26 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
           const res = okOrNull(await api!.endpointApi.getMyPromises(scope));
           if (!res) return null;
           return {
-            totalRemaining: num(res.totalRemaining),
-            totalEngaged: num(res.totalEngaged),
-            totalPaid: num(res.totalPaid),
+            totalRemaining: toNumber(res.totalRemaining),
+            totalEngaged: toNumber(res.totalEngaged),
+            totalPaid: toNumber(res.totalPaid),
             items: rows(res.promises).map((p): CompactPromise => ({
-              answerId: String(p.answerId ?? ""),
-              financerId: String(p.financerId ?? ""),
+              answerId: toText(p.answerId),
+              financerId: toText(p.financerId),
               target: {
-                answerId: String(p.answerId ?? ""),
-                depenseKey: String(p.depenseKey ?? ""),
-                finkey: String(p.finkey ?? ""),
+                answerId: toText(p.answerId),
+                depenseKey: toText(p.depenseKey),
+                finkey: toText(p.finkey),
                 finIndex: toFinIndex(p.finIndex),
               },
-              projectId: String(p.projectId ?? ""),
-              projectName: String(p.projectName ?? ""),
-              financerName: String(p.financerName ?? ""),
-              poste: String(p.poste ?? ""),
-              engaged: num(p.engaged),
-              paid: num(p.paid),
-              pending: num(p.pending),
-              remaining: num(p.remaining),
+              projectId: toText(p.projectId),
+              projectName: toText(p.projectName),
+              financerName: toText(p.financerName),
+              poste: toText(p.poste),
+              engaged: toNumber(p.engaged),
+              paid: toNumber(p.paid),
+              pending: toNumber(p.pending),
+              remaining: toNumber(p.remaining),
             })),
           };
         },
@@ -75,28 +74,28 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
           const res = okOrNull(await api!.endpointApi.getMyPayables({ days: WINDOW_DAYS, ...scope }));
           if (!res) return null;
           return {
-            totalRemaining: num(res.totalRemaining),
-            totalCredits: num(res.totalCredits),
-            totalPaid: num(res.totalPaid),
-            count: num(res.count),
-            days: num(res.days) || WINDOW_DAYS,
+            totalRemaining: toNumber(res.totalRemaining),
+            totalCredits: toNumber(res.totalCredits),
+            totalPaid: toNumber(res.totalPaid),
+            count: toNumber(res.count),
+            days: toNumber(res.days) || WINDOW_DAYS,
             items: rows(res.payables).map((p): CompactPayable => ({
-              actionId: String(p.actionId ?? ""),
-              actionName: String(p.actionName ?? ""),
-              projectId: String(p.projectId ?? ""),
-              projectName: String(p.projectName ?? ""),
-              milestoneId: String(p.milestoneId ?? ""),
-              milestoneName: String(p.milestoneName ?? ""),
+              actionId: toText(p.actionId),
+              actionName: toText(p.actionName),
+              projectId: toText(p.projectId),
+              projectName: toText(p.projectName),
+              milestoneId: toText(p.milestoneId),
+              milestoneName: toText(p.milestoneName),
               doneAt: Number.isFinite(Number(p.doneAt)) && p.doneAt !== null ? Number(p.doneAt) : null,
-              credits: num(p.credits),
-              paid: num(p.paid),
-              pending: num(p.pending),
-              remaining: num(p.remaining),
+              credits: toNumber(p.credits),
+              paid: toNumber(p.paid),
+              pending: toNumber(p.pending),
+              remaining: toNumber(p.remaining),
               contributors: rows(p.contributors).map((c) => ({
-                id: String(c.id ?? ""),
-                name: String(c.name ?? ""),
-                due: num(c.due),
-                paid: num(c.paid),
+                id: toText(c.id),
+                name: toText(c.name),
+                due: toNumber(c.due),
+                paid: toNumber(c.paid),
               })),
             })),
           };
@@ -110,18 +109,18 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
           const res = okOrNull(await api!.endpointApi.getToTestActions({ days: WINDOW_DAYS, ...scope }));
           if (!res) return null;
           return {
-            count: num(res.count),
-            days: num(res.days) || WINDOW_DAYS,
+            count: toNumber(res.count),
+            days: toNumber(res.days) || WINDOW_DAYS,
             items: rows(res.actions).map((a): CompactToTest => ({
-              actionId: String(a.actionId ?? ""),
-              name: String(a.name ?? ""),
-              projectId: String(a.projectId ?? ""),
-              parentType: String(a.projectType ?? "") || "projects",
-              projectName: String(a.projectName ?? ""),
-              milestoneName: String(a.milestoneName ?? ""),
-              minutes: num(a.minutes),
-              declaredBy: String(a.declaredBy ?? ""),
-              waitingSince: num(a.waitingSince),
+              actionId: toText(a.actionId),
+              name: toText(a.name),
+              projectId: toText(a.projectId),
+              parentType: toText(a.projectType) || "projects",
+              projectName: toText(a.projectName),
+              milestoneName: toText(a.milestoneName),
+              minutes: toNumber(a.minutes),
+              declaredBy: toText(a.declaredBy),
+              waitingSince: toNumber(a.waitingSince),
             })),
           };
         },
@@ -134,14 +133,14 @@ export function useCompactHeader(scopeProjectId: string | null): CompactHeaderDa
           const res = okOrNull(await api!.endpointApi.getTodayTimeSpent({ userId, ...dayBounds(new Date()) }));
           if (!res) return null;
           return {
-            totalMinutes: num(res.totalMinutes),
-            actionsCount: num(res.actionsCount),
-            subtasksCount: num(res.subtasksCount),
+            totalMinutes: toNumber(res.totalMinutes),
+            actionsCount: toNumber(res.actionsCount),
+            subtasksCount: toNumber(res.subtasksCount),
             projects: rows(res.projects).map((p): CompactDayProject => ({
-              projectId: String(p.projectId ?? ""),
-              projectName: String(p.projectName ?? ""),
-              minutes: num(p.minutes),
-              actionsCount: num(p.actionsCount),
+              projectId: toText(p.projectId),
+              projectName: toText(p.projectName),
+              minutes: toNumber(p.minutes),
+              actionsCount: toNumber(p.actionsCount),
             })),
           };
         },
@@ -194,18 +193,18 @@ export function useMyPayments(open: boolean) {
       const res = okOrNull(raw);
       if (!res) throw new Error(refusal(raw, "Paiements indisponibles"));
       return {
-        count: num(res.count),
-        total: num(res.total),
-        totalPending: num(res.totalPending),
-        totalConfirmed: num(res.totalConfirmed),
+        count: toNumber(res.count),
+        total: toNumber(res.total),
+        totalPending: toNumber(res.totalPending),
+        totalConfirmed: toNumber(res.totalConfirmed),
         payments: rows(res.payments).map((p) => ({
-          actionId: String(p.actionId ?? ""),
-          actionName: String(p.actionName ?? ""),
-          financerName: String(p.financerName ?? ""),
-          amount: num(p.amount),
-          type: String(p.type ?? ""),
-          invoiceId: String(p.invoiceId ?? ""),
-          day: String(p.dateFormatted ?? "").slice(0, 10),
+          actionId: toText(p.actionId),
+          actionName: toText(p.actionName),
+          financerName: toText(p.financerName),
+          amount: toNumber(p.amount),
+          type: toText(p.type),
+          invoiceId: toText(p.invoiceId),
+          day: toText(p.dateFormatted).slice(0, 10),
           pending: p.confirmation === "pending",
         })),
       };
@@ -229,7 +228,7 @@ export function useValidateMyPayment() {
       const raw = await api!.endpointApi.validateMyPayment({ actionId, invoiceId, ...(contextId ? { costumId: contextId } : {}) });
       const res = okOrNull(raw);
       if (!res) throw new Error(refusal(raw, "Validation impossible"));
-      return { creditsDeducted: num(res.creditsDeducted) };
+      return { creditsDeducted: toNumber(res.creditsDeducted) };
     },
     // Le message dit s'il y a eu des crédits déduits : l'appelant l'affiche.
     successKey: "credits.validated",
@@ -400,15 +399,15 @@ export function useDayQueues(open: boolean, personId: string | null = null) {
         const res = okOrNull(raw);
         if (!res) throw new Error(refusal(raw, "File indisponible"));
         return rows(res.actions).map((a) => ({
-          actionId: String(a.actionId ?? ""),
-          name: String(a.name ?? ""),
-          parentId: String(a.parentId ?? ""),
-          parentType: String(a.parentType ?? "") || "projects",
-          parentName: String(a.parentName ?? ""),
-          milestoneName: String(a.milestoneName ?? ""),
-          minutes: num(a.minutes),
-          subtasksTotal: num(a.subtasksTotal),
-          subtasksDone: num(a.subtasksDone),
+          actionId: toText(a.actionId),
+          name: toText(a.name),
+          parentId: toText(a.parentId),
+          parentType: toText(a.parentType) || "projects",
+          parentName: toText(a.parentName),
+          milestoneName: toText(a.milestoneName),
+          minutes: toNumber(a.minutes),
+          subtasksTotal: toNumber(a.subtasksTotal),
+          subtasksDone: toNumber(a.subtasksDone),
         }));
       },
       enabled,
@@ -435,17 +434,17 @@ export function useMyOpenActions(open: boolean, scopeIds: readonly string[]) {
       const res = okOrNull(raw);
       if (!res) throw new Error(refusal(raw, "Actions indisponibles"));
       return rows(res.actions).map((a) => ({
-        actionId: String(a.actionId ?? ""),
-        name: String(a.name ?? ""),
-        parentId: String(a.parentId ?? ""),
-        parentName: String(a.parentName ?? ""),
-        milestoneName: String(a.milestoneName ?? ""),
-        minutes: num(a.minutes),
+        actionId: toText(a.actionId),
+        name: toText(a.name),
+        parentId: toText(a.parentId),
+        parentName: toText(a.parentName),
+        milestoneName: toText(a.milestoneName),
+        minutes: toNumber(a.minutes),
         tasks: rows(a.tasks).map((task) => ({
-          taskId: String(task.taskId ?? ""),
-          name: String(task.task ?? ""),
+          taskId: toText(task.taskId),
+          name: toText(task.task),
           checked: task.checked === true,
-          minutes: num(task.minutes),
+          minutes: toNumber(task.minutes),
         })),
       }));
     },
@@ -504,7 +503,7 @@ export function usePayMilestone() {
         payment_type: "manual",
         ...(force ? { force: 1 } : {}),
       });
-      if (field(raw, "needsForce") === 1) return { status: "needsForce", available: num(field(raw, "available")), requested: num(field(raw, "requested")) };
+      if (field(raw, "needsForce") === 1) return { status: "needsForce", available: toNumber(field(raw, "available")), requested: toNumber(field(raw, "requested")) };
       const res = aapRecord(raw);
       if (!res) throw new Error(refusal(raw, "Paiement du jalon échoué"));
       return { status: "paid", sheet: toPayoutSheet(res), msg: textField(res, "msg") ?? "" };

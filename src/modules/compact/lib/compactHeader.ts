@@ -1,5 +1,5 @@
 import type { CompactRendezVous } from "../types";
-import { field, records, textField } from "./apiResponse";
+import { field, records, textField, toText } from "./apiResponse";
 
 /** Fuseau dans lequel getrv formate `startDateFormatted` ($dateToString, GetRvAction). */
 const RV_FORMAT_TIMEZONE = "Europe/Paris";
@@ -73,7 +73,7 @@ export function toRendezVous(raw: unknown): CompactRendezVous[] {
     const start = parseMongoDate(row.startDate) ?? parseZonedDate(row.startDateFormatted);
     if (!start) continue;
     const id = typeof row._id === "string" ? row._id : (textField(row._id, "$id") ?? "");
-    out.push({ id, name: String(row.name ?? ""), start });
+    out.push({ id, name: toText(row.name), start });
   }
   return out.sort((a, b) => a.start.getTime() - b.start.getTime());
 }

@@ -1,39 +1,35 @@
 import type { CompactDay } from "../types";
-import { records as rows } from "./apiResponse";
-
-const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
-const ts = (v: unknown) => (v == null || v === "" || !Number.isFinite(Number(v)) || Number(v) === 0 ? null : Number(v));
+import { records as rows, toNumber, toText, toTimestamp } from "./apiResponse";
 
 /** Réponse gettodaytimespent → journée normalisée. */
 export function toDay(res: Record<string, unknown>): CompactDay {
   return {
-    totalMinutes: num(res.totalMinutes),
-    actionsCount: num(res.actionsCount),
-    subtasksCount: num(res.subtasksCount),
+    totalMinutes: toNumber(res.totalMinutes),
+    actionsCount: toNumber(res.actionsCount),
+    subtasksCount: toNumber(res.subtasksCount),
     projects: rows(res.projects).map((p) => ({
-      projectId: str(p.projectId),
-      projectName: str(p.projectName),
-      projectImage: str(p.projectImage) || null,
-      minutes: num(p.minutes),
+      projectId: toText(p.projectId),
+      projectName: toText(p.projectName),
+      projectImage: toText(p.projectImage) || null,
+      minutes: toNumber(p.minutes),
     })),
     actions: rows(res.actions).map((a) => ({
-      actionId: str(a.actionId),
-      name: str(a.name),
-      projectId: str(a.projectId),
-      projectName: str(a.projectName),
-      milestoneId: str(a.milestoneId),
-      milestoneName: str(a.milestoneName),
-      minutes: num(a.minutes),
-      doneAt: ts(a.doneAt),
-      subtasks: rows(a.subtasks).map((s) => ({ label: str(s.label), minutes: num(s.minutes), checkedAt: ts(s.checkedAt) })),
+      actionId: toText(a.actionId),
+      name: toText(a.name),
+      projectId: toText(a.projectId),
+      projectName: toText(a.projectName),
+      milestoneId: toText(a.milestoneId),
+      milestoneName: toText(a.milestoneName),
+      minutes: toNumber(a.minutes),
+      doneAt: toTimestamp(a.doneAt),
+      subtasks: rows(a.subtasks).map((s) => ({ label: toText(s.label), minutes: toNumber(s.minutes), checkedAt: toTimestamp(s.checkedAt) })),
     })),
     rendezvous: rows(res.rendezvous).map((r) => ({
-      actionId: str(r.actionId),
-      name: str(r.name),
-      projectName: str(r.projectName),
-      milestoneName: str(r.milestoneName),
-      startAt: ts(r.startAt),
+      actionId: toText(r.actionId),
+      name: toText(r.name),
+      projectName: toText(r.projectName),
+      milestoneName: toText(r.milestoneName),
+      startAt: toTimestamp(r.startAt),
       isDone: !!r.isDone,
     })),
   };

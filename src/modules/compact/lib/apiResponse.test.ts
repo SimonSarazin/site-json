@@ -10,6 +10,9 @@ import {
   records,
   refusal,
   settle,
+  toNumber,
+  toText,
+  toTimestamp,
   textField,
 } from "./apiResponse";
 
@@ -80,5 +83,33 @@ describe("accessRefusal", () => {
     expect(accessRefusal({ result: false, error: "Invalid contextId." })).toBeNull();
     expect(accessRefusal({ result: false })).toBeNull();
     expect(accessRefusal(null)).toBeNull();
+  });
+});
+
+describe("toNumber / toText / toTimestamp", () => {
+  it("nombre : fini (texte numérique compris), sinon 0", () => {
+    expect(toNumber(3)).toBe(3);
+    expect(toNumber("2.5")).toBe(2.5);
+    expect(toNumber("abc")).toBe(0);
+    expect(toNumber(undefined)).toBe(0);
+    expect(toNumber(Infinity)).toBe(0);
+  });
+
+  it("texte : chaîne telle quelle, nombre écrit en texte, le reste vide", () => {
+    expect(toText("abc")).toBe("abc");
+    expect(toText(42)).toBe("42");
+    expect(toText(null)).toBe("");
+    expect(toText({ $id: "x" })).toBe("");
+    expect(toText(true)).toBe("");
+    expect(toText(NaN)).toBe("");
+  });
+
+  it("horodatage : nombre non nul, sinon null", () => {
+    expect(toTimestamp(1700000000)).toBe(1700000000);
+    expect(toTimestamp("1700000000")).toBe(1700000000);
+    expect(toTimestamp(0)).toBeNull();
+    expect(toTimestamp("")).toBeNull();
+    expect(toTimestamp(null)).toBeNull();
+    expect(toTimestamp("demain")).toBeNull();
   });
 });

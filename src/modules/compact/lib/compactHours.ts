@@ -1,16 +1,13 @@
 import type { CompactHoursRow } from "../types";
-import { records } from "./apiResponse";
-
-const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-const str = (v: unknown) => (typeof v === "string" ? v : "");
+import { records, toNumber, toText } from "./apiResponse";
 
 /** Réponse de get-done-hours-by-project (`users`) ou -by-user-across-projects (`projects`) → lignes triées. */
 export function toHoursRows(rows: unknown, kind: "users" | "projects"): CompactHoursRow[] {
   return records(rows)
     .map((r) =>
       kind === "users"
-        ? { id: str(r.userId), name: str(r.name), image: str(r.profilThumbImageUrl) || null, totalHours: num(r.totalHours), actionsCount: num(r.actionsCount) }
-        : { id: str(r.projectId), name: str(r.projectName), image: str(r.projectImage) || null, totalHours: num(r.totalHours), actionsCount: num(r.actionsCount) },
+        ? { id: toText(r.userId), name: toText(r.name), image: toText(r.profilThumbImageUrl) || null, totalHours: toNumber(r.totalHours), actionsCount: toNumber(r.actionsCount) }
+        : { id: toText(r.projectId), name: toText(r.projectName), image: toText(r.projectImage) || null, totalHours: toNumber(r.totalHours), actionsCount: toNumber(r.actionsCount) },
     )
     .sort((a, b) => b.totalHours - a.totalHours);
 }

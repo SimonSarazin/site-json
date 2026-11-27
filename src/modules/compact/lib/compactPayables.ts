@@ -1,4 +1,5 @@
 import type { CompactPayable } from "../types";
+import { toNumber, toText } from "./apiResponse";
 
 export interface PayableMilestone {
   /** "" : actions hors jalon. */
@@ -63,21 +64,19 @@ export interface PayoutSheet {
 }
 
 type Raw = Record<string, unknown>;
-const str = (v: unknown) => (v == null ? "" : String(v));
-const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const list = (v: unknown): Raw[] => (Array.isArray(v) ? v.filter((r): r is Raw => !!r && typeof r === "object") : []);
 
 export function toPayoutSheet(raw: Raw): PayoutSheet {
   return {
-    total: num(raw.total),
-    available: num(raw.available),
+    total: toNumber(raw.total),
+    available: toNumber(raw.available),
     rows: list(raw.rows).map((r) => ({
-      contributorId: str(r.contributorId),
-      name: str(r.name),
-      email: str(r.email),
-      amount: num(r.amount),
-      actionsCount: num(r.actionsCount),
-      methods: list(r.paymentMethods).map((m) => ({ type: str(m.type), iban: str(m.iban), bic: str(m.bic), favorite: m.favorite === true })),
+      contributorId: toText(r.contributorId),
+      name: toText(r.name),
+      email: toText(r.email),
+      amount: toNumber(r.amount),
+      actionsCount: toNumber(r.actionsCount),
+      methods: list(r.paymentMethods).map((m) => ({ type: toText(m.type), iban: toText(m.iban), bic: toText(m.bic), favorite: m.favorite === true })),
     })),
   };
 }
