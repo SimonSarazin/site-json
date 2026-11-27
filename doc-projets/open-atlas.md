@@ -133,7 +133,7 @@ Deux chaînes de données indépendantes :
 | `/communaute` | 2 (+2 listes imbriquées) | `searchHeader` · `tabs` Membres / Organisations, cartes `profile`, aperçu en tiroir, recherche par liste |
 | `/mentions-legales` | 1 | `html` — LCEN, faits établis seulement, le reste en `[à compléter]` |
 | `/confidentialite` | 1 | `html` — RGPD, même règle, ancre `#cookies` |
-| `/compact` | 1 | `compactDashboard` `#compact` (page `fullwidth`, `hideFooter`) : `defaultActionFilter: "all"`, `actionEditor` activé avec jalons, **tous les champs** (`milestone`, `dates`, `status`, `importance`, `contributors`, `max`, `timeSpent`, `subtasks`, `candidatures`, `captures`, `comments`) et `closingGuard`. Réservé aux membres de l'entité : un visiteur voit une invitation à se connecter. Détail : [doc/42](../doc/42-module-compact.md) |
+| `/compact` | 1 | `compactDashboard` `#compact` (page `fullwidth`, `hideFooter`, `auth: { required: true, mode: "prompt" }`) : `defaultActionFilter: "all"`, `actionEditor` activé avec jalons, **tous les champs** (`milestone`, `dates`, `status`, `importance`, `contributors`, `max`, `timeSpent`, `subtasks`, `candidatures`, `captures`, `comments`) et `closingGuard`. Réservé aux membres de l'entité : chez un visiteur, la modale de connexion s'ouvre sur la page (pas de détour par `/login`). Détail : [doc/42](../doc/42-module-compact.md) |
 
 Bloc `aac` :
 

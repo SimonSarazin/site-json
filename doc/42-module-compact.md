@@ -23,7 +23,7 @@ Code : `src/modules/compact/` · section : `sections/CompactDashboardSection.tsx
 | **Backend costum** : `/costum/compact/*` (costum MR 420 du legacy) | Données du tableau de bord, des actions, des jalons, du fil ; écritures « Terminer » et créneaux. |
 | **Backend citizenToolKit** : `/co2/action/*` de la section 2 (citizenToolKit MR 103 du legacy) | Pastilles d'en-tête, « Ma journée », calendrier, paiements, heures. Routes déclarées dans `co2/controllers/ActionController.php`, actions dans `citizenToolKit/controllers/action/`. |
 | **Client `@communecter/cocolight-api-client` ≥ 1.0.210** | Les méthodes `endpointApi.*` de la section 2 et les captures d'action (`Action.addCaptures`, `getCaptures`, `deleteCapture`) n'existent pas avant. |
-| **Utilisateur connecté, membre de l'entité** | Les endpoints refusent les autres (`{ result: false, error }`). Un visiteur voit une invitation à se connecter, un connecté non membre l'écran « Tableau de bord réservé aux membres » (sans « Réessayer »). |
+| **Utilisateur connecté, membre de l'entité** | Les endpoints refusent les autres (`{ result: false, error }`). Un visiteur (ou une session expirée côté serveur) voit une invitation à se connecter, qui ouvre la modale globale sur place (`LoginButton`, jamais un lien vers `/login`) ; sur un site, `page.auth: { required: true, mode: "prompt" }` ouvre cette modale dès l'arrivée. Un connecté non membre voit l'écran « Tableau de bord réservé aux membres » (sans « Réessayer »). |
 | **Entité porteuse : organisation ou projet** | Les endpoints compact n'acceptent que `organizations` et `projects` (`lib/compactContext.ts` lève une erreur sinon). |
 
 **Avant de déployer un site qui a la section** : vérifier en production que les deux modules PHP

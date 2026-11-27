@@ -32,6 +32,7 @@ import { DashboardHeader } from "./DashboardHeader";
 import { MilestonesPanel, type MilestoneEditor } from "./MilestonesPanel";
 import { NewsPanel } from "./NewsPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
+import { LoginButton } from "@/modules/auth/components/LoginButton";
 
 
 /**
@@ -117,13 +118,12 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
 
   const accessReason = dashboard.error instanceof CompactAccessError ? dashboard.error.reason : null;
 
-  // Session expirée côté serveur : même invitation que sans session.
+  // Session expirée côté serveur : même invitation que sans session. La connexion passe par la
+  // modale globale, sur place : `/compact` reste la page affichée.
   if ((hydrated && !sessionLoading && !me) || accessReason === "authRequired") {
     return (
       <AccessPanel icon={<LogIn className="mx-auto mb-3 size-8 text-primary" />} title={t("login.title")} text={t("login.text")}>
-        <Button asChild className="mt-4">
-          <Link to="/login">{t("login.button")}</Link>
-        </Button>
+        <LoginButton label={t("login.button")} size="default" className="mt-4" />
       </AccessPanel>
     );
   }

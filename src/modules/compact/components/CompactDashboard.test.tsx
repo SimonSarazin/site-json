@@ -19,9 +19,12 @@ const mocks = vi.hoisted(() => ({
   dashboardError: null as Error | null,
   milestones: [] as unknown[],
   completeAction: vi.fn(),
+  openLogin: vi.fn(),
 }));
 
 vi.mock("@/hooks/useT", () => ({ useT: () => (key: string) => key }));
+vi.mock("@/hooks/useLoadNamespace", () => ({ useLoadNamespace: () => undefined }));
+vi.mock("@/modules/auth/hooks/useAuthModal", () => ({ useAuthModal: () => ({ openLogin: mocks.openLogin }) }));
 vi.mock("@/hooks/useLocalization", () => ({ useLocalization: () => ({ currentLocale: "fr" }) }));
 vi.mock("@/hooks/useCocolight", () => ({ useCocolight: () => ({ me: { id: "u1" }, loading: false }) }));
 vi.mock("./DashboardHeader", () => ({ DashboardHeader: () => null }));
@@ -414,7 +417,9 @@ describe("CompactDashboard — refus du backend", () => {
     mocks.dashboardError = new CompactAccessError("Authentication required.", "authRequired");
     renderRouted();
 
-    expect(screen.getByRole("link", { name: "login.button" }).getAttribute("href")).toBe("/login");
+    fireEvent.click(screen.getByRole("button", { name: "login.button" }));
+    expect(mocks.openLogin).toHaveBeenCalled();
+    expect(screen.queryByRole("link", { name: "login.button" })).toBeNull();
   });
 
   it("autre refus : le message du backend et « Réessayer »", () => {

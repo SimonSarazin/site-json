@@ -866,6 +866,10 @@
       },
       "layout": "fullwidth",
       "hideFooter": true,
+      "auth": {
+        "required": true,
+        "mode": "prompt"
+      },
       "sections": [
         {
           "type": "compactDashboard",
