@@ -18,6 +18,7 @@ import { MilestoneManageActions } from "@/modules/cagnotte/components/sections/M
 import { DEFAULT_AAC_STEP, toSafeInt, buildItemsFromRawDepenses } from "@/modules/cagnotte/utils/dataTransform";
 import { resolveDepenseKey } from "@/modules/cagnotte/utils/depenseKey";
 import { useCommunRawDepenses } from "@/modules/aac/hooks/useCommunRawDepenses";
+import { useCommunMilestoneSpans } from "@/modules/aac/hooks/useCommunMilestoneSpans";
 import type { CagnottePermissions } from "@/modules/cagnotte/permissions/types";
 import type { CommunObjectivesController } from "./CommunMilestoneDialogs";
 import { ListRowsSkeleton, MilestoneCardsSkeleton } from "./CommunSkeletons";
@@ -55,6 +56,11 @@ interface CommunFinancingSectionProps {
      * que porte le fil — pas la position du palier dans la liste.
      */
     renderMilestoneDiscussion?: (milestone: { lineKey: string; name: string }) => ReactNode;
+    /**
+     * Rendu `list` : la période propre de chaque palier (ses deux dates) sur une frise commune, quand
+     * le commun a un projet lié (`canManageActions`).
+     */
+    showTimeline?: boolean;
 }
 
 interface FinancingMilestoneProps {
@@ -68,6 +74,8 @@ interface FinancingMilestoneProps {
     loadingIds: { deletingItemId: string; closingItemId: string; restoringItemId: string };
     /** Le bouton de discussion du palier, à droite de l'en-tête — hors du bouton qui déplie. */
     discussion?: ReactNode;
+    /** Rendu `list` : la frise de la période du palier, à gauche du bouton de discussion. */
+    timeline?: ReactNode;
     /** Retrait d'une ligne de financement, `null` si elle ne se retire pas. */
     retractStateFor: (fund: FundingLine) => PledgeLineRetraction | null;
     onRetract: (request: RetractPledgeRequest) => void;
@@ -386,7 +394,16 @@ function FinancingExpenseRow(props: FinancingMilestoneProps) {
             {/* Le bouton de discussion de la ligne, sous l'en-tête — un bouton ne s'imbrique pas dans un autre.
                 `empty:hidden` — le bouton rend `null` quand il n'a rien à montrer : l'emplacement
                 s'efface, au lieu de laisser sa marge sous la ligne. */}
-            {props.discussion ? (
+            {props.timeline ? (
+                <div className="flex items-center gap-3 pb-2">
+                    {props.timeline}
+                    {props.discussion ? (
+                        <div className="flex shrink-0 justify-end empty:hidden" data-milestone-discussion-slot>
+                            {props.discussion}
+                        </div>
+                    ) : null}
+                </div>
+            ) : props.discussion ? (
                 <div className="flex justify-end pb-2 empty:hidden" data-milestone-discussion-slot>
                     {props.discussion}
                 </div>
@@ -433,7 +450,14 @@ function FinancingExpenseRow(props: FinancingMilestoneProps) {
     );
 }
 
-export function CommunFinancingSection({ aacConfig, funding, ctrl, layout = "cards", renderMilestoneDiscussion }: CommunFinancingSectionProps) {
+export function CommunFinancingSection({
+    aacConfig,
+    funding,
+    ctrl,
+    layout = "cards",
+    renderMilestoneDiscussion,
+    showTimeline = false,
+}: CommunFinancingSectionProps) {
     useLoadNamespace("modules/aac");
     const t = useT("modules/aac");
 
@@ -451,6 +475,11 @@ export function CommunFinancingSection({ aacConfig, funding, ctrl, layout = "car
 
     const items = buildItemsFromRawDepenses(depenses ?? [], funding?.items ?? []);
     const { open, closed } = splitOpenAndClosedMilestones(items);
+    const milestoneSpan = useCommunMilestoneSpans(
+        items,
+        ctrl.projectEntity,
+        layout === "list" && showTimeline && ctrl.canManageActions,
+    );
 
     // Le fil d'un palier est celui d'une ligne de `answers.aapStep1.depense` : la seule liste que
     // l'espace de discussion connaisse, celle du gabarit legacy. Une fiche qui lit ses dépenses à
@@ -483,6 +512,7 @@ export function CommunFinancingSection({ aacConfig, funding, ctrl, layout = "car
             const lineKey = milestoneThreads ? resolveDepenseKey(ctrl.depensesDocument, item.depenseIndex) : null;
             return lineKey !== null ? renderMilestoneDiscussion?.({ lineKey, name: item.name }) : undefined;
         })(),
+        timeline: milestoneSpan(item, "flex-1"),
     });
 
     const addMilestone = ctrl.cagnottePerms.canCreateMilestone ? (

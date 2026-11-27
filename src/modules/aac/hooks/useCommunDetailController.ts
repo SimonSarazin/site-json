@@ -21,16 +21,21 @@ import { COMMUN_RAW_DEPENSES_QUERY_KEY } from "./useCommunRawDepenses";
 import { useAacFundingResource } from "./useAacFundingResource";
 import { useCommunFundingHost } from "./useCommunFundingHost";
 import { useCommunFundingContext } from "./useCommunFundingContext";
-import { useAacDemoBlocks, useAacDetailSections, useAacGallerySubKey } from "./useAacDetailSections";
+import { useAacDemoBlocks, useAacDetailSections, useAacGallerySubKey, useAacPlanningEnabled } from "./useAacDetailSections";
 import { useAacFormMeta, useAacFormParams } from "./useAacFormMeta";
-import { editorIdsOf, resolveEditorsQuestion } from "../lib/communEditors";
+import { useCommunProjectEntityQuery } from "./useCommunProjectEntity";
+import { editorIdsOf, readCommunEditors, resolveEditorsQuestion } from "../lib/communEditors";
+import { buildCommunImpact, type CommunImpactItem } from "../lib/communImpact";
 import { resolveCommunSeo } from "../lib/communSeo";
 import { extractGalleryImages, proseOf } from "../lib/communDetailContent";
 import { communPath } from "../lib/communPath";
 import { parseAacAnswer, type AacCommunCard } from "../lib/parseAacAnswer";
 import { readUsageLabels } from "../lib/aacUsage";
+import { alsoListedIn } from "../lib/otherDirectories";
 import { DEFAULT_AAC_STEP } from "@/modules/cagnotte/lib/actionMilestonePathUpdates";
-import { COMMUN_ANSWER_QUERY_KEY, COMMUN_FORM_QUERY_KEY, fetchCommunAnswer } from "../prefetch/prefetchCommun";
+import { COMMUN_ANSWER_QUERY_KEY, COMMUN_FORM_QUERY_KEY, fetchCommunAnswer, retryCommunAnswer } from "../prefetch/prefetchCommun";
+import { isCommunAccessDenied, isPrivateCommun } from "../lib/communVisibility";
+import { useIsMounted } from "@/hooks/useIsMounted";
 import type { AacSeoProps } from "../AacSeo";
 import type { PostLoginIntent } from "../components/pageDetail/CommunFinancingCard.tsx";
 import type { CommunFinancingCard } from "../components/pageDetail/CommunFinancingCard.tsx";
@@ -118,6 +123,13 @@ export interface CommunDetailReadyVM extends CommunDetailBaseVM {
     gallery: { images: GalleryImage[] } | null;
     /** Blocs de démonstration de l'interface (`config.aac.detail.demoBlocks`), faux par défaut. */
     demoBlocks: boolean;
+    /** Frise de période des paliers datés (`config.aac.detail.planning`), vrai par défaut. */
+    planning: boolean;
+    /**
+     * Indicateurs d'impact (`lib/communImpact.ts`), non nuls, dans l'ordre d'affichage ; lus par les
+     * interfaces qui les affichent (`editorial`). `isLoading` : phase ou projet lié en résolution.
+     */
+    impact: { items: CommunImpactItem[]; isLoading: boolean };
     /** Props de la barre d'actions (`CommunActionBar`), un gate par action. */
     actions: CommunActionBarProps;
     /**
@@ -139,6 +151,8 @@ export interface CommunDetailReadyVM extends CommunDetailBaseVM {
 export type CommunDetailVM =
     | ({ status: "missing-answer" } & CommunDetailBaseVM)
     | ({ status: "loading" } & CommunDetailBaseVM)
+    /** Commun privé refusé par le serveur ; `isConnected` décide de l'invitation à se connecter. */
+    | ({ status: "restricted"; isConnected: boolean } & CommunDetailBaseVM)
     | ({ status: "error"; kind: "data" | "config" | "not-found" } & CommunDetailBaseVM)
     | CommunDetailReadyVM;
 
@@ -164,11 +178,16 @@ export function useCommunDetailController(): CommunDetailVM {
         queryKey: COMMUN_ANSWER_QUERY_KEY(answerId ?? null, me?.id ?? null),
         enabled: isReady && !!answerId,
         staleTime: 2 * 60 * 1000,
+        retry: retryCommunAnswer,
         queryFn: async (): Promise<CoFormAnswer> => {
             if (!api || !answerId) throw new Error("Missing answer id");
             return fetchCommunAnswer(api, answerId);
         },
     });
+    // Le rendu SSR est anonyme : avant hydratation, un refus ne dit rien du lecteur réel.
+    const hydrated = useIsMounted();
+    const isAccessDenied = isCommunAccessDenied(answerQuery.error) && !answerQuery.data;
+    const isPrivate = isPrivateCommun(answerQuery.data);
 
     // Contexte AAC du site : contexte de sélection, étape `choose`, formulaire de référence.
     const directory = useAacDirectoryContext();
@@ -231,6 +250,7 @@ export function useCommunDetailController(): CommunDetailVM {
         useAacDetailSections(formId ?? null);
     const gallerySubKey = useAacGallerySubKey();
     const demoBlocks = useAacDemoBlocks();
+    const planningEnabled = useAacPlanningEnabled();
 
     // Question qui alimente `links.canEdit` (`addToLinks`), si le formulaire en déclare une.
     // Même entrée de cache que `useAacConfig`.
@@ -240,6 +260,29 @@ export function useCommunDetailController(): CommunDetailVM {
         () => resolveEditorsQuestion(formMeta, formParams),
         [formMeta, formParams]
     );
+
+    // Projet lié, pour ses contributeurs : même entrée de cache que le reste de la fiche.
+    const { project: linkedProject, isUnresolved: isLinkedProjectUnresolved } = useCommunProjectEntityQuery(
+        isProjectPhase ? targetResource?.projectId : null
+    );
+    // Indicateurs d'impact : liens de la réponse et du projet lié, sans requête de plus.
+    const impactItems = useMemo<CommunImpactItem[]>(() => {
+        const answer = answerQuery.data;
+        if (!answer) return [];
+        const authorId = resolveAnswerAuthorId(answer);
+        const ownerIds = [
+            ...(authorId ? [authorId] : []),
+            ...Object.keys(readCommunEditors(answer, editorsQuestion)),
+        ];
+        const projectLinks = linkedProject?.serverData?.links as { contributors?: unknown } | undefined;
+        return buildCommunImpact({
+            answer,
+            ownerIds,
+            project: isProjectPhase && linkedProject ? { contributors: projectLinks?.contributors } : null,
+        });
+    }, [answerQuery.data, editorsQuestion, isProjectPhase, linkedProject]);
+    const isImpactLoading =
+        isPhaseUnresolved || (isProjectPhase && !linkedProject && !isLinkedProjectUnresolved);
 
     // Mémoïsé : le sommaire en dérive ses ancres observées.
     const prose = useMemo<CommunProseBlock[]>(
@@ -304,11 +347,15 @@ export function useCommunDetailController(): CommunDetailVM {
         description: communSeo.description || String(t("page.communDetailDescription")),
         image: communSeo.image,
         path: seoPath,
+        noindex: isAccessDenied || isPrivate,
     };
     const base: CommunDetailBaseVM = { seo, pageVariant: directory.variants.detail };
 
     if (!answerId) return { status: "missing-answer", ...base };
     if (answerQuery.isLoading || formQuery.isLoading || isConfigLoading) return { status: "loading", ...base };
+    if (isAccessDenied) {
+        return hydrated ? { status: "restricted", isConnected: perms.isConnected, ...base } : { status: "loading", ...base };
+    }
     // Seulement SANS données : une RELECTURE ratée (retour sur l'onglet, réseau qui flanche) garde
     // la fiche déjà affichée. La remplacer par la carte d'erreur démontait tout ce qu'elle porte —
     // l'espace de discussion ouvert, et le message qu'on y était en train d'écrire.
@@ -386,6 +433,7 @@ export function useCommunDetailController(): CommunDetailVM {
             answerData: answer.answers ?? {},
             aacConfig: config,
             depositedOnName: originFormName,
+            alsoListedIn: alsoListedIn(answer, directory.contextId),
         },
         summary: {
             card,
@@ -448,6 +496,8 @@ export function useCommunDetailController(): CommunDetailVM {
         isProseLoading: isDetailSectionsLoading,
         gallery: gallerySubKey ? { images: galleryImages } : null,
         demoBlocks,
+        planning: planningEnabled,
+        impact: { items: impactItems, isLoading: isImpactLoading },
         actions: {
             api,
             answerId: answerId ?? null,
@@ -479,6 +529,10 @@ export function useCommunDetailController(): CommunDetailVM {
                 onLinked: async () => {
                     await Promise.all([answerQuery.refetch(), refreshMe()]);
                 },
+            },
+            visibility: {
+                isPrivate,
+                canManage: perms.canManageVisibility({ authorId }),
             },
             deletion: {
                 canDelete: perms.canDeleteCommun({ authorId }),

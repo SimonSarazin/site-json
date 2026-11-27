@@ -13,7 +13,7 @@
 > [Module Agenda](../doc/29-module-agenda.md).
 > Mémoire : `[[project-cocolight-siteforge]]` (le projet y est suivi — pas de fiche dédiée).
 
-Dernière mise à jour : **2026-11-17** (relecture avant commit du lot du 12/11 : correctifs du code commun avec ESS974, détaillés au §9 de sa doc ; config de Saint-Paul inchangée ; lot commité sur `ess974`, non poussé — §9) ; 2026-11-12 (gestion des créneaux d'ESS974 reprise ici : filtres « Créneau disponible » et « Statut d'ouverture », heures et mesure d'usage sur les fiches, indicateurs d'usage de l'Observatoire, bande et tri des équipements, KPI cliquables, heures sur les cartes de l'annuaire, non commités — §9) ; 2026-10-28 (review de la MR 114 : mentions « non committé » et branche remplacées par les commits et la branche `ess974`) ; 27/10 (fiche équipement en option `equipmentDetails`, tableau de bord d'installation sur la semaine type et réglage `periods` annoncés) ; 26/10 : ajustements des créneaux d'ESS974 repris : créneau occupé signalé en direct à l'ajout et à la modification d'horaire, bouton d'ajout par club sur la fiche équipement, survol lisible) ; le 23/10, créneaux du lot 8 d'ESS974 et gestion des périodes.
+Dernière mise à jour : **2026-11-24** (filtres de l'annuaire : quartier, activité, équipement, jour de pratique, créneaux — demande de Tib ; le 24/11, activité sans casse ni accents, équipements du costum seuls pour les filtres, les fiches et les heures des cartes, et annuaire limité aux organisations liées à Saint-Paul Sport, décisions de Peterson ; non commités, §9) ; 2026-11-17 (relecture avant commit du lot du 12/11 : correctifs du code commun avec ESS974, détaillés au §9 de sa doc ; config de Saint-Paul inchangée ; lot commité sur `ess974`, non poussé — §9) ; 2026-11-12 (gestion des créneaux d'ESS974 reprise ici : filtres « Créneau disponible » et « Statut d'ouverture », heures et mesure d'usage sur les fiches, indicateurs d'usage de l'Observatoire, bande et tri des équipements, KPI cliquables, heures sur les cartes de l'annuaire, non commités — §9) ; 2026-10-28 (review de la MR 114 : mentions « non committé » et branche remplacées par les commits et la branche `ess974`) ; 27/10 (fiche équipement en option `equipmentDetails`, tableau de bord d'installation sur la semaine type et réglage `periods` annoncés) ; 26/10 : ajustements des créneaux d'ESS974 repris : créneau occupé signalé en direct à l'ajout et à la modification d'horaire, bouton d'ajout par club sur la fiche équipement, survol lisible) ; le 23/10, créneaux du lot 8 d'ESS974 et gestion des périodes.
 
 ---
 
@@ -62,6 +62,7 @@ commune **ou** de la source `saintpaulSport1` (union `$or`).
 | 2026-09-23 | Peterson (+ Claude) | **Lot « observatoire embarqué »** : le tableau de bord devient une configuration réutilisable (`ObservatoryPanel`), appelable depuis une section search ; page Équipements → 3ᵉ vue « Observatoire » à côté de liste et carte, et liste à gauche en mode carte — cf. section dédiée en fin de page |
 | 2026-11-11/12 | Claude | **Gestion des créneaux d'ESS974 reprise** et ajustements communs aux deux sites (bande et tri des équipements, KPI cliquables, heures sur les cartes de l'annuaire), à la demande de Peterson ; non commités (§9) |
 | 2026-11-17 | Claude | Relecture avant commit du lot du 12/11 (règles de Thomas, fonctionnement, optimalité) : correctifs du code commun ; lot commité sur `ess974`, non poussé (§9) |
+| 2026-11-23/24 | Claude | Filtres de l'annuaire demandés par Tib, communs avec ESS974 (quartier au lieu de commune) ; le 24/11, activité sans casse ni accents, équipements du costum seuls pour les filtres, les fiches et les heures des cartes, annuaire limité aux organisations liées à Saint-Paul Sport (décisions de Peterson) ; fiche ouverte depuis la palette corrigée ; commités le 24/11 sur `ess974`, non poussés (§9) |
 
 ## 2. Objectifs de la configuration
 
@@ -156,6 +157,7 @@ symétrie avec `/agenda` (inoffensif, et prêt si des articles géolocalisés ap
 | **Tri events `defaultSortBy {"startDate": -1}`** | Maquette : du plus récent au plus ancien, événements passés inclus. |
 | **`defaultFields` explicites sur les deux onglets** | Tout champ lu par les presenters doit être projeté (échec silencieux sinon) ; liste couvrant `useItem`/CardEventTimeline/PreviewEvent (`organizer` → `organizerName`) et `useResourceData`/`useResourceEntity` (`slug` obligatoire). |
 | **Alternance timeline par index** (pas par date) | Pur et déterministe : stable en scroll infini, identique SSR/client (pas d'horloge, pas d'aléa). |
+| **Tout sur Saint-Paul Sport = rattaché au costum ou usager de ses équipements** (annuaire : `reservationUsers` + `includeCostumOrganizations` ; créneaux, fiches, heures : `poiFilters: {}`) | Décision de Peterson du 24/11 : tout ce qui s'affiche doit être à Saint-Paul, avec les mécanismes génériques du moteur (ceux de l'annuaire d'ESS974), sans valeur brute. Un filtre d'adresse codé en dur (`address.codeInsee`, 11 occurrences) a été écarté : valeur répétée, tirée d'une base locale en retard sur la production. Le back-office admin reste complet, pour corriger les données. |
 
 ## 8. Étapes de mise en place
 
@@ -168,6 +170,95 @@ symétrie avec `/agenda` (inoffensif, et prêt si des articles géolocalisés ap
 4. Déploiement : inchangé (`SITE_CONFIG_PATH` en prod, cf. checklist du site parent).
 
 ## 9. Impacts des modifications
+
+### 24/11/2026 — correctif : fiche d'équipement ouverte depuis la palette (non commité)
+
+**Constat** : ouvrir un équipement depuis la palette (Ctrl+K) faisait planter sa fiche. C'était le cas sur Saint-Paul,
+ESS974 et Équipements sportifs 974, dont les palettes ouvrent la même fiche. Préexistant dans `main`.
+
+**Changements** (code partagé, tous les sites) :
+- [`RootLayout.tsx`](../src/RootLayout.tsx) : `AuthModalProvider` enveloppe désormais `CommandPaletteProvider`.
+  - Avant, la palette, rendue à côté des pages, était hors du provider de connexion.
+  - `useAuthModal`, appelé par `PreviewReservations`, y levait donc son erreur.
+- [`ProfileMapLeaflet.tsx`](../src/modules/profil/components/sections/ProfileMapLeaflet.tsx) : la carte de la fiche ne
+  se crée plus si son conteneur a disparu pendant le chargement de Leaflet.
+  - Dans la palette, la fiche est démontée en cours de chargement.
+  - `L.map` levait alors « Map container not found », même si la carte finissait par s'afficher.
+- Docs moteur 03 et 23 : ordre des providers.
+
+**Validation** (contrôles limités au correctif) :
+- eslint des 2 fichiers ✅, typecheck ✅ ;
+- navigateur sur Saint-Paul (base locale, visiteur) : fiche « Gymnase Win-Lime » ouverte depuis la palette et depuis la
+  liste, carte affichée, aucune erreur de page ;
+- ESS974 et Équipements sportifs 974 passent par le même layout et la même fiche : non rejoués.
+
+**Commité** le 24/11 sur `ess974`, non poussé ; MR vers `main` à ouvrir par Peterson.
+
+### 24/11/2026 — filtres de l'annuaire, et tout sur Saint-Paul Sport (non commités)
+
+**Contexte** : demande de Tib (23/11) pour l'annuaire d'ESS974 et de Saint-Paul : activité, commune, et deux ou trois
+filtres de plus. Moteur commun, détaillé au §9 de [equipements-sportifs-scolaires.md](equipements-sportifs-scolaires.md).
+Puis décisions de Peterson du 24/11 : l'activité ignore la casse ; Saint-Paul ne compte que ses équipements ; enfin
+**tout ce qui s'affiche sur Saint-Paul Sport doit être à Saint-Paul**, sur toutes les pages, avec les mécanismes
+génériques du moteur — aucune valeur brute en config ni dans le code, la base locale étant en retard sur la production.
+Plan : `.claude/plans/plan-saint-paul-tout-a-saint-paul.md`.
+
+**Ce qui change** sur `/annuaire` — cinq filtres dans le bandeau :
+- **Quartier** au lieu de Commune : 182 des 185 associations du costum sont dans la commune de Saint-Paul, une commune
+  ne séparerait rien. Six codes postaux, libellés comme sur la page Équipements : Bois-de-Nèfles, La Saline,
+  Le Guillaume, Saint-Gilles-les-Bains / La Saline-les-Bains, Saint-Gilles-les-Hauts, Saint-Paul ;
+- **Activité (créneaux)**, **Équipement**, **Jour de pratique**, **Créneaux** : tirés des réservations, comme sur
+  ESS974. Seuls comptent les équipements du costum, quel que soit leur type (`poiFilters: {}`) : le gymnase et le
+  plateau couvert du collège Joseph Suacot (Petite-Île, ESS974) en sortent. Pas `type: recoveryCenter`, le périmètre des
+  pages Équipements, Observatoire et Data : il écarterait 4 équipements réservés du complexe sportif Saint-Paul IV, sans
+  type en base ;
+- **fiches et heures des cartes** : même périmètre (`list.preview.bookedResources.poiFilters: {}`), qui revient sur le
+  choix du 12/11 ; contrôle partagé avec les filtres (même requête, en cache) ;
+- l'activité ignore la casse et les accents : une option par activité, libellée de sa graphie la plus fréquente ;
+- **la liste** ne montre plus que les organisations liées à Saint-Paul Sport : rattachées au costum ou usagères de ses
+  équipements (`reservationUsers` avec `includeCostumOrganizations`, le périmètre calculé de l'annuaire d'ESS974). En
+  base locale : 247 organisations au lieu de 251. Sortent les 3 structures du collège Joseph Suacot (Petite-Île) et
+  « JKA REUNION », fiche CRESS sans lien, sans doute doublon de « JKA Réunion », usagère, qui reste.
+
+**Tout sur Saint-Paul Sport — audit de toutes les pages** : « à Saint-Paul » = rattaché au costum du site ou usager de
+ses équipements, la portée que le SDK applique déjà à toutes les données du site. Équipements, Observatoire, Data,
+palette et fiches équipement lisent le costum (647 équipements, tous au code INSEE 97415 en base locale) : rien à
+changer. Créneaux : tous sur des équipements du costum. Accueil (bassins de vie de Saint-Paul), Agenda et Événements
+(aucun événement dans le costum en base locale), Actus et Blog (articles) : rien à filtrer. Back-office admin : complet,
+pour corriger les données. Un filtre d'adresse (`address.codeInsee: "97415"`, 11 occurrences) a été essayé puis retiré :
+valeur brute répétée, tirée de la base locale.
+
+**À savoir** :
+- l'activité ne retrouve que les associations qui ont un créneau en cours ou à venir sur un équipement du costum
+  (76 sur 247) ; le libellé le dit. Les tags des fiches en couvriraient davantage, mais aucune liste ne les sert : le
+  costum n'en déclare pas, et `costum/co/listvalues` limiterait une telle liste au costum (185 des 251 fiches). Leurs
+  266 valeurs se regroupent en 245, dont 181 portées par une seule fiche ;
+- 6 organisations liées à Saint-Paul Sport ont une adresse hors de Saint-Paul et restent : BDN SAINT PAUL SPORTS
+  (Le Port), TRAMPO GYM SAINT PAUL (Saint-Leu) et Réseau Pédiatrique 974 (Le Brûlé), usagères de ses équipements ;
+  Amicale USEP CHOCAS (La Possession), BNT 974 (Petite-Île) et Okinawa Karaté (Sainte-Marie), rattachées au costum.
+  Adresses à vérifier en production (§13) ;
+- 205 des 648 POI du costum n'ont pas de `type`, dont 7 du complexe Saint-Paul IV : les pages Équipements,
+  Observatoire et Data ne les montrent pas (§13).
+
+**Validation** (base locale, visiteur, aucune écriture), nombres recoupés en base :
+- 24/11, règle finale : annuaire 247 ; Créneaux « avec » 76, « sans » 171 ; quartier 97435 : 31 ; Karaté 7 ; Danse 9 ;
+  mercredi 39 ; TRAMPOLINE 1 ; recherche « Suacot » : aucun résultat ; « JKA REUNION » absente ; Équipements 442,
+  Observatoire 442 (KPI), Data 442 éléments ; palette : 7 équipements pour « Gymnase » ; aucune erreur de page, sauf
+  l'ouverture d'une fiche depuis la palette (défaut préexistant, §13) ;
+- 24/11, filtres : Karaté 7 aussi par `?activite=KARATE` et `?activite=Karate` ; 35 équipements proposés (les 37
+  réservés moins les 2 de Petite-Île ; les 8 du complexe Saint-Paul IV y sont), 28 activités, aucun libellé en double ;
+  à la souris, KARATE donne `?activite=karate` ;
+- 24/11, fiches et cartes, avant puis après leur périmètre : les 3 structures du collège Joseph Suacot passent de 4,5,
+  32 et 2 h par semaine (207, 1 032 et 92 h cumulées) à 0 sur leur carte, et leurs fiches ne listent plus les
+  équipements du collège ; AMICAL DU PERSONNEL, qui réserve 3 équipements sans type du complexe Saint-Paul IV, garde ses
+  3 équipements, 7 h par semaine et 364 h cumulées, sur sa carte comme sur sa fiche ; AD2S garde 5,5 h et 288 h ;
+- 23/11, sans périmètre : « avec » 79, « sans » 172.
+
+`config:validate` ✅ 12 pages, 21 sections ; `audit:config` ✅ 0 constat ; `config:render` ✅ 12/12 pages, 21/21
+sections ; `config:probe` : Équipements, Observatoire, Data 442, annuaire 251 avant le périmètre calculé, Agenda et
+Événements vides (aucun événement, préexistant) ; gates du moteur : §9 d'ESS974.
+
+**Commité** le 24/11 sur `ess974`, non poussé ; MR vers `main` à ouvrir par Peterson.
 
 ### 12/11/2026 — gestion des créneaux d'ESS974 reprise ici, ajustements communs (non commités)
 
@@ -199,7 +290,8 @@ modification des créneaux, les périodes, le contrôle en direct, le lien vers 
 - la fiche association reste en pleine largeur, comme décidé le 26/10 : la plupart des associations de l'annuaire
   n'ont aucune réservation, une colonne vide n'aurait rien apporté ;
 - pas de restriction des équipements réservés au site (`poiFilters`) : la fiche montre, comme avant, tous les
-  équipements de l'association. Les heures de la carte portent donc sur les mêmes ;
+  équipements de l'association. Les heures de la carte portent donc sur les mêmes. Changé le 24/11 : équipements du
+  costum seuls (entrée du 24/11 ci-dessus) ;
 - « Sport pratiqué », la page Méthodologie et le questionnaire ne sont pas repris : ils relèvent du CDC de la DRAJES,
   pas de la gestion des créneaux ;
 - la mesure d'usage reprend les réglages d'ESS974 : plage de référence de 8 h à 22 h, 7 jours sur 7, la même que le
@@ -235,7 +327,7 @@ modification des créneaux, les périodes, le contrôle en direct, le lien vers 
 La config de Saint-Paul est inchangée. `config:validate` ✅ 12 pages, 21 sections ; `config:render` ✅ 12/12 pages,
 21/21 sections. Le passage au navigateur s'est fait sur ESS974, site témoin du même code.
 
-**Commité** le 17/11 sur `ess974`, non poussé ; MR vers `main` à ouvrir par Peterson.
+**Commité** le 17/11 sur `ess974`, non poussé ; MR vers `main` à ouvrir par Peterson. → Poussé, puis fusionné dans `main` par Thomas le 17/11 (MR !127).
 
 ### 27/10/2026 — review de la MR 114 : fiche, tableau de bord d'installation, périodes
 
@@ -527,7 +619,8 @@ Observatoire sert de snapshot canonique. Les deux diffs se limitent au lot.
 | 11 | Réservation d'un créneau depuis la fiche | ✅ | `oneAnswerPerPers` passé à `false` le 07/09 → **deux réservations créées de bout en bout** sur un même équipement (mardi 18 h, jeudi 10 h) par le même compte, stockées à la forme historique (`finder<step>` + tableau de créneaux), grille passée de 98 à 96 cases libres et créneaux pris rendus non réservables |
 | 14 | Gestion des périodes des créneaux | ✅ | Filtre « du … au … », cases libres sur la période choisie, période propre à chaque créneau, chevauchements refusés — vérifié au navigateur le 23/10 (§9). En production : `oneAnswerPerPers` encore à `true` (§13) |
 | 15 | Créneaux du lot 8 d'ESS974 | ✅ | Cartes fusionnées, périodes sous chaque club, modification d'horaire, ajout de créneaux et filtre de période sur la fiche association, formulaire sans « Étape 1 » ni période par créneau — vérifié au navigateur le 23/10 (§9). Le 26/10 : créneau occupé signalé en direct à l'ajout et à la modification, bouton d'ajout par club — vérifié au navigateur (§9). En production : règle d'affichage conditionnel du formulaire partagé (§13) |
-| 16 | Gestion des créneaux d'ESS974 reprise (filtres créneau et statut, heures et mesure d'usage, indicateurs de l'Observatoire, bande et tri, KPI cliquables, heures sur les cartes de l'annuaire) | 🟡 | Implémentée et vérifiée au navigateur le 12/11, relue le 17/11 et commitée sur `ess974` (§9) ; MR vers `main` à ouvrir par Peterson |
+| 16 | Gestion des créneaux d'ESS974 reprise (filtres créneau et statut, heures et mesure d'usage, indicateurs de l'Observatoire, bande et tri, KPI cliquables, heures sur les cartes de l'annuaire) | ✅ | Implémentée et vérifiée au navigateur le 12/11, relue et commitée le 17/11 (§9) ; fusionnée dans `main` le 17/11 (MR !127) |
+| 17 | Filtres de l'annuaire : quartier, activité, équipement, jour de pratique, créneaux | 🟡 | Implémentés et vérifiés au navigateur les 23 et 24/11 (§9) ; activité sans casse ni accents, équipements du costum seuls pour les filtres, les fiches et les heures des cartes, annuaire limité aux organisations liées à Saint-Paul Sport, depuis le 24/11 ; commités le 24/11 sur `ess974`, non poussés |
 
 ## 11. Dépendances SDK ↔ `cocolight-api-client`
 
@@ -637,6 +730,12 @@ Observatoire sert de snapshot canonique. Les deux diffs se limitent au lot.
 | Rattacher des comptes aux 41 organisations (aucune n'a de `links.members`) — condition pour que les clubs agissent eux-mêmes | Peterson (+ Aboire) |
 | Conserver ou retirer le correctif `select-objet.tsx` (hors périmètre initial du lot, cf. §9) | Peterson |
 | Statut d'ouverture et KPI « ouverts aux clubs » (repris d'ESS974 le 12/11) : la notion vient du CDC scolaire de la DRAJES. Les garder sur Saint-Paul, où la plupart des équipements sont municipaux ? | Peterson |
+| ~~Fiches et heures des cartes de l'annuaire limitées aux équipements du costum, comme ses filtres ?~~ Tranché le 24/11 : oui, fait (§9) | Peterson |
+| 205 équipements du costum sans `type` (dont 7 du complexe sportif Saint-Paul IV, réservés) : absents des pages Équipements, Observatoire et Data, filtrées sur `type: recoveryCenter`. Les typer ? | Peterson |
+| ~~L'annuaire liste toutes les fiches usagères de la base : retirer celles sans lien avec Saint-Paul ?~~ Tranché le 24/11 : la liste ne montre que les organisations rattachées au costum ou usagères de ses équipements (§9) | Peterson |
+| Adresses à vérifier en production — organisations liées à Saint-Paul Sport mais adressées ailleurs : BDN SAINT PAUL SPORTS (Le Port), TRAMPO GYM SAINT PAUL (Saint-Leu), Réseau Pédiatrique 974 (Le Brûlé), usagères ; Amicale USEP CHOCAS (La Possession), BNT 974 (Petite-Île), Okinawa Karaté (Sainte-Marie), rattachées au costum (24/11). L'adresse ne décide pas de leur présence dans l'annuaire, c'est leur lien avec Saint-Paul Sport ; corrigée en production, elle s'affiche seule et le filtre Quartier les retrouve | Peterson |
+| Doublon probable : « JKA REUNION » (fiche CRESS, sans lien, hors de l'annuaire) et « JKA Réunion » (usagère) — fusionner ? (24/11) | Peterson |
+| ~~**Fiche d'équipement ouverte depuis la palette** : elle plante (3 sites, préexistant dans `main`)~~ Corrigé le 24/11 : la connexion enveloppe la palette, et la carte de la fiche attend son conteneur (§9) | Peterson (accord) |
 
 ## Onglet admin « Migration » (2026-08-15)
 

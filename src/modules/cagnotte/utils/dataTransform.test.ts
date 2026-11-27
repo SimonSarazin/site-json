@@ -778,6 +778,11 @@ describe("toTimestampMs", () => {
     expect(toTimestampMs({ $date: ms })).toBe(ms);
   });
 
+  it("lit JJ/MM/AAAA en jour français, à minuit local", () => {
+    expect(toTimestampMs("05/11/2026")).toBe(new Date(2026, 10, 5).getTime());
+    expect(toTimestampMs("31/02/2026")).toBeUndefined();
+  });
+
   it("rend undefined pour une valeur illisible", () => {
     expect(toTimestampMs(undefined)).toBeUndefined();
     expect(toTimestampMs("pas une date")).toBeUndefined();

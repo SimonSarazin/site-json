@@ -109,8 +109,8 @@ en un seul point. Plus aucun header (ni aucun module) ne déclare son propre
 ### Montage
 
 `AuthModalProvider` est monté **une seule fois** dans `SiteShell`
-(`src/RootLayout.tsx:44`), à l'intérieur de `CommandPaletteProvider`, autour
-de `<Outlet />`. Il rend en interne le `<AuthModalLazy>` global et expose le
+(`src/RootLayout.tsx:54`), au-dessus de `CommandPaletteProvider`, autour
+de `<Outlet />` : les fiches que la palette affiche peuvent ainsi ouvrir la connexion. Il rend en interne le `<AuthModalLazy>` global et expose le
 contexte `AuthModalContext`. Pattern calqué sur `CommandPaletteProvider`.
 
 ```tsx
@@ -382,8 +382,8 @@ restent utilisées comme défaut si le bloc `menu` est absent.
 | `showName` | `boolean` | Afficher le nom de l'utilisateur à côté de l'avatar |
 | `showDropdownHeader` | `boolean` | Afficher un en-tête nom + email dans le dropdown |
 | `loginLabel` | `LocalizedString` | Libellé du bouton « Se connecter » — surchargé par la prop `loginLabel` du header |
-| `kanban` | `boolean` | Opt-in : entrée « Kanban ». Module `kanban` actif : la page `/kanban` du site (admins, membres, contributeurs du porteur) ; sinon, nouvel onglet vers la vue actions de la plateforme (admins du costum) — règle `resolveKanbanEntry` (modules/admin), détails dans [doc/30-module-admin.md](30-module-admin.md) |
-| `rocketChat` | `boolean` | Entrée « Chat » (lien nouvel onglet, comme Kanban, vers l'instance Rocket.Chat séparée — `getRocketChatUrl()`/`VITE_ROCKETCHAT_URL`, défaut `chat.communecter.org`), réservée aux admins du costum, **ACTIVE PAR DÉFAUT** sur tout le parc — `false` explicite pour la désactiver sur un site ; gate `isRocketChatEntryVisible` (modules/admin). Pas de modal/iframe : le SDK n'expose pas de jeton de connexion pour authentifier une iframe Rocket.Chat — sans lui, l'iframe montre au mieux l'écran de connexion complet, au pire une page refusée par l'instance. |
+| `kanban` | `boolean` | Entrée « Kanban ». Module `kanban` activé sur le site (`config.kanban`) : la page `/kanban`, affichée sans autre clé aux admins, membres et contributeurs du porteur (`false` la masque). Sans le module : **opt-in** `true` → nouvel onglet vers la vue actions de la plateforme, admins du costum seulement — règle `resolveKanbanEntry` (modules/admin), détails dans [doc/30-module-admin.md](30-module-admin.md) |
+| `rocketChat` | `boolean` | Entrée « Chat » (lien nouvel onglet, comme le lien plateforme de Kanban, vers l'instance Rocket.Chat séparée — `getRocketChatUrl()`/`VITE_ROCKETCHAT_URL`, défaut `chat.communecter.org`), réservée aux admins du costum, **ACTIVE PAR DÉFAUT** sur tout le parc — `false` explicite pour la désactiver sur un site ; gate `isRocketChatEntryVisible` (modules/admin). Pas de modal/iframe : le SDK n'expose pas de jeton de connexion pour authentifier une iframe Rocket.Chat — sans lui, l'iframe montre au mieux l'écran de connexion complet, au pire une page refusée par l'instance. |
 
 Le `tone` (défaut / onColor) et le `loginVariant` (ghost / solid / outline)
 restent couplés au design du header (props du composant), pas à `config.auth.menu`.

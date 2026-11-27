@@ -310,3 +310,45 @@ describe("CommunMilestonesList", () => {
     expect(screen.queryByRole("button", { name: "Lancement" })).toBeNull();
   });
 });
+
+describe("CommunMilestonesList — frise des paliers", () => {
+  const projet = {
+    serverData: {
+      oceco: {
+        milestones: [
+          { milestoneId: "m1", startDate: "2026-01-01", endDate: "2026-01-10" },
+          { milestoneId: "m2", startDate: "2026-01-11", endDate: "2026-01-20" },
+        ],
+      },
+    },
+  };
+  const poser = (showTimeline: boolean, items = [...DEUX_PALIERS, palier({ itemId: "it3", milestoneId: "m9", name: "Sans dates" })]) =>
+    render(
+      <LocalizationProvider>
+        <CommunMilestonesList
+          funding={{ items } as never}
+          ctrl={controleur({ projectEntity: projet })}
+          showTimeline={showTimeline}
+          onSelectMilestone={vi.fn()}
+        />
+      </LocalizationProvider>,
+    );
+
+  it("avec `showTimeline` : une frise par palier daté, en escalier, aucune sur le palier sans dates", () => {
+    poser(true);
+    const [prototype, lancement] = screen.getAllByRole("img");
+    expect(prototype.style.left).toBe("0%");
+    expect(lancement.style.left).toBe("50%");
+    expect(screen.getByText("Sans dates").closest("li")!.querySelector("[data-milestone-span-strip]")).toBeNull();
+  });
+
+  it("la frise passe au-dessus de la ligne cliquable, pour son infobulle", () => {
+    poser(true);
+    expect(screen.getAllByRole("img")[0].className).toContain("z-10");
+  });
+
+  it("sans `showTimeline` : aucune frise", () => {
+    poser(false);
+    expect(document.querySelectorAll("[data-milestone-span-strip]")).toHaveLength(0);
+  });
+});

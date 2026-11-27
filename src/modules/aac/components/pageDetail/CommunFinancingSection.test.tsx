@@ -488,3 +488,67 @@ describe("CommunFinancingSection — contribution en cours sur un palier", () =>
     expect(supprimer()).toHaveLength(1);
   });
 });
+
+describe("CommunFinancingSection — frise des paliers (rendu `list`)", () => {
+  const MILESTONES = [
+    { milestoneId: "m1", startDate: "2026-01-01", endDate: "2026-01-10" },
+    { milestoneId: "m2", startDate: "2026-01-11", endDate: "2026-01-20" },
+    { milestoneId: "m3", startDate: "2025-01-01", endDate: "2025-02-01" },
+  ];
+  const gestionnaire = (over: Record<string, unknown> = {}) =>
+    ({ ...makeCtrl(), canManageActions: true, projectEntity: { serverData: { oceco: { milestones: MILESTONES } } }, ...over }) as unknown as CommunObjectivesController;
+  const frises = () => document.querySelectorAll("[data-milestone-span-strip]");
+
+  beforeEach(() => {
+    depenses = [
+      { milestone: "m1", poste: "Local", priceInt: 100, date: "2025-12-01T10:00:00Z" },
+      { milestone: "m2", poste: "Matériel", priceInt: 200, date: "2025-12-01T10:00:00Z" },
+      { milestone: "m9", poste: "Sans dates", priceInt: 50, date: "2025-12-01T10:00:00Z" },
+    ];
+  });
+
+  it("une frise par palier daté, aucune sur le palier sans ses deux dates", () => {
+    renderSection({ layout: "list", showTimeline: true, ctrl: gestionnaire() });
+    const [local, materiel] = screen.getAllByRole("img");
+    expect(frises()).toHaveLength(2);
+    expect(local.style.left).toBe("0%");
+    expect(materiel.style.left).toBe("50%");
+    expect(screen.getByText("Sans dates").closest("li")!.querySelector("[data-milestone-span-strip]")).toBeNull();
+  });
+
+  it("sans `showTimeline`, sans projet lié, ou en rendu `cards` : aucune frise", () => {
+    const { unmount } = renderSection({ layout: "list", ctrl: gestionnaire() });
+    expect(frises()).toHaveLength(0);
+    unmount();
+    const second = renderSection({ layout: "list", showTimeline: true, ctrl: gestionnaire({ canManageActions: false }) });
+    expect(frises()).toHaveLength(0);
+    second.unmount();
+    renderSection({ showTimeline: true, ctrl: gestionnaire() });
+    expect(frises()).toHaveLength(0);
+  });
+
+  it("un palier clos n'étire pas l'échelle des paliers en cours", () => {
+    depenses = [...depenses, { milestone: "m3", poste: "Ancien", priceInt: 50, include: false }];
+    renderSection({ layout: "list", showTimeline: true, ctrl: gestionnaire() });
+    expect(screen.getAllByRole("img")[0].style.left).toBe("0%");
+    fireEvent.click(screen.getByRole("button", { name: "detail.financing.closedToggle.show" }));
+    const ancien = screen.getByText("Ancien").closest("li")!.querySelector('[role="img"]') as HTMLElement;
+    expect(ancien.style.left).toBe("0%");
+    expect(ancien.style.width).toBe("100%");
+  });
+
+  it("le bouton de discussion reste dans son emplacement, à droite de la frise", () => {
+    renderSection({
+      layout: "list",
+      showTimeline: true,
+      aacConfig: makeConfig("aapStep1"),
+      ctrl: gestionnaire({ depensesDocument: [{ poste: "Local" }, { poste: "Matériel" }, { poste: "Sans dates" }] }),
+      renderMilestoneDiscussion: ({ name }) => <button type="button">{`discuter:${name}`}</button>,
+    });
+    const slot = screen.getByText("discuter:Local").closest("[data-milestone-discussion-slot]")!;
+    expect(slot.previousElementSibling?.hasAttribute("data-milestone-span-strip")).toBe(true);
+    // Sans frise, l'emplacement garde sa place sous l'en-tête.
+    const seul = screen.getByText("discuter:Sans dates").closest("[data-milestone-discussion-slot]")!;
+    expect(seul.previousElementSibling?.tagName).toBe("BUTTON");
+  });
+});

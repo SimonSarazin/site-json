@@ -10,6 +10,11 @@
 > [Module Profil](../doc/08-module-profil.md) · [Module Compact](../doc/42-module-compact.md) · dossier voisin [Fédération des CAE](federation-des-cae.md)
 > (même gabarit, AAC en service). Mémoire : `[[project-open-atlas]]`.
 
+Dernière mise à jour : **2026-11-05** (fiche des projets : un bloc « Indicateurs d'impact » réel dans
+l'aside de « La fiche », §10 — commité sur `aac-dev` le 06/11, non poussé). Précédent : **2026-10-23** (suites de la revue de la MR `aac-dev`, commitées et poussées : statut
+« terminée » lu sans tenir compte de la casse, date des actions dans la langue active, §10. Le
+formulaire de contact n'a toujours **pas de destinataire** tant que `costum.contactMail` n'est pas
+renseigné, cf. §13).
 Dernière mise à jour : **2026-11-24** (page `/compact` — tableau de bord de pilotage des membres,
 section `compactDashboard` — en revue dans la MR `compact-dev` → `main` : elle dépend de backends
 legacy hors dépôt, **à vérifier en PROD avant de déployer**, §9, §12. Le formulaire de contact n'a
@@ -65,6 +70,7 @@ communauté, les projets par AAC, et plus tard les pages d'outils.
 | 21/10 | Claude | Revue avant commit : le champ coform des dépenses lit aussi le formulaire rendu, l'enveloppe attend l'id de la réponse, commentaires condensés — non commités |
 | 22/10 | Claude | Suites du 20-21/10 commitées et poussées sur `aac-dev` ; fusion à blanc avec `main` sans conflit, portes vertes sur le résultat |
 | 23/10 | Claude | Suites de la revue de la MR `aac-dev` : « terminée » lu sans tenir compte de la casse du statut (compteurs, filtre, « Clôturer ») ; date des actions dans la langue active ; dépendance backend notée en doc/34 §9 — commitées et poussées (§10) |
+| 05/11 | Anatole + Claude | Fiche (interface `editorial`) : « Indicateurs d'impact » calculés — personnes impliquées, bénévoles, structures utilisatrices ; le bloc apparaît sans `demoBlocks` — commité sur `aac-dev` le 06/11 (§10) |
 | 07/10 → 22/10 | Philippe (Radamanirina) | Module `compact` (portage du bloc CMS costum `compactDashboard` du legacy) et page `/compact` du site (`9a025486`, 22/10) ; endpoints `/costum/compact/*` et `/co2/action/*` côté legacy, méthodes du SDK |
 | 22/10 → 12/11 | Anatole | Modales d'action et de jalon (`actionEditor`), « Nouvelle action » pré-remplie, « Terminé » par `/costum/compact/done` et garde de clôture, vue « Avancement », dépôt d'une sous-tâche par `declare` |
 | 19/11 → 20/11 | Philippe + Claude | Assignation d'une action sur une plage du calendrier, curseur main sur ce qui s'ouvre, personnes à assigner dans l'ajout en lot, mise en conformité du module (clés de requête, champs `@/components/ui`, mutations, fenêtres en lazy, hydratation, gardes de type) — `14cbf179` |
@@ -511,6 +517,18 @@ Tampon », « Corner Dev » ×2) et beaucoup de fiches sans description ni image
 | `vitest` unitaires + préflights | ✅ 8 611 (657 fichiers), 1 ignoré · 1 ❌ **local** (`site-assets` : `public/images/proceco/`, dossier vide non suivi) |
 | Rendu navigateur | non fait — actions visibles en connecté seulement |
 
+### 05/11 — « Indicateurs d'impact » sur la fiche des projets (commité le 06/11)
+
+- Le chantier vient de projets.re : il est décrit dans [projetsre.md](projetsre.md) §10, et la
+  définition est dans doc/34 §3.4. L'interface `editorial` étant commune, open-atlas en profite.
+  L'aside de « La fiche », absent jusqu'ici faute de `demoBlocks`, porte maintenant le bloc.
+- Mesuré sur 6 projets (serveur de prod local, visiteur anonyme) :
+  - « Personnes impliquées » de 3 à 12, et « Bénévoles » de 3 à 11. Les contributeurs du projet OCECO
+    y sont comptés ;
+  - « Structures utilisatrices » est à 0 partout, donc masqué.
+- Point vu au passage, sans lien avec le bloc : en mobile (390 px), deux longues URL codimd du
+  descriptif d'« Appel à projet générique » font déborder la page horizontalement.
+
 ### 22/10 → 23/11 — page `/compact` (MR `compact-dev` → `main`, en revue)
 
 - **Config** : page `/compact` (1 section `compactDashboard`) et entrée de nav « Compact » réservée aux
@@ -564,8 +582,9 @@ Tampon », « Corner Dev » ×2) et beaucoup de fiches sans description ni image
 | 10 | Déploiement | 🟡 | entrée Coolify `site-json-open-atlas` et domaine `open-atlas.00.re` posés sur `main` le 16/10 (`a84735a3`) ; mise en ligne à confirmer |
 | 11 | Commit | 🟡 | lots 1-6 et interface `editorial` (`03d8d203`) fusionnés dans `main` ; suites du 20-21/10 (fiche des projets) commitées sur `aac-dev` le 22/10, MR vers `main` à ouvrir ; suites de la revue (23/10) commitées et poussées |
 | 12 | Fiche des projets — jalons et actions | 🟡 | type `aac`, enveloppe du formulaire du projet (20/10) ; tests ✅ ; **à voir en connecté** sur un projet avec jalons et actions |
-| 13 | Tableau de bord `/compact` | 🟡 | page et module livrés sur `compact-dev`, gates ✅ (23/11) ; MR vers `main` en revue ; **backends à vérifier en PROD** avant déploiement ; rendu à revoir en connecté |
-| 14 | Doc du module compact | ✅ | `doc/42-module-compact.md` + `doc/README.md` (23/11) ; le tableau des modules du `CLAUDE.md` (gitignoré) est mis à jour par le relecteur après fusion |
+| 13 | Fiche des projets — indicateurs d'impact | 🟡 | calculés sur les liens du projet (05/11) ; vus sur 6 projets en local ; commité sur `aac-dev` le 06/11, non poussé |
+| 14 | Tableau de bord `/compact` | 🟡 | page et module livrés sur `compact-dev`, gates ✅ (23/11) ; MR vers `main` en revue ; **backends à vérifier en PROD** avant déploiement ; rendu à revoir en connecté |
+| 15 | Doc du module compact | ✅ | `doc/42-module-compact.md` + `doc/README.md` (23/11) ; le tableau des modules du `CLAUDE.md` (gitignoré) est mis à jour par le relecteur après fusion |
 
 ---
 

@@ -171,6 +171,10 @@ src/modules/cagnotte/
 ├── pages/
 │   └── FinancingPages.tsx              # @deprecated PLACEHOLDER vide
 │
+├── planning/                           # Frise de période des paliers, montée par la fiche AAC (doc/34, « Frise des paliers »)
+│   ├── lib/planningText.ts             # formatSpan : libellé d'une période (« 2 nov. → 20 nov. 2026 »)
+│   └── components/MilestoneSpanStrip.tsx # Frise d'un palier : sa période sur l'échelle commune, dates en infobulle
+│
 ├── permissions/
 │   ├── calculators/cagnotte.ts         # 14 permissions calculées (calculateCagnottePermissions)
 │   ├── defaults.ts                     # DEFAULT_CAGNOTTE_PERMISSIONS

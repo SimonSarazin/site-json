@@ -82,6 +82,8 @@ describe("CagnottePaymentsPanel", () => {
     expect(screen.getByText("PaymentsPanel.status.unrecorded")).toBeInTheDocument();
     expect(screen.getByText("depense not found")).toBeInTheDocument();
     expect(screen.getByText("pi_1")).toBeInTheDocument();
+    // `created` en secondes (1760000000 = 9 octobre 2025), affiché en chiffres.
+    expect(screen.getByText(/^\d{2}\/\d{2}\/2025$/)).toBeInTheDocument();
     expect(appels("cagnotteBills")[0][0]).toMatchObject({ filter: "attention" });
   });
 

@@ -16,28 +16,48 @@ le **kanban des rôles** (lot 5, §8) et les **autres vues** du tableau des acti
 jalons (lot 6, §11). Lot 7 : l'entrée « Kanban » du menu du compte mène à `/kanban` (§1), et le module
 est branché sur le SDK 1.0.205 depuis le 03/11/2026 ([doc 41](41-module-kanban-sdk.md) §2) ; reste la
 recette contre le vrai backend (PHP sur `master` du legacy depuis le 03/11/2026, à déployer : classmap
-composer et CORS, doc 41 §3).
+composer, doc 41 §3 ; le CORS n'est plus une étape depuis le 23/11/2026, §4).
 
 ## 1. Activer le module
 
+Le module est **opt-in, site par site** : sans clé `kanban` dans la config, rien n'est monté. Un seul
+site du parc l'active aujourd'hui (Sport Santé Bien-être).
+
 ```json
-"kanban": {}
+"kanban": {}                        // active le module (les deux kanbans) ; `true` équivaut
+"kanban": { "boards": ["actions"] } // l'active et le règle
+"kanban": false                     // explicitement coupé (même effet que la clé absente)
 ```
 
-- Sa présence monte `/kanban`, `/kanban/actions` et ses vues (`liste`, `table`, `chronologie`,
+- Activé, il monte `/kanban`, `/kanban/actions` et ses vues (`liste`, `table`, `chronologie`,
   `vue-ensemble`, `jalons`), la fiche d'une carte sous chaque vue (`/kanban/actions/carte/:cardId`,
-  `/kanban/actions/liste/carte/:cardId`…) et `/kanban/roles` (`routes.tsx`). Sans elle, ces URL tombent
-  sur le catch-all du site, comme `aac`.
-- `"boards": ["actions"]` restreint les kanbans proposés et fixe leur ordre (`schema.ts`).
-- **Entrée de menu** : avec `"auth": { "menu": { "kanban": true } }`, l'entrée « Kanban » du menu du compte
-  (avatar, et menu mobile) mène à `/kanban`, dans le même onglet, à la place de l'ancien lien vers la vue
-  actions de la plateforme. Elle est montrée aux admins du porteur, aux membres d'une organisation et aux
-  contributeurs d'un projet (`resolveKanbanEntry`, [doc 30](30-module-admin.md)). Sans le module, l'entrée
-  garde l'ancien lien, pour les admins du costum (cas de `tiers-lieux`).
-- **Prérequis** :
+  `/kanban/actions/liste/carte/:cardId`…) et `/kanban/roles` (`routes.tsx`). Sans la clé, ces URL tombent
+  sur le catch-all du site, comme `aac`. La seule lecture de `config.kanban` est `resolveKanbanConfig`
+  (`schema.ts`) : routes, écran de liste et menu du compte disent la même chose.
+- `"boards": ["actions"]` restreint les kanbans proposés et fixe leur ordre.
+- **`<head>`** : chaque page pose `<title>` « Kanbans — Site » / « Actions — Site » / « Rôles — Site » et
+  `robots: noindex, nofollow` (`components/KanbanSeo.tsx`, via `KanbanPageFrame`) : un kanban répond 200 à
+  un anonyme (invitation à se connecter) mais n'a rien à faire dans un moteur.
+- **Adresses réservées** : aucune page de config ne doit occuper `/kanban` ni une adresse en dessous — les
+  routes de config passent avant celles des modules (`buildRoutes.tsx`) et masqueraient le module sans
+  erreur. Le préflight `tests/preflight/kanban-routes.test.ts` le vérifie sur les configs de `sites.json`.
+- **Entrée de menu** : module activé, l'entrée « Kanban » du menu du compte (avatar, et menu mobile) mène à
+  `/kanban`, dans le même onglet, **sans autre clé** ; `"auth": { "menu": { "kanban": false } }` la masque
+  (les pages restent ouvertes par leur adresse). Elle est montrée aux admins du porteur, aux membres d'une
+  organisation et aux contributeurs d'un projet, jamais sur un autre porteur. Sans le module,
+  `"auth": { "menu": { "kanban": true } }` garde le lien vers la vue actions de la plateforme, pour les
+  admins du costum (cas de tiers-lieux et de la fédération des CAE) — règle `resolveKanbanEntry`,
+  [doc 30](30-module-admin.md).
+- **Prérequis**, pour chaque site qui active le module :
   - le porteur du site est une **organisation** ou un **projet** (`useCocolight().contextType`). Sinon
-    la page dit « Pas de kanban sur ce site » ;
-  - le domaine du site passe le CORS des routes kanban (§4).
+    la page dit « Pas de kanban sur ce site », et l'entrée de menu n'apparaît pas ;
+  - le backend sert les routes `/costum/kanban-*` (modules costum et citizenToolKit, `master` depuis le
+    03/11/2026, cf. [doc 41](41-module-kanban-sdk.md)) : à déployer avant le front, sans quoi les pages du
+    kanban échouent ;
+  - le backend déployé répond `Access-Control-Allow-Origin: *` sur les routes kanban (§4). Tant que la
+    prod sert l'ancienne allow-list, un domaine propre (`www.parent62.org`) est refusé. Vérification sans
+    rien déployer : un `OPTIONS` sur `/costum/kanban-board/list` avec l'en-tête `Origin` du site doit
+    renvoyer `Access-Control-Allow-Origin: *`.
 
 ## 2. Ce que voit le visiteur
 
@@ -114,17 +134,25 @@ seulement un échec passager (`shouldRetryKanbanQuery`) : un 403 s'affiche tout 
 
 ## 4. CORS
 
-Le navigateur du site appelle le backend en direct. `KanbanBaseController` reflète l'origine si elle
-figure dans `kanbanCorsOrigins` (`paramsconfig.php`), jamais `*`.
+Le navigateur du site appelle le backend en direct. Depuis le **23/11/2026** (costum `0f840683b`,
+citizenToolKit `aa1622b3` sur `master`), `KanbanBaseController::applyCorsHeaders()` pose
+`Access-Control-Allow-Origin: *`, comme `CommunecterController::beforeAction()` pour le reste de l'API
+(`citizenToolKit/controllers/kanban/README.md` §2.1 bis). **Aucune origine à déclarer** : un site sur son
+domaine propre appelle le kanban sans étape de déploiement. Le param `kanbanCorsOrigins` n'est plus lu ;
+s'il figure dans un `paramsconfig.php`, il est sans effet et peut être retiré.
 
-- L'allow-list accepte des **motifs de sous-domaine** : `https://*.00.re` couvre `ssbe.00.re`, pas
-  `a.ssbe.00.re`, ni `00.re`, ni `evil00.re`, ni `http://`.
-- **Par défaut** (param absent), `https://*.00.re` est accepté : c'est l'hébergement des sites
-  SiteForge. Un site sur un domaine propre (`www.ssbe.re`) doit être déclaré.
-- Une liste configurée **remplace** les défauts : y redéclarer `https://*.00.re`.
-
-Vérifié sur le backend local : préflight `ssbe.00.re` → origine reflétée ; `evil00.re` → aucun en-tête ;
-401 `invalidToken` → en-tête présent.
+- Pourquoi `*` est sûr ici : la seule garde est l'identité, et elle vient **uniquement du jeton Bearer**
+  (415 hors JSON, 401 sans jeton, la session PHPSESSID n'est jamais lue). Une page tierce n'a pas le
+  jeton : elle ne peut rien forger, quelle que soit l'origine admise. `*` interdit `Allow-Credentials`,
+  que le module ne pose pas et ne doit pas poser.
+- **Déploiement** : la prod sert encore l'allow-list du 27/10 (origine reflétée depuis
+  `kanbanCorsOrigins`, défaut `https://*.00.re`) tant que ces deux commits n'y sont pas. Mesuré le
+  24/11/2026 : `OPTIONS /costum/kanban-board/list` avec `Origin: https://www.parent62.org` → `Vary: Origin`
+  sans `Access-Control-Allow-Origin` ; les `*.00.re` passent. La même commande, après déploiement, doit
+  rendre `Access-Control-Allow-Origin: *`.
+- Historique (27/10 → 23/11/2026) : allow-list à motifs de sous-domaine (`https://*.00.re` couvrait
+  `ssbe.00.re`, pas `a.ssbe.00.re` ni `evil00.re`), une liste configurée remplaçait les défauts. Décision
+  et options dans [doc 39](39-rfc-module-kanban.md) §3.2 et Q2.
 
 ## 5. Arborescence
 

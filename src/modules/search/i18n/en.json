@@ -301,6 +301,12 @@
     "retry": "Retry",
     "chip": "Status: {{status}}"
   },
+  "ReservationFilters": {
+    "avec": "With current or upcoming slots",
+    "sans": "No current or upcoming slot",
+    "pending": "Reading slots…",
+    "retry": "Retry"
+  },
   "SlotFilter": {
     "from": "From",
     "to": "To",

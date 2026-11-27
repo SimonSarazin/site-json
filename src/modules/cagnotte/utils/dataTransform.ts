@@ -164,8 +164,11 @@ export function readActionMax(value: unknown): number | null {
   return max > 0 ? max : null;
 }
 
+/** `JJ/MM/AAAA` (minuit local), format legacy ; `Date.parse` le lirait MM/JJ. */
+const FRENCH_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+
 /**
- * Date d'un document (Date du SDK, ISO, secondes ou ms, `{ sec, usec }`, `{ $date }`) en
+ * Date d'un document (Date du SDK, ISO, `JJ/MM/AAAA`, secondes ou ms, `{ sec, usec }`, `{ $date }`) en
  * timestamp ms. `undefined` si illisible.
  */
 export function toTimestampMs(value: unknown): number | undefined {
@@ -180,6 +183,12 @@ export function toTimestampMs(value: unknown): number | undefined {
   }
 
   if (typeof value === "string") {
+    const french = FRENCH_DATE.exec(value.trim());
+    if (french) {
+      const [, day, month, year] = french.map(Number);
+      const date = new Date(year, month - 1, day);
+      return date.getMonth() === month - 1 && date.getDate() === day ? date.getTime() : undefined;
+    }
     const ms = Date.parse(value);
     if (Number.isFinite(ms)) return ms;
   }
