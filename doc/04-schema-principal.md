@@ -21,7 +21,7 @@
   - [`ThemeConfigSchema`](#themeconfigschema)
   - [`PerformanceConfigSchema`](#performanceconfigschema)
   - [`ProfilesConfigSchema`](#profilesconfigschema)
-  - [`AmpliConfigSchema`](#ampliconfigschema)
+  - [`ampli`](#ampli)
   - [`floatingQRCode`](#floatingqrcode)
   - [`auth`](#auth)
   - [`AdvancedSiteConfig`](#advancedsiteconfig)
@@ -70,7 +70,7 @@ export const SiteConfig = z.object({
     bgColor: z.string().optional().default("#ffffff"),
     fgColor: z.string().optional().default("#000000"),
   }).optional(),
-  ampli: z.array(AmpliConfigSchema).optional(),
+  ampli: z.boolean().optional(),
 });
 ```
 
@@ -83,16 +83,17 @@ export const SiteConfig = z.object({
 | **pages**        | `Page[]`                | Oui      | Liste des pages du site avec leur configuration et leurs sections  |
 | **footer**       | `Footer`                | Oui      | Configuration du pied de page                                      |
 | **integrations** | `Integrations`          | Non      | Integrations externes (analytics, chat, etc.)                      |
+| **consent** | props de `cookieConsent` | Non | Bandeau de consentement global, monté par `SiteShell` après hydratation ; sa catégorie `analytics` pilote `integrations.analytics` |
 | **features**     | `FeatureFlag[]`         | Non      | Feature flags / tests A-B                                          |
 | **theme**        | `ThemeConfig`           | Non      | Theme et design system                                             |
 | **performance**  | `PerformanceConfig`     | Non      | Configuration de performance                                       |
-| **redirects**    | `array`                 | Non      | Regles de redirection                                              |
+| **redirects**    | `array`                 | Non      | Regles de redirection — déclarées au schéma, NON appliquées (aucun serveur ne les lit) |
 | **customDomains**| `string[]`              | Non      | Domaines supplementaires                                           |
 | **maintenance**  | `object`                | Non      | Mode maintenance                                                   |
 | **auth**         | `object`                | Non      | Configuration de l'authentification                                |
 | **profiles**     | `ProfilesConfigSchema`  | Non      | Configuration des pages profil                                     |
 | **floatingQRCode** | `object`              | Non      | QR Code flottant                                                   |
-| **ampli**        | `AmpliConfigSchema[]`   | Non      | Configuration du module Ampli                                      |
+| **ampli**        | `boolean`                    | Non | Active les amplis, lus dans `costum.ampli` du porteur        |
 
 ---
 
@@ -159,6 +160,7 @@ export const Header = z.object({
     cart: z.boolean().default(false),
     notifications: z.boolean().default(false),
     piggyBank: z.boolean().default(false),
+    pledge: z.boolean().default(false)
   }),
   ctaButton: z.object({
     label: LocalizedString,
@@ -306,6 +308,7 @@ const MegaMenuColumn = z.object({
 | `cart`          | `boolean` | `false` | Affiche le panier                        |
 | `notifications` | `boolean` | `false` | Affiche la cloche de notifications       |
 | `piggyBank`     | `boolean` | `false` | Affiche le bouton tirelire (cagnotte)    |
+| `pledge`        | `boolean` | `false` | Bouton « Mes promesses » : promesses à régler et paiements (cagnotte, membres connectés) |
 
 ---
 
@@ -545,7 +548,7 @@ export const Integrations = z.object({
 });
 ```
 
-* **analytics** (`AnalyticsIntegration`)
+* **analytics** (`AnalyticsIntegration`) — mesure d'audience chargée côté client par `IntegrationsLoader` ; providers câblés : `matomo` et `ga4` (les autres valeurs de l'enum sont ignorées). Champs : `id` (idSite Matomo numérique — un placeholder désactive la mesure — ou `G-…`), `url` (instance Matomo, slash final), `scriptUrl` (surcharge ; `*.matomo.cloud` → `cdn.matomo.cloud` automatiquement), `cookies` (repli code `false` : sans cookie, mesure exemptée CNIL si l'instance anonymise l'IP), `respectDnt` (repli `true`), `consent` (`opt-out` repli : mesure jusqu'au refus de la catégorie `analytics` ; `opt-in` : attend l'acceptation), `publicHostOnly` (repli `true` : seul l'hôte de `VITE_SITE_PUBLIC_URL` mesure — ni dev, ni amorce `*.00.re`). Une page vue est envoyée à chaque navigation client. Le consentement vient de `localStorage["cookie-consent"]` (`src/lib/consent.ts`), écrit par la section `cookieConsent` ou le bandeau global `config.consent`.
 * **chat** (`ChatIntegration`)
 * **scripts** (`ScriptTag[]`) : injections de `<script>` conditionnelles.
 * **seo** (`SEOIntegration`)
@@ -727,45 +730,22 @@ Chaque `ProfileConfigSchema` configure le layout, les sections et les onglets du
 
 ---
 
-## `AmpliConfigSchema`
+## `ampli`
 
-Configuration du module Ampli (amplification de projets). Defini dans `src/modules/ampli/schema.ts`.
+Active les amplis du site (module Ampli). Les amplis eux-memes sont declares dans Co, sous `costum.ampli.<slug>` du porteur — la config ne fait que les activer.
 
 ```ts
-export const AmpliConfigSchema = z.object({
-  layout: AmpliLayoutVariantSchema.optional().default("default"),
-  seo: z.object({
-    titleTemplate: z.string().optional(),
-    descriptionTemplate: z.string().optional(),
-  }).optional(),
-  slug: z.string().min(1),
-  props: z.object({
-    coform: z.string().min(1),
-    path: z.object({
-      name: z.string().min(1),
-      description: z.string().optional(),
-      address: z.string().min(1),
-      image: z.string().optional(),
-      finder: z.string().optional(),
-      tags: z.string().optional(),
-    }),
-    hero: z.object({ /* ... */ }).optional(),
-    intro: z.object({ /* ... */ }).optional(),
-    features: z.object({ /* ... */ }).optional(),
-    message: z.object({ /* ... */ }).optional(),
-    community: z.object({ /* ... */ }).optional(),
-    dashboard: z.object({ /* ... */ }).optional(),
-    news: z.object({ /* ... */ }).optional(),
-  }),
-});
+ampli: z.boolean().optional(),
 ```
 
-| Cle      | Type     | Requis ? | Description                              |
-| -------- | -------- | -------- | ---------------------------------------- |
-| `layout` | `enum`   | Non      | Variante de layout (defaut: `"default"`) |
-| `seo`    | `object` | Non      | Templates SEO                            |
-| `slug`   | `string` | Oui      | Slug de la page Ampli                    |
-| `props`  | `object` | Oui      | Contenu et chemins de la page            |
+| Valeur    | Effet                                                                     |
+| --------- | ------------------------------------------------------------------------- |
+| `true`    | amplis lus dans `costum.ampli` ; routes `/ampli` (liste) + `/ampli/:slug` |
+| absent    | aucune route ampli                                                        |
+
+`true` STRICT : la config n'etant jamais parsee par Zod au runtime, `"true"` en chaine n'active rien. La forme tableau historique (`ampli: [{ slug, props: { coform, path } }]`) a ete retiree, surcharges de textes comprises : une config restee dessus n'active aucun ampli.
+
+> Forme attendue de `costum.ampli.<slug>` (dont `coform`) et migration : voir [Module Ampli](22-module-ampli.md#activation-et-source-des-amplis-costumampli).
 
 ---
 
@@ -892,7 +872,9 @@ maintenance: z.object({
 }).optional(),
 ```
 
-* **redirects** (`{ from, to, permanent }[]`) : regles de redirection.
+* **redirects** (`{ from, to, permanent }[]`) : regles de redirection. ⚠️ Déclarées au schéma
+  seulement : ni `dev-server.js`, ni `prod-server.js`, ni `buildRoutes` ne les lisent — une règle
+  écrite dans une config n'a aucun effet.
 * **customDomains** (`string[]`) : domaines supplementaires.
 * **maintenance** : mode maintenance avec message et IPs autorisees.
 

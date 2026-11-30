@@ -185,6 +185,7 @@ src/modules/profil/
 │   ├── usePoiEquipementMatches.ts  // Détection doublons POI (useSearchQuery + debounce)
 │   ├── useCommentVotes.tsx         // Votes sur commentaires
 │   ├── useConfirmationDialog.tsx   // Dialog de confirmation
+│   ├── useCostumAddModal.ts        // Modale d'ajout d'un type : form costum du site (costumCreateKey) ou add-<type>
 │   ├── useEntityLabels.tsx         // Labels d'entité
 │   ├── useFormatProfileEntity.tsx  // Formatage des données du profil
 │   ├── useFriendsQuery.tsx         // Query amis
@@ -654,13 +655,64 @@ sous-types) — premier match gagne, repli `edit-profile` :
 - ⚠ un champ non PROJETÉ par `baseParams.defaultFields` vaut `undefined` dans les résultats de
   recherche → la règle ne matche jamais, en silence.
 
+### Champs du profil CITOYEN réservés à un costum
+
+Un champ réservé à un seul site sur le profil CITOYEN (ex. parent62 : `territoires`, liste fermée
+de 9 valeurs propres à ce réseau, et `structureRegister`, employeur) suit **exactement la même
+recette qu'une organisation/un POI costum**, pas une clé générique dans `site-schema.ts` :
+
+1. **Backend** : déclarer le champ dans `costum.typeObj.<clé>` du costum concerné (`persons`,
+   `citoyen`, `citoyens` ou `person` — toutes reconnues, `cocolight-api-client/src/costum/
+   liveDigest.ts` `TYPEKEY_TO_COLL`), sous `dynFormCostum.beforeBuild.properties` — même forme que
+   pour `organizations`/`poi`. Donnée de costum (base), pas du code.
+2. **`SCOPE_COLLECTIONS`** (`cocolight-api-client/src/costum/runtime.ts`) inclut `"citoyens"` depuis
+   le SDK `1.0.19x`+ (commit `3a4d7e1`, docs/33 backend côté SDK) : le digest live résout bien les
+   champs costum d'un citoyen, et `_costumCtx.schema` élargit le `DraftProxy` exactement comme pour
+   une fiche (`BaseEntity.ts`, combinedSchema.allOf). ⚠️ Ne pas confondre avec `ScopeCollection`
+   (`runtime.ts`, `"poi"|"organizations"|"projects"|"events"`, SANS `citoyens`) : celle-là ne régit
+   que la **création** par costum (`me.costum(slug).organization(...)`) — la lib ne crée jamais de
+   citoyen par ce biais (inscription seule), mais la LECTURE/ÉCRITURE de champs costum sur un
+   citoyen existant, elle, fonctionne.
+3. **Écriture** : `User._update()` (`cocolight-api-client/src/api/User.ts`) sépare automatiquement
+   les clés costum déclarées (`_costumOnlyKeys()`) des blocs standards et les envoie en UN seul
+   `element/save` collection=`citoyens` (`SAVE_CITOYEN`, `_saveCostumViaElementSave`) — qui passe
+   par `DataValidator::validate` AVEC le costum posté, donc jamais rejeté par le `DraftProxy`. Aucun
+   correctif PHP (`Person::$dataBinding`/`Element::updateBlock`) n'est nécessaire : ce chemin est
+   différent de la liste blanche figée d'`updateBlock`.
+4. **Formulaire côté site-json** : un `costumForm` dédié (`entityType:"citoyens"`), routé par
+   `profiles.citoyens.editModals` (`userContext:"own"` + un `when` qui borne la route) — PAS une
+   option dans le descripteur générique partagé (`editProfileConfig`/`editProfile.descriptor.ts`),
+   qui reste identique pour tous les sites. **La condition du `when` n'est PAS universelle — elle
+   dépend de comment le site peuple ses citoyens** :
+   - `sport-sante-bien-etre`/`maison-sport-sante-la-tampon` (commit `2fe9e545`) : `sourceKeys`/
+     `reference.costum` contient le slug — fonctionne car leurs professionnels s'inscrivent via le
+     flux costum-scopé (`UserApi.register({costumSlug})`, estampille à l'inscription).
+   - `parent62` (`costumForms.parent62-citoyen`) : `links.memberOf.<id de l'organisation porteuse>`
+     validé — ses coordinateur·rices étaient déjà des comptes existants AVANT ce lot, jamais
+     estampillés `source.key`/`reference.costum` (cette estampille n'est jamais posée
+     rétroactivement) ; seule l'adhésion réelle (lien `memberOf` à l'organisation) les identifie.
+
+   Choisir le bon `when` au cas par cas : si le site inscrit ses citoyens via le costum, la
+   provenance (`sourceKeys`/`reference.costum`) suffit ; si ses membres existaient déjà (ou
+   s'inscrivent hors costum), router sur l'adhésion (`links.memberOf`) est la seule option fiable.
+
+⚠️ Composants `_location`/`editSocial` (widgets dédiés d'`editCitoyenDescriptor`, adresse/réseaux
+sociaux) : leur lecture/écriture est câblée dans le pipeline `editProfilePayload.ts`, PAS dispo
+tel quel pour un costumForm autonome — reprendre l'adresse via les champs à plat + `serializeGroups.
+address` (codecs génériques `address:read`/`address:write`, `sharedCodecs.ts`), comme le fait déjà
+le costumForm SSBE/Ekilib.re ; les réseaux sociaux n'y sont pas repris non plus (même choix assumé
+par ce précédent).
+
 ### Menus d'ajout — `addConfig` (builtins costum-aware + items custom)
 
 Sur la section `profile-header` : `addConfig` gouverne le menu « Créer ». Un builtin
 (`organization|project|event|poi`) non désactivé ouvre le **form costum du site** quand il en
-existe exactement UN pour ce type (`costumCreateKey` — même règle que `create: "inherit"` de
-l'admin) ; ≥ 2 forms → modale standard conservée, le site déclare l'entrée voulue via
-`addConfig.custom` :
+existe exactement UN pour ce type (`costumCreateKey`, `components/add/addModals.ts`, lu par
+`useCostumAddModal` — même règle que `create: "inherit"` de l'admin : la règle commune
+`siteCostumAddModal`) ; ≥ 2 forms → modale
+standard conservée, le site déclare l'entrée voulue via `addConfig.custom`. Le bouton « Ajouter »
+d'un finder coform ne suit PAS cette règle : un formulaire costum n'y sert que déclaré
+(`coform.finderAddNew`, cf. [21-module-coform](21-module-coform.md)) :
 
 ```jsonc
 "addConfig": { "organization": false, "project": false, "event": false, "poi": false,
@@ -675,7 +727,7 @@ permissions).
 
 ## Sections de profil
 
-Le module profil propose **21 types de sections** configurables:
+Le module profil propose **22 types de sections** configurables:
 
 | Section                    | Type                         | Variantes/Options                              | Description                               |
 | -------------------------- | ---------------------------- | ---------------------------------------------- | ----------------------------------------- |
@@ -685,6 +737,7 @@ Le module profil propose **21 types de sections** configurables:
 | `profile-about`            | ProfileAboutSection          | layout: column, grid                           | Description et à propos                   |
 | `profile-about-tl`         | ProfileTiersLieuxAboutSection| —                                              | À propos tiers-lieux (variante custom)    |
 | `profile-about-ssbe`       | ProfileSsbeAboutSection      | —                                              | À propos SSBE (variante custom)           |
+| `profile-parent62-about`   | ProfileParent62AboutSection  | —                                              | À propos parent62 (variante custom, 2 costumForms `organizations` distingués par tag) |
 | `profile-map`              | ProfileMapSection            | height, zoom, showMarker                       | Carte de localisation (Leaflet)           |
 | `profile-organizer`        | ProfileOrganizerSection      | showLogo, showDescription, showLink            | Organisateur/Porteur de projet            |
 | `profile-members`          | ProfileMembersSection        | limit, showRole, showManagement                | Liste des membres                         |
@@ -789,7 +842,19 @@ export const ProfileHeaderSectionSchema = z.object({
 
 **Bannière et photo de profil — envoi** (`ProfileImageUpload`) : le recadrage propose un format — « Original » (ratio de la
 photo, sélectionné par défaut), 16:9, 3:1, 4:3, carré — ou « Utiliser l'image entière », qui envoie le
-fichier d'origine sans le retoucher. L'affichage, lui, ne change pas (cadre fixe en `object-cover`).
+fichier d'origine sans le retoucher. Une photo de profil non carrée est complétée, avant l'envoi, en
+carré transparent (PNG, image entière centrée — `padFileToSquare`) : elle s'affiche en rond
+`object-cover` hors de l'en-tête et le backend en tire une miniature 50×50 recadrée au centre. Le carré
+est plafonné à 1024 px (`MAX_SQUARE_SIDE`, image réduite en gardant ses proportions) : sans plafond, une
+photo 4000×3000 donnait un PNG de plusieurs dizaines de Mo, et Safari iOS refuse d'exporter un canvas
+au-delà de 16,7 Mpx. La mise au carré plafonnant déjà la taille, la photo n'est allégée
+(`lightenImage`, comme la bannière) que lorsqu'elle la rend telle quelle — photo déjà carrée, ou mise au
+carré en échec : un seul passage canvas dans le cas courant, jamais un envoi à pleine taille. Après un échec d'envoi,
+le champ fichier est remis à zéro pour qu'on puisse rechoisir la même photo. La bannière,
+elle, est allégée avant l'envoi (`lightenImage` : au-delà de 1 Mo, plus grand côté ramené à 1920 px,
+JPEG 0,85) et sa zone de recadrage (`cropW`/`cropH`) suit les dimensions du fichier envoyé (`fitWithin`) :
+envoyée telle quelle, une photo d'appareil (15,8 Mo, 6875×4544) dépassait la taille de requête de PHP
+— le backend ne recevait aucun fichier (« Le chargement du document ne s'est pas deroulé correctement »). L'affichage, lui, ne change pas (cadre fixe en `object-cover`).
 ⚠️ `bannerHeight` n'est lu par aucun composant.
 
 ### Supprimer une fiche depuis son profil
@@ -1117,6 +1182,7 @@ Le module profil expose de nombreux hooks specialises :
 | `useProfileEntity` | `hooks/useProfileEntity.tsx` | Accès à l'entité typée depuis le contexte |
 | `useFormatProfileEntity` | `hooks/useFormatProfileEntity.tsx` | Formatage des données pour l'affichage |
 | `useProfilPermissions` | `hooks/useProfilPermissions.ts` | Permissions du profil courant |
+| `useCostumAddModal` | `hooks/useCostumAddModal.ts` | Modale d'ajout d'un type : le form costum du site s'il y en a un seul (`costumCreateKey`), sinon `add-<type>` — `AddEntityDropdown`, agenda d'un commun AAC |
 | `useEntityMutation` | `hooks/useEntityMutation.tsx` | Mutations CRUD **génériques** (create/edit) — remplace `useAddPoi`/`useUpdatePoi`/`useAddTiersLieu`/`useEditTiersLieu`/`useOrganizationMutations`/`useProjectMutations` |
 | `usePoiEquipementMatches` | `hooks/usePoiEquipementMatches.ts` | Détection doublons POI par adresse/type (debounce 400 ms) |
 | `useMembershipQuery` | `hooks/useMembershipQuery.tsx` | Query membership |
@@ -1288,6 +1354,20 @@ création, elle, passait par `me.costum(slug)`. ⚠ Un `costumForm` sans `costum
 silence côté config. Gardes : `useEntityMutation.test.ts` (§ « EDIT costum : épingle du schéma ») et le préflight
 `tests/preflight/costum-form-slug.test.ts`.
 
+**Costum LIVE (`VITE_COSTUM_FORCE_LIVE=true`, posé par site dans `sites.json` → `env`)** : la lib ignore ses schémas
+bundlés et ne résout un costum que depuis son cache live. Or `get()` ne précharge que le costum de la
+PROVENANCE de la fiche (`source.key`). Quand la fiche vient d'ailleurs — cas d'un annuaire : un lieu de
+tiers-lieux.org a `source.key: "laRosee"`, `"franceTierslieux"`… —, le costum du FORMULAIRE n'est jamais
+chargé, `setCostumScope` épingle un contexte NU (aucun champ) et l'enregistrement rejette
+`holderOrganization` (59 lieux sur 59 mesurés). Dans ce mode, `pinSchemaCostumScope` appelle d'abord
+`entity.loadCostumScope(slug)` (charge le costum du FORMULAIRE en live, dédupliqué par la lib dans le TTL
+du cache, 5 min), PUIS `setCostumScope(slug, { pinSchema: true })` dans tous les cas : lui seul passe
+`serverData.type` et garde la variante du sous-type de l'entité (`loadCostumScope` résout par slug et
+collection). Un échec du chargement est non bloquant : l'épingle est posée quand même, et si le cache est
+resté froid, l'enregistrement échoue sur l'erreur de champ. Même cause sur le formulaire citoyen SSBE
+(`typepro` refusé). Une fiche dont la provenance EST le costum du formulaire (parent62) ne dépendait pas de
+ce chargement. Hors mode live : inchangé (registre bundlé, aucun appel réseau).
+
 ---
 
 ### Édition inline d'une propriété `serverData` (pattern `updateField` + `refresh`)
@@ -1324,6 +1404,14 @@ Depuis la branche `review`, les tabs de profil supportent une `condition.auth` e
 ```
 
 Valeurs : `"required"` (connecté seulement), `"anonymous"` (déconnecté seulement), `"any"` (tous). Évalué par `isTabVisible` (`lib/tabVisibility.ts`), après hydratation seulement.
+
+### Onglets cagnotte d'un projet sans réponse
+
+Sur le profil d'un projet sans réponse AAP liée (`serverData.answer` vide), les onglets qui contiennent
+une section cagnotte (`finance`, `actions`, `*-summary`, y compris dans un `cagnotte-layout` ou un
+`profile-tab-layout`) sont retirés d'office : leurs paliers et financements vivent dans la réponse.
+Aucune clé de config. La règle ne lit que l'entité : elle vaut dès le SSR (`isTabAvailable`,
+`lib/tabVisibility.ts`), et l'URL d'un tel onglet renvoie au profil.
 
 ---
 
@@ -1704,6 +1792,43 @@ moments :
 ---
 
 ## Actions et boutons : comportement non connecté
+
+### Ouvrir une action depuis un lien — `?participer`, `?ajouter=<type>`
+
+Un site tiers (l'extension WordPress de tiers-lieux.org, qui affiche les événements d'un lieu) peut
+envoyer le visiteur **directement** sur une action de la fiche, sans lui faire chercher dans les menus :
+
+| URL | Effet | Condition |
+|---|---|---|
+| `/profil/<événement>?participer` | ouvre la confirmation « Participer à cet événement » | l'action `participate` est disponible (connecté, pas encore participant) |
+| `/profil/<lieu>?ajouter=event` | ouvre la modale de création d'un événement | `event` figure dans le menu « Créer » (`canAddEvent`, `addConfig`) — `organization`, `project`, `poi` marchent de même |
+
+Règles, posées par `hooks/useUrlIntent.ts` (`useUrlIntent`, `useProfilePageIntent`) :
+
+- **Mêmes gardes qu'un clic.** Le lien ne crée aucun droit : sans action disponible (déconnecté, déjà
+  participant, type non autorisé), rien ne s'ouvre et la fiche s'affiche normalement — le paramètre
+  reste alors dans l'URL, et l'action s'ouvrira si les droits arrivent (connexion via le header).
+- **Une seule ouverture.** Le paramètre est retiré de l'URL (`replace`) à la **fermeture** de ce qui
+  a été ouvert, confirmée ou non. Rien ne part sans confirmation : le lien n'inscrit personne tout seul.
+- **L'entité de la page, et elle seule.** `useProfilePageIntent` ne rend l'intention que si l'entité
+  est celle de `ProfileEntityContext` : l'aperçu d'un autre événement (agenda, recherche, y compris
+  dans un onglet de la fiche) ne la voit pas.
+- **Par identité, pas par type.** `?participer` vise l'action `participate`, pas le type `join`, que
+  portent aussi « devenir membre » d'une organisation ou « devenir administrateur ».
+- **Dérivé, pas posé par un effet.** L'état « ouvert » vaut `clicUtilisateur ?? intentionUrl` au rendu ;
+  `react-hooks/set-state-in-effect` est en erreur dans ce dépôt.
+- **Création depuis le lien : fermer, puis rediriger.** Avec `?ajouter`, `AddEntityDropdown` passe
+  `onCreated` à la modale (qui ne redirige alors pas elle-même) : la fermeture retire le paramètre de
+  l'URL du lieu, puis on navigue vers la fiche créée — qui n'hérite ainsi d'aucun paramètre du lien.
+- **Une instance par page.** Les composants qui lisent l'intention sont partagés ; une config qui
+  monterait deux fois le même (en-tête avec actions **et** section `profile-actions`) ouvrirait deux
+  dialogues sur la même intention. Aucune config ne le fait aujourd'hui ; ne pas l'introduire.
+
+Câblage : `EntityActionButtons` choisit l'action et la passe à `StatusDropdownLayout` (`urlAction`,
+`onUrlActionDone`) ; `AddEntityDropdown` lit `?ajouter` lui-même. Tests : `hooks/useUrlIntent.test.tsx`,
+`action-buttons/StatusDropdownLayout.urlAction.test.tsx`, `EntityActionButtons.urlIntent.test.tsx`,
+`action-buttons/AddEntityDropdown.urlIntent.test.tsx`.
+
 
 ### `ProfileActions` (`components/actions/ProfileActions.tsx`)
 

@@ -19,6 +19,8 @@ import { useCocolight } from "@/hooks/useCocolight";
 import { useSite } from "@/hooks/useSite";
 import type { CoFormAnswer } from "@/modules/coform/types";
 import { useFundingEnvelope } from "@/modules/cagnotte/hooks/useFundingEnvelope";
+import { hasPaymentInProgress } from "@/modules/cagnotte/utils/pledgeRetraction";
+import { usePledgesInProgress } from "@/modules/cagnotte/hooks/usePledgesInProgress";
 import { useCagnotteType } from "@/modules/cagnotte/hooks/useCagnotteType";
 import { useOrganizationProjectsWithAnswers } from "@/modules/cagnotte/hooks/useOrganizationProjectsWithAnswers";
 import { useCagnotteAdapter, useOrphanDepenseRepair } from "@/modules/cagnotte/hooks/useCagnotteAdapter";
@@ -38,6 +40,8 @@ export interface UseAacFundingResourceOptions {
   isHostLoading?: boolean;
   answer?: unknown;
   step?: string;
+  /** Formulaire du commun (`useCommunFundingContext().formId`) : l'enveloppe ne lit que sa réponse. */
+  formId?: string | null;
 }
 
 export function useAacFundingResource(
@@ -45,7 +49,7 @@ export function useAacFundingResource(
   options?: UseAacFundingResourceOptions,
 ): {
   targetResource: CagnotteResource | undefined;
-  /** Slug du projet lié — résolu depuis `fundingData.projects[]`, 0 requête réseau supplémentaire. */
+  /** Slug du projet lié : celui de l'enveloppe, sinon celui de l'entité projet. */
   projectSlug: string | undefined;
   /**
    * Vrai tant que la ressource n'est pas résolue (hôte, enveloppe, projets de l'organisation).
@@ -56,11 +60,14 @@ export function useAacFundingResource(
    * anonyme, où `isPending` resterait vrai à jamais.
    */
   isLoading: boolean;
+  /** Un paiement est en cours sur le commun (relecture de la fiche, à défaut l'enveloppe). */
+  paymentInProgress: boolean;
 } {
   const { entity } = useCocolight();
   const { data: fundingData, isLoading: isEnvelopeLoading } = useFundingEnvelope(answerId, {
     hostEntity: options?.hostEntity,
     enabled: !options?.isHostLoading,
+    form: options?.formId ? { id: options.formId, answerId } : null,
   });
   const siteConfig = useSite();
 
@@ -91,6 +98,13 @@ export function useAacFundingResource(
     selectedProjectContextId,
   );
 
+  const answerResource = useMemo(
+    () => (options?.answer ? buildResourceFromAnswer(options.answer, options.step) : null),
+    [options?.answer, options?.step],
+  );
+
+  const targetResource = savedSelectedResource ?? answerResource ?? undefined;
+
   /**
    * Réparation des dépenses orphelines de CE commun (dépense sans palier projet) :
    * une écriture sur le projet lié et sur la réponse, réservée à qui a le droit de
@@ -98,9 +112,10 @@ export function useAacFundingResource(
    * deux surfaces qui passent par ici (fiche commun, `MilestoneListField`) sont des
    * surfaces d'édition ; l'adaptateur, lui, n'écrit plus (M40). Même entité et
    * mêmes `ownerIds` que le contrôleur de la fiche — même entrée de cache pour le
-   * projet, donc aucune requête supplémentaire.
+   * projet, donc aucune requête supplémentaire. Les réparations ne viennent que de
+   * l'enveloppe : sans elle, rien n'est écrit.
    */
-  const projectEntity = useCommunProjectEntity(savedSelectedResource?.projectId);
+  const projectEntity = useCommunProjectEntity(targetResource?.projectId);
   const ownerIds = useMemo(() => resolveCommunOwnerIds(asOwnerAnswer(options?.answer)), [options?.answer]);
   const repairPerms = useCagnottePermissions(projectEntity, { ownerIds });
   useOrphanDepenseRepair({
@@ -109,18 +124,15 @@ export function useAacFundingResource(
     enabled: repairPerms.canCreateMilestone,
   });
 
-  const answerResource = useMemo(
-    () => (options?.answer ? buildResourceFromAnswer(options.answer, options.step) : null),
-    [options?.answer, options?.step],
-  );
-
-  const targetResource = savedSelectedResource ?? answerResource ?? undefined;
-
   const projectSlug = fundingData?.projects?.find(
     (project) => project.id === targetResource?.projectId
-  )?.slug || undefined;
+  )?.slug || projectEntity?.serverData?.slug || undefined;
 
   const isLoading = !!options?.isHostLoading || isEnvelopeLoading || isProjectsLoading;
 
-  return { targetResource, projectSlug, isLoading };
+  // Cache de la relecture de la fiche (`useCommunPledgeRetraction`), sans nouvel appel ; à défaut, l'enveloppe.
+  const liveInProgress = usePledgesInProgress(answerId ? [answerId] : [], { subscribeOnly: true });
+  const paymentInProgress = !!answerId && hasPaymentInProgress(liveInProgress ?? fundingData?.rawEnvelope, answerId);
+
+  return { targetResource, projectSlug, isLoading, paymentInProgress };
 }

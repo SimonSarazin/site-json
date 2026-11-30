@@ -182,6 +182,16 @@ export const ProfileSsbeAboutSectionSchema = z.object({
   hidden: z.boolean().optional().default(false),
 });
 
+/** Fiche « À propos » d'une organisation parent62 — couvre le `costumForm` `organizations`
+ *  `parent62-acteur` (`territoires`/`categoryThematic`/`typeAction`/`publicCible`), le seul formulaire
+ *  d'organisation du costum depuis le retrait du concept « partenaire » le 03/11/2026 (aucune fiche ne
+ *  portait le tag `"Partenaires"` ; `publics`/`themes` ne sont plus lus). Aucun de ces champs n'est
+ *  couvert par `profile-info` (contact) ni `profile-tags`. */
+export const ProfileParent62AboutSectionSchema = z.object({
+  type: z.literal("profile-parent62-about"),
+  hidden: z.boolean().optional().default(false),
+});
+
 export const ProfileMapSectionSchema = z.object({
   type: z.literal("profile-map"),
   height: z.string().optional().default("400px"),
@@ -367,6 +377,7 @@ export const ProfileOnlySectionSchema = z.discriminatedUnion("type", [
   ProfileTiersLieuxAboutSectionSchema,
   ProfileAboutSectionSchema,
   ProfileSsbeAboutSectionSchema,
+  ProfileParent62AboutSectionSchema,
   ProfileMapSectionSchema,
   ProfileOrganizerSectionSchema,
   ProfileMembersSectionSchema,
@@ -569,6 +580,14 @@ export const ProfileConfigSchema = z.object({
     editModal: z.string(),
     editModalMatch: z.record(z.string(), z.unknown()).optional(),
     when: PredicateJson.optional(),
+    /**
+     * Condition sur le VISITEUR (même vocabulaire que `tabs[].condition.userContext`) : `own` = la
+     * route ne vaut que sur le profil de la personne CONNECTÉE, `other` = sur celui d'un tiers.
+     * Cumulative avec `editModalMatch`/`when` (qui, eux, ne voient que l'entité). Sert le
+     * formulaire costum d'un CITOYEN (cocolight-backend/docs/33 : droit = soi-même), qu'un
+     * super-admin ouvrant le profil d'un tiers ne doit pas recevoir.
+     */
+    userContext: z.enum(["own", "other"]).optional(),
   })).optional(),
   seo: z.object({
     titleTemplate: z.string().optional(),
@@ -595,6 +614,7 @@ export type ProfileHeaderSection = z.infer<typeof ProfileHeaderSectionSchema>;
 export type ProfileInfoSection = z.infer<typeof ProfileInfoSectionSchema>;
 export type ProfileAboutSection = z.infer<typeof ProfileAboutSectionSchema>;
 export type ProfileSsbeAboutSection = z.infer<typeof ProfileSsbeAboutSectionSchema>;
+export type ProfileParent62AboutSection = z.infer<typeof ProfileParent62AboutSectionSchema>;
 export type ProfileMapSection = z.infer<typeof ProfileMapSectionSchema>;
 export type ProfileOrganizerSection = z.infer<typeof ProfileOrganizerSectionSchema>;
 export type ProfileMembersSection = z.infer<typeof ProfileMembersSectionSchema>;

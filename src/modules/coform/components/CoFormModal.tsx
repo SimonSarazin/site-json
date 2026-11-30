@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, type ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/useT";
 import { useLoadNamespace } from "@/hooks/useLoadNamespace";
 import { SmartCoForm } from "./SmartCoForm";
+import type { TimeSlotCheck } from "../contexts/TimeSlotCheckContext";
 import type { AllStepsData } from "../types";
 
 export interface CoFormModalProps {
@@ -30,6 +31,24 @@ export interface CoFormModalProps {
   onOpenChange: (open: boolean) => void;
   /** Titre affiché dans le header du modal (optionnel) */
   title?: string;
+  /**
+   * Style du titre. À poser avec `hideBanner` : sans bannière, c'est le titre
+   * du header qui porte la fiche, et le défaut `text-lg` est trop discret pour
+   * ce rôle.
+   */
+  titleClassName?: string;
+  /**
+   * Masque la bannière du formulaire (son nom en `<h1>` 4xl). À poser quand la
+   * modale a déjà un titre qui identifie ce qu'on regarde : sinon le nom du
+   * FORMULAIRE écrase visuellement celui de la RÉPONSE affichée.
+   */
+  hideBanner?: boolean;
+  /**
+   * Actions rendues à droite du titre (ex. « Modifier » sur une fiche en
+   * lecture seule). Elles doivent vivre DANS le Dialog : le contenu est monté
+   * dans un portail, l'appelant ne peut rien poser par-dessus.
+   */
+  headerActions?: ReactNode;
   /** Clé d'une étape à afficher en mode standalone */
   stepKey?: string;
   /** Clé d'un champ unique à afficher (requiert stepKey) */
@@ -87,6 +106,16 @@ export interface CoFormModalProps {
    * formulaires de CRÉATION ouverts au public.
    */
   unknownFieldVariant?: "error" | "placeholder";
+  /** Contrôle métier juste avant l'enregistrement : un message refuse, le modal reste ouvert sur la
+   *  saisie (cf. `SmartCoForm`). */
+  beforeSubmit?: (allData: AllStepsData) => Promise<string | null> | string | null;
+  /** Saisie d'une période sur chaque créneau des champs `timeSlots` (cf. `TimeSlotPeriodsContext`). */
+  slotPeriods?: boolean;
+  /** Avertissement en direct sous les créneaux des champs `timeSlots` (cf. `TimeSlotCheckContext`). */
+  slotCheck?: TimeSlotCheck;
+  /** Masque l'en-tête d'étape d'un formulaire à une étape (« Étape 1 ») : le titre du modal suffit
+   *  (cf. `SmartCoForm`). */
+  hideStepHeaders?: boolean;
 }
 
 /**
@@ -98,6 +127,7 @@ export function CoFormModal({
   open,
   onOpenChange,
   title,
+  titleClassName,
   stepKey,
   inputKey,
   answerId,
@@ -113,6 +143,12 @@ export function CoFormModal({
   elementId,
   elementType,
   unknownFieldVariant,
+  beforeSubmit,
+  slotPeriods,
+  hideBanner = false,
+  headerActions,
+  slotCheck,
+  hideStepHeaders,
 }: CoFormModalProps) {
   useLoadNamespace("modules/coform");
   const t = useT("modules/coform");
@@ -202,7 +238,13 @@ export function CoFormModal({
         >
           {title && (
             <DialogHeader className="px-6 pt-6 pb-2">
-              <DialogTitle>{title}</DialogTitle>
+              {/* `pr-8` : le bouton de fermeture du Dialog est en `absolute
+                  top-4 right-4` — sans cette marge, une action de header
+                  passerait dessous. */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
+                <DialogTitle className={titleClassName}>{title}</DialogTitle>
+                {headerActions}
+              </div>
             </DialogHeader>
           )}
           {!title && (
@@ -230,6 +272,11 @@ export function CoFormModal({
               elementId={elementId}
               elementType={elementType}
               unknownFieldVariant={unknownFieldVariant}
+              beforeSubmit={beforeSubmit}
+              slotPeriods={slotPeriods}
+              hideBanner={hideBanner}
+              slotCheck={slotCheck}
+              hideStepHeaders={hideStepHeaders}
             />
           </div>
         </DialogContent>

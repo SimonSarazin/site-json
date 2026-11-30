@@ -23,7 +23,7 @@ Les faits volatils se LISENT à l'usage, ils ne sont pas écrits ici :
 | **Choix en cours dans une config** (listes figées, chaîne de rattachement…) — pose la question, ne juge pas | `npm run config:besoins -- <config>` · `-- --diff` en revue |
 | **Depuis quand une clé existe, et qui l'a adoptée** | `npm run config:changelog key <nom>` · `since <config>` pour ce qui a bougé depuis |
 | **Ce qui est possible et peu connu** (mécanismes jamais exercés, ou par un seul site — avec son nom) | `npm run config:changelog candidates` |
-| **Composition de props réelle** d'une section / d'un header / d'un footer | `.design-sync/previews/<Composant>.tsx` (155 stories versionnées) — chemin exact imprimé en tête de `config:schema section:<type>`, et `◆` dans le catalogue `sections` |
+| **Composition de props réelle** d'une section / d'un header / d'un footer | `.design-sync/previews/<Composant>.tsx` (154 stories versionnées) — chemin exact imprimé en tête de `config:schema section:<type>`, et `◆` dans le catalogue `sections` |
 | **Recette de composition de PAGE** (gabarit = une page réelle d'archétype) | `npm run config:example -- --recipe <id>` — imprime la page complète, prête à adapter |
 | Forme exacte d'une section | `npm run config:schema section:<type>` (ex. `section:pricing`) |
 | Forme de `header`/`footer`/`theme`/`meta`/`auth`/`page`/`profiles`/`integrations`/`commandPalette` | `npm run config:schema <bloc>` |
@@ -38,7 +38,7 @@ Les faits volatils se LISENT à l'usage, ils ne sont pas écrits ici :
 | Chercher / vérifier un slug d'entité | `npm run entity:slug -- search <nom>` / `check <slug>` |
 | Qualité (liens morts, i18n, thème) | `npm run audit:config` |
 | **La config REND-elle ?** (SSR réel : sections déclarées vs rendues) | `npm run config:render -- <config.json>` |
-| **Les données EXISTENT-elles ?** (chaque `baseParams` sondé sur le backend) | `npm run config:probe -- <config.json>` |
+| **Les données EXISTENT-elles ?** (chaque `baseParams` sondé sur le backend ; la sélection AAC `choose` confrontée au formulaire réel) | `npm run config:probe -- <config.json>` |
 | Validation finale stricte | `npm run test:preflight` |
 
 Pour PARSER une sortie (jq, extraire un sous-arbre, script), appeler
@@ -248,7 +248,7 @@ Pour corriger/améliorer un config existant :
 | `minimal` | barre compacte, typo uppercase espacée | petite vitrine épurée — ex. julie-pot-vin | `logoTitle`, `logoIcon` |
 | `underline-nav` | nav soulignée animée, fond marqué | identité marquée, communes/collectivités — ex. nos-commune | `piggyBank`, `urgenceButton`, `ctaButton` |
 | `transparent-dark` | barre sombre fixe (teinte : token `--header-bar`) | site à dominante sombre — ex. commune-transparente | `logoTitle`, `entityLogoOverride` |
-| `stacked` | 2 bandeaux sur image de fond : wordmark plein écran (~50vh) puis nav, collapse en barre compacte au scroll | identité "marque-territoire" forte, home sans section hero (le header EST le hero) — ex. parent62 | `backgroundImage`, `textColor`, `logoTitleAccent`, `logoSubtitle`, `nav[].iconOnly` (icône seule dans la barre, ex. une loupe vers `/recherche`) |
+| `stacked` | 2 bandeaux sur image de fond : wordmark plein écran (~50vh) puis nav, collapse en barre compacte au scroll | identité "marque-territoire" forte, home sans section hero (le header EST le hero) — ex. parent62 | `backgroundImage`, `textColor`, `logoTitleAccent`, `logoSubtitle`, `nav[].iconOnly` (icône seule dans la barre, ex. une loupe vers `/recherche`), `navFontSize` (`sm`/`md`/`lg`, défaut `lg` — budget de largeur de la barre, cf. doc/02 §Taille du texte de nav) |
 | `default` | **alias, pas un design** : rend `HeaderStandard` | héritage — n'en produis JAMAIS pour un site neuf, écris `standard` | ceux de `standard` |
 
 ### Footers (`footer.type`)
@@ -291,7 +291,7 @@ Dispatch : `src/modules/search/components/Preview.tsx` ; conteneur = `card.detai
 | type | rend | quand / options |
 |---|---|---|
 | `default` | détail générique | fallback |
-| `poi-amenities` | détail POI + équipements | le plus utilisé du parc (×10) |
+| `poi-amenities` | détail POI + équipements | le plus utilisé du parc (×10) ; `equipmentDetails: true` = fiche des sites d'équipements sportifs (type, catégorie, particularité et sports cliquables, SIRET/UAI), absent = fiche historique |
 | `coform-answer` | détail réponse CoForm | `preview.fields` (rôle → suffixe de champ) |
 | `event` | détail événement | réutilisé par le module agenda |
 | `facets` | détail data-driven à facettes cliquables | `preview.facets[]` — zéro code |
@@ -319,6 +319,39 @@ qui ne porte que le nom saisi à la main n'a pas de bouton — jamais de rapproc
 approximatif. ⚠ La page VISÉE doit déclarer `list.previewFetch`
 (`poi`\|`organizations`\|…), sinon `?preview=<id>` ne trouve l'item que dans la
 tranche déjà chargée (10 résultats) et le lien reste sans effet.
+`bookedResources.poiFilters` ne garde que les équipements du site (une organisation
+réserve aussi ailleurs). `reservations.hours` / `bookedResources.hours` (opt-in)
+affichent le volume horaire (par semaine + cumulé, créneaux en cours ou à venir) ;
+`reservations.periods` (opt-in, exige `fields.periodStart`/`periodEnd`) : un créneau
+n'occupe que sa période, filtre « du … au … » dans la section et, avec `booking`,
+prise de réservation par période (dates pré-remplies, chevauchement refusé à
+l'enregistrement) — le formulaire doit accepter plusieurs réponses par personne ;
+`booking.editHours` (opt-in) : crayon « modifier l'horaire » sur chaque créneau
+(heures seulement, admins) ; posés sur le bloc `reservations` de l'ANNUAIRE,
+`booking` + `periods` donnent à la fiche organisation l'ajout de créneaux par
+équipement et le filtre de période ; `bookedResources.placement: "column"` range
+les équipements réservés à gauche, la localisation à droite ;
+côté observatoire, KPI `{kind:"reservationHours", period:"weekly"|"cumulative"}` —
+`data-observatory` seule, exige `rowAction.preview.reservations`. Une dimension peut
+reprendre la liste d'un filtre de la recherche, `valueMapFrom: {filter: "<id>"}`
+(ex. `commune` sur `address.postalCode` + le filtre des communes de la page
+Équipements) : une seule liste, plutôt qu'une seconde écrite en dur. Libellés d'options SANS virgule : le
+filtre de l'observatoire joint ses valeurs par des virgules. **Annuaire des usagers** : `searchProStatic.reservationUsers`
+`{reservations, poiFilters, sourceKey?, includeCostumOrganizations?}` restreint une liste d'organisations à celles
+qui ont au moins un créneau sur un équipement du site — périmètre calculé (client +
+SSR), qui suit seul les nouveaux créneaux ; `fields.userOrga` requis. `includeCostumOrganizations: true`
+y ajoute les organisations rattachées au costum du site : patron « ajouter une association »
+(`addButton.modal` + `costumForms` au `costumSlug` du site, étiquette du finder en stamp, `profileAdd: false`
+pour que l'« Ajouter » des profils garde le formulaire standard — c'est `addButton.adminOnly`, `true` par défaut,
+qui réserve l'ajout aux admins —, `coform.finderAddNew` sur la question du finder pour qu'un club créé depuis le
+formulaire de réservation porte l'étiquette, liste filtrée sur l'étiquette) dans `doc/07`. **Filtre de
+disponibilité** : `searchHeader.slotFilter` `{id, label, reservations, amplitude?}`
+retire de la liste les ressources réservées sur une plage horaire, des jours de la
+semaine (aucun = les 7, libre chacun d'eux) et une période facultative (début absent →
+aujourd'hui) ; début seul → jusqu'à `amplitude.endHour`, fin seule → depuis `startHour`,
+défaut 8 → 22 ;
+combiné en ET aux dropdowns (URL, pastilles, réinitialisation) ; `id` distinct de ceux
+des `dropdownFilters`.
 
 Variantes transverses : `preview.width` (`sm`…`5xl`\|`full`, défaut code `5xl`, dialog
 seulement) ; `card.variant` surcharge `card.type` pour le dispatch (sous-ensemble
@@ -380,13 +413,16 @@ l'ordre des règles et la présence des contrats. Exemple vivant :
 | `blog` | routes `/blog/:slug` (+ `/blog/id/:id`) + sections `articleFeed`/`articleReader` | `config.blog` (`feedCostumSlug`, variants card/reader), `costumForms.<article>`, `commandPalette.articleSearch` | POI `type:"article"` scopés costum (`source.key`) |
 | `coform` | routes `/coform/:formId` (+ `/answer/:answerId`, `/place`) | réf. de formulaire | CoForm défini côté backend |
 | `toolsCatalog` | section `toolsCatalog` (catalogue d'outils d'usage : recherche/filtres/pagination CÔTÉ SERVEUR + modale détail des lieux, bloc commun, bouton de réponse, édition d'enrichissement réservée aux admins du costum) | `formId`/`step`/`finderPath` (+ options : `showOpenSourceToggle`, `showUsageFilter`, `defaultView`, `showCommunInfo`+`communFormId`, `showAnswerButton`, `enableEnrichmentEditing`…) | réponses coform (commonTable) + collection `navigatorcriteria` (enrichissement) |
-| `aac` | sections `aac-directory`/`aac-highlight` (l'annuaire des communs — `variant` full/preview — et la bande CTA + médaillon compteur), routes `/aac` + `/aac/commun/:answerId` (montées seulement si `config.aac` existe) | `config.aac.formId` (form parent `type:aap,aapType:aac` — jamais dans les props de section), `config.aac.directory.fields`, `config.aac.detail` | CoForm/AAP défini côté backend (form + aapConfig) — cf. doc/34 §3 |
-| `cagnotte` | sections `actions`/`finance`/`*-summary` | `idProjet` | projet + Stripe/HelloAsso |
-| `profil` | `/profil/:slug`, section `member` | `config.profiles` (tabs, editModal) | types d'entités |
-| `auth` | `loginForm`/`registerForm`/`recoverPasswordForm`, `<AuthMenu>` (dont entrée « Kanban » plateforme via `auth.menu.kanban`, admins du costum) | `config.auth`, `header.utilities.auth` | comptes/SSO Communecter |
+| `aac` | sections `aac-directory`/`aac-highlight` (l'annuaire des communs — `variant` full/preview — et la bande CTA + médaillon compteur), routes `/aac` + `/aac/commun/:answerId` (montées seulement si `config.aac` existe) | `config.aac.formId` (form parent `type:aap,aapType:aac` — jamais dans les props de section), `config.aac.directory.fields` (⚠ `choose` n'est JAMAIS deviné : le déclarer sur un AAC, l'omettre sur un AAP — sinon pas de sélection, et tout l'annuaire est public), `config.aac.detail` ; interface (clés = DESIGN, jamais un slug) : `config.aac.detail.pageVariant`, `config.aac.directory.defaultCardVariant`/`defaultShellVariant`, par section `props.cardVariant`/`shellVariant` — `default` ou `editorial` (doc/34 §3.4) ; `config.aac.detail.demoBlocks` (editorial : contenu de démonstration, faux par défaut — jamais sur un site en ligne) ; `config.aac.detail.planning` (editorial : frise de période des paliers datés, active par défaut, `false` pour la couper — doc/34 « Frise des paliers ») | CoForm/AAP défini côté backend (form + aapConfig) — cf. doc/34 §3 |
+| `cagnotte` | sections `actions`/`finance`/`*-summary`, boutons du header ; modale d'action unique (création/édition) partagée avec l'AAC et compact | `idProjet` ; `header.utilities.piggyBank` (tirelire), `header.utilities.pledge` (« Mes promesses » : promesses à régler et paiements, membres connectés) ; `cagnotteModuleConfig.defaultType` (`aac` sur un site AAC), `cagnotteModuleConfig.pledgeRetraction` (« Retirer » une promesse sans versement, fiche commun et « Mes promesses » ; désactivé par défaut) ; `config.cagnotteModuleConfig.actionFields` = champs de la modale pour l'AAC et les sections `actions` (`milestone`, `dates`, `status`, `importance`, `tags`, `contributors`, `max`, `timeSpent`, `subtasks`, `candidatures`, `captures` = images rattachées à l'action, `comments` = fil de commentaires de l'action ; défaut code `contributors`+`tags`+`dates`+`status`) ; `config.cagnotteModuleConfig.actionClosingGuard` = garde de clôture (« À tester »/« Terminé » exigent échéance et temps) | projet + Stripe/HelloAsso |
+| `compact` | section `compactDashboard` (tableau de bord de pilotage : communauté, projets, actions ; modales d'action et de jalon du module cagnotte si `actionEditor`) | `props.defaultActionFilter`, `props.actionEditor` (`enabled`, `milestones`, `fields` — même vocabulaire que `cagnotteModuleConfig.actionFields`, défaut code `milestone`+`dates`+`contributors` ; `closingGuard` = garde de clôture) | endpoints `/costum/compact/*` + cocolight compact-dev ; réservé aux membres du contexte |
+| `profil` | `/profil/:slug`, section `member` | `config.profiles` (tabs, editModal — un champ réservé à un costum passe par un `costumForm` dédié `entityType:"citoyens"` + `profiles.citoyens.editModals` scopé, PAS par une clé générique ; champ costum ouvert nativement par `User._update()`, cf. doc/08) | types d'entités |
+| `auth` | `loginForm`/`registerForm`/`recoverPasswordForm`, `<AuthMenu>` (dont entrée « Kanban » : `/kanban` sans autre clé si le module `kanban` est activé sur le site, sinon opt-in `auth.menu.kanban: true` → vue actions de la plateforme pour les admins du costum ; et « Chat » via `auth.menu.rocketChat`, ACTIVE par défaut — lien nouvel onglet vers une instance Rocket.Chat séparée, `VITE_ROCKETCHAT_URL`, admins du costum seulement) | `config.auth`, `header.utilities.auth` | comptes/SSO Communecter |
 | `notification` | cloche header, section `notifications` | `header.utilities.notifications` | notifications backend |
 | `commandPalette` | palette ⌘K | `config.commandPalette`, `header.utilities.search` | — |
-| `ampli` | routes ampli | `config.ampli` | campagne ampli |
+| `kanban` | routes `/kanban` (liste des kanbans de l'élément porteur), `/kanban/actions` et `/kanban/roles`, montées seulement si `config.kanban` active le module | `"kanban": {}` ou `true` (les deux kanbans) ou `"kanban": { "boards": ["actions"] }` (restreint et ordonne) ; absent ou `false` = pas de module (un seul site l'active : SSBE) | porteur du site = organisation ou projet ; routes `/costum/kanban-*` du backend ; CORS `*` depuis le 23/11/2026 (plus rien à déclarer par domaine, tant que la prod a bien ces commits legacy) — cf. doc/40 §4 |
+| `comment` | fil de discussion générique (toutes entités commentables) + panneau « Discussions » | route `/discussions`, paramètre d'URL `discussion=<type>:<id>[:<path>]` | commentaires backend ; enum `GET_COMMENTS`/`ADD_COMMENTS` élargi aux 10 types |
+| `ampli` | routes `/ampli` (liste des amplis) + `/ampli/:slug` (onglets home/community/stats/news), montées seulement si `config.ampli` est posé | `"ampli": true` — rien d'autre : les amplis sont lus dans `costum.ampli` du porteur. la forme tableau historique a été RETIRÉE du schéma : une config restée dessus n'active aucun ampli | entrées `costum.ampli.<slug>` côté Co, AVEC `coform` (ObjectId du formulaire) et `path.name`/`path.address` — sans `coform`, l'ampli s'affiche « en préparation ». Un admin du costum peut aussi créer/supprimer un ampli DEPUIS `/ampli` (le serveur fabrique alors le formulaire) — cf. doc/22 |
 | `interop` | pods Discourse/Mediawiki | clés interop | instances externes |
 | `observatoire` | section `data-observatory` (dashboard déclaratif : dimensions, KPI, charts, table **et/ou liste en split view**, filtres) — ou `searchProStatic.observatory`, le même tableau de bord EMBARQUÉ dans une section search | `props.baseParams` (périmètre) + `dimensions`/`filters`/`kpis`/`charts`/`table` ; `layout:"split"` + `list` pour les KPI en bandeau puis la liste à gauche et les graphes à droite (desktop ; mobile → empilé ; `table` éventuelle SOUS les deux colonnes), `rowAction` au niveau section pour la liste (repli `table.rowAction` — seul lu par la table : une page qui garde sa table l'y laisse) | données indexées (sourceKey + type) |
 | `formEngine` | modales costum **add/edit pilotées par données** (moteur de formulaire générique) | `config.costumForms.<id>` (document `CostumFormSchema`) + déclencheur `floatingActionButton.modal:"add-<id>"` / `profiles.<type>.editModal:"edit-<id>"` | entité costum porteuse (`costumSlug`) ; clés read/write/scope déjà enregistrées (sinon `fns.ts`) — cf. § Recettes avancées |
@@ -398,10 +434,10 @@ l'ordre des règles et la présence des contrats. Exemple vivant :
 ## Design system (voir le rendu réel avant de choisir)
 
 - **`.design-sync/previews/` — la ressource la plus utile, et elle est dans git** :
-  155 stories portant des compositions de props RÉELLES (valeurs plausibles,
+  154 stories portant des compositions de props RÉELLES (valeurs plausibles,
   commentaire d'usage : « Usage réel : home de Rézo la mer »). Le JSON Schema
-  donne la FORME, la story donne la COMPOSITION — **44 des 80 sections** en ont
-  une (les 36 sans sont surtout data-driven : search\*, agenda, cagnotte, blog,
+  donne la FORME, la story donne la COMPOSITION — **44 des 81 sections** en ont
+  une (les 37 sans sont surtout data-driven : search\*, agenda, cagnotte, blog,
   aac, coform — une composition statique n'y montrerait rien), ainsi que **les 7
   headers et les 4 footers**. Copie la story, ne réinvente pas le remplissage.
 - **Vérité versionnée : `.design-sync/`** — `config.json` (`componentSrcMap` :
@@ -448,7 +484,8 @@ Ne lis ces fichiers QUE quand la tâche les concerne :
   modules — **aucun chemin inventé**. ⚠ Une route à paramètre exige une valeur
   concrète : `/profil/:slug`, `/coform/:formId`, `/blog/:slug`, `/ampli/:slug`
   ne sont PAS navigables nus (`/profil` seul est un 404) ; nues et valides :
-  `/login`, `/register`, `/recover-password`, `/admin`. L'audit dérive ces
+  `/login`, `/register`, `/recover-password`, `/admin`, `/ampli` (avec
+  `"ampli": true` seulement). L'audit dérive ces
   préfixes de `src/modules/*/routes.tsx` (`scripts/lib/module-routes.ts`).
 - **Affichage conditionnel** : `visibility` (`auth` / `routes` / `excludeRoutes` /
   `permissions`, cf. doc/19) se pose sur une entrée de nav **et** sur un lien de

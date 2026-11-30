@@ -43,6 +43,9 @@ export default function ProfileMapLeaflet({
 
     const initMap = async () => {
       const L = await loadLeaflet();
+      // Fiche démontée pendant le chargement de Leaflet (cas d'une fiche ouverte depuis la palette) :
+      // sans conteneur, `L.map` lèverait « Map container not found ».
+      if (!map && !mapRef.current) return;
 
       if (!map) {
         map = L.map(mapRef.current!, {

@@ -382,6 +382,105 @@ describe("parseCoFormFields", () => {
     expect(result[0].fields[0].componentType).toBe("finder");
   });
 
+  it("finder sans libellé ou resté aux défauts legacy : chaînes vides, que le rendu remplace par les libellés traduits", () => {
+    const formData = makeCoFormData({
+      inputs: {
+        step1: {
+          name: "Step 1",
+          id: "step1",
+          formParent: "form123",
+          inputs: {
+            nu: { label: "Sans libellés", type: "tpls.forms.cplx.finder" },
+            legacy: { label: "Défauts legacy", type: "tpls.forms.cplx.finder" },
+            cae: { label: "Avec libellés", type: "tpls.forms.cplx.finder" },
+          },
+        },
+      },
+      params: {
+        findernu: { type: "organizations" },
+        // Donnée exacte de la base : la modale de configuration legacy enregistre ses défauts.
+        finderlegacy: {
+          type: "organizations",
+          elementLabel: "Elément",
+          placeholderSearchField: "Saisir le nom de l'élément que vous recherchez",
+        },
+        findercae: { type: "organizations", elementLabel: " CAE", buttonLabel: "Chercher une CAE", placeholderSearchField: "Nom de la CAE" },
+      },
+    });
+
+    const champs = parseCoFormFields(formData)[0].fields;
+    const configDe = (nom: string) => champs.find((f) => f.name === nom)?.finderConfig;
+    // Un défaut français, écrit ici ou enregistré par le legacy, s'affichait tel quel en anglais
+    // (« Your Elément doesn't exist yet? »).
+    const vides = { elementLabel: "", buttonLabel: "", placeholderSearchField: "" };
+    expect(configDe("findernu")).toMatchObject(vides);
+    expect(configDe("finderlegacy")).toMatchObject(vides);
+    expect(configDe("findercae")).toMatchObject({
+      elementLabel: "CAE",
+      buttonLabel: "Chercher une CAE",
+      placeholderSearchField: "Nom de la CAE",
+    });
+  });
+
+  /** Les libellés d'un finder dont le bloc `params` porte, en plus de son type, les clés données. */
+  const libellesDuFinder = (params: Record<string, unknown>) => {
+    const formData = makeCoFormData({
+      inputs: {
+        step1: {
+          name: "Step 1",
+          id: "step1",
+          formParent: "form123",
+          inputs: { q: { label: "Question", type: "tpls.forms.cplx.finder" } },
+        },
+      },
+      params: { finderq: { type: "organizations", ...params } },
+    });
+    const config = parseCoFormFields(formData)[0].fields[0].finderConfig;
+    return {
+      elementLabel: config?.elementLabel,
+      buttonLabel: config?.buttonLabel,
+      placeholderSearchField: config?.placeholderSearchField,
+    };
+  };
+
+  it("finder : un `buttonLabel` posé en base à la main compte", () => {
+    // Aucune modale legacy n'écrit cette clé, mais `cplx/finder.php` la lit dans `params`.
+    expect(libellesDuFinder({ buttonLabel: "Chercher ma coopérative" }).buttonLabel).toBe("Chercher ma coopérative");
+    expect(libellesDuFinder({ buttonLabel: "  Chercher ma coopérative " }).buttonLabel).toBe("Chercher ma coopérative");
+
+    // Ce qui n'est pas un texte ne s'affiche pas.
+    expect(libellesDuFinder({ buttonLabel: { fr: "Chercher" } }).buttonLabel).toBe("");
+    expect(libellesDuFinder({ buttonLabel: "   " }).buttonLabel).toBe("");
+  });
+
+  it("finder : un défaut legacy se lit comme absent dans SON champ, et dans lui seul", () => {
+    // `$paramsData` de `cplx/finder.php`. Le bouton : `Yii::t("common", "Search and add")` en / fr / it —
+    // le recopier n'est pas personnaliser, et le rendu le traduit dans la langue de qui lit.
+    const defauts = {
+      elementLabel: ["Elément"],
+      buttonLabel: ["Search and add", "Rechercher et ajouter", "Cerca e aggiungi"],
+      placeholderSearchField: [
+        "Enter the name of the item you are looking for",
+        "Saisir le nom de l'élément que vous recherchez",
+        "Inserisci il nome dell'articolo che stai cercando",
+      ],
+    } as const;
+    type Champ = keyof typeof defauts;
+    const champs = Object.keys(defauts) as Champ[];
+
+    // Chaque défaut, posé dans chacun des trois champs : « Rechercher et ajouter » en placeholder ou
+    // « Elément » sur le bouton sont des choix de qui configure.
+    for (const champ of champs) {
+      for (const origine of champs) {
+        for (const defaut of defauts[origine]) {
+          expect(libellesDuFinder({ [champ]: defaut })[champ], `${champ} ← défaut de ${origine}`).toBe(
+            origine === champ ? "" : defaut,
+          );
+        }
+      }
+    }
+  });
+
   it("parse plusieurs subForms", () => {
     const formData = makeCoFormData({
       inputs: {
@@ -854,6 +953,16 @@ describe("generateZodSchema", () => {
     ]);
     expect(() => schema.parse({ ts: [validSlot] })).not.toThrow();
     expect(() => schema.parse({ ts: [{ ...validSlot, endHour: "07" }] })).toThrow();
+  });
+
+  it("timeSlots — période propre d'un créneau : conservée, et refusée à l'envers", () => {
+    const schema = generateZodSchema([
+      makeSubFormFields([makeField({ name: "ts", componentType: "timeSlots", isRequired: false })]),
+    ]);
+    const date = { ...validSlot, periodStart: "2026-08-24", periodEnd: "2026-12-14" };
+    expect((schema.parse({ ts: [date] }) as { ts: unknown[] }).ts).toEqual([date]);
+    expect(() => schema.parse({ ts: [{ ...validSlot, periodStart: "2026-08-24" }] })).not.toThrow();
+    expect(() => schema.parse({ ts: [{ ...date, periodStart: "2026-12-15" }] })).toThrow();
   });
 
   it("timeSlots rejette un slot incomplet et timeSlots required exige >= 1 slot", () => {
@@ -2888,5 +2997,30 @@ describe("omitHiddenSteps (masquage décidé par l'appelant)", () => {
     const data = deuxEtapes();
     omitHiddenSteps(data, ["aapStep2"]);
     expect(Object.keys(data.inputs ?? {})).toEqual(["aapStep1", "aapStep2"]);
+  });
+});
+
+// ============================================================================
+// `activeComments` : la question ouverte aux commentaires
+// ============================================================================
+
+describe("parseCoFormFields — `activeComments`, la question ouverte aux commentaires", () => {
+  /** Le champ parsé d'une question dont le drapeau vaut `activeComments` — tel que la base le porte. */
+  const avec = (activeComments: unknown): FormFieldMapping =>
+    parseCoFormFields(makeCoFormData({
+      inputs: {
+        step1: {
+          name: "Étape", id: "step1", formParent: "form123",
+          inputs: { q: { label: "Question", type: "text", activeComments: activeComments as boolean } },
+        },
+      },
+    }))[0]!.fields[0]!;
+
+  it("ouverte : le drapeau du legacy, en booléen comme en chaîne", () => {
+    for (const v of [true, "true", "1"]) expect(avec(v).activeComments).toBe(true);
+  });
+
+  it("fermée : absent, faux, « false » en chaîne, ou la liste vide que laisse l'éditeur legacy — et le champ n'en porte rien", () => {
+    for (const v of [undefined, false, "false", [], "", 0]) expect("activeComments" in avec(v)).toBe(false);
   });
 });

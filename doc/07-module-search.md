@@ -227,6 +227,7 @@ src/modules/search/
 │   ├── prefetchFilters.ts         # prefetchFilterSection, prefetchSearchZones,
 │   │                              #   prefetchFiltersByAnswers, prefetchFiltersByPath,
 │   │                              #   prefetchFilterEntities, findFiltersSections (générique)
+│   ├── facetCache.ts              # mémo SERVEUR des facettes (SSR_FACET_CACHE_TTL_MS, défaut 5 min)
 │   └── index.ts
 │
 ├── constants/
@@ -294,7 +295,7 @@ Même structure que `searchPro` mais avec état local. Plusieurs instances peuve
 | `addButton` | `AddButtonConfig` | — | Bouton « Ajouter » (show, label, types) ; `coform` (id de form, prioritaire) crée une réponse CoForm, `adminOnly: false` l'ouvre à tous, `successMessage` dit la suite après l'ajout (cf. [AddEntityModal](#addentitymodal)) |
 | `zoneSelector` | `ZoneSelectorConfig` | — | Sélecteur de zones géographiques |
 | `tagSelector` | `TagSelectorConfig` | — | Sélecteur de tags prédéfinis |
-| `csvButton` | `CsvButtonConfig` | — | Export CSV (colonnes configurables) |
+| `csvButton` | `CsvButtonConfig` | — | Export CSV (colonnes configurables). `adminOnly: true` (opt-in) réserve le bouton aux admins du site, comme `addButton` ; `fields` ajoute aux `baseParams.defaultFields` des champs chargés au seul clic (ex. e-mail, téléphone : ils ne partent pas vers chaque visiteur de la liste) |
 | `customHeader` | objet | — | En-tête (titre + lien + icône). Affiche aussi un lien « voir sur la page complète » qui reporte les filtres courants et la recherche texte (`?search=`) via `linkText`/`linkHref`/`linkIcon`. Titre et boutons sont alignés sur les bords de la grille de résultats (sans `container` ni marge latérale, `mb-3`) |
 | `bg` | string | — | Fond de section |
 | `width` | `"container"` | — | Contrainte de largeur |
@@ -472,7 +473,7 @@ Les schémas de filtres (`FilterGroupSchema`, `FilterGroupsSchema`, `FiltersByAn
 
 Les filtres `scopeList` chargent les zones géographiques via `useSearchZoneQuery`. Les `filtersByAnswers` chargent les options depuis les réponses CoForm via `useFiltersByAnswersQuery`. Les `filtersByPath` chargent les options via `useFiltersByPathQuery` (`coformFilterByPath`). Les `entityList` peuplent leurs options dynamiquement via `useFilterEntitiesQuery`.
 
-**`filterTarget` — sur quel document porte la sélection** (clé des groupes `filtersByAnswers` **et** `filtersByPath`, `schema.ts:125` / `schema.ts:158`) : `"linkedElements"` (défaut historique) filtre les éléments **LIÉS** aux réponses — `_id: {$in: orgaNameArray}`, le cas `/lieux` de l'exemple ci-dessus ; `"answers"` filtre les **RÉPONSES elles-mêmes**, par un prédicat sur le chemin déclaré (`path` / `thematicPath`), pour une liste sœur en `baseParams.defaultTypes: ["answers"]` (`/creneaux` de `maison-sport-sante-la-tampon`) :
+**`filterTarget` — sur quel document porte la sélection** (clé des groupes `filtersByAnswers` **et** `filtersByPath`, `schema.ts:125` / `schema.ts:158`) : `"linkedElements"` (défaut historique) filtre les éléments **LIÉS** aux réponses — `_id: {$in: orgaNameArray}`, le cas `/lieux` de l'exemple ci-dessus ; `"answers"` filtre les **RÉPONSES elles-mêmes**, par un prédicat sur le chemin déclaré (`path` / `thematicPath`), pour une liste sœur en `baseParams.defaultTypes: ["answers"]` (`/creneaux` de `maison-sport-sante-la-tampon`) ; `"parentId"` filtre des documents **RATTACHÉS** aux éléments liés — `parentId: {$in: orgaNameArray}` (facette thématique de `coform-resource-directory`, ressources rattachées à leur lieu porteur) :
 
 ```json
 "filtersByAnswers": {
@@ -515,12 +516,15 @@ Section bandeau de filtres **horizontal** (variante de `FiltersSection` présent
 | `subheadClassName` | string | `"text-foreground"` | Override classe couleur du sous-titre. Mettre `""` pour hériter sans forcer `text-foreground` |
 | `filtersClassName` | string | `"flex flex-col lg:flex-row lg:items-center"` | Override du conteneur flex de la rangée filtres (texte + dropdowns). Ex. : `"flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:justify-center"` |
 | `types` | `Array<{id, label}>` | — | Onglets/badges de type d'entité (bascule `selectedFilters.type`) |
-| `dropdownFilters` | `TitleWithFiltersDropdownSchema[]` | — | Dropdowns de filtres multi-sélection |
+| `dropdownFilters` | `TitleWithFiltersDropdownSchema[]` | — | Dropdowns de filtres multi-sélection. `match: "token"` pour un champ multi-valeurs, `options[].values` pour une option qui interroge plusieurs valeurs (cf. « Champs multi-valeurs » et « Option à plusieurs valeurs » plus bas) |
+| `slotFilter` | `SlotFilterSchema` | — | Filtre « créneau » : retire les ressources réservées sur une plage horaire, des jours de la semaine et une période facultative (cf. « Filtre créneau » ci-dessous) |
+| `usageFilter` | `UsageFilterSchema` | — | Filtre « statut d'ouverture » : ouvert, non ouvert, sans planning, d'après la mesure d'usage (cf. « Filtre statut d'ouverture » ci-dessous) |
+| `reservationFilters` | `ReservationFiltersSchema` | — | Filtres d'un annuaire tirés des réservations : activité, équipement, jour de pratique, créneaux (cf. « Filtres d'un annuaire tirés des réservations » ci-dessous) |
 | `buttons` | `ActionButtonSchema[]` | — | Boutons d'action (modal, lien, rejoindre…) via `ActionButtonGroup` |
 | `showSearch` | boolean | — | Afficher le champ de recherche texte (lié au `PageFiltersContext.searchQuery`) |
 | `searchPlaceholder` | LocalizedString | — | Placeholder du champ de recherche |
 
-**Comportement mobile des `dropdownFilters`** : sur mobile (`lg:hidden`), les dropdowns sont regroupés derrière un unique bouton `SlidersHorizontal` qui ouvre une `Sheet` latérale du bas (`side="bottom"`). La Sheet affiche tous les dropdowns en liste, un badge avec le compteur de filtres actifs, un bouton « Réinitialiser » (si filtres actifs) et un bouton « Voir les résultats » (SheetClose). Sur desktop (`lg:flex`), les dropdowns s'affichent inline dans la barre. Le compteur `activeFilterCount` compte le nombre de dropdowns ayant au moins une valeur sélectionnée.
+**Comportement mobile des `dropdownFilters`** : sur mobile (`lg:hidden`), les dropdowns sont regroupés derrière un unique bouton `SlidersHorizontal` qui ouvre une `Sheet` latérale du bas (`side="bottom"`). La Sheet affiche tous les dropdowns en liste, un badge avec le compteur de filtres actifs, un bouton « Réinitialiser » (si filtres actifs) et un bouton « Voir les résultats » (SheetClose). Sur desktop (`lg:flex`), les dropdowns s'affichent inline dans la barre. Le compteur `activeFilterCount` compte les valeurs sélectionnées (autant que de pastilles). Le filtre créneau (`slotFilter`) partage tout cela : même rangée, même Sheet, même compteur (1 quand il est appliqué), même réinitialisation.
 
 ```json
 {
@@ -547,6 +551,47 @@ Section bandeau de filtres **horizontal** (variante de `FiltersSection` présent
   }
 }
 ```
+
+#### Filtre créneau — `slotFilter`
+
+Retire de la liste les ressources **réservées** sur un créneau hebdomadaire : une plage horaire, des jours de la semaine et, au besoin, une période — la forme même d'une réservation. Les réservations sont les réponses d'un formulaire CoForm — des créneaux hebdomadaires valables sur une période, le modèle de la section réservations de la fiche (cf. [« Liens croisés équipement ↔ organisation usagère »](#liens-croisés-équipement--organisation-usagère)). On cherche donc comme on réserve : « chaque lundi et chaque jeudi de 15 h à 18 h, du 17/08/2026 au 12/08/2027 ». Une ressource sans réservation enregistrée reste dans la liste.
+
+```json
+"slotFilter": {
+  "id": "creneau",
+  "label": { "fr": "Créneau disponible", "en": "Available slot" },
+  "reservations": {
+    "form": "<ObjectId du formulaire>",
+    "step": "<clé d'étape>",
+    "fields": { "finder": "…", "user": "…", "activity": "…", "slots": "…", "periodStart": "…", "periodEnd": "…" }
+  },
+  "amplitude": { "startHour": 8, "endHour": 22 }
+}
+```
+
+Chaque borne horaire se choisit en deux listes, l'heure puis la minute au quart d'heure (`SLOT_QUARTERS` : 00, 15, 30, 45) ; sans heure, pas de borne. Une minute venue d'un lien plus ancien (17 h 10) reste proposée telle quelle (`minuteOptions`).
+
+| Saisie | Créneau vérifié |
+|---|---|
+| heures + jours | la plage, **chacun** des jours choisis : une réservation sur l'un d'eux suffit à exclure |
+| aucun jour | les 7 jours de la semaine |
+| début seul | du début jusqu'à `amplitude.endHour` (22 h par défaut) |
+| fin seule | de `amplitude.startHour` (8 h par défaut) jusqu'à la fin |
+| aucune heure | toute l'amplitude |
+| période (facultative) | bornes incluses ; début absent → aujourd'hui, fin absente → sans limite. Sans période, une réservation **terminée** ne gêne donc plus, une réservation **à venir** gêne déjà |
+| période de moins d'une semaine | seuls les jours qu'elle contient (le 14/11 seul : un samedi) |
+
+Une borne horaire hors de l'amplitude l'emporte sur elle (un début à 22 h 30 vaut jusqu'à minuit). Le formulaire refuse — et l'URL ignore — des heures inversées, une période qui finit avant son début (aujourd'hui s'il est vide) ou qui ne contient aucun des jours choisis. Le bouton affiche les jours et la plage **résolus** (« Lun, Jeu · 15:00–18:00 », « Tous les jours · 14:00–22:00 ») : la règle se lit à l'écran. La pastille y ajoute la période saisie, dans la formulation des fiches (`formatReservationPeriod` : « Du 17 août 2026 au 12 août 2027 »).
+
+**Mécanique** — glue `hooks/useSlotFilter.ts`, logique pure `lib/slotFilter.ts` :
+
+- **occupé** = une réservation dont un créneau chevauche la plage **l'un des jours cherchés**, sur une **période** — celle du créneau, sinon celle de la réservation — qui recouvre celle de la recherche. C'est la détection de conflit de la prise de réservation (`reservationConflicts`), le créneau cherché tenant lieu de réservation envisagée (un créneau par jour), avec ses règles : bornes de période incluses, créneaux semi-ouverts (18 h–20 h ne gêne pas 20 h–21 h) ;
+- l'entrée publiée dans `searchByFields`, sous la clé `${id}:${valeur d'URL}`, porte les ressources occupées en `type: "exclude"` (`EXCLUDE_TYPE`), que `searchByFieldsToQuery` traduit en `{ _id: { $nin } }`. Le filtre se combine donc en ET avec les autres, et la liste, son compteur, la carte, l'observatoire intégré et l'export CSV le suivent sans le connaître. Les identifiants sont gardés au format ObjectId : le backend convertit chaque valeur de `_id.$nin` (`SearchNew`) et échouerait sur une valeur malformée ;
+- **URL** : `?<id>=<jours>_<heures>_<période>`, chaque partie facultative, les vides de fin omis — `monday.thursday_15h00-18h00`, `_18h00-20h00` (tous les jours), `monday_15h00-` (début seul), `monday.thursday_15h00-18h00_2026-08-17-2027-08-12`, `__-2027-08-12` (période seule). La date du jour n'y figure jamais : un lien partagé sans période se lit « à partir d'aujourd'hui » chez qui l'ouvre. Le créneau demandé se lit dans l'URL : choix, lien partagé, retour arrière et réinitialisation du bandeau (qui retire le param dans sa mutation unique) passent tous par elle ;
+- **réservations chargées à la demande** — ouverture du filtre ou créneau dans l'URL —, toutes celles du formulaire qui pointent une ressource, rattachées à une organisation ou non (`useSlotReservationsQuery`, plafond 5 000, cache 5 min). Tant qu'elles manquent, le bouton affiche l'attente et aucune pastille ne paraît : le filtre n'est publié qu'une fois réellement appliqué ;
+- **rendu serveur** : comme les autres filtres d'URL du bandeau, le créneau ne s'applique qu'à l'hydratation — la page servie est complète.
+
+**Limites** : l'occupation est celle des réservations **enregistrées** — « libre » veut dire « aucune réservation connue », pas « équipement ouvert » (aucun horaire d'ouverture n'existe en base, comme pour `reservations.booking`). Comme pour la prise de réservation, les jours d'une réservation ne sont pas confrontés aux dates de SA période : une réservation de moins d'une semaine gêne tous ses jours. Le premier chargement suit le nombre de réservations du formulaire : `answerslist` joint à chaque réponse son usager, ses documents et ses commentaires.
 
 ### `coform-resource-directory` — annuaire à plat de ressources CoForm
 
@@ -580,7 +625,24 @@ jointure sur le lieu porteur + garde région + éclatement, pour quoi
 | `columns` | `{ sm?, md?, lg?, xl? }` | Grille de résultats (déf. `1/2/3`) |
 | `customHeader` | `{ title?, linkText?, linkHref? }` | En-tête : titre à gauche et bouton de lien vers la page complète à droite |
 | `limit` | entier ≥ 1 | Nombre maximal de cartes affichées ; borne aussi la requête initiale et désactive le scroll infini. La limite s'applique après l'éclatement des salles |
-| `showFilters` | boolean (défaut `true`) | `false` masque les facettes type/prix et désactive le filtre par lieu porteur piloté depuis les cartes |
+| `showFilters` | boolean (défaut `true`) | `false` masque les facettes type/prix et désactive le filtre par lieu porteur piloté depuis les cartes ; le type se lit alors dans l'URL de la page (`?resourceType=<id>,…`, posé par les boutons `ctaButtons[].filters` d'un `hero-search`) et filtre la **requête** (formulaires du type seulement, `narrowResourceTypes` ; id inconnu → tous les types, et la liste n'est PAS refiltrée côté navigateur sur l'URL) — avec `limit`, un filtre côté navigateur ne verrait que les N ressources chargées |
+| `priceFilters` | boolean (défaut `true`) | `false` retire les 3 groupes prix |
+| `thematicFilter` | `{ label, thematicPath, finderPath }` | Facette « réseaux thématiques » du lieu porteur (même réglage que `filtersByPath` de la section `filters`). Absente : pas de facette |
+| `typologyFilter` | `{ label, options: [{ id, label, name }] }` | Facette « typologies » du lieu porteur : mêmes options que le groupe `typologies` de `/lieux` (`name` = tag de l'organisation), groupe d'id `typologies` donc même `?typologies=`. Absente : pas de facette |
+| `capacityFilter` | boolean (défaut `false`) | Facette « Capacité d'accueil » (`1-10` / `10-30` / `30-50` / `50-`) |
+| `regionFilter` | `{ label, countryCode, level }` | Facette de zone (`scopeList`, ex. `level: ["3"]` = régions) sur l'adresse du lieu porteur. Absente : pas de facette |
+| `searchFilter` | boolean (défaut `false`) | Champ de recherche texte dans la colonne de filtres (`?search=`, donc relu depuis un lien, ex. `hero-search.searchHref`) : nom du service, nom du lieu porteur, ville, code postal — **CÔTÉ CLIENT**, sans accents ni casse, tous les mots requis |
+| `showMap` | boolean (défaut `false`) | Bascule Liste / Carte (`SearchMapWrapper` en `lazy` vite-preload) : **un repère par lieu** : chaque service est placé à sa position, sinon à celle de son lieu porteur, sinon à celle d'un service du même lieu (`resolveServicePoints`), puis les services d'un même LIEU PORTEUR sont regroupés sous un seul repère, placé à la position du lieu si elle est connue, sinon à celle de son premier service (`groupServicesByPlace` ; service sans lieu : regroupé par point exact) — deux lieux au même point restent deux repères. Popup `map.popup.type: "resource-place"` (`MapPopupResourcePlace`) = nom et adresse du lieu, nombre de services, liste défilante des services (nom, type) ; chacun ouvre sa fiche (`onOpenItem`, même détail que la liste). Au clic, la carte descend le repère vers son bas pour que la liste tienne dans le cadre. Sous la carte, le nombre de services sans aucune position (lieu non géolocalisé). Ignoré sans `showFilters` |
+
+Le chargement (requête, lecture, lieux porteurs) vit dans `hooks/useResourceDirectoryItems.ts`
+(`buildResourceDirectoryBaseParams`), partagé avec les suggestions de services du `hero-search`
+(`useServiceSuggestions`). Champ de recherche : texte d'aide « Lieu, ville, code postal… »
+(`FiltersSection.searchPlaceholder`, option du panneau de filtres, défaut « Rechercher par nom… »).
+
+Les lieux porteurs sont lus pour **toutes** les ressources chargées (filtre de zone, recherche sur leur
+nom et leur ville). Logique pure dans `lib/resourceDirectorySearch.ts`
+(`matchesResourceSearch`, `resolveServicePoints`, `groupServicesByPlace`, et `resourceDisplayName`, le nom
+affiché d'une ressource partagé par la carte, l'aperçu, la recherche et la vue carte).
 
 Le filtre Mongo FIXE (`buildResourceDirectoryFilters`) émet `form.$in` + un `$or`
 en **forme MAP** (`{ "answers.<step>.finder…": { "$exists": true }, … }`) — **pas
@@ -596,7 +658,40 @@ tient l'état `activeParent` et le distribue aux cartes via
 `ResourceDirectoryActionsProvider` ; une puce « Ressources portées par {nom} ✕ »
 au-dessus de la grille le retire. La facette « type » (client) s'applique par-dessus.
 
-**Quatre facettes** (`hideSearch: true` — pas de recherche texte). Un annuaire de
+**Facettes optionnelles** (ordre d'affichage : type, thématique ou typologies, capacité, zone, prix) :
+- **`typologyFilter`** — groupe `typologies` sans `field` : sélection dans `selectedFilters.typologies`
+  (noms d'options = tags), filtre **CÔTÉ CLIENT** sur les `tags` du lieu porteur (lus par
+  `useResourceParentsQuery`) : un service passe si son lieu porte l'une des typologies cochées
+  (`matchesTypologies`) ; lieu inconnu ou sans tag écarté dès qu'une typologie est cochée.
+- **`thematicFilter`** — `filtersByPath` du panneau en `filterTarget: "parentId"` : chaque réseau
+  thématique porte la liste de ses lieux membres, posée en **`parentId`** → filtre **CÔTÉ SERVEUR** ;
+  croisée avec le lieu cliqué sur une carte (`parentIdsFilter`). Réseaux cochés lus dans
+  `searchByFields` (`thematicParentIds`, entrées `parentId` — champ propre à cette cible) : un
+  réseau sans lieu membre y garde son entrée `parentId: []`, que `searchByFieldsToQuery` sauterait. Lieu
+  cliqué hors des réseaux cochés, ou réseau sans membre → **aucune requête** et liste vide : un
+  `parentId.$in` vide est IGNORÉ par le backend (`$parentToFind != null`, et `[] != null` est faux
+  en PHP), qui rendrait tout l'annuaire ;
+- **`capacityFilter`** — **CÔTÉ CLIENT**, sur la statistique de la pastille (`model.stats[0]`) :
+  fourchette de personnes (salle — une seule borne saisie, « à partir de 10 », vaut 10, comme la
+  pastille), postes (coworking), chambres (hébergement, pas de nombre de
+  personnes saisi) ; gardée si elle recoupe une tranche cochée, bornes incluses ; capacité inconnue
+  exclue dès qu'une tranche est cochée ;
+- **`regionFilter`** — groupe `scopeList` (zones chargées par `FiltersSection`) ; la sélection
+  (`locality`) n'est PAS envoyée (une réponse n'a pas d'adresse) : filtre **CÔTÉ CLIENT** sur
+  `address.level*` du lieu porteur — l'id coché est cherché parmi TOUTES les zones de l'adresse,
+  quel qu'en soit le niveau (`addressZoneIds` : `level1`…`level5` et `localityId`, la commune — dans
+  les DOM, une même zone sert de pays, de région et de département).
+  Échec de chargement : message d'ERREUR dédié (`resourceDirectory.loadError`, ou
+  `resourceDirectory.parentsError` quand une facette jugée sur le lieu porteur est active — zone,
+  typologie ou texte saisi, `judgesOnParentPlace` — et que les lieux porteurs n'ont pas pu être lus)
+  avec un bouton « Réessayer », jamais le « Aucun résultat » de la liste vide ; même facettes, lieux
+  porteurs encore en cours de lecture → squelette de chargement. Les lieux porteurs sont donc lus pour TOUTES les ressources
+  chargées, pas seulement celles affichées.
+
+Groupes ouverts à l'arrivée : les deux premiers groupes RÉELLEMENT déclarés, dans cet ordre
+(`defaultOpenFilterGroups` — jamais un groupe absent). Logique pure dans `lib/resourceDirectoryFilters.ts`.
+
+**Quatre facettes par défaut** (`hideSearch: true` — pas de recherche texte). Un annuaire de
 ressources est BORNÉ : la section charge l'ensemble (`indexStepList: 500`,
 `defaultFields` inclut **`"form"`** — indispensable à l'éclatement serveur et au
 routage du filtre prix), parse chaque résultat (`parseResourceDirectoryItem`),
@@ -673,10 +768,10 @@ listes et textes du détail → boutons.
 **Listes et textes du détail** — avec `resourceTypes[].detailSuffixes`, les MÊMES champs que
 la fiche du lieu (`roomPath`/`coworkingPath`/`bedRoomPath` de `profile-about-tl`), dans le
 même ordre et sous les mêmes libellés (`lib/resourceDetails.ts`, partagé avec la fiche) :
-listes `equipments`, `catering` (Restauration), `services`, `roomType` ; textes `moreInfo`
-(Bon à savoir), `about` (À propos du lieu), `tip` (Le petit truc en plus), rendus en
-markdown/HTML sanitisé. Sans `detailSuffixes` (rendu historique) : **À propos**
-(`descriptionSuffix`) → **Équipements** (`fieldSuffixes.equipments`) → **Services
+textes `tip` (Le petit truc en plus), `about` (À propos du lieu), `moreInfo` (Bon à savoir),
+rendus en markdown/HTML sanitisé, puis listes `equipments`, `catering` (Restauration),
+`services`, `roomType`. Sans `detailSuffixes` (rendu historique) : **À propos**
+(`descriptionSuffix`, texte brut, sauts de ligne gardés) → **Équipements** (`fieldSuffixes.equipments`) → **Services
 proposés** (`servicesSuffix`). ⚠️ `fieldSuffixes.equipments` est COMMUN aux 3 formulaires :
 pour les salles de réunion il désigne en réalité la Restauration — d'où `detailSuffixes`.
 
@@ -865,6 +960,8 @@ Logique de mapping des query params :
   (`lib/answerFilterClause.ts:89`), **source unique partagée avec le clic** de `FiltersSection` :
   - groupe sans `filterTarget` ou `filterTarget: "linkedElements"` → `{ field: "_id", value: orgaNameArray }`
     (comportement historique, listes d'éléments liés type `/lieux`) ;
+  - groupe `filterTarget: "parentId"` → `{ field: "parentId", value: orgaNameArray }` (documents
+    rattachés aux éléments liés — annuaire des ressources) ;
   - groupe `filterTarget: "answers"` avec un `path`/`thematicPath` → `{ field: "answers.<path>",
     type: "answerPath", value: [libellé] }` (cf. [§answerFilterClause](#answerfilterclause--filtrer-une-liste-danswers-filtertarget)).
 
@@ -1292,9 +1389,9 @@ Trois **axes orthogonaux** pilotent le rendu (commit 8cd4070) :
 | `event-featured` | `CardEventFeatured` | Événement mis en avant |
 | `funding` | `CardFunding` | Financement / cagnotte |
 | `resource-booking` | `CardResourceBooking` | Ressource réservable |
-| `poi-amenities` | `CardPoiAmenities` | POI avec aménagements/équipements (voir ci-dessous) |
+| `poi-amenities` | `CardPoiAmenities` | POI avec aménagements/équipements (voir ci-dessous) ; `card.communeFrom` (`{filter}`) ajoute sous l'adresse la commune de rattachement — le libellé de l'option du filtre désigné qui interroge le code postal (`optionLabelOf`), l'adresse ne donnant que le lieu-dit ; `card.slotsBand` colore la bande des équipements qui ont des créneaux (cf. « Créneaux sur la liste ») |
 | `contact-card` | `CardContact` | Fiche contact |
-| `profile` | `CardProfile` | Profil (avatar, nom, bio) — auth requise pour les actions |
+| `profile` | `CardProfile` | Profil (avatar, nom, bio) — auth requise pour les actions ; `card.bookedHours` ajoute les heures de l'organisation (cf. « Créneaux sur la liste ») |
 | `card-answer` | `CardAnswer` | Réponse CoForm (activité avec horaires) |
 | `news` | `CardNews` | Carte éditoriale **text-first** (l'item est une `News`, cast au point de dispatch) — cf. [§Cartes news](#cartes-news-dans-la-recherche-cardnews-et-previewnews) |
 | `testimonial` | `CardTestimonial` | Coque (`export default`) → dispatch sur `list.testimonial.design` (repli `bubble`) → `CardTestimonialBubble` — cf. [§génériques config-driven](#cartes-et-previews-génériques-config-driven-testimonial-resource) |
@@ -1315,6 +1412,14 @@ Trois **axes orthogonaux** pilotent le rendu (commit 8cd4070) :
 La config n'étant jamais parsée par Zod au runtime, poser les clés **explicitement** est le seul moyen de les activer. Même forme que `map.itemAction`, à dessein : un seul vocabulaire d'action dans le module. Posé en config réelle : `config.prod.sport-sante-bien-etre.json` (`kind: "preview"` + `audience: "managers"` → fiche en modale, gestionnaires seuls) ; `config.prod.maison-sport-sante-la-tampon.json` (`kind: "preview"` → modale pour tous).
 
 Toutes les variantes sont lazy-loadées. Une page **mono-type** ne télécharge que le chunk configuré ; une liste **hétérogène** (`list.itemRules`, cf. [§Rendu PAR ITEM](#rendu-par-item-des-listes-hétérogènes-listitemrules)) en charge un par famille présente — c'est pourquoi `SearchListView` enveloppe chaque carte dans son **propre `<Suspense>`**. Les **couleurs en dur** des cartes ont été remplacées par des **tokens de thème** (commits 4936978 / ad11831 / 06baffb) → chaque carte s'adapte au thème du site et au mode clair/sombre.
+
+#### Filtre statut d'ouverture — `usageFilter`
+
+Opt-in sur le bandeau, sur le modèle du filtre créneau : un sélecteur (`UsageFilterControl`) — tous, ouvert, non ouvert, sans planning — dont le choix vit dans l'URL (`?<id>=open`). `useUsageFilter` charge les réservations du bloc `reservations` (même requête et même cache que le filtre créneau) et le type des fiches usagères, puis publie une entrée calculée sur `_id` (`withSlotEntry`, type `INCLUDE_TYPE` ou `EXCLUDE_TYPE`) : jamais de pastille avant le calcul. Si les réservations ou les types des fiches ne se chargent pas, rien n'est publié — sans les types, un équipement de club passerait « non ouvert » — et le sélecteur propose un nouvel essai de ce qui a échoué. Seuls les équipements présents dans les réservations ont un statut calculable, tous les autres sont « sans planning » : ouvert ou non ouvert → `$in` des équipements de ce statut ; sans planning → `$nin` de ceux qui ont un créneau en cours ou à venir (`usageFilterClause`, `lib/usageFilter.ts`, testé). `searchByFieldsToQuery` traduit `INCLUDE_TYPE` en `$in`, en intersection avec le `$in` des autres entrées du champ, quel que soit leur ordre (restrictions appliquées après elles) ; une liste vide devient `$in: [NO_MATCH_ID]`, le backend ignorant un `$in` vide. Exige `reservations.usage` (`config:validate`).
+
+#### Filtres d'un annuaire tirés des réservations — `reservationFilters`
+
+Opt-in sur le bandeau d'un annuaire d'usagers, sur le modèle du filtre de statut : une organisation ne porte en base ni activité ni jour de pratique — ils vivent dans ses réservations. Chaque filtre (`filters[]`, `by`) est un combobox multiple (`ReservationFilterControl`, celui des listes déroulantes) : `activity` les activités des créneaux (casse et accents ignorés : une option par clé `normalizeFilterValue`, la règle d'égalité des listes dynamiques, libellée de sa graphie la plus fréquente — « Football » et « football » n'en font qu'une, qui retient les deux), `resource` les équipements réservés (libellés avec leur établissement — plusieurs s'appellent « Gymnase » — par `useResourceLabelsQuery`, recherche hors costum ; à défaut, le nom du finder), `day` les jours des créneaux, `planned` « avec » ou « sans » créneau en cours ou à venir. Les options sont lues dans les données, aucune liste figée. `useReservationFilters` lit les réservations du bloc `reservations` (même requête et même cache que les heures des cartes, `card.bookedHours`) et, avec `poiFilters`, le même contrôle de périmètre que la fiche (`{}` : tous les équipements du costum, quel que soit leur type) ; il publie ensuite, pour chaque filtre, une entrée calculée sur `_id` (`withSlotEntry`) : jamais de pastille avant la lecture, un seul « Réessayer » en cas d'échec. Règles (`lib/reservationFilters.ts`, testé) : créneaux en cours ou à venir de durée positive (`activeSlots`, la règle du « sans planning »), organisation d'une réservation = son `userId`, équipements du périmètre seuls ; plusieurs valeurs d'un filtre = OU (`$in` des organisations qui en ont une), plusieurs filtres = ET (intersection par `searchByFieldsToQuery`, puis avec le périmètre de la liste par `scopeFiltersToIds`) ; `planned` : « avec » → `$in`, « sans » → `$nin` des organisations qui ont un créneau, les deux → pas de filtre. Valeurs dans l'URL (`?activite=danse,karate`, une activité par sa clé — `?activite=DANSE` coche la même option) : la virgule y sépare les valeurs, et sépare aussi les activités saisies, comme le « | » de l'import — aucune option n'en contient. Des `id` de filtres uniques (`config:validate`). Premier usage : `/annuaire` d'ESS974 et de Saint-Paul.
 
 #### CardPoiAmenities — POI avec aménagements (`card.type: "poi-amenities"`)
 
@@ -1378,6 +1483,11 @@ même décoration : un tag masqué en liste l'est aussi sur la carte. Premier us
 **Boutons « Contacter » / « Suivre »** (01/10) : `card.showActions: false` les retire (absent = affichés,
 comme `showStats`). Pensé pour un annuaire de LIEUX : on ne « suit » pas un cabinet, et « Contacter »
 n'ouvre aujourd'hui qu'un toast « à venir ».
+
+**Chips de tags** : `card.showTags: false` retire le bloc des tags de la carte `profile`, « Aucun tag » compris
+(absent = affichées, comme `showStats`). Pour un annuaire dont les tags n'informent pas, où une fiche sans tag
+afficherait « Aucun tag » sur chaque carte. Premier usage : l'annuaire des usagers d'ESS974, dont les cartes portent
+leurs heures.
 
 ### Mode détails — conteneur (`detailsMode`) vs contenu (`preview.type`)
 
@@ -1447,7 +1557,10 @@ Chaque contenu de `Preview` borne lui-même sa hauteur/scroll (indépendant du c
 | `equip_long` / `equip_larg` | `longueur` / `largeur` | Technique |
 | `equip_eclair` | `eclairage` | Technique + Accessibilité |
 | `equip_acc_libre` | `libreAccess` | Technique + Accessibilité |
-| `inst_part_bool` / `inst_part_type` | `partenariat` / `typePartenariat` | Technique |
+| `inst_part_bool` / `inst_part_type` | `partenariat` / `typeParticularite` | Technique (fiche historique) ou Général (`equipmentDetails`) |
+| `equip_numero` / `inst_siret` / `inst_uai` | `equipNumero` / `instSiret` / `instUai` | Fiche nationale (SIRET et UAI : `equipmentDetails`) |
+
+**Fiche des sites d'équipements sportifs — `preview.equipmentDetails`** (opt-in, testé `=== true`). Posé sur les aperçus d'Équipements sportifs, d'ESS974 et de Saint-Paul — liste, observatoire, table Data, palette —, et par la fenêtre des doublons (`PoiEquipementDoublonsSlot`, sans config d'aperçu). Avec l'option, la section Général montre « Type d'équipement » (`equip_type_name`), « Catégorie » (`categorie`) et « Type de particularité » (`inst_part_type`) en valeurs cliquables, et chaque sport (`aps_name`) filtre la liste ; SIRET et UAI s'affichent sous la fiche nationale quand ils sont renseignés (`isProvided` écarte « Donnée non renseignée »). Sans l'option — sport-santé-bien-être —, la fiche historique : « Catégorie » sur `equip_type_name`, sport en texte, rangée « Partenariat » en section Technique (le type si `inst_part_bool` est vrai, sinon « Non »).
 
 **`toDate()`** : même logique que `CardPoiAmenities` — gère `Date` et `string` ISO.
 
@@ -1456,7 +1569,7 @@ Chaque contenu de `Preview` borne lui-même sa hauteur/scroll (indépendant du c
 **Sections affichées** (dans l'ordre de la grille) :
 
 Colonne principale :
-1. **Informations générales** — catégorie, famille, installation, sport pratiqué
+1. **Informations générales** — catégorie, famille, installation, sport pratiqué (avec `equipmentDetails` : type d'équipement, catégorie, famille, installation, type de particularité, sports)
 2. **Gestion & usages** — propriétaire, gestionnaire, locaux, utilisateurs
 3. **Accessibilité & services** — features PMR/transport/éclairage/douches/libre accès + types ; sous-sections « Détails PMR » (6 infos) et « Détails PSHS » (6 infos)
 
@@ -1475,7 +1588,7 @@ Colonne latérale :
 
 **Labels traduits** : tous les libellés passent par `t("PreviewPoiAmenities.*")` (namespace `modules/search`). La fonction helper `yesNo(value?)` retourne `t("PreviewPoiAmenities.yes")` / `t("PreviewPoiAmenities.no")` / `"—"` pour les champs booléens des tableaux PMR/PSHS.
 
-**Valeurs cliquables** : catégorie, type de propriété, locaux, utilisateurs et code postal sont rendus via `<ClickableFacet>` (cf. section suivante) — un clic applique le filtre correspondant sur le listing. `PreviewPoiAmenities` n'embarque **plus** de logique de navigation : plus de `getSiteDropdownFilters`/`findFilterOption`/`handleFilterNavigation`/`setTimeout`/path en dur — tout passe par le mécanisme générique ci-dessous.
+**Valeurs cliquables** : catégorie, type de propriété, locaux, utilisateurs, sport pratiqué (`aps_name`, chaque sport de la liste) et code postal sont rendus via `<ClickableFacet>` (cf. section suivante) — un clic applique le filtre correspondant sur le listing. Une valeur n'est cliquable que si un filtre de la page indexe son champ ET la reconnaît : sur un site sans filtre sport, le sport reste du texte. `PreviewPoiAmenities` n'embarque **plus** de logique de navigation : plus de `getSiteDropdownFilters`/`findFilterOption`/`handleFilterNavigation`/`setTimeout`/path en dur — tout passe par le mécanisme générique ci-dessous.
 
 #### Liens croisés équipement ↔ organisation usagère
 
@@ -1494,6 +1607,101 @@ Deux sections se répondent d'un bout à l'autre du **même** formulaire de cré
 
 **Les deux boutons exigent `list.previewFetch` sur la page VISÉE** (cf. [§SearchListView](#searchlistview)) : sans lui, `?preview=<id>` ne trouverait l'item que dans la tranche déjà chargée, et le lien resterait sans effet.
 
+**Restreindre les équipements réservés au site — `bookedResources.poiFilters`** (opt-in). Une organisation réserve aussi AILLEURS : sur un site scolaire, ses salles municipales n'ont rien à faire dans sa fiche, et leur bouton « fiche » viserait une page qui ne les porte pas. Avec `poiFilters` (même sémantique que `installationDashboard.poiFilters`, + `sourceKey` optionnel), `useResourcesInPerimeterQuery` ne garde que les équipements du périmètre — un seul appel `_id: {$in}` sur les équipements réservés, scopé au costum du site ; `{}` les garde tous, quel que soit leur type. Pendant cet appel, la section reste en squelette (jamais un instant « tous les équipements »). Absent : aucune requête de plus, comportement historique.
+
+**Volume horaire — `reservations.hours` / `bookedResources.hours`** (opt-in). Fiche équipement : le total de l'équipement en deux cartes d'indicateur sous le titre (`KpiCard` du module observatoire, en grande taille `size="lg"`, sablier pendant le chargement), puis celui de chaque club sur une ligne SOUS sa rangée. Fiche organisation : les deux cartes au-dessus de la liste, total sur les équipements LISTÉS (donc après `poiFilters`), puis celui de chaque équipement — le total est la somme des lignes. Deux valeurs à chaque fois : **par semaine** et **cumulée** (chaque créneau × le nombre de fois où son jour tombe réellement dans SA période — celle du créneau, sinon celle de la réservation —, bornes incluses). Seuls comptent les créneaux **en cours ou à venir** (fin de leur période ≥ aujourd'hui, le test du filtre créneau sans période), jugés créneau par créneau : une saison ou un cycle terminés n'occupent plus l'équipement. L'hebdomadaire se lit au **jour de référence** (`weeklyReferenceDay`) : les créneaux actifs ce jour-là — aujourd'hui, ou le début de la période choisie —, sinon ceux du prochain jour où commence un créneau à venir (vacances, intersaison). Additionner tout ce qui est en cours ou à venir comptait chaque créneau autant de fois qu'il reste de périodes, dès qu'un club a une réservation par trimestre ou par cycle. Une fiche calcule ce jour une fois, sur tout ce qu'elle affiche, et le passe à chaque ligne. Avec `reservations.periods`, la fiche compte les créneaux AFFICHÉS, depuis le début de la période choisie. Le nombre de créneaux affiché à côté compte, lui, toutes les réservations listées. Sans période exploitable, le cumul vaut 0 ; ni jours fériés ni vacances ne sont déduits (aucune donnée) ; deux réservations qui se chevauchent s'additionnent. Arrondi au dixième d'heure (`formatHours`, règle du tableau de bord installation). Logique pure dans `lib/reservationHours.ts` (testée), partagée avec le KPI `reservationHours` de l'observatoire (cf. `doc/27-module-observatoire.md`) et avec le tableau de bord installation, qui calcule son taux d'occupation sur la même semaine type (`weeklyReservations` : les seuls créneaux actifs au jour de référence, plutôt que toutes les saisons ensemble). Les heures ont LEUR ligne : rangées à droite avec le nombre de créneaux, elles écrasaient le nom du club et passaient sous le bouton « Fiche » en mobile.
+
+**Périodes — `reservations.periods`** (opt-in ; exige `fields.periodStart` et `fields.periodEnd`, sinon `config:validate` refuse). Une réservation vaut pour UNE période (Date début / Date fin) ; une autre période est une autre réservation — c'est ce que produit l'import des plannings, une réservation par cycle ou par trimestre. Un créneau peut néanmoins porter sa propre période : `periodStart` / `periodEnd` posés sur l'objet `timeSlots` (données d'avant cette convention ou saisies ailleurs), lus borne par borne, sinon ceux de sa réservation (`slotPeriod`) — un créneau sans période vaut pour toute la réservation. Cette lecture vaut PARTOUT, option posée ou non : conflits (`reservationConflicts`, jugés créneau par créneau), filtre créneau, heures, blocs de la grille ; sur les fiches équipement et organisation, la période propre d'un créneau s'affiche à côté de lui quand elle diffère de celle de sa réservation (`ownSlotPeriod`).
+
+L'option ajoute à la section réservations de la fiche équipement un filtre « du … au … » (`PeriodFilter` et son état `usePeriodFilter`, partagés avec la fiche organisation) : ne restent que les créneaux dont la période recouvre l'intervalle, bornes incluses (`reservationsInPeriod`) ; sans date, ceux en cours ou à venir (`resolvePeriodFilter`, règles du filtre créneau : « du » vide → aujourd'hui, « au » vide → sans limite ; une fin avant le début est signalée, et la section garde ce défaut). Clubs, nombre de créneaux, heures et grille suivent. Chaque club affiche ses périodes sous sa rangée, fiche repliée (`distinctPeriods` : les périodes effectives distinctes de ses créneaux affichés, triées). Avec `booking` :
+- une case n'est occupée que par un créneau AFFICHÉ — un créneau d'août à septembre ne bloque plus octobre à décembre ;
+- le clic relit les réservations et contrôle la case sur la période choisie, puis ouvre le formulaire avec Date début / Date fin pré-remplies (`buildReservationPrefill`, sur la réservation et non sur le créneau cliqué), sans période par créneau ni en-tête d'étape (`CoFormModal.hideStepHeaders` : le titre de la fenêtre suffit) ;
+- chaque club rattaché par identifiant porte aussi, dans son détail, un bouton « Ajouter un créneau » (avec ou sans `periods`) : le même formulaire, équipement ET club verrouillés (`buildReservationPrefill`, option `orga`), sans créneau ni dates — comme depuis la fiche du club ;
+- pendant la SAISIE, chaque créneau est jugé en direct dès que les dates de la réservation et son horaire sont saisis (`CoFormModal.slotCheck` → `slotIssues`, sur les réservations en cache ; cf. `doc/21-module-coform.md`) : l'occupant et sa période, ou le chevauchement avec un créneau plus haut du formulaire, s'affichent sous le créneau en cause. Un avertissement seulement : c'est le contrôle suivant qui bloque, qu'il ait été lu ou non ;
+- l'ENREGISTREMENT est contrôlé sur ce que le formulaire envoie vraiment (`CoFormModal.beforeSubmit` → `bookingIssue`, sur les réservations relues) et refusé, formulaire laissé ouvert avec un message : période de la réservation incomplète ou à l'envers ; période d'un créneau à l'envers ou hors de celle de la réservation ; deux créneaux du formulaire qui se chevauchent ; créneau qui chevauche un créneau déjà enregistré de l'équipement (même jour, heures sécantes, périodes communes — l'occupant et sa période sont nommés).
+
+Ces deux contrôles sont les mêmes pour tous les formulaires d'ajout — case libre, bouton par club, fiche organisation (`useBookingChecks`) — et se jugent sur les réservations de chaque équipement saisi, par le cache de la fiche (`resourcesReservations`). Ces réservations sont lues en ENTIER, jusqu'à `SEARCH_ALL_DEFAULT_MAX_RESULTS`, sans tenir compte de `maxAnswers` (qui ne borne que la fiche organisation) : un contrôle sur une liste tronquée déclarerait libre un créneau occupé. Après l'enregistrement, le même hook fait relire les fiches et le filtre créneau (`afterSave`, invalidation par préfixe). Les trois rappels gardent leur identité d'un rendu à l'autre : ils dépendent de la langue, pas de `t`, que `useT` recrée à chaque rendu — l'avertissement en direct, dont `slotCheck` est la dépendance, ne repart qu'à la saisie ou au changement de langue. Logique pure dans `lib/reservationBooking.ts` (testée).
+
+Sans `periods`, la fiche garde son comportement historique : toute réservation, terminée comprise, s'affiche et occupe sa case. **Limites** : aucun contrôle serveur — deux admins qui enregistrent au même instant peuvent encore se chevaucher (fenêtre réduite par les relectures). Le formulaire doit accepter PLUSIEURS réponses par personne (`oneAnswerPerPers` décoché) : `SaveAnswerAction` vérifie ce réglage sans l'équipement et refuse toute nouvelle réservation à un compte qui en a déjà une, alors que la fenêtre de la fiche s'ouvre normalement.
+
+**Grille de réservation : une carte par plage continue.** Les créneaux d'un même club qui se suivent sans interruption — fin de l'un = début du suivant, même jour, même activité, même période — ne forment qu'un bloc (`buildWeeklyGrid`, ses morceaux dans `WeeklySlotBlock.parts`, énumérés par la bulle de détail). Dans la grille à l'échelle horaire, les rangées consécutives d'un jour occupées par un même bloc, ou par des blocs qui s'enchevêtrent, ne forment qu'une cellule `rowSpan` (`mergeBookingRows`) : un créneau de 7 h 35 à 15 h 10 n'est plus répété dans les 9 rangées d'une heure qu'il recouvre. Chaque colonne se fusionne seule, les autres jours ne bougent pas ; les cases libres restent une par rangée. Chaque carte porte la période de son créneau en dates courtes (`formatPeriodShort` : « 19/08/2026 → 05/11/2026 ») — depuis l'import par période, un même créneau peut figurer une fois par trimestre dans la même case. Logique pure dans `lib/reservations.ts` (testée).
+
+**Modifier l'horaire d'un créneau — `reservations.booking.editHours`** (opt-in, toujours réservé aux admins de l'entité du site). Un crayon sur chaque créneau, dans le détail d'un club (fiche équipement) et dans la liste d'un équipement (fiche organisation), ouvre `SlotHoursDialog` : le jour et la période se lisent, seules les heures se saisissent. Dès que les deux heures sont saisies et diffèrent de l'horaire actuel, le contrôle juge le nouvel horaire en direct, sur les réservations en cache, et son motif s'affiche sous les champs ; « Enregistrer » reste actif et rejoue le contrôle sur des réservations relues, qui refuse l'écriture. Le contrôle relit les réservations de chaque équipement de la réservation (`slotHoursIssue` : fin après début, créneau toujours le même, aucun chevauchement avec un autre créneau de la réservation ni avec un autre club sur une période commune). L'écriture relit la réponse, vérifie que le créneau visé n'a pas changé (`isSameSlot` : même jour, mêmes heures et même période — un cycle jumeau d'une autre période ne diffère que par elle) et réécrit ce seul élément du tableau `timeSlots` par `updateField` (`answers.<étape>.<étape><créneaux>.<index>`, l'index BRUT porté par `ReservationSlot.index`) : `withSlotHours` garde ses autres clés et recalcule la durée importée `duree`. Côté plateforme, `updatepathvalue` applique `Answer::canEdit` (auteur, admins du contexte de la réponse, super-admin) et inscrit la modification d'une réponse dans l'historique `answerChanges` (date, auteur, étape — `UpdatePathValuedAction`, citizenToolKit). Sur la fiche, un bouton « Historique » par réservation, réservé aux admins qui modifient les heures, ouvre la fenêtre `AnswerActivityDialog` du module coform, qui lit cet historique (`GET_COFORM_ANSWER_HISTORY`). Une réservation valant pour une période, la modification ne porte que sur elle : un horaire changé pour l'année se modifie dans chaque période. Hook : `useUpdateSlotHours`, commun aux deux fiches — la fenêtre (`editing`, `open` / `close`), `submit` (contrôle sur les réservations relues, puis écriture) et `checkLive` (même contrôle sur les réservations en cache, pendant la saisie ; stable, comme `submit`, car dépendance de l'effet d'avertissement de la fenêtre) ; il invalide par préfixe `RESERVATIONS_PREFIX`, `ORGA_RESERVATIONS_PREFIX`, `RESERVATION_SLOTS_PREFIX`.
+
+**Mesure d'usage — `reservations.usage`** (opt-in). Statut d'ouverture, heures scolaires et clubs, heures libres et taux d'occupation d'un équipement, calculés par `modules/observatoire/usage.ts` (testé) — une seule mesure pour la fiche, l'observatoire (champs `__usage.*`, cf. `doc/27-module-observatoire.md`) et le filtre `usageFilter`. **École ou club** : le type d'usager de la réponse d'abord (`fields.userType`, posé par l'import des plannings, valeurs accumulées « a | b » — scolaire si TOUTES sont dans `schoolUserTypes`), sinon le type de la fiche de l'organisation usagère (`schoolOrgTypes`, lu par `useUsagerTypesQuery` : recherche hors costum, comme l'annuaire), sinon « non précisé ». **Statut** : ouvert avec au moins un créneau de club en cours ou à venir, non ouvert avec des créneaux seulement scolaires ou non précisés, sans planning sinon. **Heures et taux** : la semaine type de l'équipement (`weeklyReservations`), chevauchements fusionnés (`computeEquipmentUsage`), rapportés à `referenceAmplitude` ; un équipement sans planning compte toute la plage libre sur sa fiche, mais n'a dans l'observatoire ni heures libres ni taux (`usageFields`) : les KPI, graphes, filtres et colonnes d'export qui les lisent ne portent que sur les équipements qui ont un planning. Sur la fiche équipement, visible de tous : une phrase de résumé sous les indicateurs (`formatUsageSummary`), une fois arrivés les types des fiches usagères et jamais sans eux, les cases libres de la grille marquées « Libre » en lecture seule pour qui ne peut pas réserver (le « + » reste aux admins), et la part de la plage occupée par chaque club sur sa ligne d'heures (`formatUsageShare`). Limite : une association sportive d'établissement ajoutée à la main a une fiche d'association, et compte comme club.
+
+**Créneaux sur la liste — `card.slotsBand`, `usageSort`, `card.bookedHours`** (trois opt-in, indépendants). Les
+réservations de la fiche (`list.preview.reservations`) sont lues UNE fois pour la page — la requête et le cache du
+filtre « Créneau disponible » (`useSlotReservationsQuery`) —, jamais une par carte ; une carte sans l'option n'en lit
+aucune. Un équipement « a des créneaux » quand il a un PLANNING : un créneau en cours ou à venir, la règle du « sans
+planning » de la mesure d'usage (`plannedResourceIds`, `observatoire/usage.ts`) — une seule règle pour la bande, le
+tri et le filtre « avec créneaux » des KPI de l'observatoire. La mesure est calculée une fois pour toutes les cartes
+d'une page (`slotUsageOf`, mémo par tableau de réservations, `lib/slotUsage.ts`, lue par `useSlotUsage`).
+- **`card.slotsBand`** (`poi-amenities`, `{color?}` — jeton de thème, défaut `accent`) : la bande de gauche d'un
+  équipement qui a des créneaux prend cette couleur, et son taux d'occupation s'affiche sous le type (« 30 %
+  d'occupation » ; « Avec créneaux » sans `reservations.usage`, faute de plage de référence) — la couleur n'est pas
+  le seul signe, et la carte repliée le dit aux lecteurs d'écran. Une légende (`SlotsBandLegend`) se pose au-dessus
+  de la liste et de la colonne du split, avec un sablier tant que les réservations ne sont pas lues : jusque-là, les
+  bandes gardent leur couleur d'origine (`--card-border-left`).
+- **`searchProStatic.usageSort`** (`{id?, label?}` ; exige `list.preview.reservations.usage`) : un sélecteur
+  « Trier » (`UsageSortControl`) au-dessus des résultats — par nom (le tri du serveur, défaut), ou par taux
+  d'occupation décroissant ou croissant, dans l'URL (`?tri=desc|asc`, `id` configurable). Le taux n'existe pas en base
+  (`plannedRates`) : le serveur ne sait pas trier dessus. Trié, la vue liste lit donc tout le périmètre — celui de la
+  carte (`mapAll`, même chargement, même cache) —, le classe côté navigateur (`sortByUsageRate`, `lib/usageSort.ts` :
+  les équipements qui ont un planning d'abord, classés, puis les autres dans l'ordre du serveur ; tri stable) et
+  l'affiche par tranches de 24 au défilement (`useProgressiveCount`) — une tranche de plus tant que le bas de la liste
+  reste à l'écran ; un autre ordre ou une autre recherche ramènent à la première, pas un rafraîchissement en
+  arrière-plan. Jusqu'à la fin du chargement, la liste par nom reste affichée, avec un sablier sur le sélecteur ; de
+  même en cas d'échec (réservations ou périmètre complet), où « Réessayer » relance ce qui a échoué. La colonne du
+  split, qui a déjà tout le périmètre, suit le même ordre ; la carte et l'observatoire embarqué gardent le leur.
+- **`card.bookedHours`** (`profile`, annuaire d'usagers) : « Heures / semaine » et « Heures cumulées » de
+  l'organisation, en deux petits indicateurs (`KpiCard size="sm"`, mêmes icônes et teintes que la fiche) — le total
+  que sa fiche affiche à l'ouverture : mêmes équipements (`bookedResources.poiFilters`, contrôlé en UN appel sur tous
+  les équipements réservés), même période par défaut, même calcul (`orgaBookedHours` et `bookedHours`,
+  `lib/reservationHours.ts`, partagés avec `PreviewBookedResources`). Une réservation compte pour l'organisation que
+  désigne son finder `userOrga` (`userId`), comme le périmètre de l'annuaire ; les réservations sont indexées une fois
+  pour toutes les cartes (`orgaReservationsIndex`). Une organisation sans créneau affiche 0. Le bloc
+  (`CardBookedHours`) est chargé en lazy : les autres annuaires ne téléchargent ni son code, ni les réservations.
+
+**Fiche organisation : ajout de créneaux, période, placement.** Avec `booking` sur le bloc `reservations` de l'annuaire, chaque équipement listé porte un bouton « Ajouter un créneau » (admins ; avec `adminOnly: false`, tout membre connecté, et le clic d'un visiteur déconnecté ouvre la connexion, comme sur la fiche équipement) : `CoFormModal` pré-rempli et verrouillé sur l'équipement ET l'organisation (`buildReservationPrefill`, option `orga`), mêmes contrôles que la fiche équipement — en direct pendant la saisie, puis à l'enregistrement (`useBookingChecks`). Avec `periods`, même filtre « du … au … » et même défaut que la fiche équipement (`resourceGroupsInPeriod`). `bookedResources.placement: "column"` range la section dans la colonne de GAUCHE, la large, de `PreviewStructure`, la localisation à droite — personnes, informations et documents passant sous la localisation ; sur téléphone, la section vient avant la localisation (ordre de lecture). Une organisation sans réservation y garde la section, avec un message, plutôt qu'une colonne vide. Défaut `full` : pleine largeur sous la fiche, comportement historique.
+
+#### Annuaire des organisations usagères — `searchProStatic.reservationUsers`
+
+Liste d'organisations dont le périmètre est **calculé** à partir des réservations : les usagères (finder `userOrga`) d'au moins une réservation qui porte sur un équipement du périmètre du site. Aucun filtre de la recherche ne sait relier réservation, équipement et organisation — trois collections. Le périmètre suit seul les nouveaux créneaux (saisis ou importés), les nouvelles organisations et les équipements rattachés au site. Avec `includeCostumOrganizations`, les organisations rattachées au costum du site s'y ajoutent (étape 4).
+
+```json
+"reservationUsers": {
+  "reservations": { "form": "…", "step": "…", "fields": { "finder": "…", "userOrga": "…", "user": "…", "activity": "…", "slots": "…" } },
+  "poiFilters": { "type": "recoveryCenter" }
+}
+```
+
+| Étape | Code | Appel |
+|---|---|---|
+| 1. Réservations rattachées à une organisation | `fetchReservationAnswers` (partagé avec `useReservationsQuery`/`useOrgaReservationsQuery`) | `answers.<step>.finder<step><userOrga>` `$exists`, pages de 100, plafond `SEARCH_ALL_DEFAULT_MAX_RESULTS` |
+| 2. Parmi les équipements réservés, ceux du site | `fetchResourceIdsInPerimeter` | `_id: {$in}` + `poiFilters`, scopé au costum du site |
+| 3. Organisations retenues → liste | `reservationUserIds` + `scopeFiltersToIds` (purs, testés) | la liste part avec `_id: {$in: […]}` |
+| 4. Option `includeCostumOrganizations` : organisations rattachées au costum | `fetchCostumOrganizationIds` (via `searchCostumIds`, la pagination partagée avec l'étape 2) + `withCostumOrganizations` (pur, testé) | recherche `organizations` scopée au costum du site (`source.keys` ou `reference.costum`), identifiants seuls, lancée en même temps que les étapes 1 et 2 ; réunie aux usagères avant l'étape 3 |
+
+- **SSR** : `prefetchReservationUsers` précharge le périmètre sous la clé du client (`SEARCH_QUERY_KEYS.RESERVATION_USERS`), puis la liste DÉJÀ restreinte — la page servie est la bonne, l'hydratation ne refait aucun appel.
+- **Mémo serveur** : les étapes 1 et 2, la partie lourde (`fetchReservationPerimeter`), passent au SSR par le mémo des facettes (`facetCache`, 5 min par défaut, `SSR_FACET_CACHE_TTL_MS`), sous la clé de la liste sans `includeCostumOrganizations` : une page servie ne relit plus toutes les réservations du formulaire. L'étape 4 reste lue à chaque rendu : une association ajoutée apparaît dès le rechargement. Contrepartie : au rendu serveur, les réservations peuvent avoir jusqu'à une durée de vie de retard — un club hors costum n'y entre qu'au renouvellement du mémo qui suit son premier créneau. `useReservationUsersQuery`, côté client, ne passe pas par ce mémo.
+- **`$in` vide jamais envoyé** : `SearchNew::searchFilters` ignore un `$in` vide et rendrait toutes les organisations. Aucune organisation possible → ni requête (client et SSR), liste vide — même convention que `parentIdsFilter`.
+- **Périmètre absent** (chargement, échec) : la liste, la carte et l'export CSV ne partent PAS ; l'échec s'affiche comme celui de la liste, et « Réessayer » relance le périmètre.
+- Un `_id.$in` déjà posé par une facette « par réponses » est **intersecté**, pas écrasé.
+- `fields.userOrga` est requis (`refine` du schéma → `config:validate`). Une réservation sans identifiant d'organisation (texte historique seul) ne compte pas, comme dans la fiche organisation.
+- Données publiques (endpoint `answerslist` sans authentification) : pas de dimension `userId` dans la clé.
+- **Organisations rattachées** (`includeCostumOrganizations: true`) : le périmètre ajoute les organisations rattachées au costum du site — une association ajoutée depuis l'annuaire y figure avant son premier créneau. L'option entre dans la clé ; absente, elle n'y change rien (`undefined` est ignoré au hachage). Une organisation créée par le bouton « Ajouter » de la section y entre AUSSITÔT (`useAddCostumOrganization`, branché sur `onCreated` de la modale) : la relecture, qui relit toutes les réservations, peut prendre plusieurs secondes. Le formulaire invalide aussi le périmètre en déclarant `search-reservation-users` (préfixe de `SEARCH_QUERY_KEYS.RESERVATION_USERS`) dans `invalidateFn.params.searchKeys` : la relecture confirme en arrière-plan. Sans création, staleTime + refetch au remontage.
+
+**Ajouter une association à l'annuaire** (patron d'ESS974, 100 % config) :
+
+- `addButton.modal: "add-<id>"` ouvre un `costumForms.<id>` d'`organizations`, réservé aux admins du site (`adminOnly` par défaut) ;
+- le formulaire déclare `costumSlug` = slug du site (obligatoire, préflight `costum-form-slug`) : la création passe par `me.costum(<slug>)` — résolu en direct pour un costum hors registre du SDK (`getcostumjson`, sinon `slug/getinfo`) — et le backend pose `source.key`/`source.keys` = slug du site : c'est ce rattachement que lit `includeCostumOrganizations` ;
+- un stamp `tags` en `append`, sur `both`, garantit l'étiquette du finder de réservation (`params.finder<clé>.filter`) : sans elle, l'association ne pourrait recevoir aucun créneau ;
+- `inject.extraFields.role: "admin"` fait du créateur l'administrateur de l'association, ce qui lui ouvre le bouton « Éditer » de la fiche `structure` ; `profiles.organizations.editModals` route vers le même formulaire, borné par la provenance (`sourceKeys` / `reference.costum`, cf. préflight `edit-modal-scope`) ;
+- `duplicateCheck` cherche les organisations qui portent déjà l'étiquette (réseau entier, `notSourceKey`) : un club existant se réserve, il ne se recrée pas ;
+- depuis le formulaire de réservation, `coform.finderAddNew` déclare ce même formulaire pour la question du finder « club usager » (`finder<étape><userOrga>: "add-<id>"`, cf. `doc/21`) : si le bouton « Ajouter » du finder est activé (`addNew`), le club créé porte l'étiquette ; sans la déclaration, le formulaire standard créerait un club sans elle, absent du finder comme de l'annuaire ;
+- l'ajout reste réservé aux admins de deux façons : `profileAdd: false` garde le formulaire standard dans l'« Ajouter » des profils (sinon tout inscrit y créerait une association, rattachée au site donc listée), et la liste filtre sur l'étiquette (`baseParams.defaultFilters.$or.tags`) — une organisation créée ailleurs sur le site est rattachée elle aussi, par le costum ambiant, mais n'a pas l'étiquette.
+
 ### Facettes cliquables & navigation par filtre (`dropdownFilters`)
 
 Mécanisme **générique et agnostique de l'entité** : une valeur affichée dans un preview (ou toute carte/cellule) qui correspond à un `dropdownFilter` du `searchHeader` devient **cliquable** pour filtrer le listing — pattern « recherche à facettes » (rebondir d'un équipement vers tous ceux qui partagent une caractéristique).
@@ -1508,7 +1716,8 @@ Source unique, sans React, testée (`dropdownFilters.test.ts`) :
 |---|---|
 | `keyFor(filterId, optionId)` / `splitKey(key)` | Contrat unique de clé `searchByFields` (`filterId:optionId`), écriture ET lecture |
 | `normalizeFilterValue(s)` | Normalisation **déterministe** : diacritiques + minuscules + suppression des caractères `(`/`)` seuls (garde le contenu : `Individuel(s)`→`individuels`) + variantes d'apostrophe + espaces autour du `/`. **Pas** de matching substring (élimine les faux positifs ordre-dépendants) |
-| `resolveDropdownOption(filter, value)` | id exact → value normalisée → label normalisé → `null` |
+| `resolveDropdownOption(filter, value)` | id exact → value normalisée → label normalisé → l'une des `values` de l'option (en DERNIER : rien de ce qui se résolvait ne change) → `null` |
+| `dropdownOptionEntry(filter, fieldName, option, variants?)` | Entrée `searchByFields` d'une option cochée — **source unique** de l'en-tête et de `dropdownFilterToState`. `values` priment, puis `variants` (passées par la seule navigation par facette, comme avant), puis `value ?? id` ; `match: "token"` ajoute `type: "token"` |
 | `getDropdownFilterOwner(config, filterId, preferPathname?)` | Page propriétaire + filtre (scan de tous les `searchHeader`, mergés par id) — remplace tout path en dur |
 | `findFilterByField(config, field, preferPathname?)` | Idem par `field` `serverData` (dérivation champ → filtre) |
 | `dropdownFilterToParam(params, filter, ids)` | Miroir URL `?filterId=ids` ; ids vide → suppression |
@@ -1517,6 +1726,35 @@ Source unique, sans React, testée (`dropdownFilters.test.ts`) :
 | `toFacetTokens(value)` | Tokens d'un champ : array → strings, `"a, b"` → `["a","b"]`, number/bool → `[String]` |
 
 > Ces helpers écrivent **exactement** les mêmes shapes que `SearchHeaderSection` lit (`keyFor`) : la feature marche par **compatibilité de contrat**, sans refactorer le header.
+
+#### Champs multi-valeurs — `match: "token"`
+
+Un `dropdownFilter` compare par défaut **à l'identique** (`{ champ: { $in: [...] } }`). Sur un champ
+qui stocke plusieurs valeurs dans une chaîne (`"Etablissement scolaire, Complexe sportif"`), toute
+fiche multi-valeurs est ignorée : « Clubs sportifs » ne trouvait qu'**un** équipement à Saint-Paul
+quand 241 portent cette valeur. `"match": "token"` sur le filtre fait comparer la valeur comme
+**élément entier** de la liste (`lib/tokenMatch.ts`) :
+
+- motif `(?:^|,)\s*(?:v1|v2)\s*(?:,|$)`, valeurs **échappées**, sensible à la casse comme `$in` ⇒
+  **sur-ensemble strict** de l'égalité (vérifié sur 81 options des 3 sites équipements : 0 fiche perdue) ;
+- transport : `$regex` Mongo posé sous `filters.$or = { $and: [...] }`, le canal que le backend legacy
+  recopie brut (cf. `mongoFilters.ts`) — le ET avec les autres filtres et le périmètre est préservé ;
+- ⚠ ne PAS utiliser la forme tableau `{ champ: [v] }` : `SearchNew::searchFilters` y entoure la valeur
+  de `.*` **sans l'échapper** (« Individuel(s) », « Aérodrome/aéroport » cassent), et avec deux
+  valeurs ou plus sa boucle combine les conditions de travers.
+
+Sans filtre `token` coché, la sortie de `searchByFieldsToQuery` est identique octet pour octet.
+
+#### Option à plusieurs valeurs — `values`
+
+Une option peut interroger **plusieurs** valeurs à la fois (en OU) : `"values": ["97400", "97490"]`
+prime sur `value`. Usages : regrouper des codes postaux par commune (ESS974 — « Saint-Denis (97400 /
+97490) », sans virgule dans le libellé, cf. doc 27) ; couvrir les graphies d'une même valeur — l'import du recensement écrit « Salle(s) de
+réunion/cours », le formulaire de saisie (liste `equip_loc_type` de l'entité) « Salle(s) de réunion /
+cours ». Un jeton égal à l'une des `values` désigne l'option : la facette cliquable « 97490 » d'une
+fiche et un ancien lien `?poi-postalCode=97490` tombent sur la commune. Distinct des `variants` d'une
+source dynamique (`optionsFrom`), que l'en-tête **n'interroge pas** — volontairement inchangé : les lui
+faire interroger changerait les résultats de parent62, institut-bleu et du bassin de vie de Saint-Paul.
 
 #### `useDropdownFilterNav()` — hook route-aware (Layer 1)
 
@@ -1803,7 +2041,11 @@ Icon / Avatar) —
 popup : `SearchMapPopup` dispatche sur `map.popup.type` vers
 `mapPopup/MapPopup<X>.tsx` en **`lazy()`** (un chunk par page, comme
 `SearchCardDetailed`). Pour ajouter une vue : créer le fichier variant
-(`export default`), l'importer dans le dispatcher, ajouter le `case`.
+(`export default`), l'importer dans le dispatcher, ajouter le `case`. Variantes : `default`,
+`resource-place` (lieu de l'annuaire des ressources : liste de ses services ; chaque ligne appelle
+`onOpenItem(entry)`, qui ouvre le détail de CETTE entité et non de l'item du repère).
+La popup reçoit le `t` complet de `SearchMap` (`MapPopupProps.t(key, fallback?, params?)`) : un
+libellé au pluriel passe `{ count }` et laisse i18next choisir la clé `_other`.
 
 > ⚠️ Ne pas confondre avec `ProfileMapLeaflet` (module profil) qui reste sur
 > **Leaflet** (`loadLeaflet.ts`, `lib/mapTiles.ts` — tuiles **raster**). Les
@@ -2044,6 +2286,22 @@ La queryKey générée pour `filtersByAnswers` est `filters-answers-${sectionId}
 - `prefetchFiltersByAnswers(queryClient, queryId, options)` — filtres CoForm answers
 - `prefetchFiltersByPath(queryClient, queryId, options)` — filtres CoForm by path
 - `prefetchFilterEntities(queryClient, queryId, options, filterBy?)` — entités entityList
+
+**Cache serveur des facettes (`prefetch/facetCache.ts`)** — ces quatre prefetchers passent par un mémo au
+niveau du processus (`createSsrMemo`, `src/lib/ssrMemo.ts`) : un appel backend par facette et par durée de
+vie (`SSR_FACET_CACHE_TTL_MS`, défaut 5 min, `0` désactive), pas par rendu. Motivation : sur tiers-lieux
+`/lieux`, les deux appels de facettes thématiques (`autoglobalthematicntwrk`) pesaient 2,2 s cumulées sur
+une page servie en 2 s, et elles sont identiques pour tous les visiteurs (SSR anonyme). Contrat du mémo :
+seuls les succès sont mémorisés (un hoquet backend n'est jamais amplifié), les appels en vol sont
+regroupés, chaque requête reçoit une copie (`structuredClone`), taille bornée. La clé d'une entrée est la facette et les
+paramètres de son appel backend (+ `filterBy` pour `entityList`) — **pas** la queryKey, qui porte l'identifiant
+de section : deux sections ou deux pages qui demandent la même facette partagent une entrée. `filtersByPath` est
+mémorisé **entrée par entrée**, avant son repli best-effort : une entrée en échec n'est jamais mémorisée (la
+suivante réessaie), les autres sont servies. La clé que la page lit et la donnée hydratée sont inchangées. **Hors du cache** : `prefetchSearchResults` (les résultats restent frais
+à chaque rendu) et tout le code client (après hydratation, `useSearchZoneQuery` & co. parlent au backend
+directement). Seule contrepartie : une liste de filtres peut avoir jusqu'à une durée de vie de retard.
+Le même mémo porte la partie lourde du périmètre de l'annuaire des organisations usagères
+(`prefetchReservationUsers`, cf. « Annuaire des organisations usagères »).
 
 ---
 

@@ -27,9 +27,9 @@ export const AAC_QUERY_KEYS = {
 
   // Listing des communs d'un AAC, ISOLÉ PAR CAMPAGNE.
   //
-  // ⚠️ USER-SCOPÉ depuis la bascule sur `directoryproposal` : un visiteur non
-  // administrateur ne reçoit que les communs SÉLECTIONNÉS plus les siens
-  // (filtre `$or` posé par `splitAacFilters`). Deux visiteurs différents n'ont
+  // ⚠️ USER-SCOPÉ depuis la bascule sur `directoryproposal` : sur un AAC
+  // (`choose` déclaré en config), un visiteur non administrateur ne reçoit que
+  // les communs SÉLECTIONNÉS plus les siens (filtre `$or` posé par `splitAacFilters`). Deux visiteurs différents n'ont
   // donc pas la même liste — d'où `userId` en DERNIER segment, faute de quoi le
   // cache d'un admin serait servi à un anonyme.
   // Producteur : useAacCommuns
@@ -86,6 +86,11 @@ export const AAC_QUERY_KEYS = {
     userId: string | null = null
   ) => ["aac-facets", formId, campaignId, userId] as const,
   FACETS_PREFIX: () => ["aac-facets"] as const,
+
+  // Porteurs d'appel que l'utilisateur administre (AAC_ADMIN_HOSTS) : les annuaires où il peut publier
+  // un commun d'un autre appel. User-scopé.
+  // Producteur : useAacAdminHosts
+  ADMIN_HOSTS: (userId: string | null) => ["aac-admin-hosts", userId] as const,
 
   // Un commun (Answer). PUBLIC.
   // Producteur : (à venir) useAacCommun
@@ -144,6 +149,14 @@ export const AAC_QUERY_KEYS = {
   COMMUN_CONTRIBUTORS: (projectId: string | null) =>
     ["aac-commun-contributors", projectId] as const,
   COMMUN_CONTRIBUTORS_PREFIX: () => ["aac-commun-contributors"] as const,
+
+  // Événements du PROJET d'un commun (organisateur ou participant), un flux par
+  // `bucket` (à venir / passés). `userId` en dernier : la recherche agenda filtre
+  // selon la session (événements privés).
+  // Producteur : useCommunProjectEvents
+  COMMUN_EVENTS: (projectId: string | null, bucket: "upcoming" | "past", userId: string | null = null) =>
+    ["aac-commun-events", projectId, bucket, userId] as const,
+  COMMUN_EVENTS_PREFIX: () => ["aac-commun-events"] as const,
 
   // État user-scopé d'un commun (mes votes/éval/financements/vu), ISOLÉ PAR
   // CAMPAGNE, `userId` en DERNIER segment.

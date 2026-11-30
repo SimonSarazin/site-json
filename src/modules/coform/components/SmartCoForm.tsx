@@ -6,12 +6,15 @@ import { DynamicCoForm } from "./DynamicCoForm";
 import { MultiStepCoForm } from "./MultiStepCoForm";
 import { CoFormReadOnly } from "./CoFormReadOnly";
 import { CommonTableCatalogsLoader } from "../contexts/CommonTableCatalogsLoader";
+import { TimeSlotPeriodsContext } from "../contexts/TimeSlotPeriodsContext";
+import { TimeSlotCheckContext, type TimeSlotCheck } from "../contexts/TimeSlotCheckContext";
 import { parseCoFormFields, omitHiddenSteps, normalizeAnswerData, denormalizeAnswerData, extractFinderLinks, collectCommonTableInputKeys } from "../utils/formParser";
 import type { CoFormData, SubmitMode, AllStepsData, SubFormData, AddedOptionsMap, ExistingAnswerMeta } from "../types";
 import type { FinderLinksMap } from "../utils/formParser";
 import { useLoadNamespace } from "@/hooks/useLoadNamespace";
 import { useT } from "@/hooks/useT";
 import { useCocolightOptional } from "@/hooks/useCocolight";
+import { FormQuestionDiscussions } from "./FormQuestionDiscussions";
 
 interface SmartCoFormProps {
   formId?: string;
@@ -113,6 +116,36 @@ interface SmartCoFormProps {
    * formulaires de CRÉATION ouverts au public.
    */
   unknownFieldVariant?: "error" | "placeholder";
+  /**
+   * Contrôle MÉTIER de l'appelant, rejoué juste avant l'enregistrement sur les données prêtes à partir
+   * (format serveur). Un message REFUSE l'enregistrement : il s'affiche, le formulaire reste ouvert et la
+   * saisie est gardée (brouillon compris). `null` laisse passer. Ne doit pas lever : un contrôle qui ne
+   * peut pas conclure tranche lui-même (laisser passer ou refuser), le formulaire ne le devine pas.
+   */
+  beforeSubmit?: (allData: AllStepsData) => Promise<string | null> | string | null;
+  /** Saisie d'une période (« du … au … ») sur chaque créneau des champs `timeSlots` — cf.
+   *  `TimeSlotPeriodsContext`. Défaut : non. */
+  slotPeriods?: boolean;
+  /**
+   * Libellé du bouton d'envoi (mode single-step). Défaut :
+   * `coform.navigation.submit`. Sert aux surfaces hôtes qui portent leur propre
+   * appel à l'action (ex. « Soumettre à la communauté » d'`AmpliFeatures`) —
+   * en multi-step, la navigation du wizard garde ses libellés.
+   */
+  submitButtonText?: string;
+  /**
+   * Masque la bannière du formulaire (titre + image). À poser quand le form est
+   * EMBARQUÉ dans une section qui a déjà son titre : sinon le nom du formulaire
+   * s'affiche en `<h1>` au milieu de la page hôte. Toujours vrai en standalone.
+   */
+  hideBanner?: boolean;
+  /** Avertissement EN DIRECT sous les créneaux des champs `timeSlots` (« ce créneau est déjà pris… »), jugé par
+   *  l'appelant sur la saisie de l'étape — cf. `TimeSlotCheckContext`. Défaut : aucun. */
+  slotCheck?: TimeSlotCheck;
+  /** Masque l'en-tête d'étape (titre « Étape 1 », description) du formulaire à UNE étape — choix de
+   *  l'appelant quand son propre titre suffit (fenêtre de réservation). Sans effet sur le parcours en
+   *  plusieurs étapes, dont la navigation a besoin de ses titres. Défaut : non. */
+  hideStepHeaders?: boolean;
 }
 
 interface LoadingStateProps {
@@ -217,6 +250,12 @@ export function SmartCoForm({
   elementId,
   elementType,
   unknownFieldVariant,
+  beforeSubmit,
+  slotPeriods = false,
+  submitButtonText,
+  hideBanner = false,
+  slotCheck,
+  hideStepHeaders = false,
 }: SmartCoFormProps) {
   // Charger les données depuis l'API si formId est fourni
   const {
@@ -334,12 +373,24 @@ export function SmartCoForm({
     [subFormsFields]
   );
 
-  // Wrapper qui expose les catalogues commonTable aux fields. Le loader rend un
-  // provider vide s'il n'y a pas de commonTable → no-op pur. Il est PARTAGÉ avec
-  // les surfaces qui montent `CoFormReadOnly` sans passer par ici.
-  const withCatalogs = (node: ReactNode) => (
+  // Ce qui entoure le formulaire, quel que soit son rendu :
+  // - les catalogues commonTable des fields — le loader rend un provider vide s'il
+  //   n'y a pas de commonTable → no-op pur ; il est PARTAGÉ avec les surfaces qui
+  //   montent `CoFormReadOnly` sans passer par ici ;
+  // - les discussions des questions ouvertes aux commentaires — l'hôte décide s'il
+  //   en ouvre (réponse enregistrée, question ouverte, site complet), sans jamais
+  //   changer la forme de l'arbre : le formulaire ne remonte pas quand une réponse
+  //   reçoit son identifiant ;
+  // - la saisie de période des créneaux (`slotPeriods`) et leur contrôle en direct
+  //   (`slotCheck`) : comme les catalogues, des données de l'APPELANT que seuls
+  //   certains champs consomment.
+  const withFormContext = (node: ReactNode) => (
     <CommonTableCatalogsLoader formId={formId} inputKeys={commonTableInputKeys}>
-      {node}
+      <FormQuestionDiscussions answerId={answerId} form={formData} steps={subFormsFields}>
+        <TimeSlotPeriodsContext.Provider value={slotPeriods}>
+          <TimeSlotCheckContext.Provider value={slotCheck ?? null}>{node}</TimeSlotCheckContext.Provider>
+        </TimeSlotPeriodsContext.Provider>
+      </FormQuestionDiscussions>
     </CommonTableCatalogsLoader>
   );
 
@@ -478,13 +529,13 @@ export function SmartCoForm({
 
   // Mode lecture seule : utiliser CoFormReadOnly
   if (readOnly) {
-    return withCatalogs(
+    return withFormContext(
       <CoFormReadOnly
         formData={effectiveFormData}
         answerData={normalizedDefaults ?? {}}
         answerId={answerId}
-        hideBanner={isStandalone}
-        hideStepHeaders={isInputStandalone}
+        hideBanner={hideBanner || isStandalone}
+        hideStepHeaders={hideStepHeaders || isInputStandalone}
         hideMetadata
       />
     );
@@ -492,17 +543,29 @@ export function SmartCoForm({
 
   // Afficher le composant approprié
   if (shouldUseMultiStep) {
-    return withCatalogs(
+    const finalSubmit = onFinalSubmit
+      ? (data: AllStepsData) => onFinalSubmit(data)
+      : async (data: AllStepsData) => {
+          await internalMutation.mutateAsync({ allData: data });
+        };
+    return withFormContext(
       <MultiStepCoForm
         formData={effectiveFormData}
         submitMode={submitMode}
         onStepSubmit={onStepSubmit}
         onFinalSubmit={
-          onFinalSubmit
-            ? (data: AllStepsData) => onFinalSubmit(data)
-            : async (data: AllStepsData) => {
-                await internalMutation.mutateAsync({ allData: data });
+          beforeSubmit
+            ? async (data: AllStepsData) => {
+                // Refus de l'appelant : levé en erreur, que `CoFormProvider.submitAllData` laisse
+                // remonter SANS purger le brouillon — rien n'est parti au serveur.
+                const refus = await beforeSubmit(data);
+                if (refus) {
+                  toast.error(refus);
+                  throw new Error(refus);
+                }
+                await finalSubmit(data);
               }
+            : finalSubmit
         }
         onSuccess={onAfterSubmit}
         onDirtyChange={onDirtyChange}
@@ -525,6 +588,7 @@ export function SmartCoForm({
         enableDraft={enableDraft}
         existingAnswerMeta={existingAnswerMeta}
         unknownFieldVariant={unknownFieldVariant}
+        hideBanner={hideBanner}
       />
     );
   }
@@ -543,14 +607,14 @@ export function SmartCoForm({
   // Extraire les valeurs par défaut pour cette étape
   const stepDefaults = normalizedDefaults?.[subFormId];
 
-  return withCatalogs(
+  return withFormContext(
     <DynamicCoForm
       formData={effectiveFormData}
-      submitButtonText={t("coform.navigation.submit")}
+      submitButtonText={submitButtonText ?? t("coform.navigation.submit")}
       defaultValues={stepDefaults}
       answerId={answerId}
-      hideBanner={isStandalone}
-      hideStepHeaders={isInputStandalone}
+      hideBanner={hideBanner || isStandalone}
+      hideStepHeaders={hideStepHeaders || isInputStandalone}
       hideSubmitButton={isInputStandalone}
       autoSubmitOnBlur={isInputStandalone}
       onDirtyChange={onDirtyChange}
@@ -583,6 +647,14 @@ export function SmartCoForm({
           const links = extractFinderLinks(rawData, subFormsFields);
           const formattedAddedOptions = addedOptions ? { [subFormId]: addedOptions } : undefined;
           const linksOrUndef = Object.keys(links).length > 0 ? links : undefined;
+
+          // Refus de l'appelant (`beforeSubmit`) : rien ne part, et `false` dit à `DynamicCoForm` de
+          // garder le brouillon — le formulaire reste ouvert sur la saisie à corriger.
+          const refus = beforeSubmit ? await beforeSubmit(dataForServer) : null;
+          if (refus) {
+            toast.error(refus);
+            return false;
+          }
 
           // Soumettre les données (onFinalSubmit externe ou mutation interne)
           if (onFinalSubmit) {

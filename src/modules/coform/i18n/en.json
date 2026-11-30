@@ -41,6 +41,7 @@
       "noteRange": "The rating must be between 0 and 5",
       "timeSlotIncomplete": "Each time slot needs a day, a start time and an end time",
       "timeSlotOrder": "End time must be after start time",
+      "timeSlotPeriodOrder": "A time slot's end date must come after its start date",
       "dynamicFieldsIncomplete": "Each row must be complete and valid"
     },
     "fields": {
@@ -84,6 +85,12 @@
       "submittedAt": "Submitted on {{date}}",
       "updatedAt": "Updated on {{date}}",
       "author": "Author",
+      "empty": {
+        "title": "This answer is still empty",
+        "description": "No questions have been answered yet.",
+        "descriptionCanFill": "No questions have been answered yet. You can fill it in now.",
+        "fill": "Fill in"
+      },
       "editDenied": {
         "not_logged_in": "You must be logged in to edit this answer.",
         "not_owner": "You can only edit your own answers.",
@@ -148,6 +155,7 @@
     },
     "finder": {
       "fallbackElement": "element",
+      "fallbackButton": "Search and add",
       "requiredField": "This field is required",
       "elementCard": {
         "edit": "Edit",
@@ -161,9 +169,14 @@
         "searchPlaceholder": "Enter the name of the element to search",
         "selectedHeading_one": "Selected",
         "selectedHeading_other": "Selected",
+        "selectedAnnouncement": "Added to selection: {{name}}",
+        "selectedSingleAnnouncement": "Selected: {{name}}",
+        "deselectedAnnouncement": "Removed from selection: {{name}}",
         "resultsHeading": "Results ({{count}})",
         "noResults": "No results found for \"{{query}}\"",
+        "allAlreadySelected": "The results for \"{{query}}\" are already selected.",
         "addNewPrompt": "Your {{label}} doesn't exist yet?",
+        "addNewNotListed": "Your {{label}} isn't in the list?",
         "addNewButton": "Add",
         "inviteTitle": "Invite by email",
         "inviteNameLabel": "Name",
@@ -171,7 +184,10 @@
         "inviteEmailLabel": "Email",
         "inviteEmailPlaceholder": "address@email.com",
         "inviteSendButton": "Send invitation",
-        "searchHint": "Type at least 2 characters to start searching",
+        "searchHint": "Type at least {{count}} characters to start searching",
+        "searching": "Searching…",
+        "searchError": "The search failed.",
+        "retry": "Retry",
         "cancel": "Cancel",
         "validate": "Validate"
       },
@@ -493,6 +509,12 @@
       "endTime": "End",
       "addSlot": "Add a time slot",
       "removeSlot": "Remove this time slot",
+      "periodStart": "From",
+      "periodEnd": "To",
+      "periodHint": "Dates are optional: without them, a time slot applies to the whole period.",
+      "period": "From {{start}} to {{end}}",
+      "periodFrom": "From {{start}}",
+      "periodUntil": "Until {{end}}",
       "days": {
         "monday": "Monday",
         "tuesday": "Tuesday",
@@ -583,7 +605,15 @@
       }
     },
     "field": {
-      "required": "required"
+      "required": "required",
+      "discussion": {
+        "question": "Comment on this question",
+        "questionNamed": "Comment on the question “{{label}}”",
+        "messages_one": "{{count}} message",
+        "messages_other": "{{count}} messages",
+        "unread_one": "{{count}} unread",
+        "unread_other": "{{count}} unread"
+      }
     }
   }
 }

@@ -3,6 +3,7 @@ import type { Action, ActionItemNormalized, EntityTypes } from '@communecter/coc
 import { useCocolight } from '@/hooks/useCocolight';
 import { CAGNOTTE_QUERY_KEYS } from '@/modules/cagnotte/constants/queryKeys';
 import { getProfileSlugFromLocation } from '@/lib/fundingProjectUtils';
+import { getPledgeHolder } from '@/modules/cagnotte/utils/pledgeHolder';
 import { readFinancerPaymentState, toDisplayPaymentStatus } from '@/modules/cagnotte/utils/financerPayment';
 import {
   asRecord,
@@ -12,11 +13,13 @@ import {
   normalizeActionStatus,
   normalizeEntityType,
   normalizeTags,
+  readActionMax,
   resolveActionAuthorId,
   toArray,
   toArrayOrValues,
   toNumber,
   toString,
+  toTimestampMs,
   type UnknownRecord,
 } from '@/modules/cagnotte/utils/dataTransform';
 
@@ -81,34 +84,6 @@ function extractPaymentMethods(...sources: unknown[]): FundingPaymentMethods | n
   });
 
   return Object.keys(merged).length > 0 ? (merged as FundingPaymentMethods) : null;
-}
-
-function getTimestamp(value: unknown): number | undefined {
-  // Le SDK Cocolight normalise les champs de `_dateFields` (startDate, endDate, date, ...)
-  // en vraies `Date` JS via `EJSON.fromJSONValue` (cf. ApiClient._normalizeJsonData).
-  if (value instanceof Date) {
-    const ms = value.getTime();
-    return Number.isFinite(ms) ? ms : undefined;
-  }
-
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    return value > 10_000_000_000 ? value : value * 1000;
-  }
-
-  if (typeof value === 'string') {
-    const ms = Date.parse(value);
-    if (Number.isFinite(ms)) return ms;
-  }
-
-  const record = asRecord(value);
-  if (typeof record.sec === 'number') {
-    return record.sec * 1000 + Math.floor(toNumber(record.usec) / 1000);
-  }
-  if (typeof record.$date === 'number') {
-    return record.$date;
-  }
-
-  return undefined;
 }
 
 /**
@@ -284,7 +259,7 @@ export function normalizeFundingEnvelope(rawEnvelope: unknown, _contextEntityId?
             financerType,
             financerAvatar,
             amount: toNumber(financer.amount),
-            date: getTimestamp(financer.date) || getTimestamp(depense.date) || Date.now(),
+            date: toTimestampMs(financer.date) || toTimestampMs(depense.date) || Date.now(),
             paymentStatus: normalizePaymentStatus(financer),
             transactionId: toString(financer.transactionId) || financerId || `TX-${milestoneId}-${depenseIndex}-${financerIndex}`,
             fundingType: toString(financer.fundingType) || undefined,
@@ -313,11 +288,12 @@ export function normalizeFundingEnvelope(rawEnvelope: unknown, _contextEntityId?
             name: toString(sd.name) || `Action ${actionIndex + 1}`,
             credits: toNumber(sd.credits),
             status: normalizeActionStatus(sd.status),
-            date_start: getTimestamp(startDate),
-            date_end: getTimestamp(endDate),
+            date_start: toTimestampMs(startDate),
+            date_end: toTimestampMs(endDate),
             tags: normalizeTags(sd.tags),
             authorId: resolveActionAuthorId(sd),
             contributors: extractActionContributors(sd, links),
+            max: readActionMax(sd.max),
             ...(entity ? { entity } : {}),
           };
         },
@@ -519,6 +495,9 @@ export function mergeEnvelopePayloads(envelopeData: unknown, formData: unknown):
   };
 }
 
+/** Formulaire (et, au besoin, réponse) que `getFormData` doit lire. */
+export type FundingEnvelopeForm = { id: string; answerId?: string };
+
 /**
  * @param idProjet - ressource ciblée (`selectedProject` forcé côté normalisation)
  * @param opts.enabled - désactive la query (défaut `true`)
@@ -528,10 +507,12 @@ export function mergeEnvelopePayloads(envelopeData: unknown, formData: unknown):
  *   le financement d'une ressource qui vit sous un AUTRE contexte (ex. un commun AAC déposé
  *   sur l'appel d'une autre organisation, cf. `useCommunFundingHost`), il faut appeler
  *   `fundingEnvelope()` sur l'hôte de CE contexte-là.
+ * @param opts.form - formulaire lu par `getFormData` (défaut : le premier de l'enveloppe) ;
+ *   `form.answerId` limite la lecture à cette réponse.
  */
 export function useFundingEnvelope(
   idProjet?: string,
-  opts?: { enabled?: boolean; hostEntity?: EntityTypes | null }
+  opts?: { enabled?: boolean; hostEntity?: EntityTypes | null; form?: FundingEnvelopeForm | null }
 ) {
   const { entity, contextId, contextType, me } = useCocolight();
 
@@ -546,9 +527,12 @@ export function useFundingEnvelope(
   const profileSlug = getProfileSlugFromLocation();
 
   const normalizedProjectId = toString(idProjet);
+  const forcedFormId = opts?.form?.id || null;
+  const formAnswerId = (forcedFormId && opts?.form?.answerId) || null;
 
   return useQuery<FundingEnvelopeNormalizedData>({
-    queryKey: CAGNOTTE_QUERY_KEYS.FUNDING_ENVELOPE(entityId, effectiveContextType, normalizedProjectId, profileSlug, me?.id ?? null),
+    queryKey: CAGNOTTE_QUERY_KEYS.FUNDING_ENVELOPE(
+      entityId, effectiveContextType, normalizedProjectId, profileSlug, me?.id ?? null, forcedFormId, formAnswerId),
     queryFn: async () => {
       const entityRecord = host as unknown as UnknownRecord;
 
@@ -562,7 +546,7 @@ export function useFundingEnvelope(
           action: 'getEnvelopeData',
         });
 
-        const formId = extractFormIdFromEnvelope(rawEnvelope);
+        const formId = forcedFormId || extractFormIdFromEnvelope(rawEnvelope);
         let mergedEnvelope = rawEnvelope;
 
         // `getFormData` enrichit avec projects/links/contextData/nopropProject,
@@ -578,9 +562,10 @@ export function useFundingEnvelope(
               financerId: me.id,
               financerType: 'citoyens',
               action: 'getFormData',
-              params: {
-                project: 'all',
-              },
+              // `answerId` : cette seule réponse, sans `nopropProject`. `holder` : marque `mine` les réservations de cet onglet.
+              params: formAnswerId
+                ? { answerId: formAnswerId, holder: getPledgeHolder() }
+                : { project: 'all', holder: getPledgeHolder() },
             });
             mergedEnvelope = mergeEnvelopePayloads(rawEnvelope, rawFormData);
           } catch (formError) {

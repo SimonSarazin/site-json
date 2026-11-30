@@ -24,6 +24,10 @@
       "territoire"
     ]
   },
+  "cagnotteModuleConfig": {
+    "defaultType": "aac",
+    "pledgeRetraction": true
+  },
   "header": {
     "type": "mega-menu",
     "logo": "images/tiersLieux/Logo_Tl_Temp2.png",
@@ -39,7 +43,7 @@
           "en": "Services"
         },
         "icon": "building-2",
-        "path": "/annuaire-ressources",
+        "path": "/services",
         "featured": true,
         "children": [
           {
@@ -51,7 +55,7 @@
               "fr": "Découvrez tous les services disponibles dans les tiers-lieux",
               "en": "Discover all services available at third places"
             },
-            "path": "/annuaire-ressources"
+            "path": "/services"
           },
           {
             "label": {
@@ -62,7 +66,7 @@
               "fr": "Trouver la salle de réunion pour vous accueillir.",
               "en": "Find the meeting room to host you."
             },
-            "path": "/annuaire-ressources?resourceType=meeting-room"
+            "path": "/services?resourceType=meeting-room"
           },
           {
             "label": {
@@ -73,7 +77,7 @@
               "fr": "Les bureaux partagés et espaces de Coworking.",
               "en": "Shared offices and coworking spaces."
             },
-            "path": "/annuaire-ressources?resourceType=coworking"
+            "path": "/services?resourceType=coworking"
           },
           {
             "label": {
@@ -84,14 +88,14 @@
               "fr": "Les lieux pouvant vous accueillir pour plusieurs jours.",
               "en": "Places that can host you for several days."
             },
-            "path": "/annuaire-ressources?resourceType=accommodation"
+            "path": "/services?resourceType=accommodation"
           },
           {
             "label": {
               "fr": "Coworking, salles & hébergements",
               "en": "Coworking, rooms & stays"
             },
-            "path": "/annuaire-ressources"
+            "path": "/services"
           },
           {
             "label": {
@@ -176,7 +180,7 @@
           },
           {
             "label": {
-              "fr": "Les Licoop",
+              "fr": "Les Licoops",
               "en": "Licoop places"
             },
             "description": {
@@ -274,6 +278,17 @@
           },
           {
             "label": {
+              "fr": "La plateforme d'aiguillage",
+              "en": "The guidance platform"
+            },
+            "description": {
+              "fr": "Une plateforme qui facilite les demandes d'aides et les réponses par un réseau d'acteurs",
+              "en": "A platform that streamlines support requests and responses through a network of stakeholders"
+            },
+            "path": "https://aiguillage.tiers-lieux.org/"
+          },
+          {
+            "label": {
               "fr": "API et données ouvertes",
               "en": "API and open data"
             },
@@ -298,21 +313,33 @@
       },
       {
         "label": {
-          "fr": "Coopérer",
-          "en": "Cooperate"
+          "fr": "Communs",
+          "en": "Commons"
         },
-        "icon": "handshake",
+        "icon": "puzzle",
+        "path": "/communs",
         "children": [
+          {
+            "label": {
+              "fr": "Annuaire de nos communs",
+              "en": "Directory of our commons"
+            },
+            "description": {
+              "fr": "La plateforme pour référencer, mutualiser et cofinancer les communs des tiers-lieux",
+              "en": "The platform to reference, pool and co‑finance the commons of third places"
+            },
+            "path": "/communs"
+          },
           {
             "label": {
               "fr": "Appel à communs",
               "en": "Call for commons"
             },
             "description": {
-              "fr": "La plateforme pour référencer, mutualiser et cofinancer les communs des tiers-lieux",
-              "en": "The platform to reference, pool and co‑finance the commons of third places"
+              "fr": "Pour cofinancer des communs, rendez-vous sur les fiches et indiquez vos intentions de cofinancement",
+              "en": "To co-finance commons, go to their pages and indicate your co-financing intentions"
             },
-            "path": "https://lescommuns.tiers-lieux.org/#les-communs"
+            "path": "/communs"
           },
           {
             "label": {
@@ -335,18 +362,17 @@
               "en": "The monthly day around the commons"
             },
             "path": "https://communlundi.tiers-lieux.org"
-          },
-          {
-            "label": {
-              "fr": "La plateforme d'aiguillage",
-              "en": "The guidance platform"
-            },
-            "description": {
-              "fr": "Une plateforme qui facilite les demandes d'aides et les réponses par un réseau d'acteurs",
-              "en": "A platform that streamlines support requests and responses through a network of stakeholders"
-            },
-            "path": "https://aiguillage.tiers-lieux.org/"
-          },
+          }
+        ]
+      },
+      {
+        "label": {
+          "fr": "Coopérer",
+          "en": "Cooperate"
+        },
+        "icon": "handshake",
+        "path": "/cooperer",
+        "children": [
           {
             "label": {
               "fr": "Auto-diagnostic du lieu comme Licoop",
@@ -382,12 +408,12 @@
           },
           {
             "label": {
-              "fr": "Communauté",
-              "en": "Community"
+              "fr": "La communauté support",
+              "en": "The support community"
             },
             "description": {
-              "fr": "La communauté qui anime cette plateforme",
-              "en": "The community that drives this platform"
+              "fr": "La communauté support qui prend soin de cette ressource",
+              "en": "The support community that takes care of this resource"
             },
             "path": "/communaute"
           }
@@ -411,7 +437,8 @@
       "search": true,
       "auth": true,
       "cart": false,
-      "notifications": true
+      "notifications": true,
+      "pledge": true
     }
   },
   "pages": [
@@ -534,7 +561,7 @@
                 "href": "/lieux"
               }
             ],
-            "scrollTarget": "section-lieux",
+            "searchHref": "/lieux",
             "placeholder": {
               "fr": "Ville, département, code postal ...",
               "en": "City, ZIP code ..."
@@ -544,6 +571,8 @@
               "en": "Search"
             },
             "backgroundImage": "images/tiersLieux/BG_Illus.png",
+            "overlapNextSection": true,
+            "overlapNextSectionDepth": 144,
             "searchVariant": "navigator-tl",
             "baseParams": {
               "defaultTypes": [
@@ -551,13 +580,6 @@
               ],
               "indexStepList": 5,
               "defaultFilters": {
-                "$or": {
-                  "tags": {
-                    "$in": [
-                      "TiersLieux"
-                    ]
-                  }
-                },
                 "tags": {
                   "$nin": [
                     "RéseauTiersLieux"
@@ -589,8 +611,7 @@
                 "address.level2Name",
                 "address.level1Name",
                 "address.postalCode"
-              ],
-              "notSourceKey": true
+              ]
             },
             "filterGroups": [
               {
@@ -720,13 +741,6 @@
               ],
               "indexStepList": 5,
               "defaultFilters": {
-                "$or": {
-                  "tags": {
-                    "$in": [
-                      "TiersLieux"
-                    ]
-                  }
-                },
                 "tags": {
                   "$nin": [
                     "RéseauTiersLieux"
@@ -758,8 +772,7 @@
                 "address.level2Name",
                 "address.level1Name",
                 "address.postalCode"
-              ],
-              "notSourceKey": true
+              ]
             },
             "list": {
               "columns": {
@@ -775,6 +788,95 @@
                 "imageFit": "contain"
               }
             }
+          }
+        },
+        {
+          "type": "coform-resource-directory",
+          "id": "accueil-annuaire-ressources-tl",
+          "props": {
+            "costumSlug": "navigatorDesTierslieux",
+            "contextId": "649ed498f93ee7202e6c8b12",
+            "contextType": "projects",
+            "limit": 5,
+            "showFilters": false,
+            "customHeader": {
+              "title": {
+                "fr": "Trouver un service",
+                "en": "Find a service"
+              },
+              "linkText": {
+                "fr": "Voir tous les résultats",
+                "en": "View all results"
+              },
+              "linkHref": "/services"
+            },
+            "finderSuffix": "miem3epsztzcm9dgim",
+            "fieldSuffixes": {
+              "equipments": "mieg8j24m89gm99t5mi",
+              "name": "mieg4k7yxrito5j9e6",
+              "area": "mieg4k7zslc8awrql2"
+            },
+            "columns": {
+              "sm": 1,
+              "md": 2,
+              "lg": 5,
+              "xl": 5
+            },
+            "resourceTypes": [
+              {
+                "id": "coworking",
+                "kind": "coworking",
+                "formId": "6925e2b05dd63b02ca70d6d9",
+                "stepPrefix": "navigatorDesTierslieux25112025_209_0",
+                "label": {
+                  "fr": "Coworking",
+                  "en": "Coworking"
+                },
+                "linkSuffix": "miq8118cmkh16zjwmt",
+                "detailSuffixes": {
+                  "equipments": "mieg8j24m89gm99t5mi",
+                  "moreInfo": "miq8auz2wess00qdkpe"
+                }
+              },
+              {
+                "id": "meeting-room",
+                "kind": "meeting",
+                "formId": "6925869ad76aaf6c5a2b2f8a",
+                "stepPrefix": "navigatorDesTierslieux25112025_1436_0",
+                "label": {
+                  "fr": "Salle de réunion",
+                  "en": "Meeting room"
+                },
+                "linkSuffix": "miq81uh4gat3vgbtgkj",
+                "descriptionSuffix": "miolbscdcrucb5a8uuq",
+                "detailSuffixes": {
+                  "equipments": "miok91fh1gta2sneeu5",
+                  "catering": "mieg8j24m89gm99t5mi",
+                  "moreInfo": "miq8a6oceswkv6i75jp",
+                  "about": "miolbscdcrucb5a8uuq",
+                  "tip": "miol2ccdl9a86x4f3yc"
+                }
+              },
+              {
+                "id": "accommodation",
+                "kind": "accommodation",
+                "formId": "6925ee8ac537f8056114aec7",
+                "stepPrefix": "navigatorDesTierslieux25112025_2059_0",
+                "label": {
+                  "fr": "Hébergement",
+                  "en": "Accommodation"
+                },
+                "linkSuffix": "miq83c8getjt3lcz64f",
+                "descriptionSuffix": "miq88plgleoln5tmc7b",
+                "servicesSuffix": "miq86g5vaw1kavrapkb",
+                "detailSuffixes": {
+                  "equipments": "mieg8j24m89gm99t5mi",
+                  "services": "miq86g5vaw1kavrapkb",
+                  "roomType": "mix3hskq78wglr6m61x",
+                  "moreInfo": "miq88plgleoln5tmc7b"
+                }
+              }
+            ]
           }
         },
         {
@@ -826,7 +928,7 @@
                   "fr": "Trouver une salle de réunion",
                   "en": "Find a meeting room"
                 },
-                "href": "/annuaire-ressources?resourceType=meeting-room"
+                "href": "/services?resourceType=meeting-room"
               },
               {
                 "iconSvg": "<svg width=\"80\" height=\"66\" viewBox=\"0 0 80 66\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M51.9856 22.8031L55.7558 0.376221H11.5726C8.66415 0.376221 6.18658 2.48211 5.70184 5.34397L0.603088 35.6544H11.3572L10.1184 43.088L22.4882 35.6544H28.4847L24.7683 57.9913H52.0933L63.2424 65.4249L64.4991 57.9913H68.9695C71.8779 57.9913 74.3555 55.8854 74.8402 53.0235L79.8851 22.8031H51.9856Z\" fill=\"#FFD836\"></path></svg>",
@@ -981,7 +1083,7 @@
           "type": "html",
           "id": "tiers-lieux-actions",
           "props": {
-            "html": "<div class=\"container mx-auto px-6\"><div class=\"grid md:grid-cols-3 gap-8\">\n  <a href=\"/lieux\" class=\"bg-white dark:bg-slate-800 p-6 rounded-2xl shadow hover:shadow-lg transition cursor-pointer border border-gray-100 dark:border-gray-700 flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\">\n    <div class=\"w-14 h-14 bg-warning rounded-full flex items-center justify-center flex-shrink-0 shadow-md transform rotate-y-180\">\n      <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-6 h-6 text-warning-foreground\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg>\n    </div>\n    <div class=\"flex-1\">\n      <h3 class=\"text-lg font-bold mb-1 text-gray-900 dark:text-white\">Découvrir</h3>\n      <p class=\"text-gray-600 dark:text-gray-400 text-sm leading-relaxed\">Explorez la carte des lieux et découvrez leur diversité.</p>\n    </div>\n    <div class=\"flex-shrink-0\">\n      <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-5 h-5 text-gray-900 dark:text-gray-300\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg>\n    </div>\n  </a>\n\n  <a href=\"/annuaire-ressources?resourceType=meeting-room\" class=\"bg-white dark:bg-slate-800 p-6 rounded-2xl shadow hover:shadow-lg transition cursor-pointer border border-gray-100 dark:border-gray-700 flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\">\n    <div class=\"w-14 h-14 bg-warning flex items-center justify-center flex-shrink-0 shadow-md\" style=\"clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%)\">\n      <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-6 h-6 text-warning-foreground\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/></svg>\n    </div>\n    <div class=\"flex-1\">\n      <h3 class=\"text-lg font-bold mb-1 text-gray-900 dark:text-white\">Se réunir</h3>\n      <p class=\"text-gray-600 dark:text-gray-400 text-sm leading-relaxed\">Trouvez la salle de réunion idéale pour organiser votre rencontre.</p>\n    </div>\n    <div class=\"flex-shrink-0\">\n      <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-5 h-5 text-gray-900 dark:text-gray-300\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg>\n    </div>\n  </a>\n\n  <a href=\"/lieux?licoop=Oui\" class=\"bg-white dark:bg-slate-800 p-6 rounded-2xl shadow hover:shadow-lg transition cursor-pointer border border-gray-100 dark:border-gray-700 flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\">\n    <div class=\"w-14 h-14 bg-warning rounded-full flex items-center justify-center flex-shrink-0 shadow-md\">\n      <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-6 h-6 text-warning-foreground\" aria-hidden=\"true\"><path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/></svg>\n    </div>\n    <div class=\"flex-1\">\n      <h3 class=\"text-lg font-bold mb-1 text-gray-900 dark:text-white\">Se reconnaître</h3>\n      <p class=\"text-gray-600 dark:text-gray-400 text-sm leading-relaxed\">Via les marques collectives, identifiez les lieux qui vous inspirent.</p>\n    </div>\n    <div class=\"flex-shrink-0\">\n      <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-5 h-5 text-gray-900 dark:text-gray-300\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg>\n    </div>\n  </a>\n</div></div>"
+            "html": "<div class=\"container mx-auto px-6\"><div class=\"grid md:grid-cols-3 gap-8\">\n  <a href=\"/lieux\" class=\"bg-white dark:bg-slate-800 p-6 rounded-2xl shadow hover:shadow-lg transition cursor-pointer border border-gray-100 dark:border-gray-700 flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\">\n    <div class=\"w-14 h-14 bg-warning rounded-full flex items-center justify-center flex-shrink-0 shadow-md transform rotate-y-180\">\n      <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-6 h-6 text-warning-foreground\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg>\n    </div>\n    <div class=\"flex-1\">\n      <h3 class=\"text-lg font-bold mb-1 text-gray-900 dark:text-white\">Découvrir</h3>\n      <p class=\"text-gray-600 dark:text-gray-400 text-sm leading-relaxed\">Explorez la carte des lieux et découvrez leur diversité.</p>\n    </div>\n    <div class=\"flex-shrink-0\">\n      <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-5 h-5 text-gray-900 dark:text-gray-300\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg>\n    </div>\n  </a>\n\n  <a href=\"/services?resourceType=meeting-room\" class=\"bg-white dark:bg-slate-800 p-6 rounded-2xl shadow hover:shadow-lg transition cursor-pointer border border-gray-100 dark:border-gray-700 flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\">\n    <div class=\"w-14 h-14 bg-warning flex items-center justify-center flex-shrink-0 shadow-md\" style=\"clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%)\">\n      <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-6 h-6 text-warning-foreground\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/></svg>\n    </div>\n    <div class=\"flex-1\">\n      <h3 class=\"text-lg font-bold mb-1 text-gray-900 dark:text-white\">Se réunir</h3>\n      <p class=\"text-gray-600 dark:text-gray-400 text-sm leading-relaxed\">Trouvez la salle de réunion idéale pour organiser votre rencontre.</p>\n    </div>\n    <div class=\"flex-shrink-0\">\n      <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-5 h-5 text-gray-900 dark:text-gray-300\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg>\n    </div>\n  </a>\n\n  <a href=\"/lieux?licoop=Oui\" class=\"bg-white dark:bg-slate-800 p-6 rounded-2xl shadow hover:shadow-lg transition cursor-pointer border border-gray-100 dark:border-gray-700 flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\">\n    <div class=\"w-14 h-14 bg-warning rounded-full flex items-center justify-center flex-shrink-0 shadow-md\">\n      <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-6 h-6 text-warning-foreground\" aria-hidden=\"true\"><path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/></svg>\n    </div>\n    <div class=\"flex-1\">\n      <h3 class=\"text-lg font-bold mb-1 text-gray-900 dark:text-white\">Se reconnaître</h3>\n      <p class=\"text-gray-600 dark:text-gray-400 text-sm leading-relaxed\">Via les marques collectives, identifiez les lieux qui vous inspirent.</p>\n    </div>\n    <div class=\"flex-shrink-0\">\n      <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-5 h-5 text-gray-900 dark:text-gray-300\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg>\n    </div>\n  </a>\n</div></div>"
           }
         },
         {
@@ -1176,7 +1278,7 @@
                 },
                 "filters": [
                   {
-                    "param": "services",
+                    "param": "resourceType",
                     "values": [
                       "meeting-room"
                     ]
@@ -1190,7 +1292,7 @@
                 },
                 "filters": [
                   {
-                    "param": "typologies",
+                    "param": "resourceType",
                     "values": [
                       "coworking"
                     ]
@@ -1204,9 +1306,9 @@
                 },
                 "filters": [
                   {
-                    "param": "services",
+                    "param": "resourceType",
                     "values": [
-                      "accomodation"
+                      "accommodation"
                     ]
                   }
                 ]
@@ -1216,19 +1318,24 @@
                   "fr": "+",
                   "en": "+"
                 },
-                "href": "/lieux"
+                "href": "/services"
               }
             ],
-            "scrollTarget": "section-lieux",
+            "searchHref": "/services",
+            "serviceSuggestions": {
+              "page": "/services",
+              "sectionId": "annuaire-ressources-tl"
+            },
             "placeholder": {
-              "fr": "Ville, département, code postal ...",
-              "en": "City, ZIP code ..."
+              "fr": "Lieu, ville, code postal ...",
+              "en": "Place, city, ZIP code ..."
             },
             "searchButtonText": {
               "fr": "Rechercher",
               "en": "Search"
             },
             "backgroundImage": "images/tiersLieux/BG_Illus.png",
+            "overlapNextSection": true,
             "searchVariant": "navigator-tl",
             "baseParams": {
               "defaultTypes": [
@@ -1236,13 +1343,6 @@
               ],
               "indexStepList": 5,
               "defaultFilters": {
-                "$or": {
-                  "tags": {
-                    "$in": [
-                      "TiersLieux"
-                    ]
-                  }
-                },
                 "tags": {
                   "$nin": [
                     "RéseauTiersLieux"
@@ -1274,8 +1374,7 @@
                 "address.level2Name",
                 "address.level1Name",
                 "address.postalCode"
-              ],
-              "notSourceKey": true
+              ]
             },
             "filterGroups": [
               {
@@ -1388,14 +1487,14 @@
             "showFilters": false,
             "customHeader": {
               "title": {
-                "fr": "Découvrir les services",
-                "en": "Discover services"
+                "fr": "Trouver un service",
+                "en": "Find a service"
               },
               "linkText": {
                 "fr": "Voir tous les résultats",
                 "en": "View all results"
               },
-              "linkHref": "/annuaire-ressources"
+              "linkHref": "/services"
             },
             "finderSuffix": "miem3epsztzcm9dgim",
             "fieldSuffixes": {
@@ -1527,11 +1626,11 @@
           "props": {
             "title": {
               "en": "Why choose a third place",
-"fr": "Pourquoi choisir un tiers-lieu"
+              "fr": "Pourquoi choisir un tiers-lieu"
             },
             "description": {
               "en": "A lively, friendly setting for working differently, far from standardised meeting rooms. Shared spaces, equipment and services suited to meetings, seminars, training courses or residencies. A place that fosters encounters, exchanges and cooperation with a territory and its actors.",
-"fr": "Un cadre vivant et convivial pour travailler autrement, loin des salles de réunion standardisées. Des espaces, équipements et services mutualisés, adaptés aux réunions, séminaires, formations ou résidences. Un lieu qui favorise les rencontres, les échanges et les coopérations avec un territoire et ses acteurs."
+              "fr": "Un cadre vivant et convivial pour travailler autrement, loin des salles de réunion standardisées. Des espaces, équipements et services mutualisés, adaptés aux réunions, séminaires, formations ou résidences. Un lieu qui favorise les rencontres, les échanges et les coopérations avec un territoire et ses acteurs."
             },
             "image": "images/tiersLieux/docs.png",
             "imagePosition": "left",
@@ -1932,13 +2031,6 @@
                     "organizations"
                   ],
                   "defaultFilters": {
-                    "$or": {
-                      "tags": {
-                        "$in": [
-                          "TiersLieux"
-                        ]
-                      }
-                    },
                     "tags": {
                       "$nin": [
                         "RéseauTiersLieux"
@@ -1971,8 +2063,7 @@
                     "address.level1Name",
                     "address.postalCode"
                   ],
-                  "indexStepList": 20,
-                  "notSourceKey": true
+                  "indexStepList": 20
                 },
                 "list": {
                   "columns": {
@@ -2025,9 +2116,11 @@
                 "organizations"
               ],
               "defaultFilters": {
-                "tags": [
-                  "TiersLieux"
-                ],
+                "tags": {
+                  "$nin": [
+                    "RéseauTiersLieux"
+                  ]
+                },
                 "address.addressCountry": {
                   "$in": [
                     "BE",
@@ -2043,7 +2136,6 @@
                   ]
                 }
               },
-              "notSourceKey": true,
               "maxResults": 6000,
               "variant": "navigator-tl"
             },
@@ -2610,8 +2702,8 @@
     {
       "path": "/communaute",
       "title": {
-        "fr": "Communauté - Le réseau social des tiers-lieux",
-        "en": "Community - The third places social network"
+        "fr": "La communauté support - Le réseau social des tiers-lieux",
+        "en": "The support community - The third places social network"
       },
       "layout": "fullwidth",
       "sections": [
@@ -2621,8 +2713,8 @@
           "props": {
             "customHeader": {
               "title": {
-                "fr": "La communauté",
-                "en": "The community"
+                "fr": "La communauté support",
+                "en": "The support community"
               }
             },
             "useFilter": true,
@@ -2718,30 +2810,9 @@
           "type": "tabs",
           "id": "actualites-tabs",
           "props": {
-            "defaultTab": "actus",
+            "defaultTab": "evenements",
             "orientation": "horizontal",
             "tabs": [
-              {
-                "id": "actus",
-                "label": {
-                  "fr": "Actus",
-                  "en": "News"
-                },
-                "icon": "newspaper",
-                "content": [
-                  {
-                    "type": "articleFeed",
-                    "id": "actualites-articles-feed",
-                    "props": {
-                      "costumSlug": "navigatorDesTierslieux",
-                      "pageSize": 12,
-                      "cardVariant": "default",
-                      "feedLayout": "grid",
-                      "fullWidth": true
-                    }
-                  }
-                ]
-              },
               {
                 "id": "evenements",
                 "label": {
@@ -2784,6 +2855,27 @@
                         "indexStepList": 20,
                         "fediverse": false
                       }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "actus",
+                "label": {
+                  "fr": "Actus",
+                  "en": "News"
+                },
+                "icon": "newspaper",
+                "content": [
+                  {
+                    "type": "articleFeed",
+                    "id": "actualites-articles-feed",
+                    "props": {
+                      "costumSlug": "navigatorDesTierslieux",
+                      "pageSize": 12,
+                      "cardVariant": "default",
+                      "feedLayout": "grid",
+                      "fullWidth": true
                     }
                   }
                 ]
@@ -2847,8 +2939,8 @@
               "en": "About Tiers-Lieux.org"
             },
             "subtitle": {
-              "fr": "Le réseau social par et pour les tiers-lieux",
-              "en": "The social network by and for third places"
+              "fr": "Plateforme de coopération par et pour les tiers-lieux",
+              "en": "A cooperation platform by and for third places"
             },
             "align": "center",
             "size": "xl"
@@ -2858,13 +2950,14 @@
           "type": "content",
           "id": "a-propos-introduction",
           "props": {
+            "className": "py-10",
             "title": {
               "fr": "Bienvenue sur cette plateforme dédiée à la coopération entre lieux",
               "en": "Welcome to this platform dedicated to cooperation between places"
             },
             "description": {
-              "fr": "Ici, vous pouvez communiquer entre tiers-lieux, utiliser de super outils libres pour vous faciliter la vie et profiter de nombreux services proposés par les tiers-lieux eux-mêmes. Mais qu'est-ce qui fait l'originalité de Tiers-Lieux.org ? On vous dit tout ci-dessous !",
-              "en": "Here, you can connect with other third places, use great free tools to make everyday life easier, and benefit from services offered by third places themselves. So what makes Tiers-Lieux.org unique? Read on to find out."
+              "fr": "Ici, vous pouvez communiquer entre tiers-lieux, utiliser de super outils libres pour vous faciliter la vie et profiter de nombreux services proposés par les tiers-lieux eux-mêmes.\n\nVoici les services actuellement proposés :\n\n- **[Service](/services)** — Le moteur de recherche dans les services proposés par les lieux (salles de réunion, hébergements, espaces de coworking, etc.), avec aussi une page dédiée aux professionnels : [tiers-lieux.org/reservation](/reservation).\n- **[Lieux](/lieux)** — Les lieux et leurs fiches (avec événements, actualités, données, etc.) et leur observatoire.\n- **[Outils](/outils-ressources)** — Les outils pour un lieu (en partenariat avec [Lasuite.coop](https://Lasuite.coop)), mais aussi pour échanger entre lieux avec le forum et le chat, et capitaliser les connaissances avec notre wiki Movilab.\n- **[Communs](/communs)** — La base des communs globaux à l’écosystème, la possibilité de les cofinancer et de suivre les améliorations, mais aussi de remonter nos usages pour créer plus de mutualisation.\n- **[Coopérer](/cooperer)** — Un espace pour organiser la gouvernance et la vie de [Tiers-Lieux.org](/), avec notamment le diagnostic Licoop (Lieu comme commun de proximité), un espace de décision collectif et le suivi de nos événements.\n\nMais qu’est-ce qui fait l’originalité de [Tiers-Lieux.org](/) ? On vous dit tout ci-dessous !",
+              "en": "Here, you can connect with other third places, use great free tools to make life easier, and benefit from many services offered by third places themselves.\n\nHere are the services currently available:\n\n- **[Service](/services)** — Search services offered by places (meeting rooms, accommodation, coworking spaces, etc.), with a dedicated page for professionals: [tiers-lieux.org/reservation](/reservation).\n- **[Places](/lieux)** — Places and their profiles (including events, news and data) as well as their observatory.\n- **[Tools](/outils-ressources)** — Tools for a place (in partnership with [Lasuite.coop](https://Lasuite.coop)), ways to connect with other places through the forum and chat, and a way to build shared knowledge through our Movilab wiki.\n- **[Commons](/communs)** — A directory of commons across the ecosystem, with ways to co-fund them, track improvements and share our uses to foster greater mutualisation.\n- **[Cooperate](/cooperer)** — A space to organise the governance and life of [Tiers-Lieux.org](/), including the Licoop (Place as a Local Commons) diagnosis, a collective decision-making space and event tracking.\n\nBut what makes [Tiers-Lieux.org](/) unique? Find out below!"
             },
             "imagePosition": "right",
             "width": "wide"
@@ -2874,6 +2967,7 @@
           "type": "content",
           "id": "a-propos-histoire",
           "props": {
+            "className": "py-10",
             "category": {
               "fr": "Depuis 2010",
               "en": "Since 2010"
@@ -2883,8 +2977,8 @@
               "en": "A story of commons and connection"
             },
             "description": {
-              "fr": "À l'origine de Tiers-Lieux.org, nous sommes un groupe d'acteurs des tiers-lieux et des communs, attaché à l'idée de mettre les tiers-lieux en lien et d'organiser ce réseau de la façon la plus démocratique possible.\n\nDepuis 2010, nous produisons des communs, des outils, des travaux et des recherches pour permettre le développement de tiers-lieux ouverts, libres, conviviaux et partagés, pensés et pratiqués comme des communs physiques et sociaux de proximité.\n\nAvec peu de financements publics, notamment sur la question des communs, nous sommes convaincus que des pratiques démocratiques fortes et la mutualisation entre nos lieux nous permettront de dépasser les obstacles.",
-              "en": "Tiers-Lieux.org was started by a group of people involved in third places and the commons, committed to connecting third places and organising this network as democratically as possible.\n\nSince 2010, we have been creating commons, tools, projects and research to support the development of open, free, welcoming and shared third places, conceived and practised as local physical and social commons.\n\nWith limited public funding, especially for the commons, we believe that strong democratic practices and mutual support between our places can help us overcome these challenges."
+              "fr": "À l'origine de Tiers-Lieux.org, nous sommes un groupe d'acteurs des tiers-lieux et des communs, attaché à l'idée de mettre les tiers-lieux en lien et d'organiser ce réseau de la façon la plus démocratique possible.\n\nDepuis 2010, nous produisons des communs, des outils, des travaux et des recherches pour permettre le développement de tiers-lieux ouverts, libres, conviviaux et partagés, pensés et pratiqués comme des communs physiques et sociaux de proximité.\n\nNous sommes convaincus que des pratiques démocratiques fortes et plus de coopération et de mutualisation entre nos lieux permettront de dépasser les obstacles, notamment le peu de financement public sur nos communs.",
+              "en": "Tiers-Lieux.org was started by a group of people involved in third places and the commons, committed to connecting third places and organising this network as democratically as possible.\n\nSince 2010, we have been creating commons, tools, projects and research to support the development of open, free, welcoming and shared third places, conceived and practised as local physical and social commons.\n\nWe believe that strong democratic practices and greater cooperation and mutualisation between our places will help us overcome the challenges, including the lack of public funding for our commons."
             },
             "imagePosition": "right",
             "width": "wide"
@@ -2894,6 +2988,7 @@
           "type": "content",
           "id": "a-propos-naissance",
           "props": {
+            "className": "py-10",
             "title": {
               "fr": "Remettre les tiers-lieux aux commandes",
               "en": "Putting third places in the driving seat"
@@ -2910,6 +3005,7 @@
           "type": "content",
           "id": "a-propos-missions",
           "props": {
+            "className": "py-10",
             "category": {
               "fr": "Nos missions",
               "en": "Our mission"
@@ -2919,8 +3015,8 @@
               "en": "Connecting, supporting and cooperating"
             },
             "description": {
-              "fr": "- **Créer du lien** entre les tiers-lieux.\n- **Valoriser et soutenir les lieux** en donnant de la visibilité à leurs services : coworking, restauration, location de salles, hébergement et bien d'autres.\n- **Faciliter le quotidien et la coopération** grâce à une suite d'outils variés, performants et libres.\n- **Favoriser l'entraide** en proposant des outils, des moments et des lieux pour se retrouver, échanger et se soutenir.\n- **Construire une gouvernance démocratique et participative** où les lieux sont au cœur des décisions.",
-              "en": "- **Build connections** between third places.\n- **Showcase and support places** by making their services visible: coworking, food, room hire, accommodation and more.\n- **Make everyday work and cooperation easier** with a diverse suite of effective free tools.\n- **Encourage mutual support** with tools, gatherings and spaces to meet, exchange and help one another.\n- **Develop democratic, participatory governance** with places at the heart of decision-making."
+              "fr": "- **Créer du lien** entre les tiers-lieux.\n- **Valoriser et soutenir les lieux** en donnant de la visibilité à leurs services : coworking, restauration, location de salles, hébergement et bien d'autres.\n- **Faciliter le quotidien et la coopération** grâce à une suite d'outils variés, performants et libres.\n- **Favoriser l’entraide** en mutualisant des outils, en proposant des moments et des lieux pour se retrouver, échanger et se soutenir.\n- **Construire une gouvernance démocratique et participative** où les lieux sont au cœur des décisions.",
+              "en": "- **Build connections** between third places.\n- **Showcase and support places** by making their services visible: coworking, food, room hire, accommodation and more.\n- **Make everyday work and cooperation easier** with a diverse suite of effective free tools.\n- **Encourage mutual support** by sharing tools and offering opportunities and spaces to meet, exchange and support one another.\n- **Develop democratic, participatory governance** with places at the heart of decision-making."
             },
             "imagePosition": "right",
             "width": "wide"
@@ -2946,6 +3042,7 @@
           "type": "content",
           "id": "a-propos-licoop",
           "props": {
+            "className": "py-10",
             "category": {
               "fr": "La mention Licoop",
               "en": "The Licoop designation"
@@ -2955,8 +3052,8 @@
               "en": "Supporting places committed to the commons"
             },
             "description": {
-              "fr": "Pour défendre l'idée des tiers-lieux et éviter son dévoiement marchand ou institutionnel, nous proposons la mention « Licoop ». Les Licoop sont des tiers-lieux engagés dans les communs, la gouvernance partagée et l'Économie sociale et solidaire. Par leurs pratiques, ils défendent l'idée même de tiers-lieu (au sens d'Oldenburg et Burret) et contribuent à rendre ces lieux accessibles à toutes et tous.\n\nLa qualification s'inspire du [système participatif de garantie (SPG)](https://fr.wikipedia.org/wiki/Syst%C3%A8me_participatif_de_garantie), utilisé notamment par Nature & Progrès.\n\n**Première étape : l'auto-diagnostic.** Les membres du tiers-lieu répondent à un questionnaire qui permet d'évaluer les pratiques collectives autour de trois thèmes : le lieu pensé comme un commun, le lieu de sociabilité et le respect du manifeste convivialiste. C'est aussi un outil pour prendre du recul, se poser les bonnes questions et progresser ensemble. L'auto-diagnostic situe le lieu sur l'échelle Licoop.\n\n**Prochaine étape : la validation par les pairs.** L'auto-diagnostic sera étudié par deux lieux déjà Licoop qui connaissent le lieu candidat. La validation du niveau Licoop lui donnera des droits de participation aux décisions de Tiers-Lieux.org. Un lieu est certifié Licoop à partir du niveau 2 et vise le niveau 3 sur la plupart des questions.",
-              "en": "To defend the idea of third places and prevent it from being diverted for commercial or institutional purposes, we propose the “Licoop” designation. Licoop places are committed to the commons, shared governance and the social and solidarity economy. Through their practices, they uphold the very idea of a third place (as described by Oldenburg and Burret) and help make these places accessible to everyone.\n\nThe designation is inspired by the [Participatory Guarantee System (PGS)](https://en.wikipedia.org/wiki/Participatory_guarantee_system), used for example by Nature & Progrès.\n\n**First step: self-assessment.** Members of a third place answer a questionnaire about collective practices across three themes: the place as a commons, the place as a space for social connection, and respect for the convivialist manifesto. It is also a chance to reflect, ask the right questions and improve together. The self-assessment positions the place on the Licoop scale.\n\n**Next step: peer review.** The self-assessment will be reviewed by two Licoop places that know the applicant. Validation of the Licoop level will grant the place rights to participate in Tiers-Lieux.org decisions. A place is certified Licoop from level 2 and aims for level 3 on most questions."
+              "fr": "Pour défendre l'idée des tiers-lieux et éviter son dévoiement marchand ou institutionnel, nous proposons la mention « Licoop ». Les Licoop sont des tiers-lieux engagés dans les communs, la gouvernance partagée et l'Économie sociale et solidaire. Par leurs pratiques, ils défendent l'idée même de tiers-lieu (au sens d'Oldenburg et Burret) et contribuent à rendre ces lieux accessibles à toutes et tous.\n\nLa qualification Licoop s’inspire du **[système participatif de garantie (SPG)](https://fr.wikipedia.org/wiki/Syst%C3%A8me_participatif_de_garantie)**, utilisé notamment par Nature & Progrès. Elle s'obtient en 2 étapes :\n\n**Première étape : l'auto-diagnostic.** Les membres du tiers-lieu répondent à un questionnaire qui permet d'évaluer les pratiques collectives autour de trois thèmes : le lieu pensé comme un commun, le lieu de sociabilité et le respect du manifeste convivialiste. C'est aussi un outil pour prendre du recul, se poser les bonnes questions et progresser ensemble. L'auto-diagnostic situe le lieu sur l'échelle Licoop.\n\n**Seconde étape : la validation par les pairs.** L'auto-diagnostic sera étudié par deux lieux déjà Licoop qui connaissent le lieu candidat. La validation du niveau Licoop lui donnera des droits de participation aux décisions de Tiers-Lieux.org. Un lieu obtient la mention Licoop à partir du niveau 2 et s'il vise le niveau 3 sur la plupart des questions.\n\n**[Pour rejoindre les lieux Licoop, remplissez votre diagnostic](/coform/6876c3e58fa8df3c7f024253/place)**",
+              "en": "To defend the idea of third places and prevent it from being diverted for commercial or institutional purposes, we propose the “Licoop” designation. Licoop places are committed to the commons, shared governance and the social and solidarity economy. Through their practices, they uphold the very idea of a third place (as described by Oldenburg and Burret) and help make these places accessible to everyone.\n\nThe Licoop designation is inspired by the **[Participatory Guarantee System (PGS)](https://en.wikipedia.org/wiki/Participatory_guarantee_system)**, used for example by Nature & Progrès. It is obtained in two steps:\n\n**First step: self-assessment.** Members of a third place answer a questionnaire about collective practices across three themes: the place as a commons, the place as a space for social connection, and respect for the convivialist manifesto. It is also a chance to reflect, ask the right questions and improve together. The self-assessment positions the place on the Licoop scale.\n\n**Second step: peer review.** The self-assessment will be reviewed by two Licoop places that know the applicant. Validation of the Licoop level will grant the place rights to participate in Tiers-Lieux.org decisions. A place obtains the Licoop designation from level 2, provided it aims for level 3 on most questions.\n\n**[To join the Licoop places, complete your self-assessment](/coform/6876c3e58fa8df3c7f024253/place)**"
             },
             "links": [
               {
@@ -2975,6 +3072,7 @@
           "type": "content",
           "id": "a-propos-gouvernance",
           "props": {
+            "className": "py-10",
             "category": {
               "fr": "Gouvernance partagée",
               "en": "Shared governance"
@@ -3004,6 +3102,7 @@
           "type": "content",
           "id": "a-propos-contact",
           "props": {
+            "className": "py-10",
             "category": {
               "fr": "Contact",
               "en": "Contact"
@@ -3029,14 +3128,14 @@
                   "fr": "Nous contacter sur le forum",
                   "en": "Contact us on the forum"
                 },
-                "href": "https://forum.tiers-lieux.org/g/Tiers-lieux.org"
+                "href": "https://forum.tiers-lieux.org/new-message?username=Tiers-lieux.org"
               },
               {
                 "label": {
                   "fr": "Nous contacter sur le chat Tiers-lieux.org",
                   "en": "Contact us on the Tiers-lieux.org chat"
                 },
-                "href": "https://chat.tiers-lieux.org/#/room/!bmKeDvkHQzfhlRHpUc:tiers-lieux.org?via=tiers-lieux.org&via=matrix.org&via=lamyne.org"
+                "href": "https://chat.tiers-lieux.org/#/room/!bmKeDvkHQzfhlRHpUc:tiers-lieux.org?via=tiers-lieux.org"
               }
             ],
             "imagePosition": "right",
@@ -3091,10 +3190,10 @@
       ]
     },
     {
-      "path": "/annuaire-ressources",
+      "path": "/services",
       "title": {
-        "fr": "Annuaire des ressources",
-        "en": "Resources directory"
+        "fr": "Services",
+        "en": "Services"
       },
       "layout": "fullwidth",
       "sections": [
@@ -3119,6 +3218,101 @@
             "costumSlug": "navigatorDesTierslieux",
             "contextId": "649ed498f93ee7202e6c8b12",
             "contextType": "projects",
+            "priceFilters": false,
+            "typologyFilter": {
+              "label": {
+                "fr": "Thématique du lieu",
+                "en": "Place theme"
+              },
+              "options": [
+                {
+                  "id": "ateliers-artisanaux",
+                  "label": {
+                    "fr": "Ateliers artisanaux partagés",
+                    "en": "Shared craft workshops"
+                  },
+                  "name": "Ateliers artisanaux partagés"
+                },
+                {
+                  "id": "coworking",
+                  "label": {
+                    "fr": "Bureaux partagés / Coworking",
+                    "en": "Shared offices / Coworking"
+                  },
+                  "name": "Bureaux partagés / Coworking"
+                },
+                {
+                  "id": "foodlab",
+                  "label": {
+                    "fr": "Cuisine partagée / Foodlab",
+                    "en": "Shared kitchen / Foodlab"
+                  },
+                  "name": "Cuisine partagée / Foodlab"
+                },
+                {
+                  "id": "fablab",
+                  "label": {
+                    "fr": "Fablab / Makerspace / Hackerspace",
+                    "en": "Fablab / Makerspace / Hackerspace"
+                  },
+                  "name": "Fablab / Makerspace / Hackerspace (Espaces du Faire)"
+                },
+                {
+                  "id": "livinglab",
+                  "label": {
+                    "fr": "LivingLab / Innovation sociale",
+                    "en": "LivingLab / Social innovation"
+                  },
+                  "name": "LivingLab / Laboratoire d'innovation sociale"
+                },
+                {
+                  "id": "nourricier",
+                  "label": {
+                    "fr": "Tiers-lieu nourricier",
+                    "en": "Food-producing third place"
+                  },
+                  "name": "Tiers-lieu nourricier"
+                },
+                {
+                  "id": "culturel",
+                  "label": {
+                    "fr": "Tiers-lieu culturel",
+                    "en": "Cultural third place"
+                  },
+                  "name": "Tiers-lieu culturel / Lieux intermédiaires et indépendants"
+                },
+                {
+                  "id": "autre",
+                  "label": {
+                    "fr": "Autre famille de tiers-lieux",
+                    "en": "Other third place types"
+                  },
+                  "name": "Autre famille de tiers-lieux"
+                }
+              ]
+            },
+            "capacityFilter": true,
+            "regionFilter": {
+              "label": {
+                "fr": "Géographique",
+                "en": "Location"
+              },
+              "countryCode": [
+                "FR",
+                "BE",
+                "CH",
+                "GP",
+                "GF",
+                "MQ",
+                "YT",
+                "RE"
+              ],
+              "level": [
+                "3"
+              ]
+            },
+            "searchFilter": true,
+            "showMap": true,
             "finderSuffix": "miem3epsztzcm9dgim",
             "fieldSuffixes": {
               "equipments": "mieg8j24m89gm99t5mi",
@@ -3315,6 +3509,138 @@
           }
         }
       ]
+    },
+    {
+      "path": "/communs",
+      "title": {
+        "fr": "Appel à communs",
+        "en": "Call for commons"
+      },
+      "seo": {
+        "title": {
+          "fr": "Appel à communs - Le réseau social des tiers-lieux",
+          "en": "Call for commons - The third places social network"
+        },
+        "description": {
+          "fr": "La plateforme pour référencer, mutualiser et cofinancer les communs des tiers-lieux.",
+          "en": "The platform to reference, pool and co-finance the commons of third places."
+        },
+        "ogType": "website",
+        "twitterCard": "summary_large_image"
+      },
+      "layout": "fullwidth",
+      "sections": [
+        {
+          "type": "aac-directory",
+          "id": "appel-a-communs",
+          "props": {
+            "title": {
+              "fr": "Les communs des tiers-lieux",
+              "en": "The commons of third places"
+            },
+            "description": {
+              "fr": "Référencez, mutualisez et cofinancez les communs utiles aux tiers-lieux.",
+              "en": "Reference, pool and co-finance the commons that serve third places."
+            },
+            "variant": "full",
+            "display": "grid",
+            "columns": 3,
+            "pageSize": 12,
+            "showDepositButton": true,
+            "className": "max-w-7xl mx-auto px-6 pb-20"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/cooperer",
+      "title": {
+        "fr": "Coopérer",
+        "en": "Cooperate"
+      },
+      "seo": {
+        "title": {
+          "fr": "Coopérer - Tiers-Lieux.org",
+          "en": "Cooperate - Tiers-Lieux.org"
+        },
+        "description": {
+          "fr": "Les espaces pour participer à la gouvernance, à la vie collective et à la coopération de Tiers-Lieux.org.",
+          "en": "Ways to take part in the governance, community life and cooperation of Tiers-Lieux.org."
+        },
+        "ogType": "website",
+        "twitterCard": "summary_large_image"
+      },
+      "layout": "fullwidth",
+      "sections": [
+        {
+          "type": "title",
+          "id": "cooperer-title",
+          "props": {
+            "title": {
+              "fr": "Coopérer",
+              "en": "Cooperate"
+            },
+            "subtitle": {
+              "fr": "Gouvernance, entraide et vie collective autour de Tiers-Lieux.org.",
+              "en": "Governance, mutual support and community life around Tiers-Lieux.org."
+            }
+          }
+        },
+        {
+          "type": "cards",
+          "id": "cooperer-menu",
+          "props": {
+            "columns": 3,
+            "layout": "grid",
+            "showHeader": false,
+            "items": [
+              {
+                "title": {
+                  "fr": "Auto-diagnostic du lieu comme Licoop",
+                  "en": "Place self-diagnosis as Licoop"
+                },
+                "text": {
+                  "fr": "Un diagnostic dédié aux lieux comme communs de proximité (Licoop)",
+                  "en": "A diagnosis dedicated to places as local commons (Licoop)"
+                },
+                "href": "/coform/6876c3e58fa8df3c7f024253/place"
+              },
+              {
+                "title": {
+                  "fr": "Actus & événements",
+                  "en": "News & events"
+                },
+                "text": {
+                  "fr": "L'actualité et les événements autour de tiers-lieux.org",
+                  "en": "News and events around tiers-lieux.org"
+                },
+                "href": "/actualites"
+              },
+              {
+                "title": {
+                  "fr": "Décider ensemble",
+                  "en": "Decide together"
+                },
+                "text": {
+                  "fr": "Bientôt : Apprendre à gouverner collectivement notre infrastructure commune et le sujet tiers-lieu",
+                  "en": "Coming soon: Learning to collectively govern our shared infrastructure and the third-place topic"
+                }
+              },
+              {
+                "title": {
+                  "fr": "La communauté support",
+                  "en": "The support community"
+                },
+                "text": {
+                  "fr": "La communauté support qui prend soin de cette ressource",
+                  "en": "The support community that takes care of this resource"
+                },
+                "href": "/communaute"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "footer": {
@@ -3407,22 +3733,22 @@
       }
     ],
     "copyright": {
-      "fr": "Creative Commons CC BY-SA 4.0",
-      "en": "Creative Commons CC BY-SA 4.0"
+      "fr": "Contenu CC BY-SA 4.0",
+      "en": "Content CC BY-SA 4.0"
     },
     "legalLinks": [
       {
-        "href": "https://gitlab.adullact.net/pixelhumain/site-json/-/tree/main",
+        "href": "https://notes.tiers-lieux.org/docs/df00073c-770d-4c2b-a2ab-642886be3c72/",
         "label": {
           "fr": "Logiciel libre",
           "en": "Free software"
         }
       },
       {
-        "href": "https://gitlab.adullact.net/pixelhumain/site-json/-/tree/main/doc?ref_type=heads",
+        "href": "https://notes.tiers-lieux.org/docs/1386d23b-51d4-4310-81d4-a1abb6954921/",
         "label": {
-          "fr": "Doc",
-          "en": "Docs"
+          "fr": "Documentation",
+          "en": "Documentation"
         }
       }
     ]
@@ -3570,7 +3896,7 @@
         "shadow2xl": "0px 20px 48px 0px hsl(0 0% 0% / 0.50)"
       }
     },
-    "customCSS": ""
+    "customCSS": "#a-propos-licoop .prose > p:last-child { text-align: center; }\n@media (min-width: 640px) { footer > .container > div:last-child { justify-content: flex-end; } }"
   },
   "auth": {
     "variant": "default",
@@ -5831,26 +6157,27 @@
           },
           "sections": [
             {
-              "type": "profile-tab-layout",
-              "leftSections": [
-                {
-                  "type": "profile-related",
-                  "relationType": "events",
-                  "title": {
-                    "fr": "Événements",
-                    "en": "Events"
-                  }
+              "type": "agenda",
+              "props": {
+                "scopeToProfile": true,
+                "filters": {
+                  "type": true,
+                  "text": false,
+                  "tags": true
+                },
+                "detailsMode": "drawer",
+                "columns": {
+                  "sm": 1,
+                  "md": 2,
+                  "lg": 3,
+                  "xl": 3
+                },
+                "baseParams": {
+                  "notSourceKey": true,
+                  "indexStepList": 20,
+                  "fediverse": false
                 }
-              ],
-              "rightSections": [
-                {
-                  "type": "profile-info",
-                  "variant": "sidebar",
-                  "sticky": true,
-                  "showCounts": true,
-                  "showAddress": true
-                }
-              ]
+              }
             }
           ]
         }
@@ -5983,26 +6310,27 @@
           },
           "sections": [
             {
-              "type": "profile-tab-layout",
-              "leftSections": [
-                {
-                  "type": "profile-related",
-                  "relationType": "events",
-                  "title": {
-                    "fr": "Événements",
-                    "en": "Events"
-                  }
+              "type": "agenda",
+              "props": {
+                "scopeToProfile": true,
+                "filters": {
+                  "type": true,
+                  "text": false,
+                  "tags": true
+                },
+                "detailsMode": "drawer",
+                "columns": {
+                  "sm": 1,
+                  "md": 2,
+                  "lg": 3,
+                  "xl": 3
+                },
+                "baseParams": {
+                  "notSourceKey": true,
+                  "indexStepList": 20,
+                  "fediverse": false
                 }
-              ],
-              "rightSections": [
-                {
-                  "type": "profile-info",
-                  "variant": "sidebar",
-                  "sticky": true,
-                  "showCounts": true,
-                  "showAddress": true
-                }
-              ]
+              }
             }
           ]
         }
@@ -6109,33 +6437,6 @@
           ]
         },
         {
-          "id": "location",
-          "label": {
-            "fr": "Lieu",
-            "en": "Location"
-          },
-          "sections": [
-            {
-              "type": "profile-tab-layout",
-              "leftSections": [
-                {
-                  "type": "profile-map"
-                }
-              ],
-              "rightSections": [
-                {
-                  "type": "profile-info",
-                  "variant": "sidebar",
-                  "sticky": true,
-                  "showAddress": true,
-                  "showPhone": true,
-                  "showWebsite": true
-                }
-              ]
-            }
-          ]
-        },
-        {
           "id": "organizer",
           "label": {
             "fr": "Organisateur",
@@ -6147,14 +6448,6 @@
               "leftSections": [
                 {
                   "type": "profile-organizer"
-                },
-                {
-                  "type": "profile-related",
-                  "relationType": "events",
-                  "title": {
-                    "fr": "Autres événements",
-                    "en": "Other events"
-                  }
                 }
               ],
               "rightSections": [
@@ -6165,6 +6458,35 @@
                   "showOrganizer": true,
                   "showEmail": true,
                   "showPhone": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "participants",
+          "label": {
+            "fr": "Participants",
+            "en": "Participants"
+          },
+          "sections": [
+            {
+              "type": "profile-tab-layout",
+              "leftSections": [
+                {
+                  "type": "profile-members",
+                  "showRole": true,
+                  "showManagement": true
+                }
+              ],
+              "rightSections": [
+                {
+                  "type": "profile-info",
+                  "variant": "sidebar",
+                  "sticky": true,
+                  "showDates": true,
+                  "showAddress": true,
+                  "showOrganizer": true
                 }
               ]
             }
@@ -6350,22 +6672,92 @@
       ]
     }
   },
-  "ampli": [
-    {
-      "slug": "amplifions",
-      "layout": "fullwidth",
-      "props": {
-        "coform": "69426516f7a7f229f7399da2",
-        "path": {
-          "name": "navigatorDesTierslieux17122025_0808_0.navigatorDesTierslieux17122025_0808_0mj9qcq9c7qpigi",
-          "description": "navigatorDesTierslieux17122025_0808_0.navigatorDesTierslieux17122025_0808_0mj9qcq9c5rcrqp",
-          "address": "navigatorDesTierslieux17122025_0808_0.navigatorDesTierslieux17122025_0808_0mj9qcq9cpjkbu7",
-          "tags": "navigatorDesTierslieux17122025_0808_0.navigatorDesTierslieux17122025_0808_0mj9qcq9cjwaqwp",
-          "image": "navigatorDesTierslieux17122025_0808_0.navigatorDesTierslieux17122025_0808_0mj9qcq9cky8n7j"
+  "ampli": true,
+  "aac": {
+    "formId": "6438366673d20a0de1533c77",
+    "directory": {
+      "fields": {
+        "description": "answers.aapStep1.aapStep1lzi62x3etw49gyc424d",
+        "tags": "answers.aapStep1.aapStep1m03ot9qymmfgashp7l",
+        "maturity": "answers.aapStep1.aapStep1m2ucu54mopm33osqxpd",
+        "users": "links.tls",
+        "choose": "answers.aapStep2.choose"
+      },
+      "defaultCardVariant": "default",
+      "defaultShellVariant": "default"
+    },
+    "detail": {
+      "pageVariant": "default",
+      "gallery": "aapStep1.image",
+      "usageFormId": "636cd563e2439b7fc12cd680",
+      "placeKind": "tiersLieu",
+      "sections": [
+        {
+          "id": "modele",
+          "title": {
+            "fr": "Modèle économique",
+            "en": "Business model"
+          },
+          "icon": "layers",
+          "field": "answers.aapStep1.aapStep1lpvinn7ld70wbk7w339"
+        },
+        {
+          "id": "gouvernance",
+          "title": {
+            "fr": "Mode de gouvernance",
+            "en": "Governance"
+          },
+          "icon": "users-round",
+          "field": "answers.aapStep1.aapStep1lpvioouzejcnjy7ffw"
+        },
+        {
+          "id": "juridique",
+          "title": {
+            "fr": "Cadre juridique",
+            "en": "Legal framework"
+          },
+          "icon": "scale",
+          "field": "answers.aapStep1.aapStep1lpvip7f9pa6et762ysa"
+        },
+        {
+          "id": "partenariats",
+          "title": {
+            "fr": "Partenariats & coopération",
+            "en": "Partnerships & cooperation"
+          },
+          "icon": "hand-heart",
+          "field": "answers.aapStep1.aapStep1lpvipvzp13vf2jypqgxq"
+        },
+        {
+          "id": "contribution",
+          "title": {
+            "fr": "Modalités de contribution",
+            "en": "How to contribute"
+          },
+          "icon": "file-text",
+          "field": "answers.aapStep1.aapStep1lqb428ajrbhwdbmg6qi"
+        },
+        {
+          "id": "usages",
+          "title": {
+            "fr": "Cas d'usages",
+            "en": "Use cases"
+          },
+          "icon": "users",
+          "field": "answers.aapStep1.aapStep1lusoklfzokkn4svl1ei"
+        },
+        {
+          "id": "equipe",
+          "title": {
+            "fr": "Équipe & communauté",
+            "en": "Team & community"
+          },
+          "icon": "user-check",
+          "field": "answers.aapStep1.aapStep1m0w49vpl5jm001xwvsv"
         }
-      }
+      ]
     }
-  ],
+  },
   "commandPalette": {
     "enabled": true,
     "triggerVariant": "compact",
@@ -6453,6 +6845,146 @@
         ]
       },
       {
+        "id": "formulaires",
+        "label": {
+          "fr": "Formulaires",
+          "en": "Forms"
+        },
+        "icon": "clipboard-list",
+        "access": "siteAdmin",
+        "sections": [
+          {
+            "type": "formCoverage",
+            "mail": true,
+            "title": {
+              "fr": "Réponses des tiers-lieux aux formulaires du Navigateur",
+              "en": "Third places' answers to the Navigator forms"
+            },
+            "source": {
+              "indexStepList": 500,
+              "defaultFilters": {
+                "tags": {
+                  "$nin": [
+                    "RéseauTiersLieux"
+                  ]
+                },
+                "address.addressCountry": {
+                  "$in": [
+                    "BE",
+                    "FR",
+                    "GP",
+                    "GF",
+                    "IT",
+                    "RE",
+                    "MQ",
+                    "YT",
+                    "NC",
+                    "CH"
+                  ]
+                }
+              },
+              "defaultSortBy": {
+                "name": 1
+              }
+            },
+            "forms": [
+              {
+                "formId": "6925e2b05dd63b02ca70d6d9",
+                "label": {
+                  "fr": "Coworking",
+                  "en": "Coworking"
+                },
+                "finderInput": "findernavigatorDesTierslieux25112025_209_0miem3epsztzcm9dgim",
+                "linkPaths": [
+                  "links.organizations"
+                ]
+              },
+              {
+                "formId": "6925869ad76aaf6c5a2b2f8a",
+                "label": {
+                  "fr": "Salle de réunion",
+                  "en": "Meeting room"
+                },
+                "finderInput": "findernavigatorDesTierslieux25112025_1436_0miem3epsztzcm9dgim",
+                "linkPaths": [
+                  "links.organizations"
+                ]
+              },
+              {
+                "formId": "6925ee8ac537f8056114aec7",
+                "label": {
+                  "fr": "Hébergement",
+                  "en": "Accommodation"
+                },
+                "finderInput": "findernavigatorDesTierslieux25112025_2059_0miem3epsztzcm9dgim",
+                "linkPaths": [
+                  "links.organizations"
+                ]
+              },
+              {
+                "formId": "6876c3e58fa8df3c7f024253",
+                "label": {
+                  "fr": "Auto-diagnostic collectif du lieu",
+                  "en": "Collective self-assessment of the place"
+                },
+                "finderInput": "findernavigatorDesTierslieux1572025_2311_0md5u4tkmsz33mya3xvb",
+                "linkPaths": [
+                  "links.organizations"
+                ]
+              },
+              {
+                "formId": "636cd563e2439b7fc12cd680",
+                "label": {
+                  "fr": "Usages des communs et outils utilisés",
+                  "en": "Commons and tools used"
+                },
+                "finderInput": "finderlesCommunsDesTierslieux10112022_1423_0lmbmy4z4ze9v982h4fh"
+              },
+              {
+                "formId": "646498a5f2b3d6423d74b7f6",
+                "label": {
+                  "fr": "Fréquentation",
+                  "en": "Attendance"
+                },
+                "finderInput": "finderlesCommunsDesTierslieux1752023_1312_0lix4a7257iht8lp282r"
+              },
+              {
+                "formId": "645b300b6d70bb35426fc0e3",
+                "label": {
+                  "fr": "Équipements",
+                  "en": "Equipment"
+                },
+                "finderInput": "finderlesCommunsDesTierslieux1052023_949_0lat3sl0xwwg06k856jc"
+              },
+              {
+                "formId": "6486d24e9cad105cbf29a777",
+                "label": {
+                  "fr": "Modèle économique",
+                  "en": "Business model"
+                },
+                "finderInput": "finderlesCommunsDesTierslieux1262023_1215_0lix46h1uhnukfgtzj6s"
+              },
+              {
+                "formId": "652e32b222c3cf69f018ec40",
+                "label": {
+                  "fr": "Réseaux régionaux & thématiques",
+                  "en": "Regional & thematic networks"
+                },
+                "finderInput": "finderlesCommunsDesTierslieux17102023_108_0lo5zvgqitv0b2mx2rl"
+              },
+              {
+                "formId": "63e0a8abeac0741b506fb4f7",
+                "label": {
+                  "fr": "Grand recensement 2023",
+                  "en": "2023 census"
+                },
+                "finderInput": "finderfranceTierslieux1522023_1352_1le5ofi0x733rc1gmbk4"
+              }
+            ]
+          }
+        ]
+      },
+      {
         "id": "referencement",
         "label": {
           "fr": "Référencement",
@@ -6463,6 +6995,7 @@
         "sections": [
           {
             "type": "reference",
+            "showSourced": true,
             "title": {
               "fr": "Référencer une structure ou une personne existante",
               "en": "Reference an existing organization or person"
@@ -6493,7 +7026,329 @@
                   "en": "Source"
                 }
               }
-            ]
+            ],
+            "filters": {
+              "title": {
+                "fr": "Filtres",
+                "en": "Filters"
+              },
+              "defaultOpenGroups": [
+                "typologies",
+                "reseauxThematiques"
+              ],
+              "filterGroups": [
+                {
+                  "id": "reseauxRegionaux",
+                  "type": "entityList",
+                  "label": {
+                    "fr": "Réseaux régionaux",
+                    "en": "Regional networks"
+                  },
+                  "filterType": "sourceKey",
+                  "filterBy": "slug",
+                  "baseParams": {
+                    "defaultTypes": [
+                      "organizations"
+                    ],
+                    "defaultFilters": {
+                      "tags": [
+                        "RéseauTiersLieux"
+                      ]
+                    },
+                    "defaultFields": [
+                      "name",
+                      "slug"
+                    ],
+                    "notSourceKey": true,
+                    "indexStepList": 100
+                  },
+                  "optionStyle": "check",
+                  "order": 0
+                },
+                {
+                  "id": "typologies",
+                  "label": {
+                    "fr": "Typologies",
+                    "en": "Types"
+                  },
+                  "options": [
+                    {
+                      "id": "ateliers-artisanaux",
+                      "label": {
+                        "fr": "Ateliers artisanaux partagés",
+                        "en": "Shared craft workshops"
+                      },
+                      "name": "Ateliers artisanaux partagés"
+                    },
+                    {
+                      "id": "coworking",
+                      "label": {
+                        "fr": "Bureaux partagés / Coworking",
+                        "en": "Shared offices / Coworking"
+                      },
+                      "name": "Bureaux partagés / Coworking"
+                    },
+                    {
+                      "id": "foodlab",
+                      "label": {
+                        "fr": "Cuisine partagée / Foodlab",
+                        "en": "Shared kitchen / Foodlab"
+                      },
+                      "name": "Cuisine partagée / Foodlab"
+                    },
+                    {
+                      "id": "fablab",
+                      "label": {
+                        "fr": "Fablab / Makerspace / Hackerspace",
+                        "en": "Fablab / Makerspace / Hackerspace"
+                      },
+                      "name": "Fablab / Makerspace / Hackerspace (Espaces du Faire)"
+                    },
+                    {
+                      "id": "livinglab",
+                      "label": {
+                        "fr": "LivingLab / Innovation sociale",
+                        "en": "LivingLab / Social innovation"
+                      },
+                      "name": "LivingLab / Laboratoire d'innovation sociale"
+                    },
+                    {
+                      "id": "nourricier",
+                      "label": {
+                        "fr": "Tiers-lieu nourricier",
+                        "en": "Food-producing third place"
+                      },
+                      "name": "Tiers-lieu nourricier"
+                    },
+                    {
+                      "id": "culturel",
+                      "label": {
+                        "fr": "Tiers-lieu culturel",
+                        "en": "Cultural third place"
+                      },
+                      "name": "Tiers-lieu culturel / Lieux intermédiaires et indépendants"
+                    },
+                    {
+                      "id": "autre",
+                      "label": {
+                        "fr": "Autre famille de tiers-lieux",
+                        "en": "Other third place types"
+                      },
+                      "name": "Autre famille de tiers-lieux"
+                    }
+                  ],
+                  "optionStyle": "check",
+                  "order": 2
+                },
+                {
+                  "id": "pays",
+                  "type": "scopeList",
+                  "label": {
+                    "fr": "Pays",
+                    "en": "Countries"
+                  },
+                  "config": {
+                    "countryCode": [
+                      "FR",
+                      "BE",
+                      "CH",
+                      "GP",
+                      "GF",
+                      "MQ",
+                      "YT",
+                      "RE"
+                    ],
+                    "level": [
+                      "1"
+                    ],
+                    "sortBy": "name"
+                  },
+                  "optionStyle": "check",
+                  "order": 3
+                },
+                {
+                  "id": "regions",
+                  "type": "scopeList",
+                  "label": {
+                    "fr": "Régions",
+                    "en": "Regions"
+                  },
+                  "config": {
+                    "countryCode": [
+                      "FR",
+                      "BE",
+                      "CH",
+                      "GP",
+                      "GF",
+                      "MQ",
+                      "YT",
+                      "RE"
+                    ],
+                    "level": [
+                      "3"
+                    ],
+                    "sortBy": "name"
+                  },
+                  "optionStyle": "check",
+                  "order": 4
+                },
+                {
+                  "id": "portage",
+                  "label": {
+                    "fr": "Portage",
+                    "en": "Governance"
+                  },
+                  "options": [
+                    {
+                      "id": "association",
+                      "label": {
+                        "fr": "Association",
+                        "en": "Association"
+                      },
+                      "name": "Association"
+                    },
+                    {
+                      "id": "collectif-citoyen",
+                      "label": {
+                        "fr": "Collectif citoyen",
+                        "en": "Citizen collective"
+                      },
+                      "name": "Collectif citoyen"
+                    },
+                    {
+                      "id": "universites",
+                      "label": {
+                        "fr": "Universités / Écoles",
+                        "en": "Universities / Schools"
+                      },
+                      "name": "Universités / Écoles d'ingénieurs ou de commerce / EPST"
+                    },
+                    {
+                      "id": "etablissements-scolaires",
+                      "label": {
+                        "fr": "Établissements scolaires",
+                        "en": "Schools"
+                      },
+                      "name": "Établissements scolaires (Lycée, Collège, Ecole)"
+                    },
+                    {
+                      "id": "collectivites",
+                      "label": {
+                        "fr": "Collectivités",
+                        "en": "Local authorities"
+                      },
+                      "name": "Collectivités (Département, Intercommunalité, Région, etc)"
+                    },
+                    {
+                      "id": "sarl-sa-sas",
+                      "label": {
+                        "fr": "SARL-SA-SAS",
+                        "en": "SARL-SA-SAS"
+                      },
+                      "name": "SARL-SA-SAS"
+                    },
+                    {
+                      "id": "scic",
+                      "label": {
+                        "fr": "SCIC",
+                        "en": "SCIC"
+                      },
+                      "name": "SCIC"
+                    },
+                    {
+                      "id": "scop",
+                      "label": {
+                        "fr": "SCOP",
+                        "en": "SCOP"
+                      },
+                      "name": "SCOP"
+                    },
+                    {
+                      "id": "autre-gestion",
+                      "label": {
+                        "fr": "Autre mode de gestion",
+                        "en": "Other governance"
+                      },
+                      "name": "Autre mode de gestion"
+                    }
+                  ],
+                  "optionStyle": "check",
+                  "order": 5
+                }
+              ],
+              "filtersByAnswers": {
+                "activités": {
+                  "label": {
+                    "fr": "Activités",
+                    "en": "Activities"
+                  },
+                  "forms": "6486d24e9cad105cbf29a777",
+                  "path": "lesCommunsDesTierslieux1262023_1215_0.multiCheckboxPluslesCommunsDesTierslieux1262023_1215_0liu3d5bbs2lwwdpiosq",
+                  "finderPath": "answers.lesCommunsDesTierslieux1262023_1215_0.finderlesCommunsDesTierslieux1262023_1215_0lix46h1uhnukfgtzj6s",
+                  "optionStyle": "check",
+                  "order": 6
+                },
+                "équipement": {
+                  "label": {
+                    "fr": "Équipements",
+                    "en": "Equipment"
+                  },
+                  "forms": "645b300b6d70bb35426fc0e3",
+                  "path": "lesCommunsDesTierslieux1052023_949_0.multiCheckboxPluslesCommunsDesTierslieux1052023_949_0lhi0h2l1gjvac3zpbcw",
+                  "finderPath": "answers.lesCommunsDesTierslieux1052023_949_0.finderlesCommunsDesTierslieux1052023_949_0lat3sl0xwwg06k856jc",
+                  "optionStyle": "check",
+                  "order": 7
+                },
+                "services": {
+                  "label": {
+                    "fr": "Service",
+                    "en": "Service"
+                  },
+                  "type": "form",
+                  "value": {
+                    "Coworking": {
+                      "id": "6925e2b05dd63b02ca70d6d9",
+                      "finder": "answers.navigatorDesTierslieux25112025_209_0.findernavigatorDesTierslieux25112025_209_0miem3epsztzcm9dgim"
+                    },
+                    "Salle de Réunion": {
+                      "id": "6925869ad76aaf6c5a2b2f8a",
+                      "finder": "answers.navigatorDesTierslieux25112025_1436_0.findernavigatorDesTierslieux25112025_1436_0miem3epsztzcm9dgim"
+                    },
+                    "Hébérgement": {
+                      "id": "6925ee8ac537f8056114aec7",
+                      "finder": "answers.navigatorDesTierslieux25112025_2059_0.findernavigatorDesTierslieux25112025_2059_0miem3epsztzcm9dgim"
+                    }
+                  },
+                  "optionStyle": "check",
+                  "order": 8
+                },
+                "licoop": {
+                  "label": {
+                    "fr": "Licoop",
+                    "en": "Licoop"
+                  },
+                  "forms": "6876c3e58fa8df3c7f024253",
+                  "path": "navigatorDesTierslieux1572025_2311_0.findernavigatorDesTierslieux1572025_2311_0md5u4tkmsz33mya3xvb",
+                  "finderPath": "answers.navigatorDesTierslieux1572025_2311_0.findernavigatorDesTierslieux1572025_2311_0md5u4tkmsz33mya3xvb",
+                  "optionStyle": "check",
+                  "order": 9
+                }
+              },
+              "filtersByPath": {
+                "reseauxThematiques": {
+                  "label": {
+                    "fr": "Réseaux thématiques",
+                    "en": "Thematic networks"
+                  },
+                  "thematicPath": "lesCommunsDesTierslieux17102023_108_0.multiCheckboxPluslesCommunsDesTierslieux17102023_108_0lntzgckrxocls9xuwxo",
+                  "finderPath": "answers.lesCommunsDesTierslieux17102023_108_0.finderlesCommunsDesTierslieux17102023_108_0lo5zvgqitv0b2mx2rl",
+                  "notSourceKey": true,
+                  "optionStyle": "check",
+                  "order": 1
+                }
+              },
+              "className": "sticky top-20"
+            }
           }
         ]
       },

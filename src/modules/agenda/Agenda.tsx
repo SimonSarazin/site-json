@@ -36,6 +36,7 @@ import { readAgendaUrl, writeAgendaUrl, type AgendaFilterDefaults, type AgendaMo
 import type { AgendaSectionProps, AgendaTab } from "./schema";
 import { useGeoShapesWarmup } from "@/lib/geoShapes";
 import { useAgendaPdfExport } from "./hooks/useAgendaPdfExport";
+import { resolveUpcomingFrom } from "./lib/fromDateFilter";
 
 // Défaut STABLE (référence constante) : un `tabs = [...]` en défaut de destructuration crée un
 // NOUVEAU tableau à chaque render → `urlDefaults` instable → effet de sync URL en boucle (re-render
@@ -145,6 +146,39 @@ export function Agenda({ props }: { props: AgendaSectionProps }) {
     () => searchByFieldsToQuery(pageFilters?.searchByFields ?? {}),
     [pageFilters?.searchByFields],
   );
+  // Filtres actifs du `searchHeader` sœur, repris TELS QUELS par l'export PDF (AGENDA_GET_PDF filtre
+  // tout paramètre GET non réservé en `$in` sur le champ Mongo homonyme). Les champs POINTÉS (ex.
+  // "Villes" → address.addressLocality) sont routés à part (`nestedFields`) : PHP remplace les points
+  // par des underscores dans les clés `$_GET` top-level, donc ils ne peuvent pas passer par `fields` —
+  // ils passent par le paramètre `filter` dédié, cf. `agendaPdfExportParams.ts`.
+  const { activeExportFilters, activeExportNestedFilters } = useMemo(() => {
+    const fields: Record<string, string[]> = {};
+    const nestedFields: Record<string, string[]> = {};
+    for (const [field, value] of Object.entries(facetFilters)) {
+      const values = (value as { $in?: unknown[] } | undefined)?.$in;
+      if (!Array.isArray(values) || !values.length) continue;
+      (field.includes(".") ? nestedFields : fields)[field] = values as string[];
+    }
+    return { activeExportFilters: fields, activeExportNestedFilters: nestedFields };
+  }, [facetFilters]);
+  // Libellés (« Territoires », « Villes »…) des champs ci-dessus — posés par le `searchHeader` sœur
+  // dans `PageFiltersContext.fieldLabels` (cf. `SearchHeaderSection.tsx`), pour que le PDF affiche les
+  // mêmes mots que la barre de filtres plutôt que le nom brut du champ Mongo. Un champ sans libellé
+  // connu (searchHeader absent de la page, ou filtre non déclaré) n'émet aucune clé : le backend
+  // retombe sur son propre nom de champ capitalisé.
+  const activeExportLabels = useMemo(() => {
+    const labels = pageFilters?.fieldLabels ?? {};
+    const result: Record<string, string> = {};
+    for (const field of [...Object.keys(activeExportFilters), ...Object.keys(activeExportNestedFilters), "startDate"]) {
+      if (labels[field]) result[field] = labels[field];
+    }
+    return result;
+  }, [pageFilters?.fieldLabels, activeExportFilters, activeExportNestedFilters]);
+  // Filtre « à partir du » posé par le `searchHeader` sœur (opt-in `dateFilter`, champ `startDate` par
+  // défaut) — même mécanisme que territoire/public/thème : `searchByFieldsToQuery` le traduit en
+  // `filters.startDate.$gt`, déjà injecté dans `effectiveBaseParams` ci-dessous. Repris ici UNIQUEMENT
+  // pour clamper `upcomingBounds.from` (cf. `resolveUpcomingFrom`) et pour l'export PDF.
+  const fromDateFacet = (facetFilters.startDate?.$gt as string | undefined) ?? "";
   const effectiveBaseParams = useMemo<AgendaBaseParams>(() => {
     const hasFilters = Object.keys(facetFilters).length > 0;
     const hasLocality = Object.keys(facetLocality).length > 0;
@@ -178,7 +212,12 @@ export function Agenda({ props }: { props: AgendaSectionProps }) {
   const needsEventList = mode === "list" || mode === "map"; // la carte agrège prochains + passés
   const wantsUpcoming = mode === "map" || tab !== "past";
   const wantsPast = mode === "map" || tab === "past";
-  const upcomingBounds = useMemo<AgendaListBounds>(() => ({ from: now, to: upcomingEnd, order: "asc" }), [now, upcomingEnd]);
+  // `from` : `now` par défaut, repoussé par le filtre « à partir du » du `searchHeader` sœur s'il est
+  // dans le futur — cf. `resolveUpcomingFrom`. Sans effet sur `pastBounds`/l'onglet Passés.
+  const upcomingBounds = useMemo<AgendaListBounds>(
+    () => ({ from: resolveUpcomingFrom(now, fromDateFacet), to: upcomingEnd, order: "asc" }),
+    [now, upcomingEnd, fromDateFacet],
+  );
   const pastBounds = useMemo<AgendaListBounds>(() => ({ to: now, order: "desc", recurrency: false }), [now]);
   const upcomingFetch = useAgendaList({ type: typeParam, name: nameParam, baseParams: effectiveBaseParams, bounds: upcomingBounds, enabled: hydrated && needsEventList && wantsUpcoming });
   const pastFetch = useAgendaList({ type: typeParam, name: nameParam, baseParams: effectiveBaseParams, bounds: pastBounds, enabled: hydrated && needsEventList && wantsPast });
@@ -264,6 +303,7 @@ export function Agenda({ props }: { props: AgendaSectionProps }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const hasFilters = showType || showTags;
   const activeFilterCount = (type ? 1 : 0) + selectedTags.length;
+  const resetFilters = () => { setType(""); setSelectedTags([]); };
   const TYPE_ALL = "__all__"; // Radix Select interdit value="" → sentinelle « Tous ».
 
   const renderTypeSelect = () => (
@@ -369,7 +409,17 @@ export function Agenda({ props }: { props: AgendaSectionProps }) {
               vue — masqué tant que le costum n'est pas résolu (`canExport`), plutôt que désactivé :
               un bouton qui ne marchera jamais avant l'hydratation serait trompeur. */}
           {showPdfExport && canExport && (
-            <Button variant="outline" size="sm" onClick={exportPdf} disabled={isExporting}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void exportPdf({
+                fields: activeExportFilters,
+                nestedFields: activeExportNestedFilters,
+                startDate: fromDateFacet || undefined,
+                labels: activeExportLabels,
+              })}
+              disabled={isExporting}
+            >
               {isExporting ? (
                 <Loader2 className="h-4 w-4 animate-spin sm:mr-1" />
               ) : (
@@ -409,7 +459,7 @@ export function Agenda({ props }: { props: AgendaSectionProps }) {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => { setType(""); setSelectedTags([]); }}
+                    onClick={resetFilters}
                     className="h-9 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
                   >
                     <RotateCcw className="h-3 w-3" /> {t("filters.reset")}
@@ -455,7 +505,7 @@ export function Agenda({ props }: { props: AgendaSectionProps }) {
                     </div>
                     <SheetFooter className="flex-row gap-2 border-t border-border">
                       {activeFilterCount > 0 && (
-                        <Button variant="ghost" className="flex-1" onClick={() => { setType(""); setSelectedTags([]); }}>
+                        <Button variant="ghost" className="flex-1" onClick={resetFilters}>
                           {t("filters.reset")}
                         </Button>
                       )}

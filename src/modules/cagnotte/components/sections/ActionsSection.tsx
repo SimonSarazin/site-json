@@ -12,6 +12,7 @@ import {
   useDeleteMilestone,
   useRestoreMilestone,
   useCandidateAction,
+  useLeaveAction,
   useMarkActionDone,
   useDeleteAction,
 } from '@/modules/cagnotte/actions/mutations';
@@ -27,8 +28,8 @@ import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { MilestoneEditDialog } from './parts/MilestoneEditDialog';
-import { ActionEditDialog } from './parts/ActionEditDialog';
-import { ActionCreateDialog } from './parts/ActionCreateDialog';
+import { ActionEditorDialog } from '@/modules/cagnotte/components/editors';
+import { useActionClosingGuard, useActionEditorFields } from '@/modules/cagnotte/hooks/useActionEditorFields';
 import { MilestoneCard } from './parts/MilestoneCard';
 import { ClosedMilestonesSection } from './parts/ClosedMilestonesSection';
 import { getSelectedProjectIdByProfileSlug } from '@/lib/fundingProjectUtils';
@@ -73,14 +74,9 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
   const selectedProjectId = getSelectedProjectIdByProfileSlug(fundingData?.projects || []) || fundingData?.selectedProject?.id || '';
 
   const { apiClient, api, entity } = useCocolight();
-  // Création d'action : seuls subsistent l'open/close + l'identifiant du milestone ciblé.
-  // Le form (name, credits, status, tags, contributors, dates) vit maintenant dans
-  // `ActionCreateDialog` via `useForm<ActionCreateFormData>` + zodResolver.
+  // Modale d'action : jalon de départ en création, action ciblée en édition.
   const [isCreateActionOpen, setIsCreateActionOpen] = useState(false);
   const [selectedMilestoneId, setSelectedMilestoneId] = useState<string>('');
-  // Édition d'action : seuls subsistent l'open/close + le contexte de l'action ciblée.
-  // Le form (name, credits, status, tags, contributors, dates) vit dans `ActionEditDialog`
-  // via `useForm<ActionEditFormData>` + zodResolver + `calculateActionDiff`.
   const [isEditActionOpen, setIsEditActionOpen] = useState(false);
   const [editingAction, setEditingAction] = useState<EditActionContext | null>(null);
   const [isEditMilestoneOpen, setIsEditMilestoneOpen] = useState(false);
@@ -89,6 +85,7 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
     initialValues: import('@/modules/cagnotte/schemaForm').MilestoneEditFormData;
   } | null>(null);
   const [candidateActionId, setCandidateActionId] = useState<string>('');
+  const [leaveActionId, setLeaveActionId] = useState<string>('');
   const [doneActionId, setDoneActionId] = useState<string>('');
   const [deletingActionId, setDeletingActionId] = useState<string>('');
   const [pendingDeleteAction, setPendingDeleteAction] = useState<PendingDeleteActionContext | null>(null);
@@ -106,10 +103,8 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
   // DU PROFIL (le projet visité), pas l'entité globale Cocolight (l'orga du site).
   const profileCtx = useOptionalProfileEntity();
   const permissionEntity = profileCtx?.entity ?? entity;
-  // Project Entity pour le picker de contributeurs (`SelectMember`) dans les dialogs
-  // d'action. Sur une page profil project, c'est directement l'entité du profil.
-  // Sinon `null` → le picker est désactivé (cas marginal, cagnotte est toujours
-  // dans un tab profil project).
+  // Entité Project des mutations de la liste (candidater, terminer, supprimer) : celle du
+  // profil sur une page projet, sinon `null`.
   const projectEntity: Project | null =
     profileCtx?.entity && isProject(profileCtx.entity) ? profileCtx.entity : null;
   const cagnottePerms = useCagnottePermissions(permissionEntity, {
@@ -117,6 +112,8 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
     resourceId: String(fundingData?.selectedProject?.id || id || '').trim(),
   });
   const cagnotteCtx = useCagnotteContext();
+  const actionFields = useActionEditorFields();
+  const actionClosingGuard = useActionClosingGuard();
   const isConnected = cagnottePerms.isConnected;
   const currentUserId = cagnottePerms.currentUserId;
   // `currentUserName` n'est plus nécessaire depuis la migration `useCandidateAction` vers
@@ -151,6 +148,7 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
   const closeMilestoneMutation = useCloseMilestone(milestoneCtx);
   const restoreMilestoneMutation = useRestoreMilestone(milestoneCtx);
   const candidateActionMutation = useCandidateAction(actionCtx);
+  const leaveActionMutation = useLeaveAction(actionCtx);
   const markActionDoneMutation = useMarkActionDone(actionCtx);
   const deleteActionMutation = useDeleteAction(actionCtx);
 
@@ -260,14 +258,10 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
     return () => window.clearTimeout(timer);
   }, [expandedActiveMilestoneIds, expandedDoneMilestoneIds, pendingScrollTarget, data.milestones]);
 
-  const selectedMilestone = data.milestones.find((milestone) => milestone.id === selectedMilestoneId);
-
   const openCreateActionModal = (milestoneId: string) => {
     if (!requireConnected('openCreateAction')) return;
 
-    // Le form (name, credits, status, tags, contributors, dates) est reset par
-    // `ActionCreateDialog` via son `useEffect` à l'ouverture. Le parent ne pousse
-    // que le `milestoneId` cible et l'état `open`.
+    // La modale part de ce jalon ; elle gère seule son formulaire.
     setSelectedMilestoneId(milestoneId);
     setIsCreateActionOpen(true);
   };
@@ -353,16 +347,18 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
     );
   };
 
-  const handleCandidateAction = (milestoneId: string, action: ProjectAction) => {
-    if (!requireConnected('candidate')) return;
-
+  /**
+   * Identifiant de l'action sur laquelle l'utilisateur courant candidate ou se retire,
+   * vide (toast affiché) quand le client API, l'utilisateur ou l'action manquent.
+   */
+  const resolveSelfActionId = (milestoneId: string, action: ProjectAction): string => {
     if (!apiClient) {
       showErrorToast(
         new Error(String(t('ActionsSection.toasts.apiClientUnavailable.descriptionContributors'))),
         'ActionsSection.toasts.apiClientUnavailable.title',
         t,
       );
-      return;
+      return '';
     }
 
     if (!currentUserId) {
@@ -371,7 +367,7 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
         'ActionsSection.toasts.userNotFound.title',
         t,
       );
-      return;
+      return '';
     }
 
     const actionId = resolveActionEntityId({
@@ -387,8 +383,16 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
         'ActionsSection.toasts.actionNotFound.title',
         t,
       );
-      return;
+      return '';
     }
+
+    return actionId;
+  };
+
+  const handleCandidateAction = (milestoneId: string, action: ProjectAction) => {
+    if (!requireConnected('candidate')) return;
+    const actionId = resolveSelfActionId(milestoneId, action);
+    if (!actionId) return;
 
     const alreadyContributor = action.contributors.some((contributor) => contributor.id === currentUserId);
     if (alreadyContributor) return;
@@ -402,6 +406,28 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
         },
         onSettled: () => {
           setCandidateActionId('');
+        },
+      },
+    );
+  };
+
+  const handleLeaveAction = (milestoneId: string, action: ProjectAction) => {
+    if (!requireConnected('leave')) return;
+    const actionId = resolveSelfActionId(milestoneId, action);
+    if (!actionId) return;
+
+    const isContributor = action.contributors.some((contributor) => contributor.id === currentUserId);
+    if (!isContributor) return;
+
+    setLeaveActionId(actionId);
+    leaveActionMutation.mutate(
+      { actionId },
+      {
+        onSuccess: () => {
+          void refetchFundingEnvelope();
+        },
+        onSettled: () => {
+          setLeaveActionId('');
         },
       },
     );
@@ -499,11 +525,6 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
     setPendingDeleteAction(null);
   };
 
-  // Note : la logique de création d'action (endpoint + fallback HTTP + résolution ID + metadata)
-  // a été déplacée dans `useCreateAction` (src/modules/cagnotte/actions/mutations/action.ts).
-  // Le `ActionCreateDialog` autonome consomme directement cette mutation et notifie le parent
-  // via `onSuccess({ actionId, status })` pour le scroll target.
-
   const openEditActionModal = (milestoneId: string, action: ProjectAction) => {
     if (!requireConnected('editAction')) return;
 
@@ -524,15 +545,10 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
       return;
     }
 
-    // Le form (name, credits, status, tags, contributors, dates) est initialisé par
-    // `ActionEditDialog` via son `useMemo(defaultValues)` à chaque ouverture. Le parent
-    // ne pousse que le contexte de l'action ciblée.
+    // La modale relit l'action par son id.
     setEditingAction({ milestoneId, action, actionEntityId: resolvedActionId });
     setIsEditActionOpen(true);
   };
-
-  // Note : la logique d'édition d'action (validation + diff + mutation) a été déplacée
-  // dans `ActionEditDialog` autonome (RHF + zodResolver + `calculateActionDiff`).
 
   if (isLoading) {
     return (
@@ -616,27 +632,21 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
         }}
       />
 
-      <ActionCreateDialog
-        open={isCreateActionOpen}
+      {/* Création ou édition ; connexion vérifiée à l'ouverture. */}
+      <ActionEditorDialog
+        open={isCreateActionOpen || (isEditActionOpen && !!editingAction)}
         onOpenChange={(nextOpen) => {
-          if (nextOpen && !isConnected) {
-            showErrorToast(
-              new Error(String(t('ActionsSection.toasts.loginRequired.openCreateAction'))),
-              'ActionsSection.toasts.loginRequired.title',
-              t,
-            );
-            return;
-          }
-          setIsCreateActionOpen(nextOpen);
+          if (nextOpen) return;
+          setIsCreateActionOpen(false);
+          setIsEditActionOpen(false);
         }}
-        actionCtx={actionCtx}
-        milestoneId={selectedMilestoneId}
-        milestoneTitle={selectedMilestone?.title ?? ''}
-        projectEntity={projectEntity}
-        onSuccess={({ actionId, status }) => {
-          // Le dialog ferme tout seul + le toast est géré par la factory `useCreateAction`.
-          // Le parent ne reste responsable que du scroll target (positionne le highlight
-          // sur la nouvelle action une fois le DOM updaté par le refetch).
+        projectId={resolvedProjectId}
+        actionId={isEditActionOpen ? (editingAction?.actionEntityId ?? null) : null}
+        defaultMilestoneId={selectedMilestoneId}
+        features={actionFields}
+        closingGuard={actionClosingGuard}
+        onCreated={({ actionId, status }) => {
+          // Cible de défilement : la nouvelle action, une fois la liste relue.
           if (actionId) {
             setPendingScrollTarget({
               type: 'action',
@@ -647,29 +657,6 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
           }
         }}
       />
-
-      {editingAction ? (
-        <ActionEditDialog
-          open={isEditActionOpen}
-          onOpenChange={(nextOpen) => {
-            if (nextOpen && !isConnected) {
-              showErrorToast(
-                new Error(String(t('ActionsSection.toasts.loginRequired.editAction'))),
-                'ActionsSection.toasts.loginRequired.title',
-                t,
-              );
-              return;
-            }
-            setIsEditActionOpen(nextOpen);
-          }}
-          actionCtx={actionCtx}
-          editingAction={editingAction}
-          milestoneTitle={
-            data.milestones.find((milestone) => milestone.id === editingAction.milestoneId)?.title || ''
-          }
-          projectEntity={projectEntity}
-        />
-      ) : null}
 
       {milestoneEditTarget ? (
         <MilestoneEditDialog
@@ -693,6 +680,7 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
           fmtDate={fmtDate}
           loadingIds={{
             candidateActionId,
+            leaveActionId,
             doneActionId,
             deletingActionId,
             deletingMilestoneId,
@@ -711,6 +699,7 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
           onCloseMilestone={(m) => void handleCloseMilestone(m)}
           onDeleteMilestone={(m) => setPendingDeleteMilestone(m)}
           onCandidateAction={handleCandidateAction}
+          onLeaveAction={handleLeaveAction}
           onMarkActionDone={handleMarkActionDone}
           onEditAction={openEditActionModal}
           onDeleteAction={(milestoneId, action) =>

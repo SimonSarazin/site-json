@@ -4,31 +4,39 @@ import { buildAacFormMeta } from "./formMeta";
 import { resolveAacCardFields } from "./resolveAacCardFields";
 import { EMPTY_AAC_CARD_FIELDS, type AacCardFields } from "./resolveAacCardFields";
 
-/** Champs résolus sur un formulaire aux clés EXOTIQUES (rien en dur). */
-const FIELDS: AacCardFields = resolveAacCardFields(
-  buildAacFormMeta("f1", {
-    subForms: ["etapeA", "etapeB"],
-    inputs: {
-      etapeA: {
-        inputs: {
-          q_titre: { type: "text", label: "Nom", position: 1 },
-          q_desc: { type: "textarea", label: "Résumé", position: 2 },
-          q_theme: { type: "tpls.forms.cplx.checkboxNew", label: "Thèmes", position: 3 },
-          q_matu: { type: "tpls.forms.cplx.radioNew", label: "Maturité", position: 4 },
-          depense: { type: "tpls.forms.ocecoform.newDepenseList", label: "Budget", position: 5 },
-        },
+/** Un formulaire aux clés EXOTIQUES (rien en dur). */
+const FORM_META = buildAacFormMeta("f1", {
+  subForms: ["etapeA", "etapeB"],
+  inputs: {
+    etapeA: {
+      inputs: {
+        q_titre: { type: "text", label: "Nom", position: 1 },
+        q_desc: { type: "textarea", label: "Résumé", position: 2 },
+        q_theme: { type: "tpls.forms.cplx.checkboxNew", label: "Thèmes", position: 3 },
+        q_matu: { type: "tpls.forms.cplx.radioNew", label: "Maturité", position: 4 },
+        depense: { type: "tpls.forms.ocecoform.newDepenseList", label: "Budget", position: 5 },
       },
-      etapeB: { inputs: { choose: { type: "tpls.forms.aap.selection", label: "Sél." } } },
     },
-    params: { checkboxNewq_theme: { list: ["A", "B"] }, radioNewq_matu: { list: ["Idée"] } },
-  }),
-  {
-    depenseStepKey: "etapeA",
-    evalStepKey: "etapeB",
-    financementStepKey: null,
-    suiviStepKey: null,
-  }
-).fields;
+    etapeB: { inputs: { choose: { type: "tpls.forms.aap.selection", label: "Sél." } } },
+  },
+  params: { checkboxNewq_theme: { list: ["A", "B"] }, radioNewq_matu: { list: ["Idée"] } },
+});
+
+const ROLES = {
+  depenseStepKey: "etapeA",
+  evalStepKey: "etapeB",
+  financementStepKey: null,
+  evalStepKeyFound: null,
+  suiviStepKey: null,
+};
+
+/** Un AAC : sa config déclare l'étape de sélection, qui ne se devine jamais. */
+const FIELDS: AacCardFields = resolveAacCardFields(FORM_META, ROLES, {
+  choose: "answers.etapeB.choose",
+}).fields;
+
+/** Le même formulaire vu comme un AAP : aucune sélection déclarée. */
+const FIELDS_AAP: AacCardFields = resolveAacCardFields(FORM_META, ROLES).fields;
 
 const parse = (raw: unknown, opts: Partial<Parameters<typeof parseAacAnswer>[1]> = {}) =>
   parseAacAnswer(raw, { fields: FIELDS, ...opts });
@@ -513,6 +521,23 @@ describe("parseAacAnswer — compteurs et badge", () => {
     expect(
       parse({ ...base, answers: { etapeB: { choose: {} } } }).isSelected
     ).toBeNull();
+    // Un AAP (pas de `choose` en config, champs passés par le VRAI résolveur) ⇒
+    // indécidé, même avec un contexte et une valeur en base : la proposition
+    // n'est ni « en attente » ni « sélectionnée ».
+    expect(
+      parseAacAnswer(
+        { ...base, answers: { etapeB: { choose: { ctx1: { value: "selected" } } } } },
+        { fields: FIELDS_AAP, contextId: "ctx1" }
+      ).isSelected
+    ).toBeNull();
+  });
+
+  it("commun privé : lu sur preferences.private", () => {
+    const base = { _id: { $id: "a1" } };
+    expect(parse({ ...base, preferences: { private: true } }).isPrivate).toBe(true);
+    expect(parse({ ...base, preferences: { private: "true" } }).isPrivate).toBe(true);
+    expect(parse({ ...base, preferences: {} }).isPrivate).toBe(false);
+    expect(parse(base).isPrivate).toBe(false);
   });
 });
 
@@ -570,6 +595,12 @@ describe("parseAacAnswer — image et identifiant", () => {
   it("image absente ⇒ null (l'UI met SON placeholder)", () => {
     expect(parse({ _id: { $id: "a" } }).imageUrl).toBeNull();
     expect(parse({ _id: { $id: "a" }, image: "  " }).imageUrl).toBeNull();
+  });
+
+  it("vignette générique du backend ⇒ null", () => {
+    expect(
+      parse({ _id: { $id: "a" }, image: "/assets/e4c6cc5a/images/thumbnail-default.jpg" }).imageUrl
+    ).toBeNull();
   });
 
   it("sans vignette backend, le visuel vient de la question `image` RÉSOLUE", () => {
@@ -693,5 +724,114 @@ describe("parseAacAnswer — horodatages", () => {
       expect(card.createdAt).toBe(0);
       expect(Number.isFinite(card.createdAt)).toBe(true);
     }
+  });
+});
+
+describe("parseAacAnswer — adresse", () => {
+  /** Les champs du même form, PLUS le rôle `adresse` pointé par la config. */
+  const withAddress = resolveAacCardFields(
+    buildAacFormMeta("f1", {
+      subForms: ["etapeA"],
+      inputs: {
+        etapeA: {
+          inputs: {
+            q_titre: { type: "text", label: "Nom", position: 1 },
+            q_adr: { type: "tpls.forms.cplx.address", label: "Adresse", position: 2 },
+          },
+        },
+      },
+      params: {},
+    }),
+    { depenseStepKey: "etapeA", evalStepKey: null, evalStepKeyFound: null, financementStepKey: null, suiviStepKey: null },
+    { adresse: "answers.etapeA.q_adr" }
+  ).fields;
+
+  const withAddressOf = (value: unknown) =>
+    parseAacAnswer(
+      { _id: { $id: "a1" }, answers: { etapeA: { q_titre: "Un commun", q_adr: value } } },
+      { fields: withAddress }
+    );
+
+  it("lit la valeur composite du champ adresse et n'en garde que ce que l'UI consomme", () => {
+    const card = withAddressOf({
+      formLocality: [
+        {
+          address: {
+            addressCountry: "RE",
+            addressLocality: "Saint-Denis",
+            postalCode: "97400",
+            streetAddress: "12 rue Juliette Dodu",
+            localityId: "c1",
+          },
+          geo: { "@type": "GeoCoordinates", latitude: "-20.88", longitude: "55.45" },
+          geoPosition: { type: "Point", coordinates: [55.45, -20.88] },
+          center: true,
+        },
+      ],
+    });
+
+    expect(card.address).toEqual({
+      locality: "Saint-Denis",
+      postalCode: "97400",
+      streetAddress: "12 rue Juliette Dodu",
+      country: "RE",
+      localityId: "c1",
+      label: "12 rue Juliette Dodu, 97400, Saint-Denis",
+    });
+  });
+
+  it("champ vide ou réponse sans adresse ⇒ `null`, jamais un objet à blanc", () => {
+    expect(withAddressOf(undefined)?.address).toBeNull();
+    expect(withAddressOf({}).address).toBeNull();
+  });
+
+  // Aucun repli backend possible : `parsePropositionData` ne pré-calcule pas
+  // d'adresse. Sans le rôle, la carte n'en a donc pas — et le filtre se masque.
+  it("rôle NON configuré : `null`, même si la réponse porte une adresse", () => {
+    const card = parse({
+      _id: { $id: "a1" },
+      answers: { aapStep1: { q_adr: { formLocality: [{ address: { addressLocality: "Le Port" } }] } } },
+    });
+
+    expect(card.address).toBeNull();
+  });
+});
+
+describe("parseAacAnswer — projet lié", () => {
+  const PROJECT_ID = "67589593a8a1d73bd8299e87";
+  const linked = {
+    _id: { $id: "6a586e832ba6c41088255f33" },
+    project: { id: PROJECT_ID, startDate: { sec: 1784180355, usec: 696000 } },
+  };
+  /** Le bloc annexe tel que `directoryproposal` le renvoie : indexé par id, brut. */
+  const PROJECTS = {
+    [PROJECT_ID]: { _id: { $id: PROJECT_ID }, name: "SPORTS PEI", slug: "sportsPei" },
+  };
+
+  it("sans `project.id`, pas de projet — y compris un `project` réduit à sa date", () => {
+    expect(parse({ _id: { $id: "a1" } }).project).toBeNull();
+    expect(parse({ _id: { $id: "a1" }, project: { startDate: "3/9/2022" } }).project).toBeNull();
+  });
+
+  it("le bloc `projects` nomme le projet lié", () => {
+    expect(parse(linked, { projects: PROJECTS }).project).toEqual({
+      id: PROJECT_ID,
+      name: "SPORTS PEI",
+      slug: "sportsPei",
+    });
+  });
+
+  it("projet absent du bloc (supprimé), bloc vide `[]` ou absent : lié mais non résolu", () => {
+    const unresolved = { id: PROJECT_ID, name: null, slug: null };
+
+    expect(parse(linked, { projects: { autre: { name: "Autre", slug: "autre" } } }).project).toEqual(unresolved);
+    expect(parse(linked, { projects: [] }).project).toEqual(unresolved);
+    expect(parse(linked).project).toEqual(unresolved);
+  });
+
+  it("`project.id` en `{ $id }` reste lisible", () => {
+    const card = parse({ _id: { $id: "a1" }, project: { id: { $id: PROJECT_ID } } }, { projects: PROJECTS });
+
+    expect(card.project?.slug).toBe("sportsPei");
   });
 });

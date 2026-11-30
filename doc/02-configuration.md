@@ -49,6 +49,7 @@ La configuration de SiteForge se fait principalement via :
 | `SITE_CSS_PATH` | Chemin vers un fichier CSS personnalisé (build-time). Prioritaire sur le lookup `sites.json`. | — |
 | `IMAGE_OPTIMIZER_ALLOWED_DOMAINS` | Domaines distants autorisés pour l'optimisation d'images, séparés par des virgules. | `localhost,127.0.0.1` + hostname de `VITE_BASE_URL_BACKEND` |
 | `PUBLIC_BASE_URL` | Repli du domaine public de `robots.txt` et `sitemap.xml`, après `VITE_SITE_PUBLIC_URL` et `SITE_PUBLIC_URL`. Sans aucune des trois : l'hôte de la requête. | — |
+| `VITE_ROCKETCHAT_URL` | URL du chat de la plateforme (instance Rocket.Chat séparée, `getRocketChatUrl()`) — lien « Chat » du menu avatar, admins uniquement. | `https://chat.communecter.org` |
 
 > **En production**, au moins `SITE_CONFIG_JSON` **ou** `SITE_CONFIG_PATH` doit être défini — sinon le serveur arrête le démarrage avec une erreur explicite.
 
@@ -67,12 +68,13 @@ La configuration de SiteForge se fait principalement via :
 | `VITE_COSTUM_FORCE_LIVE` | `getCostumForceLive()` — défaut `false` | oui |
 | `VITE_MON_API_KEY` | `getMonApiKey()` — défaut `"default-api-key"` | **non** |
 | `VITE_MON_DOMAIN` | `getMonDomain()` — défaut `"default-domain.com"` | **non** |
+| `VITE_ROCKETCHAT_URL` | `getRocketChatUrl()` — défaut `"https://chat.communecter.org"`, même instance sur tout le parc | oui |
 
 > **Note** : `VITE_MON_API_KEY` et `VITE_MON_DOMAIN` ne sont pas injectées — elles n'ont d'ailleurs aucun consommateur dans `src/`. Elles ne sont lisibles que depuis `import.meta.env` (build) ou `process.env` (SSR).
 
 > **Ajouter une variable destinée au navigateur** : la déclarer dans `RuntimeEnv` **et** l'ajouter à l'objet `window.__ENV__` de `server/prod-server.js` **et** à sa condition d'émission, **et** à `server/dev-server.js`. Omettre l'injection donne une variable visible du SSR (`process.env`) mais pas du client — asymétrie qu'aucun typage ne signale, et que le dev masque puisque `import.meta.env` y prend le relais. `tests/preflight/runtime-env.test.ts` verrouille les quatre maillons. Pour qu'elle soit en plus posable par site, l'ajouter à `CONSTANTES` ou `SECRETES` de `scripts/lib/deploy-config.ts` : le champ `env` de `sites.json` n'est consulté que pour les clés de ces deux listes.
 
-> **`VITE_COSTUM_FORCE_LIVE`** : drapeau de dépannage. À `"true"`, la lib ignore ses schémas costum bundlés et ne résout que par `getcostumjson` — utile quand l'artefact publié devient plus vieux que la base et masque des champs réels. Coûteux : plus de démarrage à froid, contexte costum nu tant que le préchargement n'a pas répondu. Se pose par site via le champ `env` de `sites.json`, sans reconstruire l'image.
+> **`VITE_COSTUM_FORCE_LIVE`** : drapeau de dépannage. À `"true"`, la lib ignore ses schémas costum bundlés et ne résout que par `getcostumjson` — utile quand l'artefact publié devient plus vieux que la base et masque des champs réels. Coûteux : plus de démarrage à froid, contexte costum nu tant que le préchargement n'a pas répondu — et `get()` ne précharge que le costum de la PROVENANCE d'une fiche (`source.key`). À l'édition par un formulaire costum, `pinSchemaCostumScope` charge donc le costum du FORMULAIRE (`loadCostumScope`), cf. [08 — `schemaCostumSlug`](08-module-profil.md). Se pose par site via le champ `env` de `sites.json`, sans reconstruire l'image.
 
 La fonction utilitaire `readEnv` centralise la lecture avec priorité `window.__ENV__` > `process.env` > `import.meta.env` :
 
@@ -199,9 +201,23 @@ Tous les fichiers doivent être conformes au `SiteConfigSchema` défini dans `sr
 
 > Sur `HeaderStandard`, un logo `"lg"` (48 px) suppose `header.height: "md"` ou `"lg"` (la barre `"sm"` fait 48 px).
 
+#### Taille du texte de nav du header `stacked` (`header.navFontSize`)
+
+`header.navFontSize` (enum `"sm"` | `"md"` | `"lg"`, optionnel, défaut `"lg"` = taille historique)
+réduit le texte de la nav de premier niveau du header `type: "stacked"` — ignorée par les autres
+variantes. Sert à faire rentrer une barre pleine (budget de largeur à un breakpoint donné) **sans
+raccourcir les libellés de nav** : la taille se règle en config, pas le contenu. Classes posées dans
+`src/components/layout/header/HeaderStacked.tsx` (`NAV_FONT_SIZE`) :
+
+| Valeur | Bandeau déplié | Barre collée (`stuck`) |
+| ------ | -------------- | ----------------------- |
+| `lg` (défaut) | `text-2xl` | `text-xl` |
+| `md` | `text-xl` | `text-lg` |
+| `sm` | `text-lg` | `text-base` |
+
 #### Utilitaires du header (`header.utilities`)
 
-Le bloc `header.utilities` active des widgets dans la barre (tous des booléens `default false` sauf `themeSwitch`/`langSwitch` à `true`) : `themeSwitch`, `langSwitch`, `search`, `auth`, `cart`, `notifications` et **`piggyBank`** (bouton cagnotte). Voir le schéma `src/types/site-schema.ts` (`Header.utilities`) et le bloc optionnel `header.piggyBank` (`amount`, `icon`, `path`).
+Le bloc `header.utilities` active des widgets dans la barre (tous des booléens `default false` sauf `themeSwitch`/`langSwitch` à `true`) : `themeSwitch`, `langSwitch`, `search`, `auth`, `cart`, `notifications`, **`piggyBank`** (bouton cagnotte) et **`pledge`** (promesses à régler et paiements ; headers `standard`, `transparent-scroll` et `mega-menu`). Voir le schéma `src/types/site-schema.ts` (`Header.utilities`) et le bloc optionnel `header.piggyBank` (`amount`, `icon`, `path`).
 
 #### Pages d'authentification
 

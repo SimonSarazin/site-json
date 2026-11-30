@@ -442,8 +442,8 @@ export const routes: ModuleRouteFactory = (queryClient?: QueryClient, config?: S
       return await queryClient.ensureQueryData({
         queryKey: ["element-about", slug],
         queryFn: async () => {
-          const { organization } = await initApi({ baseURL: getBaseUrl() });
-          return organization.entityBySlug(slug);
+          const { entity } = await ensureInitApi(queryClient); // init partagée de la requête (cocolightInitQuery)
+          return entity.entityBySlug(slug);
         }
       });
     }
@@ -868,7 +868,7 @@ Exporte une seule fonction `render(req, res, cfg, onHead, closingTags)`. Appelé
 3. `buildRoutes(cfg, queryClient)` — construit l'arbre de routes React Router avec loaders SSR
 4. `handler.query(new Request(absUrl))` — exécute les loaders pour la requête courante
 5. Redirection : si le loader retourne une `Response`, la requête HTTP est redirigée immédiatement
-6. `queryClient.ensureQueryData({ queryKey: ["cocolight-init"] })` — init de l'API Cocolight avant le rendu
+6. `ensureInitApi(queryClient)` — init de l'API Cocolight avant le rendu, sous l'entrée `["cocolight-init"]` partagée avec les loaders de l'étape 4 (s'ils l'ont déjà créée, elle est retrouvée : une seule init par requête)
 7. Stockage des données sérialisables dans `cocolight-data` (exclut les instances de classe non-sérialisables)
 8. `dehydrate(queryClient)` — exporte l'état React Query (sans `cocolight-init`)
 9. `preloadAll()` — précharge tous les lazy chunks (vite-preload) pour le rendu SSR
@@ -937,8 +937,8 @@ ErrorBoundary (fallback générique)
               I18nBridge            (sync i18next avec locale courante)
                 SiteTheme           (applique les variables CSS de thème)
                 GoogleFontsLoader   (injecte les fonts Google en <link>)
-                CommandPaletteProvider
-                  AuthModalProvider   (contexte modal auth global — module auth)
+                AuthModalProvider   (contexte modal auth global — module auth)
+                  CommandPaletteProvider (rend aussi la palette, à côté des enfants)
                     <Outlet />          (routes enfants = pages)
                     IntegrationsLoader  (GA4, Intercom, scripts custom)
                     Toaster             (sonner)
@@ -946,13 +946,13 @@ ErrorBoundary (fallback générique)
                     AdminPanel          (lazy, DEV uniquement)
                     FloatingQRCode      (lazy, conditionnel config.floatingQRCode.enabled)
                     FloatingActionButton (lazy, conditionnel config.floatingActionButton.enabled)
-                  </AuthModalProvider>
-                </CommandPaletteProvider>
+                  </CommandPaletteProvider>
+                </AuthModalProvider>
 ```
 
 **Composants optionnels** : `FloatingQRCode`, `FloatingActionButton`, `DiscourseGlobalModal` et `AdminPanel` sont tous chargés via `lazy()` de vite-preload. `AdminPanel` est défini à `null` en production (`import.meta.env.DEV ? lazy(...) : null`), donc exclu du bundle prod.
 
-**`AuthModalProvider`** (`src/modules/auth/context/AuthModalProvider.tsx`) — centralise le déclenchement du modal d'authentification. Enveloppé par `CommandPaletteProvider` et enveloppe lui-même l'`<Outlet />` et tous les composants globaux, ce qui permet à n'importe quel composant de l'arbre (y compris les headers) d'ouvrir le modal sans gérer d'état local. Voir [doc/23-module-auth.md](23-module-auth.md) pour les détails.
+**`AuthModalProvider`** (`src/modules/auth/context/AuthModalProvider.tsx`) — centralise le déclenchement du modal d'authentification. Il enveloppe `CommandPaletteProvider`, l'`<Outlet />` et tous les composants globaux, ce qui permet à n'importe quel composant de l'arbre (y compris les headers, et les fiches que la palette affiche) d'ouvrir le modal sans gérer d'état local. Sous la palette, une fiche qui appelle `useAuthModal` lèverait son erreur. Voir [doc/23-module-auth.md](23-module-auth.md) pour les détails.
 
 ---
 
@@ -965,7 +965,7 @@ ErrorBoundary (fallback générique)
 | `LocalizationContext` | `LocalizationContext.tsx` | `useLocalization()` | Locale courante, setLocale, t(LocalizedString) |
 | `PageContext` | `PageContext.tsx` | `usePage()` | Page courante (type `Page`) dans SiteRenderer |
 
-**`CocolightProvider`** — initialise l'API via `useCocolightInit()` (Suspense), écoute les events SDK `userLoggedIn` / `sessionReset` pour mettre à jour l'état. Expose `refreshMe()` pour forcer un re-fetch du user. État memoïsé pour éviter les re-renders inutiles.
+**`CocolightProvider`** — initialise l'API via `useCocolightInit()` (Suspense), écoute les events SDK `userLoggedIn` / `sessionReset` pour mettre à jour l'état, et l'événement `storage` (connexion faite dans un autre onglet — retour SSO hors popup, cf. doc/23). Expose `refreshMe()` pour forcer un re-fetch du user. État memoïsé pour éviter les re-renders inutiles.
 
 **`SiteProvider`** — écoute l'event custom `site-config-update` (émis par entry-client.tsx sur reception HMR) pour mettre à jour la config JSON sans rechargement complet.
 
@@ -1147,7 +1147,7 @@ Wrapper typé autour du SDK `@communecter/cocolight-api-client`.
 
 | Composant | Fichier | Rôle |
 |---|---|---|
-| `IntegrationsLoader` | `IntegrationsLoader.tsx` | Injecte GA4 (gtag.js), Intercom, et scripts custom en `<head>` ou `<body>` selon config |
+| `IntegrationsLoader` | `IntegrationsLoader.tsx` | Mesure d'audience `integrations.analytics` (**Matomo** ou GA4, client seulement) : hôte public uniquement, consentement de la catégorie `analytics` (`src/lib/consent.ts`, `opt-out`/`opt-in`), une page vue par navigation client ; plus Intercom et scripts custom en `<head>` ou `<body>` |
 | `GoogleFontsLoader` | `GoogleFontsLoader.tsx` | Injecte les fonts de `config.theme.typography.fontFamily` via `<link rel="stylesheet">` (client-side, évite le double-injecteur SSR) |
 | `ErrorBoundary` | `ErrorBoundary.tsx` | Class component React, accepte `context` pour identifier la source. En dev affiche le message d'erreur ; en prod affiche le `fallback` |
 | `FloatingActionButton` | `FloatingActionButton.tsx` | Bouton flottant configurable (label, icon, position, modal) — utilise `useVisibility(condition)` pour l'affichage conditionnel, ouvre un `DynamicModal` du module profil |

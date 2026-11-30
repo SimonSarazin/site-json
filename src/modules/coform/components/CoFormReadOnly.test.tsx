@@ -70,3 +70,56 @@ describe("CoFormReadOnly — dynamicFields", () => {
     expect(container.querySelectorAll(".bg-muted\\/30")).toHaveLength(1);
   });
 });
+
+describe("CoFormReadOnly — timeSlots", () => {
+  const FORM_CRENEAUX = {
+    id: "form2",
+    _id: { _str: "form2" },
+    name: "Créneaux",
+    inputs: {
+      step1: {
+        inputs: { creneaux: { type: "tpls.forms.cplx.timeSlots", label: "Horaire de réservation", position: 0 } },
+      },
+    },
+  } as unknown as CoFormData;
+  const SLOT = { day: "Monday", startHour: "08", startMinute: "00", endHour: "10", endMinute: "00" };
+
+  it("affiche la période propre d'un créneau à côté de lui, et rien de plus sans période", () => {
+    const { container } = render(
+      <CoFormReadOnly
+        formData={FORM_CRENEAUX}
+        answerData={{
+          step1: { creneaux: [{ ...SLOT, periodStart: "2026-08-19", periodEnd: "2026-10-10" }, SLOT] },
+        } as unknown as AllStepsData}
+        hideBanner
+        hideMetadata
+      />,
+    );
+    const badges = [...container.querySelectorAll("dd span, dd div > *")].map((b) => b.textContent ?? "");
+    expect(badges.some((b) => b.includes("08:00 – 10:00 · coform.timeSlots.period"))).toBe(true);
+    expect(badges.filter((b) => b.includes("coform.timeSlots.period"))).toHaveLength(1);
+  });
+});
+
+/**
+ * L'emplacement d'une réponse vide (`emptyState`) : fourni par la page qui en décide
+ * (`CoFormAnswerPage`), il prend la place des étapes — le bandeau du formulaire reste, pour qu'on
+ * sache de quel formulaire la réponse est vide.
+ */
+describe("CoFormReadOnly — emplacement d'une réponse vide", () => {
+  it("remplace les étapes, garde le bandeau et l'auteur", () => {
+    const { container, getByRole, getByText } = render(
+      <CoFormReadOnly formData={FORM} answerData={{}} authorName="Une autrice" emptyState={<p data-testid="vide">vide</p>} />,
+    );
+    expect(container.querySelector("[data-testid=vide]")).not.toBeNull();
+    expect(container.textContent).not.toContain("Partenaires");
+    expect(container.querySelector("dl")).toBeNull();
+    expect(getByRole("heading", { level: 1 }).textContent).toBe("Test");
+    expect(getByText("Une autrice")).toBeTruthy();
+  });
+
+  it("absent, les étapes s'affichent comme toujours", () => {
+    const { container } = render(<CoFormReadOnly formData={FORM} answerData={{}} />);
+    expect(container.textContent).toContain("Partenaires");
+  });
+});

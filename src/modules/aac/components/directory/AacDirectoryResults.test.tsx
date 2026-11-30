@@ -35,6 +35,7 @@ function commun(id: string, title: string): CommunCard {
     hasTitle: true,
     description: "",
     tags: [],
+    keywords: [],
     maturity: null,
     imageUrl: null,
     funds: [],
@@ -45,7 +46,10 @@ function commun(id: string, title: string): CommunCard {
     usersCount: 0,
     interestCount: 0,
     isSelected: null,
+    isPrivate: false,
     usage: EMPTY_AAC_USAGE,
+    address: null,
+    project: null,
     createdAt: 0,
     updatedAt: 0,
   };

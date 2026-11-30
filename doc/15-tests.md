@@ -97,7 +97,6 @@ source .env.test && npm run test:e2e
 │   │   └── components/sections/parts/
 │   │       ├── MeeteemCard.test.tsx         # Composant card Meeteem
 │   │       ├── MeeteemFilters.test.tsx      # Composant filtres Meeteem
-│   │       ├── MeeteemMapPlaceholder.test.tsx # Placeholder carte Meeteem
 │   │       └── MeeteemViewToggle.test.tsx   # Toggle vue Meeteem
 │   ├── auth/hooks/__tests__/
 │   │   └── useSSOAuth.test.ts               # Hook SSO auth
@@ -576,13 +575,54 @@ D'autres tests CoForm couvrent : `formParser.test.ts` (parsing schéma de form),
 - `utils/cardFilters.test.ts` : filtres de cards
 - `components/sections/parts/MeeteemCard.test.tsx` : composant card
 - `components/sections/parts/MeeteemFilters.test.tsx` : composant filtres
-- `components/sections/parts/MeeteemMapPlaceholder.test.tsx` : placeholder carte
+- `utils/ampliUsersGeo.test.ts` : contributeurs → entités carto (id, Null Island, non localisés)
 - `components/sections/parts/MeeteemViewToggle.test.tsx` : toggle de vue
+- `components/sections/AmpliFeatures.test.tsx` : section « Proposez votre idée » (formulaire en ligne, compteurs)
+- `components/sections/parts/AmpliIdeaForm.test.tsx` : formulaire de proposition en ligne (accès, soumission, édition)
+- `components/sections/AmpliHeader.test.tsx` : les 3 CTA du hero et leurs ancres
+- `components/sections/parts/AmpliJoinButton.test.tsx` : demande d'adhésion (organisation ou projet)
+- `utils/scrollToSection.test.ts` : défilement + focus vers une section
+- `components/sections/parts/MeeteemAnswerModal.test.tsx` : détail d'une réponse, lecture seule et édition de sa réponse
+- `lib/costumAmpli.test.ts` : lecture de `costum.ampli` (fixtures réelles), forme historique, filtres de la liste
+- `lib/answersQuery.test.ts` : filtres et champs partagés par la page et les compteurs
+- `hooks/useAmplis.test.tsx` : aiguillage costum / tableau / désactivé
+- `routes.test.tsx` : gate des routes sur `config.ampli`
+- `pages/AmpliListPage.test.tsx` : page `/ampli` (cartes, compteurs, filtres, accès direct, gestion)
+- `pages/AmpliPage.test.tsx` : introuvable, non configuré, rendu normal
+- `hooks/useAmpliAdmin.test.tsx` : gate de gestion (admin du costum) + création/suppression via le SDK
+- `components/AmpliCreateDialog.test.tsx` : création d'un ampli (garde anti-collision de slug)
+- `components/AmpliDeleteButton.test.tsx` : suppression d'un ampli (confirmation obligatoire)
 
 #### Cagnotte (`src/modules/cagnotte/`)
 
 - `lib/actionDiffCalculator.test.ts` : calcul de diff entre états d'actions
 - `lib/actionIdResolvers.test.ts` : résolution d'IDs d'actions
+- `lib/actionStatus.test.ts` : statut visible d'une action (lecture legacy `getActionStatus`), tags d'état gardés quand on édite les tags
+- `lib/actionTasks.test.ts`, `lib/actionCandidatures.test.ts` : sous-tâches (lecture, progression, minutes) et état des candidatures
+- `hooks/useActionEditorFields.test.ts` : champs de la modale d'action (défaut, `cagnotteModuleConfig.actionFields`) et vocabulaire commun aux configs
+- `hooks/useProjectEntity.test.tsx` : cache de l'entité projet (un échec est relu au montage suivant, un succès est gardé)
+- `lib/actionEntityAdapter.test.ts` : entité `Action` du SDK → contexte d'édition (jalon absent ou introuvable, `max` legacy)
+- `lib/milestoneMutationHandlers.test.ts` : orchestration des paliers, dont `editProjectMilestone` (mode projet seul)
+- `actions/mutations/action.test.tsx` : ordre des écritures de `useEditAction` (temps passé ramené à 0 : effacé), création sans jalon, « Terminé » à la création clos par l'hôte en dernier (refus rendu, action gardée), `extraInvalidate`
+- `actions/mutations/milestone.test.tsx` : création des paliers, mode projet seul
+- `permissions/calculators/cagnotte.test.ts` : droits cagnotte (porteurs, création d'action dans un projet)
+- `schemaForm.test.ts` : schémas des formulaires (statuts visibles, dates ISO, crédits entiers)
+- `components/editors/ActionEditorDialog.test.tsx`, `MilestoneEditorDialog.test.tsx` : éditeurs autonomes (création puis fermeture, lecture seule, suppression, jalon lié ou projet seul, garde et clôture d'hôte transmises)
+- `components/sections/parts/Action{Create,Edit}Dialog.features.test.tsx` : sections selon la liste des champs et ce que la modale envoie (détacher le jalon, dates renvoyées au changement de statut, max vidé, temps passé dérivé, tags d'état, clôture d'hôte refusée à la création, « Action modifiée » après une sous-tâche ou une capture) ; fil de commentaires hors du formulaire (ses boutons n'enregistrent pas, Échap gardé par l'éditeur)
+- `components/sections/parts/actionFields/ActionSubtasksBlock.test.tsx`, `ActionCandidaturesBlock.test.tsx` : sous-tâches et candidatures enregistrées aussitôt (geste enregistré signalé à la modale)
+- `lib/imageCapture.test.ts` : formats des captures, réduction à 1920 px, réencodage au-delà de 1,5 Mo ou d'un gif, extension du nom, adresse lue contre le serveur, repli JPEG sur fond blanc
+- `hooks/useActionCaptures.test.tsx` : captures rendues avec une adresse absolue (chemin relatif du serveur)
+- `components/sections/parts/actionFields/ActionCapturesSection.test.tsx` : vignettes, lecture seule, retrait confirmé, collage dans la modale (pas dans le fil ni déjà pris en charge), formats refusés, dépôt mêlé signalé
+- `components/sections/parts/actionFields/ActionCommentsSection.test.tsx` : fil de l'action chargé en différé (`entity`, `scopeEntity` projet, `enabled`)
+- `lib/actionClosingGuard.test.ts` : garde de clôture (statut qui devient « À tester » ou « Terminé », exigences selon les champs affichés)
+- `components/editors/ActionEditorDialog.chargement.test.ts` : graphe des imports statiques de la modale, sans le module comment (le fil n'arrive que par l'import différé)
+
+#### Compact (`src/modules/compact/`)
+
+- `lib/compactActions.test.ts`, `lib/compactHeader.test.ts` : filtres, compteurs et en-tête du tableau de bord
+- `components/CompactDashboard.test.tsx` : modales d'action et de jalon — OFF sans `actionEditor`, ouverture au clic, champs de la config, « Nouvelle action » (jalon et personne filtrés proposés), « Terminer » refusé faute de temps qui ouvre la modale sur « Avancement », et édition des jalons du panneau selon les droits
+- `lib/actionEditor.test.ts` : personne filtrée proposée en contributeur de l'action créée (avec un username)
+- `components/CompactActionDialogs.test.tsx` : avatars en URL absolue, jalon et personne proposés à la création, garde et section visée, « Terminé » par `/costum/compact/done` (crédits, refus traduit)
 - `utils/actionDateHelpers.test.ts` : helpers sur les dates d'actions
 - `utils/dataTransform.test.ts` : transformation des données cagnotte
 - `utils/format.test.ts` : formatage montants et affichage
@@ -672,7 +712,8 @@ les entités homonymes d'autres sites.
 
 #### Facettes « par réponses » (`answer-facets.test.ts`)
 
-Les groupes `filtersByAnswers`/`filtersByPath` ont deux cibles possibles (`filterTarget`) et se
+Les groupes `filtersByAnswers`/`filtersByPath` ont trois cibles possibles (`filterTarget` : éléments
+liés, réponses, `parentId`) et se
 trompent **en silence** : une facette mal ciblée s'affiche normalement, avec ses options, et vide
 simplement la liste au clic (défaut mesuré sur `/creneaux` — filtrage par `_id` d'organisation sur
 une liste qui porte les réponses elles-mêmes). Deux règles statiques, sur toutes les configs de

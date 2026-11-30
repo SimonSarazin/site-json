@@ -17,8 +17,11 @@ export interface ResourceDetailProps {
   area?: { label: string; value: string } | null;
   /** Listes à pastilles (équipements, services…). */
   tags?: { label: string; values: string[] }[];
-  /** Textes libres saisis (markdown ou HTML), rendus via `ProseContent`. */
-  notes?: { label: string; value: string }[];
+  /**
+   * Textes libres saisis (markdown ou HTML), rendus via `ProseContent`. `plainText` : texte brut, sauts
+   * de ligne gardés tels quels — le rendu historique de l'annuaire, sans `detailSuffixes`.
+   */
+  notes?: { label: string; value: string; plainText?: boolean }[];
   /** Boutons en pied (réserver, contacter, voir le lieu…). */
   actions?: ReactNode;
 }
@@ -26,7 +29,7 @@ export interface ResourceDetailProps {
 /**
  * Détail d'une ressource de tiers-lieu (salle, poste de coworking, hébergement) — UNE présentation pour
  * la fiche du lieu (`ProfilTiersLieuxAbout`) et l'annuaire des ressources (`PreviewResourceDirectory`) :
- * photos + pastille de capacité, puis nom, tarifs, surface, listes, textes libres, actions. Purement
+ * photos + pastille de capacité, puis nom, tarifs, surface, textes libres, listes, actions. Purement
  * visuel : chaque appelant traduit et met en forme ses propres données.
  */
 export function ResourceDetail({
@@ -104,6 +107,21 @@ export function ResourceDetail({
           </p>
         )}
 
+        {/* Textes SAISIS par le gestionnaire du lieu — markdown ou HTML auto-détecté, puis sanitisé. */}
+        {notes.map((note) => (
+          <div key={note.label} className="space-y-1">
+            <p className="text-sm font-medium text-foreground">{note.label}</p>
+            {note.plainText ? (
+              <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{note.value}</p>
+            ) : (
+              <ProseContent
+                text={note.value}
+                className="text-sm text-muted-foreground prose prose-sm dark:prose-invert max-w-none"
+              />
+            )}
+          </div>
+        ))}
+
         {tags.map((group) => (
           <div key={group.label} className="space-y-1.5">
             <p className="text-sm font-medium text-foreground">{group.label}</p>
@@ -114,17 +132,6 @@ export function ResourceDetail({
                 </span>
               ))}
             </div>
-          </div>
-        ))}
-
-        {/* Textes SAISIS par le gestionnaire du lieu — markdown ou HTML auto-détecté, puis sanitisé. */}
-        {notes.map((note) => (
-          <div key={note.label} className="space-y-1">
-            <p className="text-sm font-medium text-foreground">{note.label}</p>
-            <ProseContent
-              text={note.value}
-              className="text-sm text-muted-foreground prose prose-sm dark:prose-invert max-w-none"
-            />
           </div>
         ))}
 

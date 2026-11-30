@@ -43,6 +43,8 @@ export default function AuthModal({
   // modal quand elle est fermée (`{open && …}`), donc ce state est réinitialisé
   // au remontage — pas besoin d'un effet de reset.
   const [mode, setMode] = useState<AuthMode>(initialMode);
+  /** E-mail saisi dans LoginForm, transmis à la récupération (toast « pas encore de mot de passe », lien « Mot de passe oublié ? »). */
+  const [recoverEmail, setRecoverEmail] = useState<string | undefined>(undefined);
 
   const close = () => onOpenChange(false);
   const handleSuccess = () => {
@@ -64,7 +66,7 @@ export default function AuthModal({
           onSuccess={handleSuccess}
           hideBackButton
           onSwitchToRegister={() => setMode("register")}
-          onSwitchToRecover={() => setMode("recover")}
+          onSwitchToRecover={(email) => { setRecoverEmail(email); setMode("recover"); }}
         />
       )}
 
@@ -73,7 +75,7 @@ export default function AuthModal({
       )}
 
       {mode === "recover" && (
-        <RecoverPasswordForm onSwitchToLogin={() => setMode("login")} />
+        <RecoverPasswordForm onSwitchToLogin={() => setMode("login")} initialEmail={recoverEmail} />
       )}
     </>
   );
@@ -84,6 +86,8 @@ export default function AuthModal({
         <SheetContent
           side="bottom"
           className="max-h-[90vh] gap-0 overflow-y-auto rounded-t-2xl border-border bg-card p-4"
+          // Pas de description : le formulaire se lit par ses champs.
+          aria-describedby={undefined}
         >
           <SheetTitle className="sr-only">{title}</SheetTitle>
           {content}
@@ -94,7 +98,7 @@ export default function AuthModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-card border-border">
+      <DialogContent className="sm:max-w-md bg-card border-border" aria-describedby={undefined}>
         <DialogTitle className="sr-only">{title}</DialogTitle>
         {content}
       </DialogContent>

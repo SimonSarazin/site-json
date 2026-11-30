@@ -55,7 +55,7 @@ L'idée est étonnamment peu coûteuse parce que **les quatre briques dures exis
 ### 1. Le schéma Zod est la source de vérité… et il est exportable en JSON Schema
 
 - `src/types/site-schema.ts` (~2 587 lignes) : `SiteConfig` racine, `Header`,
-  `Footer`, `Page`, et **80 sections** discriminées par
+  `Footer`, `Page`, et **81 sections** discriminées par
   `z.discriminatedUnion("type", […])` (`src/types/site-schema.ts:1701`).
 - **zod 4.1.13 fournit `z.toJSONSchema()` natif** (vérifié sur place : il
   fonctionne sur nos schémas). On peut donc produire, à la volée ou au build,
@@ -68,7 +68,7 @@ L'idée est étonnamment peu coûteuse parce que **les quatre briques dures exis
   le vrai schéma Zod côté serveur** (boucle d'erreurs, cf. plus bas).
 - Les schémas n'ont **aucun `.describe()`** aujourd'hui — mais les commentaires
   français du fichier et `src/components/admin/section-meta.ts` (métadonnées
-  des **80 sections** pour le panel) fournissent la matière sémantique à injecter
+  des **81 sections** pour le panel) fournissent la matière sémantique à injecter
   dans le prompt système.
 
 ### 2. Un AdminPanel existe, avec auto-formulaires Zod et persistance câblée
@@ -317,7 +317,7 @@ couleur en dur dans les sections — les tokens du thème.
 
 Deux catalogues à exposer à la skill :
 
-- **Sections** : `src/components/admin/section-meta.ts` — **80 sections** avec
+- **Sections** : `src/components/admin/section-meta.ts` — **81 sections** avec
   `label` + description française orientée intention (« Bannière principale
   avec titre, sous-titre et CTA »). C'est le menu de composition des pages ;
   `config-schema.ts section:<type>` donne ensuite la forme exacte des props.
@@ -330,12 +330,12 @@ Deux catalogues à exposer à la skill :
 | **search** | `searchPro`, `searchProStatic`, `filters`, `searchHeader`, `cardCountCT`, `thematics` | `baseParams` (`sourceKey[]`, `defaultTypes[]`, `locality`), `list` (card/detailsMode/preview) | entité + données indexées (sourceKey) |
 | **news** | `news` | `props.entitySlug`, `maxItems`, `showComments/Reactions` | entité avec fil d'actus |
 | **coform** | routes `/coform` + sections form | réf. de formulaire | CoForm défini côté Communecter |
-| **cagnotte** | `actions`, `finance`, `*-summary`, `cagnotte-layout` | `idProjet`, layouts | projet + moyens de paiement Stripe/HelloAsso configurés sur l'entité (`fundingEnvelope`) |
+| **cagnotte** | `actions`, `finance`, `*-summary`, `cagnotte-layout`, boutons du header | `idProjet`, layouts, `header.utilities.piggyBank` (tirelire) / `header.utilities.pledge` (« Mes promesses », membres connectés) | projet + moyens de paiement Stripe/HelloAsso configurés sur l'entité (`fundingEnvelope`) |
 | **profil** | `/profil/:slug` + `member`, profile-header/info | `config.profiles` (tabs, editModal, addConfig) | types d'entités du backend |
 | **auth** | `loginForm/registerForm/recoverPasswordForm` + `<AuthMenu>` | `config.auth` (variant, menu, SSO), `header.utilities.auth` | SSO/comptes Communecter |
 | **notification** | cloche header + section `notifications` | `header.utilities.notifications` | notifications backend |
 | **commandPalette** | palette ⌘K | `config.commandPalette`, `header.utilities.search` | — |
-| **ampli** | routes ampli | `config.ampli` | campagne ampli |
+| **ampli** | routes `/ampli` (liste) + `/ampli/:slug` | `"ampli": true` (la forme tableau est dépréciée) | entrées `costum.ampli.<slug>` côté Co, avec `coform` |
 | **interop** | pods Discourse/Mediawiki | clés interop | instances externes |
 
 La skill doit refuser d'activer un module dont le prérequis backend n'est pas

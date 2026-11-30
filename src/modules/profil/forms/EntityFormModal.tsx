@@ -12,6 +12,7 @@ import { useMemo, type ReactNode } from "react";
 import type { FieldValues } from "react-hook-form";
 import type { z } from "zod";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import type { EntityTypes } from "@communecter/cocolight-api-client";
 import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -44,8 +45,14 @@ export interface EntityModalConfig {
   descriptor: FormDescriptor | ((ctx: EntityModalCtx) => FormDescriptor);
   /** widgetProps runtime par champ (ex. filtre du finder `parent` event). Fusionnés au fieldProps image. */
   buildFieldProps?: (ctx: EntityModalCtx) => Record<string, Record<string, unknown>> | undefined;
-  /** effet de bord après submit réussi (ex. reload au changement de slug en édition profil). */
-  afterSubmit?: (ctx: EntityModalCtx, values: FieldValues) => void;
+  /**
+   * Effet de bord après submit réussi (ex. reload au changement de slug en édition profil, écriture
+   * de champs hors schéma SDK). Awaité par `commit()` AVANT de fermer la modale — s'il rejette, un
+   * toast d'erreur générique est affiché et les `invalidateQueries` de la mutation sont rejoués (un
+   * afterSubmit qui écrit après le save est invisible à l'invalidation déjà faite par le succès de
+   * la mutation).
+   */
+  afterSubmit?: (ctx: EntityModalCtx, values: FieldValues) => void | Promise<void>;
   // ── chrome ── libellés = clé i18n string OU LocalizedString inline {fr,en} (résolus par `tr`/useT au rendu).
   title: { add: I18n; edit: I18n };
   description?: { add?: I18n; edit?: I18n };
@@ -89,14 +96,21 @@ export interface EntityFormModalProps {
   parent?: EntityTypes | null;
   /** Valeurs semées en mode AJOUT, par-dessus les défauts du descripteur (cf. `createDefaults.ts`). */
   createDefaults?: Record<string, unknown>;
+  /**
+   * Création lancée depuis un autre parcours (ex. le bouton « Ajouter » d'un finder coform) : reçoit
+   * l'entité créée, et la modale ne redirige PAS vers sa fiche — l'appelant garde la main, sans quoi
+   * la saisie en cours serait abandonnée.
+   */
+  onCreated?: (entity: EntityTypes) => void;
 }
 
-export function EntityFormModal({ config: configProp, spec, open, onOpenChange, mode = "add", entity, parent, createDefaults }: EntityFormModalProps): ReactNode {
+export function EntityFormModal({ config: configProp, spec, open, onOpenChange, mode = "add", entity, parent, createDefaults, onCreated }: EntityFormModalProps): ReactNode {
   const config = useMemo(() => configProp ?? specToConfig(spec as EntityModalSpec), [configProp, spec]);
   const t = useT("modules/profil");
   const tr = (k: I18n) => t(k); // résout clé i18n OU LocalizedString inline (useT route selon le type)
   const { me, entity: carrier } = useCocolight();
   const { config: siteConfig } = useSite();
+  const queryClient = useQueryClient();
   const isEdit = mode === "edit" && Boolean(entity);
   const effMode: "add" | "edit" = isEdit ? "edit" : "add";
 
@@ -146,15 +160,28 @@ export function EntityFormModal({ config: configProp, spec, open, onOpenChange, 
   }, [isEdit, entity, config, parent, scope]); // eslint-disable-line react-hooks/exhaustive-deps
   const slots = useMemo(() => config.slots?.(ctx), [config, effMode, entity, parent, scope]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const mutation = useEntityMutation(config.buildSpec(ctx));
+  const mutationSpec = config.buildSpec(ctx);
+  const mutation = useEntityMutation(onCreated ? { ...mutationSpec, navigateOnSuccess: false } : mutationSpec);
   const guard = useUnsavedGuard(onOpenChange);
   // Création seulement : en édition l'entité existe, il n'y a rien à confirmer.
   const duplicateGuard = useDuplicateSubmitGuard(effMode === "add" ? config.duplicateCheck : undefined, open);
 
   const commit = async (cleaned: FieldValues) => {
-    await mutation.mutateAsync(cleaned as Record<string, unknown>);
-    config.afterSubmit?.(ctx, cleaned);
+    const { entity: created } = await mutation.mutateAsync(cleaned as Record<string, unknown>);
+    try {
+      await config.afterSubmit?.(ctx, cleaned);
+      // L'invalidation du succès de la mutation a déjà tourné AVANT cet afterSubmit (il s'exécute
+      // après que mutateAsync se soit résolu, lui-même résolu après onSuccess) : si afterSubmit
+      // écrit d'autres champs (hors du payload principal), elle ne les voit pas. On la rejoue sur
+      // les mêmes clés.
+      mutationSpec.invalidateQueries?.forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
+    } catch (err) {
+      toast.error(tr("toast.profile.extraFieldsError"), {
+        description: err instanceof Error ? err.message : String(err),
+      });
+    }
     onOpenChange(false);
+    if (effMode === "add" && created) onCreated?.(created);
   };
   const onSubmit = async (values: FieldValues) => {
     const cleaned = config.cleanValues ? config.cleanValues(values) : values;

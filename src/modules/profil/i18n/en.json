@@ -60,6 +60,20 @@
   "ProfileAbout": {
     "title": "About"
   },
+  "ProfileParent62About": {
+    "notProvided": "Not provided",
+    "description": "Description",
+    "categoryThematic": "Thematic category",
+    "typeAction": "Type of action",
+    "publicCible": "Target audience",
+    "territoires": "Territories",
+    "socialNetworks": "Social networks",
+    "accessibility": "Access / parking",
+    "provisionResources": "Resources available",
+    "contact": "Primary contact",
+    "documents": "Documents",
+    "note": "Remarks"
+  },
   "ProfileMap": {
     "title": "Location",
     "mapPlaceholder": "Map to be implemented",
@@ -790,7 +804,8 @@
       "imageUploadSuccess": "Profile picture uploaded successfully",
       "imageUploadError": "Unable to upload profile picture",
       "bannerUploadSuccess": "Banner uploaded successfully",
-      "bannerUploadError": "Unable to upload banner"
+      "bannerUploadError": "Unable to upload banner",
+      "extraFieldsError": "Some fields could not be saved — try again from your profile"
     },
     "friends": {
       "requestSent": "Friend request sent successfully",
@@ -942,6 +957,11 @@
         "searching": "Searching...",
         "noResults": "No tags found",
         "typeToSearch": "Type at least 2 characters"
+      },
+      "skills": {
+        "label": "Skills",
+        "placeholder": "Add a skill...",
+        "description": "Your know-how, shown on your profile and used to find members."
       },
       "type": {
         "label": "Organization type",
@@ -1383,7 +1403,7 @@
     "reservationNote": "Book your space directly online",
     "contact": "Contact",
     "fax": "Fax",
-    "tools": "Signpost to resources",
+    "tools": "Direct access to the place's tools",
     "editTools": "Edit links",
     "toolsEmpty": "No links added yet.",
     "toolsModal": {

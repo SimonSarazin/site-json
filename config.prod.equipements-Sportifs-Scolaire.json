@@ -3,7 +3,7 @@
   "generated": "2026-05-08T10:30:00.000Z",
   "meta": {
     "title": {
-      "fr": "Équipements sportifs scolaires - La Réunion",
+      "fr": "Ouverture des équipements sportifs scolaires 974",
       "en": "School Sports Facilities - Réunion"
     },
     "description": {
@@ -65,6 +65,14 @@
       },
       {
         "label": {
+          "fr": "Annuaire",
+          "en": "Directory"
+        },
+        "path": "/annuaire",
+        "icon": "users"
+      },
+      {
+        "label": {
           "fr": "Observatoire",
           "en": "Observatory"
         },
@@ -78,6 +86,14 @@
         },
         "path": "/data",
         "icon": "database"
+      },
+      {
+        "label": {
+          "fr": "Questionnaire",
+          "en": "Questionnaire"
+        },
+        "path": "/questionnaire",
+        "icon": "clipboard-list"
       }
     ],
     "sticky": true,
@@ -107,7 +123,7 @@
           "id": "hero-accueil",
           "props": {
             "headline": {
-              "fr": "Équipements sportifs scolaires - La Réunion",
+              "fr": "Ouverture des équipements sportifs scolaires 974",
               "en": "School Sports Facilities - Réunion"
             },
             "subhead": {
@@ -155,6 +171,51 @@
               }
             ],
             "showScrollIndicator": false
+          }
+        },
+        {
+          "type": "map-shapes",
+          "id": "commune-re-shapes",
+          "props": {
+            "title": {
+              "fr": "Les communes de la Réunion",
+              "en": "The municipalities of Reunion"
+            },
+            "description": {
+              "fr": "Cliquez une commune pour explorer ses équipements sportifs scolaires.",
+              "en": "Click a municipality to browse its school sports facilities."
+            },
+            "bg": "muted",
+            "maxHeight": 560,
+            "shapes": [
+              {
+                "id": "commune-re-shape",
+                "source": "cities",
+                "simplify": 10,
+                "showNames": true,
+                "filters": {
+                  "countryCode": "RE",
+                  "parentLevel": "4",
+                  "parentId": "58be4af494ef47df1d0ddbcc"
+                },
+                "label": {
+                  "fr": "Les communes",
+                  "en": "The municipalities"
+                },
+                "style": {
+                  "fill": "primary",
+                  "fillOpacity": 0.12,
+                  "stroke": "primary",
+                  "strokeWidth": 1.5,
+                  "strokeOpacity": 0.8
+                }
+              }
+            ],
+            "target": {
+              "path": "/equipements-sportifs",
+              "filterId": "commune",
+              "valueFrom": "_id"
+            }
           }
         },
         {
@@ -362,228 +423,247 @@
                 "multiple": true,
                 "options": [
                   {
-                    "id": "97400",
-                    "value": "97400",
+                    "id": "les-avirons",
                     "label": {
-                      "fr": "97400 - Saint-Denis",
-                      "en": "97400 - Saint-Denis"
-                    }
+                      "fr": "Les Avirons (97425)",
+                      "en": "Les Avirons (97425)"
+                    },
+                    "values": [
+                      "97425"
+                    ]
                   },
                   {
-                    "id": "97410",
-                    "value": "97410",
+                    "id": "bras-panon",
                     "label": {
-                      "fr": "97410 - Saint-Pierre",
-                      "en": "97410 - Saint-Pierre"
-                    }
+                      "fr": "Bras-Panon (97412)",
+                      "en": "Bras-Panon (97412)"
+                    },
+                    "values": [
+                      "97412"
+                    ]
                   },
                   {
-                    "id": "97411",
-                    "value": "97411",
+                    "id": "cilaos",
                     "label": {
-                      "fr": "97411 - Bois de Nèfles Saint-Paul",
-                      "en": "97411 - Bois de Nèfles Saint-Paul"
-                    }
+                      "fr": "Cilaos (97413)",
+                      "en": "Cilaos (97413)"
+                    },
+                    "values": [
+                      "97413"
+                    ]
                   },
                   {
-                    "id": "97412",
-                    "value": "97412",
+                    "id": "entre-deux",
                     "label": {
-                      "fr": "97412 - Bras-Panon",
-                      "en": "97412 - Bras-Panon"
-                    }
+                      "fr": "Entre-Deux (97414)",
+                      "en": "Entre-Deux (97414)"
+                    },
+                    "values": [
+                      "97414"
+                    ]
                   },
                   {
-                    "id": "97413",
-                    "value": "97413",
+                    "id": "l-etang-sale",
                     "label": {
-                      "fr": "97413 - Cilaos",
-                      "en": "97413 - Cilaos"
-                    }
+                      "fr": "L'Étang-Salé (97427)",
+                      "en": "L'Étang-Salé (97427)"
+                    },
+                    "values": [
+                      "97427"
+                    ]
                   },
                   {
-                    "id": "97414",
-                    "value": "97414",
+                    "id": "petite-ile",
                     "label": {
-                      "fr": "97414 - Entre-Deux",
-                      "en": "97414 - Entre-Deux"
-                    }
+                      "fr": "Petite-Île (97429)",
+                      "en": "Petite-Île (97429)"
+                    },
+                    "values": [
+                      "97429"
+                    ]
                   },
                   {
-                    "id": "97416",
-                    "value": "97416",
+                    "id": "la-plaine-des-palmistes",
                     "label": {
-                      "fr": "97416 - La Chaloupe Saint-Leu",
-                      "en": "97416 - La Chaloupe Saint-Leu"
-                    }
+                      "fr": "La Plaine-des-Palmistes (97431)",
+                      "en": "La Plaine-des-Palmistes (97431)"
+                    },
+                    "values": [
+                      "97431"
+                    ]
                   },
                   {
-                    "id": "97418",
-                    "value": "97418",
+                    "id": "le-port",
                     "label": {
-                      "fr": "97418 - La Plaine des Cafres",
-                      "en": "97418 - La Plaine des Cafres"
-                    }
+                      "fr": "Le Port (97420)",
+                      "en": "Le Port (97420)"
+                    },
+                    "values": [
+                      "97420"
+                    ]
                   },
                   {
-                    "id": "97419",
-                    "value": "97419",
+                    "id": "la-possession",
                     "label": {
-                      "fr": "97419 - La Possession",
-                      "en": "97419 - La Possession"
-                    }
+                      "fr": "La Possession (97419)",
+                      "en": "La Possession (97419)"
+                    },
+                    "values": [
+                      "97419"
+                    ]
                   },
                   {
-                    "id": "97420",
-                    "value": "97420",
+                    "id": "saint-andre",
                     "label": {
-                      "fr": "97420 - Le Port",
-                      "en": "97420 - Le Port"
-                    }
+                      "fr": "Saint-André (97440)",
+                      "en": "Saint-André (97440)"
+                    },
+                    "values": [
+                      "97440"
+                    ]
                   },
                   {
-                    "id": "97421",
-                    "value": "97421",
+                    "id": "saint-benoit",
                     "label": {
-                      "fr": "97421 - La Rivière Saint-Louis",
-                      "en": "97421 - La Rivière Saint-Louis"
-                    }
+                      "fr": "Saint-Benoît (97437 / 97470)",
+                      "en": "Saint-Benoît (97437 / 97470)"
+                    },
+                    "values": [
+                      "97437",
+                      "97470"
+                    ]
                   },
                   {
-                    "id": "97425",
-                    "value": "97425",
+                    "id": "saint-denis",
                     "label": {
-                      "fr": "97425 - Les Avirons",
-                      "en": "97425 - Les Avirons"
-                    }
+                      "fr": "Saint-Denis (97400 / 97490)",
+                      "en": "Saint-Denis (97400 / 97490)"
+                    },
+                    "values": [
+                      "97400",
+                      "97490"
+                    ]
                   },
                   {
-                    "id": "97426",
-                    "value": "97426",
+                    "id": "saint-joseph",
                     "label": {
-                      "fr": "97426 - Les Trois-Bassins",
-                      "en": "97426 - Les Trois-Bassins"
-                    }
+                      "fr": "Saint-Joseph (97480)",
+                      "en": "Saint-Joseph (97480)"
+                    },
+                    "values": [
+                      "97480"
+                    ]
                   },
                   {
-                    "id": "97427",
-                    "value": "97427",
+                    "id": "saint-leu",
                     "label": {
-                      "fr": "97427 - Étang-Salé",
-                      "en": "97427 - Étang-Salé"
-                    }
+                      "fr": "Saint-Leu (97416)",
+                      "en": "Saint-Leu (97416)"
+                    },
+                    "values": [
+                      "97416"
+                    ]
                   },
                   {
-                    "id": "97429",
-                    "value": "97429",
+                    "id": "saint-louis",
                     "label": {
-                      "fr": "97429 - La Petite-Île",
-                      "en": "97429 - La Petite-Île"
-                    }
+                      "fr": "Saint-Louis (97421 / 97450)",
+                      "en": "Saint-Louis (97421 / 97450)"
+                    },
+                    "values": [
+                      "97421",
+                      "97450"
+                    ]
                   },
                   {
-                    "id": "97430",
-                    "value": "97430",
+                    "id": "saint-paul",
                     "label": {
-                      "fr": "97430 - Le Tampon",
-                      "en": "97430 - Le Tampon"
-                    }
+                      "fr": "Saint-Paul (97411 / 97434)",
+                      "en": "Saint-Paul (97411 / 97434)"
+                    },
+                    "values": [
+                      "97411",
+                      "97434"
+                    ]
                   },
                   {
-                    "id": "97431",
-                    "value": "97431",
+                    "id": "saint-philippe",
                     "label": {
-                      "fr": "97431 - La Plaine des Palmistes",
-                      "en": "97431 - La Plaine des Palmistes"
-                    }
+                      "fr": "Saint-Philippe (97442)",
+                      "en": "Saint-Philippe (97442)"
+                    },
+                    "values": [
+                      "97442"
+                    ]
                   },
                   {
-                    "id": "97433",
-                    "value": "97433",
+                    "id": "saint-pierre",
                     "label": {
-                      "fr": "97433 - Salazie",
-                      "en": "97433 - Salazie"
-                    }
+                      "fr": "Saint-Pierre (97410)",
+                      "en": "Saint-Pierre (97410)"
+                    },
+                    "values": [
+                      "97410"
+                    ]
                   },
                   {
-                    "id": "97437",
-                    "value": "97437",
+                    "id": "sainte-marie",
                     "label": {
-                      "fr": "97437 - Sainte-Anne",
-                      "en": "97437 - Sainte-Anne"
-                    }
+                      "fr": "Sainte-Marie (97438)",
+                      "en": "Sainte-Marie (97438)"
+                    },
+                    "values": [
+                      "97438"
+                    ]
                   },
                   {
-                    "id": "97438",
-                    "value": "97438",
+                    "id": "sainte-suzanne",
                     "label": {
-                      "fr": "97438 - Sainte-Marie",
-                      "en": "97438 - Sainte-Marie"
-                    }
+                      "fr": "Sainte-Suzanne (97441)",
+                      "en": "Sainte-Suzanne (97441)"
+                    },
+                    "values": [
+                      "97441"
+                    ]
                   },
                   {
-                    "id": "97440",
-                    "value": "97440",
+                    "id": "salazie",
                     "label": {
-                      "fr": "97440 - Saint-André",
-                      "en": "97440 - Saint-André"
-                    }
+                      "fr": "Salazie (97433)",
+                      "en": "Salazie (97433)"
+                    },
+                    "values": [
+                      "97433"
+                    ]
                   },
                   {
-                    "id": "97441",
-                    "value": "97441",
+                    "id": "le-tampon",
                     "label": {
-                      "fr": "97441 - Sainte-Suzanne",
-                      "en": "97441 - Sainte-Suzanne"
-                    }
+                      "fr": "Le Tampon (97418 / 97430)",
+                      "en": "Le Tampon (97418 / 97430)"
+                    },
+                    "values": [
+                      "97418",
+                      "97430"
+                    ]
                   },
                   {
-                    "id": "97442",
-                    "value": "97442",
+                    "id": "les-trois-bassins",
                     "label": {
-                      "fr": "97442 - Saint-Philippe",
-                      "en": "97442 - Saint-Philippe"
-                    }
-                  },
-                  {
-                    "id": "97450",
-                    "value": "97450",
-                    "label": {
-                      "fr": "97450 - Saint-Louis",
-                      "en": "97450 - Saint-Louis"
-                    }
-                  },
-                  {
-                    "id": "97470",
-                    "value": "97470",
-                    "label": {
-                      "fr": "97470 - Saint-Benoît",
-                      "en": "97470 - Saint-Benoît"
-                    }
-                  },
-                  {
-                    "id": "97480",
-                    "value": "97480",
-                    "label": {
-                      "fr": "97480 - Saint-Joseph",
-                      "en": "97480 - Saint-Joseph"
-                    }
-                  },
-                  {
-                    "id": "97490",
-                    "value": "97490",
-                    "label": {
-                      "fr": "97490 - Sainte-Clotilde",
-                      "en": "97490 - Sainte-Clotilde"
-                    }
+                      "fr": "Les Trois-Bassins (97426)",
+                      "en": "Les Trois-Bassins (97426)"
+                    },
+                    "values": [
+                      "97426"
+                    ]
                   }
                 ]
               },
               {
                 "id": "type",
                 "label": {
-                  "fr": "Catégorie",
-                  "en": "Category"
+                  "fr": "Type d'équipement",
+                  "en": "Equipment type"
                 },
                 "field": "equip_type_name",
                 "multiple": true,
@@ -863,6 +943,1091 @@
                 ]
               },
               {
+                "id": "categorie",
+                "label": {
+                  "fr": "Catégorie",
+                  "en": "Category"
+                },
+                "field": "categorie",
+                "multiple": true,
+                "options": [
+                  {
+                    "id": "structurant",
+                    "value": "structurant",
+                    "label": {
+                      "fr": "Structurant",
+                      "en": "Major facility"
+                    }
+                  },
+                  {
+                    "id": "proximite",
+                    "value": "proximité",
+                    "label": {
+                      "fr": "Proximité",
+                      "en": "Local facility"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "etablissement",
+                "label": {
+                  "fr": "Type d'établissement",
+                  "en": "School type"
+                },
+                "field": "inst_uai",
+                "multiple": true,
+                "options": [
+                  {
+                    "id": "ecole",
+                    "label": {
+                      "fr": "École",
+                      "en": "Primary school"
+                    },
+                    "values": [
+                      "9740040A",
+                      "9740047H",
+                      "9740099P",
+                      "9740112D",
+                      "9740115G",
+                      "9740117J",
+                      "9740122P",
+                      "9740124S",
+                      "9740134C",
+                      "9740149U",
+                      "9740151W",
+                      "9740157C",
+                      "9740161G",
+                      "9740168P",
+                      "9740172U",
+                      "9740182E",
+                      "9740187K",
+                      "9740189M",
+                      "9740193S",
+                      "9740207G",
+                      "9740208H",
+                      "9740214P",
+                      "9740218U",
+                      "9740221X",
+                      "9740223Z",
+                      "9740224A",
+                      "9740230G",
+                      "9740232J",
+                      "9740234L",
+                      "9740242V",
+                      "9740250D",
+                      "9740251E",
+                      "9740252F",
+                      "9740253G",
+                      "9740264U",
+                      "9740276G",
+                      "9740282N",
+                      "9740284R",
+                      "9740289W",
+                      "9740292Z",
+                      "9740298F",
+                      "9740303L",
+                      "9740308S",
+                      "9740311V",
+                      "9740312W",
+                      "9740314Y",
+                      "9740316A",
+                      "9740318C",
+                      "9740319D",
+                      "9740323H",
+                      "9740324J",
+                      "9740328N",
+                      "9740331S",
+                      "9740332T",
+                      "9740333U",
+                      "9740334V",
+                      "9740335W",
+                      "9740337Y",
+                      "9740343E",
+                      "9740347J",
+                      "9740351N",
+                      "9740356U",
+                      "9740358W",
+                      "9740359X",
+                      "9740360Y",
+                      "9740361Z",
+                      "9740362A",
+                      "9740363B",
+                      "9740364C",
+                      "9740365D",
+                      "9740369H",
+                      "9740376R",
+                      "9740382X",
+                      "9740383Y",
+                      "9740387C",
+                      "9740388D",
+                      "9740389E",
+                      "9740390F",
+                      "9740392H",
+                      "9740395L",
+                      "9740396M",
+                      "9740397N",
+                      "9740403V",
+                      "9740405X",
+                      "9740413F",
+                      "9740415H",
+                      "9740423S",
+                      "9740425U",
+                      "9740433C",
+                      "9740441L",
+                      "9740449V",
+                      "9740466N",
+                      "9740467P",
+                      "9740489N",
+                      "9740491R",
+                      "9740510L",
+                      "9740521Y",
+                      "9740524B",
+                      "9740540U",
+                      "9740565W",
+                      "9740567Y",
+                      "9740583R",
+                      "9740584S",
+                      "9740588W",
+                      "9740590Y",
+                      "9740591Z",
+                      "9740608T",
+                      "9740610V",
+                      "9740611W",
+                      "9740613Y",
+                      "9740616B",
+                      "9740617C",
+                      "9740623J",
+                      "9740636Y",
+                      "9740655U",
+                      "9740667G",
+                      "9740672M",
+                      "9740745S",
+                      "9740752X",
+                      "9740760H",
+                      "9740768S",
+                      "9740771V",
+                      "9740796X",
+                      "9740808K",
+                      "9740823B",
+                      "9740827F",
+                      "9740829H",
+                      "9740832L",
+                      "9740845A",
+                      "9740872E",
+                      "9740895E",
+                      "9740995N",
+                      "9741063M",
+                      "9741065P",
+                      "9741075A",
+                      "9741196G",
+                      "9741197H",
+                      "9741201M",
+                      "9741219G",
+                      "9741229T",
+                      "9741239D",
+                      "9741258Z",
+                      "9741267J",
+                      "9741309E",
+                      "9741327Z",
+                      "9741584D",
+                      "9741615M",
+                      "9741616N"
+                    ]
+                  },
+                  {
+                    "id": "college",
+                    "label": {
+                      "fr": "Collège",
+                      "en": "Middle school"
+                    },
+                    "values": [
+                      "9740011U",
+                      "9740012V",
+                      "9740027L",
+                      "9740035V",
+                      "9740036W",
+                      "9740039Z",
+                      "9740046G",
+                      "9740069G",
+                      "9740070H",
+                      "9740072K",
+                      "9740076P",
+                      "9740080U",
+                      "9740081V",
+                      "9740084Y",
+                      "9740085Z",
+                      "9740094J",
+                      "9740096L",
+                      "9740468R",
+                      "9740469S",
+                      "9740546A",
+                      "9740548C",
+                      "9740572D",
+                      "9740574F",
+                      "9740576H",
+                      "9740577J",
+                      "9740578K",
+                      "9740595D",
+                      "9740598G",
+                      "9740599H",
+                      "9740618D",
+                      "9740620F",
+                      "9740645H",
+                      "9740651P",
+                      "9740652R",
+                      "9740654T",
+                      "9740702V",
+                      "9740703W",
+                      "9740734E",
+                      "9740735F",
+                      "9740811N",
+                      "9740812P",
+                      "9740813R",
+                      "9740841W",
+                      "9740909V",
+                      "9740932V",
+                      "9741045T",
+                      "9741047V",
+                      "9741048W",
+                      "9741049X",
+                      "9741189Z",
+                      "9741190A",
+                      "9741208V",
+                      "9741235Z",
+                      "9741236A",
+                      "9741237B",
+                      "9741260B",
+                      "9741261C",
+                      "9741262D",
+                      "9741313J",
+                      "9741323V",
+                      "9741346V",
+                      "9741366S",
+                      "9741386N",
+                      "9741546M",
+                      "9741581A"
+                    ]
+                  },
+                  {
+                    "id": "lycee",
+                    "label": {
+                      "fr": "Lycée",
+                      "en": "High school"
+                    },
+                    "values": [
+                      "9740002J",
+                      "9740004L",
+                      "9740015Y",
+                      "9740020D",
+                      "9740043D",
+                      "9740045F",
+                      "9740053P",
+                      "9740078S",
+                      "9740082W",
+                      "9740097M",
+                      "9740472V",
+                      "9740575G",
+                      "9740597F",
+                      "9740679V",
+                      "9740910W",
+                      "9740921H",
+                      "9740934X",
+                      "9740952S",
+                      "9740979W",
+                      "9741046U",
+                      "9741051Z",
+                      "9741052A",
+                      "9741173G",
+                      "9741182S",
+                      "9741185V",
+                      "9741186W",
+                      "9741206T",
+                      "9741230U",
+                      "9741231V",
+                      "9741233X",
+                      "9741255W",
+                      "9741256X",
+                      "9741263E",
+                      "9741270M",
+                      "9741324W",
+                      "9741380G",
+                      "9741620T",
+                      "9741621U"
+                    ]
+                  },
+                  {
+                    "id": "superieur",
+                    "label": {
+                      "fr": "Enseignement supérieur",
+                      "en": "Higher education"
+                    },
+                    "values": [
+                      "9740478B",
+                      "9741191B",
+                      "9741606C"
+                    ]
+                  },
+                  {
+                    "id": "creps",
+                    "label": {
+                      "fr": "CREPS",
+                      "en": "CREPS"
+                    },
+                    "values": [
+                      "9740911X"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "secteur",
+                "label": {
+                  "fr": "Public / privé",
+                  "en": "Public / private"
+                },
+                "field": "inst_uai",
+                "multiple": true,
+                "options": [
+                  {
+                    "id": "public",
+                    "label": {
+                      "fr": "Public",
+                      "en": "Public"
+                    },
+                    "values": [
+                      "9740002J",
+                      "9740004L",
+                      "9740011U",
+                      "9740012V",
+                      "9740015Y",
+                      "9740020D",
+                      "9740027L",
+                      "9740035V",
+                      "9740036W",
+                      "9740039Z",
+                      "9740040A",
+                      "9740043D",
+                      "9740045F",
+                      "9740046G",
+                      "9740053P",
+                      "9740069G",
+                      "9740070H",
+                      "9740078S",
+                      "9740080U",
+                      "9740081V",
+                      "9740082W",
+                      "9740084Y",
+                      "9740085Z",
+                      "9740094J",
+                      "9740096L",
+                      "9740097M",
+                      "9740099P",
+                      "9740112D",
+                      "9740115G",
+                      "9740117J",
+                      "9740122P",
+                      "9740124S",
+                      "9740134C",
+                      "9740149U",
+                      "9740151W",
+                      "9740157C",
+                      "9740161G",
+                      "9740168P",
+                      "9740172U",
+                      "9740182E",
+                      "9740187K",
+                      "9740189M",
+                      "9740193S",
+                      "9740207G",
+                      "9740208H",
+                      "9740214P",
+                      "9740218U",
+                      "9740221X",
+                      "9740223Z",
+                      "9740224A",
+                      "9740230G",
+                      "9740232J",
+                      "9740234L",
+                      "9740242V",
+                      "9740250D",
+                      "9740251E",
+                      "9740252F",
+                      "9740253G",
+                      "9740264U",
+                      "9740276G",
+                      "9740282N",
+                      "9740284R",
+                      "9740289W",
+                      "9740292Z",
+                      "9740298F",
+                      "9740303L",
+                      "9740308S",
+                      "9740311V",
+                      "9740312W",
+                      "9740314Y",
+                      "9740316A",
+                      "9740318C",
+                      "9740319D",
+                      "9740323H",
+                      "9740324J",
+                      "9740328N",
+                      "9740331S",
+                      "9740332T",
+                      "9740333U",
+                      "9740334V",
+                      "9740335W",
+                      "9740337Y",
+                      "9740343E",
+                      "9740347J",
+                      "9740351N",
+                      "9740356U",
+                      "9740358W",
+                      "9740359X",
+                      "9740360Y",
+                      "9740361Z",
+                      "9740362A",
+                      "9740363B",
+                      "9740364C",
+                      "9740365D",
+                      "9740369H",
+                      "9740376R",
+                      "9740382X",
+                      "9740383Y",
+                      "9740387C",
+                      "9740388D",
+                      "9740389E",
+                      "9740390F",
+                      "9740392H",
+                      "9740395L",
+                      "9740396M",
+                      "9740397N",
+                      "9740403V",
+                      "9740405X",
+                      "9740413F",
+                      "9740415H",
+                      "9740423S",
+                      "9740425U",
+                      "9740433C",
+                      "9740441L",
+                      "9740449V",
+                      "9740466N",
+                      "9740467P",
+                      "9740468R",
+                      "9740472V",
+                      "9740478B",
+                      "9740489N",
+                      "9740491R",
+                      "9740540U",
+                      "9740546A",
+                      "9740548C",
+                      "9740565W",
+                      "9740567Y",
+                      "9740572D",
+                      "9740574F",
+                      "9740575G",
+                      "9740576H",
+                      "9740577J",
+                      "9740578K",
+                      "9740583R",
+                      "9740584S",
+                      "9740588W",
+                      "9740590Y",
+                      "9740591Z",
+                      "9740595D",
+                      "9740597F",
+                      "9740598G",
+                      "9740599H",
+                      "9740608T",
+                      "9740610V",
+                      "9740611W",
+                      "9740613Y",
+                      "9740616B",
+                      "9740617C",
+                      "9740618D",
+                      "9740620F",
+                      "9740623J",
+                      "9740636Y",
+                      "9740645H",
+                      "9740651P",
+                      "9740652R",
+                      "9740654T",
+                      "9740655U",
+                      "9740667G",
+                      "9740672M",
+                      "9740702V",
+                      "9740703W",
+                      "9740734E",
+                      "9740735F",
+                      "9740745S",
+                      "9740760H",
+                      "9740768S",
+                      "9740771V",
+                      "9740796X",
+                      "9740808K",
+                      "9740811N",
+                      "9740812P",
+                      "9740813R",
+                      "9740823B",
+                      "9740827F",
+                      "9740829H",
+                      "9740832L",
+                      "9740841W",
+                      "9740845A",
+                      "9740872E",
+                      "9740895E",
+                      "9740909V",
+                      "9740910W",
+                      "9740911X",
+                      "9740921H",
+                      "9740932V",
+                      "9740934X",
+                      "9740952S",
+                      "9740979W",
+                      "9740995N",
+                      "9741045T",
+                      "9741046U",
+                      "9741047V",
+                      "9741048W",
+                      "9741049X",
+                      "9741051Z",
+                      "9741052A",
+                      "9741063M",
+                      "9741065P",
+                      "9741075A",
+                      "9741173G",
+                      "9741182S",
+                      "9741185V",
+                      "9741186W",
+                      "9741189Z",
+                      "9741190A",
+                      "9741191B",
+                      "9741196G",
+                      "9741197H",
+                      "9741201M",
+                      "9741206T",
+                      "9741208V",
+                      "9741219G",
+                      "9741229T",
+                      "9741230U",
+                      "9741231V",
+                      "9741233X",
+                      "9741235Z",
+                      "9741236A",
+                      "9741237B",
+                      "9741239D",
+                      "9741258Z",
+                      "9741260B",
+                      "9741261C",
+                      "9741262D",
+                      "9741263E",
+                      "9741267J",
+                      "9741270M",
+                      "9741309E",
+                      "9741313J",
+                      "9741323V",
+                      "9741324W",
+                      "9741327Z",
+                      "9741346V",
+                      "9741366S",
+                      "9741380G",
+                      "9741386N",
+                      "9741581A",
+                      "9741584D",
+                      "9741606C",
+                      "9741615M",
+                      "9741616N",
+                      "9741620T",
+                      "9741621U"
+                    ]
+                  },
+                  {
+                    "id": "prive",
+                    "label": {
+                      "fr": "Privé",
+                      "en": "Private"
+                    },
+                    "values": [
+                      "9740047H",
+                      "9740072K",
+                      "9740076P",
+                      "9740469S",
+                      "9740510L",
+                      "9740521Y",
+                      "9740524B",
+                      "9740679V",
+                      "9741255W",
+                      "9741256X",
+                      "9741546M"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "sport",
+                "label": {
+                  "fr": "Sport pratiqué",
+                  "en": "Sport"
+                },
+                "field": "aps_name",
+                "multiple": true,
+                "match": "token",
+                "options": [
+                  {
+                    "id": "activites-de-forme-et-de-sante",
+                    "value": "Activités de forme et de santé",
+                    "label": {
+                      "fr": "Activités de forme et de santé",
+                      "en": "Fitness and health activities"
+                    }
+                  },
+                  {
+                    "id": "aikido-aikibudo-budo",
+                    "value": "Aikido / Aikibudo / Budo",
+                    "label": {
+                      "fr": "Aikido / Aikibudo / Budo",
+                      "en": "Aikido / Aikibudo / Budo"
+                    }
+                  },
+                  {
+                    "id": "autres-danses",
+                    "value": "Autres Danses",
+                    "label": {
+                      "fr": "Autres Danses",
+                      "en": "Other dances"
+                    }
+                  },
+                  {
+                    "id": "badminton",
+                    "value": "Badminton",
+                    "label": {
+                      "fr": "Badminton",
+                      "en": "Badminton"
+                    }
+                  },
+                  {
+                    "id": "baignade-loisirs",
+                    "value": "Baignade loisirs",
+                    "label": {
+                      "fr": "Baignade loisirs",
+                      "en": "Recreational swimming"
+                    }
+                  },
+                  {
+                    "id": "baseball",
+                    "value": "Baseball",
+                    "label": {
+                      "fr": "Baseball",
+                      "en": "Baseball"
+                    }
+                  },
+                  {
+                    "id": "basket-ball",
+                    "value": "Basket-Ball",
+                    "label": {
+                      "fr": "Basket-Ball",
+                      "en": "Basketball"
+                    }
+                  },
+                  {
+                    "id": "boxe-anglaise",
+                    "value": "Boxe Anglaise",
+                    "label": {
+                      "fr": "Boxe Anglaise",
+                      "en": "Boxing"
+                    }
+                  },
+                  {
+                    "id": "boxe-thailandaise-muay-thai",
+                    "value": "Boxe thaïlandaise Muay Thaï",
+                    "label": {
+                      "fr": "Boxe thaïlandaise Muay Thaï",
+                      "en": "Thai boxing (Muay Thai)"
+                    }
+                  },
+                  {
+                    "id": "canne",
+                    "value": "Canne",
+                    "label": {
+                      "fr": "Canne",
+                      "en": "Cane fighting"
+                    }
+                  },
+                  {
+                    "id": "course-sur-piste",
+                    "value": "Course sur piste",
+                    "label": {
+                      "fr": "Course sur piste",
+                      "en": "Track running"
+                    }
+                  },
+                  {
+                    "id": "cross-country",
+                    "value": "Cross country",
+                    "label": {
+                      "fr": "Cross country",
+                      "en": "Cross-country"
+                    }
+                  },
+                  {
+                    "id": "danses-par-couple-danses-de-competition",
+                    "value": "Danses par Couple (Danses de compétition)",
+                    "label": {
+                      "fr": "Danses par Couple (Danses de compétition)",
+                      "en": "Partner dances (competition dances)"
+                    }
+                  },
+                  {
+                    "id": "escalade",
+                    "value": "Escalade",
+                    "label": {
+                      "fr": "Escalade",
+                      "en": "Climbing"
+                    }
+                  },
+                  {
+                    "id": "escalade-sur-pah",
+                    "value": "Escalade sur PAH",
+                    "label": {
+                      "fr": "Escalade sur PAH",
+                      "en": "Climbing on an artificial structure (PAH)"
+                    }
+                  },
+                  {
+                    "id": "escrime-epee-fleuret-sabre",
+                    "value": "Escrime (Epée / Fleuret / Sabre )",
+                    "label": {
+                      "fr": "Escrime (Epée / Fleuret / Sabre )",
+                      "en": "Fencing (épée / foil / sabre)"
+                    }
+                  },
+                  {
+                    "id": "expression-gymnique",
+                    "value": "Expression gymnique",
+                    "label": {
+                      "fr": "Expression gymnique",
+                      "en": "Gymnastic expression"
+                    }
+                  },
+                  {
+                    "id": "football-football-en-salle-futsal",
+                    "value": "Football / Football en salle (Futsal)",
+                    "label": {
+                      "fr": "Football / Football en salle (Futsal)",
+                      "en": "Football / Indoor football (futsal)"
+                    }
+                  },
+                  {
+                    "id": "gymnastique-acrobatique",
+                    "value": "Gymnastique Acrobatique",
+                    "label": {
+                      "fr": "Gymnastique Acrobatique",
+                      "en": "Acrobatic gymnastics"
+                    }
+                  },
+                  {
+                    "id": "gymnastique-aerobic",
+                    "value": "Gymnastique Aérobic",
+                    "label": {
+                      "fr": "Gymnastique Aérobic",
+                      "en": "Aerobic gymnastics"
+                    }
+                  },
+                  {
+                    "id": "gymnastique-artistique",
+                    "value": "Gymnastique Artistique",
+                    "label": {
+                      "fr": "Gymnastique Artistique",
+                      "en": "Artistic gymnastics"
+                    }
+                  },
+                  {
+                    "id": "gymnastique-rythmique",
+                    "value": "Gymnastique Rythmique",
+                    "label": {
+                      "fr": "Gymnastique Rythmique",
+                      "en": "Rhythmic gymnastics"
+                    }
+                  },
+                  {
+                    "id": "gymnastique-volontaire",
+                    "value": "Gymnastique volontaire",
+                    "label": {
+                      "fr": "Gymnastique volontaire",
+                      "en": "Recreational gymnastics"
+                    }
+                  },
+                  {
+                    "id": "halterophilie-force-athletique",
+                    "value": "Haltérophilie / Force athlétique",
+                    "label": {
+                      "fr": "Haltérophilie / Force athlétique",
+                      "en": "Weightlifting / Powerlifting"
+                    }
+                  },
+                  {
+                    "id": "handball-mini-hand-handball-de-plage",
+                    "value": "Handball / Mini hand / Handball de plage",
+                    "label": {
+                      "fr": "Handball / Mini hand / Handball de plage",
+                      "en": "Handball / Mini handball / Beach handball"
+                    }
+                  },
+                  {
+                    "id": "hockey-en-salle-hockey-sur-gazon",
+                    "value": "Hockey en salle / Hockey sur gazon",
+                    "label": {
+                      "fr": "Hockey en salle / Hockey sur gazon",
+                      "en": "Indoor hockey / Field hockey"
+                    }
+                  },
+                  {
+                    "id": "hockey-sur-patins-en-ligne-hockey-sur-patins",
+                    "value": "Hockey sur patins en ligne / Hockey sur patins",
+                    "label": {
+                      "fr": "Hockey sur patins en ligne / Hockey sur patins",
+                      "en": "Inline hockey / Roller hockey"
+                    }
+                  },
+                  {
+                    "id": "jeu-de-volant",
+                    "value": "Jeu de volant",
+                    "label": {
+                      "fr": "Jeu de volant",
+                      "en": "Shuttlecock games"
+                    }
+                  },
+                  {
+                    "id": "judo-jujitsu-taiso",
+                    "value": "Judo / Jujitsu / Taïso",
+                    "label": {
+                      "fr": "Judo / Jujitsu / Taïso",
+                      "en": "Judo / Jujitsu / Taiso"
+                    }
+                  },
+                  {
+                    "id": "karate-karate-jutsu-goshin-jutsu-kobudo-nihon-tai-jutsu-taijitsu-nambudo-ninjutsu-nunchaku",
+                    "value": "Karaté/Karaté jutsu/Goshin jutsu/Kobudo/Nihon Tai-jutsu/Taijitsu/Nambudo/Ninjutsu/Nunchaku/...",
+                    "label": {
+                      "fr": "Karaté/Karaté jutsu/Goshin jutsu/Kobudo/Nihon Tai-jutsu/Taijitsu/Nambudo/Ninjutsu/Nunchaku/...",
+                      "en": "Karate and related disciplines"
+                    }
+                  },
+                  {
+                    "id": "kick-boxing-cardio-kb-kick-boxing-light-kb-defense",
+                    "value": "Kick boxing / Cardio KB / Kick boxing light / KB Défense",
+                    "label": {
+                      "fr": "Kick boxing / Cardio KB / Kick boxing light / KB Défense",
+                      "en": "Kickboxing / Cardio kickboxing / Light kickboxing / Kickboxing self-defence"
+                    }
+                  },
+                  {
+                    "id": "lancer",
+                    "value": "Lancer",
+                    "label": {
+                      "fr": "Lancer",
+                      "en": "Throwing"
+                    }
+                  },
+                  {
+                    "id": "lutte-traditionnelle-olympique-libre-olympique-greco-romaine-bretonne-feminine",
+                    "value": "Lutte traditionnelle / olympique libre / olympique gréco-romaine /  bretonne / féminine",
+                    "label": {
+                      "fr": "Lutte traditionnelle / olympique libre / olympique gréco-romaine /  bretonne / féminine",
+                      "en": "Wrestling (traditional, freestyle, Greco-Roman, Breton, women's)"
+                    }
+                  },
+                  {
+                    "id": "multisports-sport-pour-tous",
+                    "value": "Multisports/sport pour tous",
+                    "label": {
+                      "fr": "Multisports/sport pour tous",
+                      "en": "Multisport / sport for all"
+                    }
+                  },
+                  {
+                    "id": "musculation",
+                    "value": "Musculation",
+                    "label": {
+                      "fr": "Musculation",
+                      "en": "Strength training"
+                    }
+                  },
+                  {
+                    "id": "patinage-artistique-et-danse-sur-roulettes",
+                    "value": "Patinage artistique et danse sur roulettes",
+                    "label": {
+                      "fr": "Patinage artistique et danse sur roulettes",
+                      "en": "Artistic roller skating and roller dance"
+                    }
+                  },
+                  {
+                    "id": "petanque-et-jeu-provencal",
+                    "value": "Pétanque et jeu provencal",
+                    "label": {
+                      "fr": "Pétanque et jeu provencal",
+                      "en": "Pétanque and jeu provençal"
+                    }
+                  },
+                  {
+                    "id": "planche-a-roulettes-skate",
+                    "value": "Planche à roulettes (Skate)",
+                    "label": {
+                      "fr": "Planche à roulettes (Skate)",
+                      "en": "Skateboarding"
+                    }
+                  },
+                  {
+                    "id": "roller-acrobatique",
+                    "value": "Roller acrobatique",
+                    "label": {
+                      "fr": "Roller acrobatique",
+                      "en": "Freestyle roller skating"
+                    }
+                  },
+                  {
+                    "id": "rugby-a-15-rugby-a-7",
+                    "value": "Rugby à 15 / Rugby à 7",
+                    "label": {
+                      "fr": "Rugby à 15 / Rugby à 7",
+                      "en": "Rugby union / Rugby sevens"
+                    }
+                  },
+                  {
+                    "id": "sambo",
+                    "value": "Sambo",
+                    "label": {
+                      "fr": "Sambo",
+                      "en": "Sambo"
+                    }
+                  },
+                  {
+                    "id": "saut",
+                    "value": "Saut",
+                    "label": {
+                      "fr": "Saut",
+                      "en": "Jumping"
+                    }
+                  },
+                  {
+                    "id": "taekwondo-hapkido-tang-soo-do-soo-bahk-do-sin-moo-hapkido-hapkido-jin-jung-kwan",
+                    "value": "Taekwondo / Hapkido / Tang-soo-do / Soo bahk do / Sin moo hapkido / Hapkido jin jung kwan",
+                    "label": {
+                      "fr": "Taekwondo / Hapkido / Tang-soo-do / Soo bahk do / Sin moo hapkido / Hapkido jin jung kwan",
+                      "en": "Taekwondo / Hapkido and related disciplines"
+                    }
+                  },
+                  {
+                    "id": "tennis",
+                    "value": "Tennis",
+                    "label": {
+                      "fr": "Tennis",
+                      "en": "Tennis"
+                    }
+                  },
+                  {
+                    "id": "tennis-de-table",
+                    "value": "Tennis de table",
+                    "label": {
+                      "fr": "Tennis de table",
+                      "en": "Table tennis"
+                    }
+                  },
+                  {
+                    "id": "tir-a-l-arc",
+                    "value": "Tir à l'arc",
+                    "label": {
+                      "fr": "Tir à l'arc",
+                      "en": "Archery"
+                    }
+                  },
+                  {
+                    "id": "trampoline-double-mini-tramp",
+                    "value": "Trampoline / Double mini-tramp",
+                    "label": {
+                      "fr": "Trampoline / Double mini-tramp",
+                      "en": "Trampoline / Double mini-trampoline"
+                    }
+                  },
+                  {
+                    "id": "tumbling",
+                    "value": "Tumbling",
+                    "label": {
+                      "fr": "Tumbling",
+                      "en": "Tumbling"
+                    }
+                  },
+                  {
+                    "id": "twirling-baton",
+                    "value": "Twirling bâton",
+                    "label": {
+                      "fr": "Twirling bâton",
+                      "en": "Baton twirling"
+                    }
+                  },
+                  {
+                    "id": "volley-ball-volley-ball-de-plage-beach-volley-green-volley",
+                    "value": "Volley-ball / Volley-ball de plage (beach-volley) / Green-Volley",
+                    "label": {
+                      "fr": "Volley-ball / Volley-ball de plage (beach-volley) / Green-Volley",
+                      "en": "Volleyball / Beach volleyball / Green volley"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "particularite",
+                "label": {
+                  "fr": "Type de particularité",
+                  "en": "Particularity type"
+                },
+                "field": "inst_part_type",
+                "multiple": true,
+                "match": "token",
+                "options": [
+                  {
+                    "id": "etablissement-scolaire",
+                    "value": "Etablissement scolaire",
+                    "label": {
+                      "fr": "Établissement scolaire",
+                      "en": "School"
+                    }
+                  },
+                  {
+                    "id": "complexe-sportif",
+                    "value": "Complexe sportif",
+                    "label": {
+                      "fr": "Complexe sportif",
+                      "en": "Sports complex"
+                    }
+                  },
+                  {
+                    "id": "piscine",
+                    "value": "Piscine",
+                    "label": {
+                      "fr": "Piscine",
+                      "en": "Swimming pool"
+                    }
+                  },
+                  {
+                    "id": "base-plein-air-loisirs",
+                    "value": "Base de plein air et/ou de loisirs",
+                    "label": {
+                      "fr": "Base de plein air et/ou de loisirs",
+                      "en": "Outdoor / leisure centre"
+                    }
+                  },
+                  {
+                    "id": "creps-ecole-nationale",
+                    "value": "CREPS ou Ecole nationale",
+                    "label": {
+                      "fr": "CREPS ou École nationale",
+                      "en": "CREPS or national school"
+                    }
+                  }
+                ]
+              },
+              {
                 "id": "poi-amenities",
                 "label": {
                   "fr": "Aménagements",
@@ -983,6 +2148,90 @@
                 ]
               },
               {
+                "id": "utilisateur",
+                "label": {
+                  "fr": "Type d'utilisateur",
+                  "en": "User type"
+                },
+                "field": "equip_utilisateur",
+                "multiple": true,
+                "match": "token",
+                "options": [
+                  {
+                    "id": "individuels",
+                    "value": "Individuel(s)",
+                    "label": {
+                      "fr": "Individuel",
+                      "en": "Individuals"
+                    }
+                  },
+                  {
+                    "id": "familles",
+                    "value": "famille(s)",
+                    "label": {
+                      "fr": "Famille",
+                      "en": "Families"
+                    }
+                  },
+                  {
+                    "id": "clubs-sportifs",
+                    "value": "Clubs sportifs",
+                    "label": {
+                      "fr": "Clubs sportifs",
+                      "en": "Sports clubs"
+                    }
+                  },
+                  {
+                    "id": "comites",
+                    "value": "comités",
+                    "label": {
+                      "fr": "Comités",
+                      "en": "Committees"
+                    }
+                  },
+                  {
+                    "id": "ligues",
+                    "value": "ligues",
+                    "label": {
+                      "fr": "Ligues",
+                      "en": "Leagues"
+                    }
+                  },
+                  {
+                    "id": "federations",
+                    "value": "fédérations",
+                    "label": {
+                      "fr": "Fédérations",
+                      "en": "Federations"
+                    }
+                  },
+                  {
+                    "id": "scolaires-universites",
+                    "value": "Scolaires",
+                    "label": {
+                      "fr": "Scolaires",
+                      "en": "Schools"
+                    }
+                  },
+                  {
+                    "id": "universites",
+                    "value": "universités",
+                    "label": {
+                      "fr": "Universités",
+                      "en": "Universities"
+                    }
+                  },
+                  {
+                    "id": "autre-associations-groupes-divers",
+                    "value": "Autre - association(s) et groupes divers",
+                    "label": {
+                      "fr": "Associations et groupes divers",
+                      "en": "Associations and various groups"
+                    }
+                  }
+                ]
+              },
+              {
                 "id": "availableSpaces",
                 "label": {
                   "fr": "Locaux disponibles",
@@ -990,6 +2239,7 @@
                 },
                 "field": "equip_loc_type",
                 "multiple": true,
+                "match": "token",
                 "options": [
                   {
                     "id": "reception-accueil",
@@ -1072,8 +2322,104 @@
                     }
                   }
                 ]
+              },
+              {
+                "id": "commune",
+                "label": {
+                  "fr": "Communes",
+                  "en": "Municipalities"
+                },
+                "field": "address.localityId",
+                "multiple": true,
+                "optionsFrom": {
+                  "shapes": {
+                    "id": "commune-re",
+                    "source": "cities",
+                    "simplify": 10,
+                    "filters": {
+                      "countryCode": "RE",
+                      "parentLevel": "4",
+                      "parentId": "58be4af494ef47df1d0ddbcc"
+                    }
+                  }
+                }
               }
-            ]
+            ],
+            "slotFilter": {
+              "id": "creneau",
+              "label": {
+                "fr": "Créneau disponible",
+                "en": "Available slot"
+              },
+              "reservations": {
+                "form": "6a4e4e4105e5972f7b4b1823",
+                "step": "equipementsSportifs974872026_1619_0",
+                "fields": {
+                  "finder": "mrc3ungb2a9vu945ik8",
+                  "user": "mrc3w4o7rguvxc2vkyq",
+                  "userOrga": "n0a7usagerorga1k9z",
+                  "activity": "mrc3xumnggn5f530i9",
+                  "slots": "mrc40jaxu06fjaa6ngn",
+                  "periodStart": "mrc41scujf3aq9ppw1l",
+                  "periodEnd": "mrc4259ir2xnu4vp2fq",
+                  "bookingType": "mrc3zgl902y2fpfcby3y",
+                  "userType": "mrc3wx4wnlp9ltnpw6d"
+                }
+              },
+              "amplitude": {
+                "startHour": 8,
+                "endHour": 22
+              }
+            },
+            "usageFilter": {
+              "id": "statut",
+              "label": {
+                "fr": "Statut d'ouverture",
+                "en": "Opening status"
+              },
+              "reservations": {
+                "form": "6a4e4e4105e5972f7b4b1823",
+                "step": "equipementsSportifs974872026_1619_0",
+                "fields": {
+                  "finder": "mrc3ungb2a9vu945ik8",
+                  "user": "mrc3w4o7rguvxc2vkyq",
+                  "userOrga": "n0a7usagerorga1k9z",
+                  "activity": "mrc3xumnggn5f530i9",
+                  "slots": "mrc40jaxu06fjaa6ngn",
+                  "periodStart": "mrc41scujf3aq9ppw1l",
+                  "periodEnd": "mrc4259ir2xnu4vp2fq",
+                  "bookingType": "mrc3zgl902y2fpfcby3y",
+                  "userType": "mrc3wx4wnlp9ltnpw6d"
+                },
+                "usage": {
+                  "referenceAmplitude": {
+                    "startHour": 8,
+                    "endHour": 22,
+                    "days": 7
+                  },
+                  "schoolUserTypes": [
+                    "Etablissement scolaire",
+                    "Association sportive scolaire"
+                  ],
+                  "schoolOrgTypes": [
+                    "GovernmentOrganization"
+                  ],
+                  "bands": {
+                    "rate": [
+                      0,
+                      25,
+                      50,
+                      75
+                    ],
+                    "clubHours": [
+                      0,
+                      5,
+                      15
+                    ]
+                  }
+                }
+              }
+            }
           }
         },
         {
@@ -1144,7 +2490,9 @@
                 "geo",
                 "geoPosition",
                 "parent",
-                "source"
+                "source",
+                "inst_siret",
+                "inst_uai"
               ],
               "defaultFilters": {
                 "type": "recoveryCenter"
@@ -1155,6 +2503,9 @@
                 "equip_type_name",
                 "categorie"
               ]
+            },
+            "usageSort": {
+              "id": "tri"
             },
             "list": {
               "columns": {
@@ -1168,10 +2519,17 @@
                 "detailsMode": "dialog",
                 "installationFilter": {
                   "groupKey": "inst_numero"
+                },
+                "communeFrom": {
+                  "filter": "poi-postalCode"
+                },
+                "slotsBand": {
+                  "color": "accent"
                 }
               },
               "preview": {
                 "type": "poi-amenities",
+                "equipmentDetails": true,
                 "reservations": {
                   "form": "6a4e4e4105e5972f7b4b1823",
                   "step": "equipementsSportifs974872026_1619_0",
@@ -1183,7 +2541,47 @@
                     "slots": "mrc40jaxu06fjaa6ngn",
                     "periodStart": "mrc41scujf3aq9ppw1l",
                     "periodEnd": "mrc4259ir2xnu4vp2fq",
-                    "bookingType": "mrc3zgl902y2fpfcby3y"
+                    "bookingType": "mrc3zgl902y2fpfcby3y",
+                    "userType": "mrc3wx4wnlp9ltnpw6d"
+                  },
+                  "booking": {
+                    "startHour": 8,
+                    "endHour": 22,
+                    "slotMinutes": 60,
+                    "adminOnly": true,
+                    "editHours": true
+                  },
+                  "periods": true,
+                  "hours": true,
+                  "orgaLink": {
+                    "path": "/annuaire"
+                  },
+                  "usage": {
+                    "referenceAmplitude": {
+                      "startHour": 8,
+                      "endHour": 22,
+                      "days": 7
+                    },
+                    "schoolUserTypes": [
+                      "Etablissement scolaire",
+                      "Association sportive scolaire"
+                    ],
+                    "schoolOrgTypes": [
+                      "GovernmentOrganization"
+                    ],
+                    "bands": {
+                      "rate": [
+                        0,
+                        25,
+                        50,
+                        75
+                      ],
+                      "clubHours": [
+                        0,
+                        5,
+                        15
+                      ]
+                    }
                   }
                 },
                 "installationDashboard": {
@@ -1199,7 +2597,1188 @@
                   },
                   "activityMetric": "hours"
                 }
+              },
+              "previewFetch": "poi"
+            },
+            "map": {
+              "layout": "split",
+              "splitRatio": "30-70",
+              "marker": {
+                "style": "pin",
+                "color": "primary",
+                "iconSize": 52,
+                "by": {
+                  "path": "equip_type_name",
+                  "mapping": {
+                    "Multisports/City-stades": {
+                      "color": "chart-2",
+                      "icon": "goal"
+                    },
+                    "Terrain de basket-ball": {
+                      "color": "chart-2",
+                      "icon": "goal"
+                    },
+                    "Terrain de football": {
+                      "color": "chart-2",
+                      "icon": "goal"
+                    },
+                    "Salles polyvalentes / des fêtes / non spécialisées": {
+                      "color": "chart-3",
+                      "icon": "building-2"
+                    },
+                    "Salle de musculation/cardiotraining": {
+                      "color": "chart-3",
+                      "icon": "dumbbell"
+                    },
+                    "Salle multisports (gymnase)": {
+                      "color": "chart-3",
+                      "icon": "warehouse"
+                    },
+                    "Terrain de handball": {
+                      "color": "chart-2",
+                      "icon": "goal"
+                    },
+                    "Terrain de pétanque": {
+                      "color": "chart-2",
+                      "icon": "circle-dot"
+                    },
+                    "Stade d’athlétisme": {
+                      "color": "accent",
+                      "icon": "timer"
+                    },
+                    "Site d'activités aquatiques et nautiques": {
+                      "color": "chart-1",
+                      "icon": "sailboat"
+                    },
+                    "Court de tennis": {
+                      "color": "chart-2",
+                      "icon": "grid-2x2"
+                    },
+                    "Bassin mixte de natation": {
+                      "color": "chart-1",
+                      "icon": "waves-ladder"
+                    },
+                    "Site de plongée": {
+                      "color": "chart-1",
+                      "icon": "shell"
+                    },
+                    "Canyon": {
+                      "color": "chart-1",
+                      "icon": "waves"
+                    },
+                    "Dojo / Salle d'arts martiaux": {
+                      "color": "chart-3",
+                      "icon": "hand-fist"
+                    },
+                    "Parcours sportif/santé": {
+                      "color": "chart-4",
+                      "icon": "heart-pulse"
+                    },
+                    "Boucle de randonnée": {
+                      "color": "chart-4",
+                      "icon": "footprints"
+                    },
+                    "Structure Artificielle d'Escalade": {
+                      "color": "chart-4",
+                      "icon": "triangle"
+                    },
+                    "Site de pêche": {
+                      "color": "chart-1",
+                      "icon": "fish"
+                    },
+                    "Parcours d'obstacles": {
+                      "color": "chart-4",
+                      "icon": "flag-triangle-right"
+                    },
+                    "Refuge de montagne": {
+                      "color": "chart-4",
+                      "icon": "tent-tree"
+                    },
+                    "Salle de danse": {
+                      "color": "chart-3",
+                      "icon": "music"
+                    },
+                    "Carrière": {
+                      "color": "primary",
+                      "icon": "land-plot"
+                    },
+                    "Terrain de kayak polo": {
+                      "color": "chart-1",
+                      "icon": "sailboat"
+                    },
+                    "Aire de saut": {
+                      "color": "accent",
+                      "icon": "move-up"
+                    },
+                    "Mur à gauche": {
+                      "color": "chart-2",
+                      "icon": "square"
+                    },
+                    "Piste d'athlétisme isolée": {
+                      "color": "accent",
+                      "icon": "timer"
+                    },
+                    "Bassin sportif de natation": {
+                      "color": "chart-1",
+                      "icon": "waves-ladder"
+                    },
+                    "Trinquet": {
+                      "color": "chart-2",
+                      "icon": "square"
+                    },
+                    "Aire d'atterrissage": {
+                      "color": "chart-5",
+                      "icon": "plane-landing"
+                    },
+                    "Courses sur piste": {
+                      "color": "primary",
+                      "icon": "trophy"
+                    },
+                    "Salle de boxe": {
+                      "color": "chart-3",
+                      "icon": "hand-fist"
+                    },
+                    "Port de plaisance": {
+                      "color": "chart-1",
+                      "icon": "anchor"
+                    },
+                    "Terrain de boules": {
+                      "color": "chart-2",
+                      "icon": "circle-dot"
+                    },
+                    "Anneau / piste de cyclisme": {
+                      "color": "accent",
+                      "icon": "bike"
+                    },
+                    "Aire mixte (décollage et atterissage)": {
+                      "color": "chart-5",
+                      "icon": "helicopter"
+                    },
+                    "Terrain de soccer": {
+                      "color": "chart-2",
+                      "icon": "goal"
+                    },
+                    "Piste de kart": {
+                      "color": "chart-5",
+                      "icon": "car"
+                    },
+                    "Bassin ludique de natation": {
+                      "color": "chart-1",
+                      "icon": "waves-ladder"
+                    },
+                    "Terrain mixte": {
+                      "color": "chart-2",
+                      "icon": "goal"
+                    },
+                    "Salle de cours collectifs": {
+                      "color": "chart-3",
+                      "icon": "users"
+                    },
+                    "Aire de décollage": {
+                      "color": "chart-5",
+                      "icon": "plane-takeoff"
+                    },
+                    "Salle d'escrime": {
+                      "color": "chart-3",
+                      "icon": "swords"
+                    },
+                    "Site d'escalade en falaise": {
+                      "color": "chart-4",
+                      "icon": "mountain"
+                    },
+                    "Piste de descente": {
+                      "color": "chart-4",
+                      "icon": "trending-down"
+                    },
+                    "Site de blocs d'escalade": {
+                      "color": "chart-4",
+                      "icon": "mountain"
+                    },
+                    "Parcours Acrobatique en Hauteur/Site d'accrobranche": {
+                      "color": "chart-4",
+                      "icon": "tree-pine"
+                    },
+                    "Pumptrack": {
+                      "color": "chart-4",
+                      "icon": "bike"
+                    },
+                    "Terrain de basket-ball 3x3": {
+                      "color": "chart-2",
+                      "icon": "goal"
+                    },
+                    "Piste d’aérodrome / d'aéroport": {
+                      "color": "chart-5",
+                      "icon": "plane"
+                    },
+                    "Salle ou terrain de paintball": {
+                      "color": "chart-3",
+                      "icon": "target"
+                    },
+                    "Baignade aménagée": {
+                      "color": "chart-1",
+                      "icon": "umbrella"
+                    },
+                    "Pas de tir à l'arc": {
+                      "color": "chart-5",
+                      "icon": "target"
+                    },
+                    "Piste de bicross": {
+                      "color": "chart-4",
+                      "icon": "bike"
+                    },
+                    "Aire de fitness/street workout": {
+                      "color": "chart-4",
+                      "icon": "dumbbell"
+                    },
+                    "Site de modélisme automobile": {
+                      "color": "chart-5",
+                      "icon": "toy-brick"
+                    },
+                    "Parcours de cross": {
+                      "color": "chart-4",
+                      "icon": "route"
+                    },
+                    "Circuit de motocross": {
+                      "color": "chart-5",
+                      "icon": "scooter"
+                    },
+                    "Skatepark": {
+                      "color": "chart-4",
+                      "icon": "wind"
+                    },
+                    "Salle de tennis de table": {
+                      "color": "chart-3",
+                      "icon": "table"
+                    },
+                    "Terrain de volley-ball": {
+                      "color": "chart-2",
+                      "icon": "volleyball"
+                    },
+                    "Terrain de foot 5x5": {
+                      "color": "chart-2",
+                      "icon": "goal"
+                    },
+                    "Terrain de futsal extérieur": {
+                      "color": "chart-2",
+                      "icon": "goal"
+                    },
+                    "Salle de blocs artificiels d'escalade": {
+                      "color": "chart-3",
+                      "icon": "triangle"
+                    },
+                    "Piste d'athlétisme 2 à 4 couloirs": {
+                      "color": "accent",
+                      "icon": "timer"
+                    },
+                    "Aire de lancer": {
+                      "color": "accent",
+                      "icon": "target"
+                    },
+                    "Practice": {
+                      "color": "primary",
+                      "icon": "flag"
+                    },
+                    "Bassin de réception de toboggan": {
+                      "color": "chart-1",
+                      "icon": "droplets"
+                    },
+                    "Point d'embarquement et de débarquement isolé": {
+                      "color": "chart-1",
+                      "icon": "anchor"
+                    },
+                    "Mur ou fronton mixte": {
+                      "color": "chart-2",
+                      "icon": "square"
+                    },
+                    "Mur de tennis": {
+                      "color": "chart-2",
+                      "icon": "square"
+                    },
+                    "Terrain de beach-volley": {
+                      "color": "chart-2",
+                      "icon": "volleyball"
+                    },
+                    "Terrain de beach soccer": {
+                      "color": "chart-2",
+                      "icon": "goal"
+                    },
+                    "Salle de volley-ball": {
+                      "color": "chart-3",
+                      "icon": "volleyball"
+                    },
+                    "Salle de gymnastique sportive": {
+                      "color": "chart-3",
+                      "icon": "activity"
+                    },
+                    "Parcours 9 trous": {
+                      "color": "primary",
+                      "icon": "flag"
+                    },
+                    "Salle de culturisme": {
+                      "color": "chart-3",
+                      "icon": "dumbbell"
+                    },
+                    "Vélodrome": {
+                      "color": "accent",
+                      "icon": "bike"
+                    },
+                    "Stade de ski nautique": {
+                      "color": "chart-1",
+                      "icon": "waves"
+                    },
+                    "Parcours d'initiation": {
+                      "color": "primary",
+                      "icon": "flag"
+                    },
+                    "Parcours 18 trous": {
+                      "color": "primary",
+                      "icon": "flag"
+                    },
+                    "Terrain de rugby": {
+                      "color": "chart-2",
+                      "icon": "goal"
+                    },
+                    "Autres équipements divers": {
+                      "color": "secondary",
+                      "icon": "circle-dashed"
+                    },
+                    "Stade d’eau vive": {
+                      "color": "chart-1",
+                      "icon": "waves"
+                    },
+                    "Carrière de dressage/rond de longe": {
+                      "color": "primary",
+                      "icon": "land-plot"
+                    },
+                    "Autres terrains de pratique de tennis": {
+                      "color": "chart-2",
+                      "icon": "grid-2x2"
+                    },
+                    "Stade de canoë-kayak de vitesse": {
+                      "color": "chart-1",
+                      "icon": "sailboat"
+                    },
+                    "Salle ou terrain de squash": {
+                      "color": "chart-3",
+                      "icon": "grid-2x2"
+                    },
+                    "Salle de basket": {
+                      "color": "chart-3",
+                      "icon": "goal"
+                    },
+                    "Bassin d'exercices aquatiques": {
+                      "color": "chart-1",
+                      "icon": "droplets"
+                    },
+                    "Piste de padel": {
+                      "color": "chart-2",
+                      "icon": "grid-2x2"
+                    },
+                    "Anneau de Roller": {
+                      "color": "accent",
+                      "icon": "disc"
+                    },
+                    "Structure de tourisme équestre": {
+                      "color": "primary",
+                      "icon": "signpost-big"
+                    },
+                    "Salle ou terrain de badminton": {
+                      "color": "chart-3",
+                      "icon": "grid-2x2"
+                    },
+                    "Salle de trampoline": {
+                      "color": "chart-3",
+                      "icon": "move-up"
+                    },
+                    "Salle de spectacle / Zenith": {
+                      "color": "chart-3",
+                      "icon": "drama"
+                    },
+                    "Manège": {
+                      "color": "primary",
+                      "icon": "warehouse"
+                    },
+                    "Salle de lutte": {
+                      "color": "chart-3",
+                      "icon": "hand-fist"
+                    },
+                    "Salle d'haltérophilie": {
+                      "color": "chart-3",
+                      "icon": "dumbbell"
+                    },
+                    "Circuit de vitesse": {
+                      "color": "chart-5",
+                      "icon": "gauge"
+                    },
+                    "Salle de patinage sur roulette": {
+                      "color": "chart-3",
+                      "icon": "disc"
+                    },
+                    "Bowling": {
+                      "color": "chart-3",
+                      "icon": "circle-dot"
+                    },
+                    "Terrain de trial": {
+                      "color": "chart-5",
+                      "icon": "scooter"
+                    },
+                    "Piste ULM": {
+                      "color": "chart-5",
+                      "icon": "plane"
+                    },
+                    "Pas de tir aux plateaux": {
+                      "color": "chart-5",
+                      "icon": "crosshair"
+                    },
+                    "Parkour/blocpark": {
+                      "color": "chart-4",
+                      "icon": "person-standing"
+                    },
+                    "Piste de course sur le plat": {
+                      "color": "primary",
+                      "icon": "trophy"
+                    },
+                    "Salle de beach-volley": {
+                      "color": "chart-3",
+                      "icon": "volleyball"
+                    },
+                    "Terrain de hockey sur gazon": {
+                      "color": "chart-2",
+                      "icon": "goal"
+                    }
+                  },
+                  "default": {
+                    "style": "circle",
+                    "color": "secondary"
+                  }
+                }
+              },
+              "shapes": [
+                {
+                  "id": "commune-re",
+                  "source": "cities",
+                  "load": "idle",
+                  "simplify": 10,
+                  "showNames": true,
+                  "filters": {
+                    "countryCode": "RE",
+                    "parentLevel": "4",
+                    "parentId": "58be4af494ef47df1d0ddbcc"
+                  },
+                  "label": {
+                    "fr": "Communes",
+                    "en": "Municipalities"
+                  },
+                  "style": {
+                    "fill": "primary",
+                    "fillOpacity": 0.12,
+                    "stroke": "primary",
+                    "strokeWidth": 1.5,
+                    "strokeOpacity": 0.8
+                  }
+                }
+              ]
+            },
+            "observatory": {
+              "dimensions": {
+                "commune": {
+                  "paths": [
+                    "address.postalCode"
+                  ],
+                  "valueMapFrom": {
+                    "filter": "poi-postalCode"
+                  },
+                  "label": {
+                    "fr": "Commune",
+                    "en": "Municipality"
+                  }
+                },
+                "type": {
+                  "paths": [
+                    "equip_type_name",
+                    "equip_type_famille",
+                    "type",
+                    "categorie"
+                  ],
+                  "label": {
+                    "fr": "Type",
+                    "en": "Type"
+                  }
+                },
+                "nature": {
+                  "paths": [
+                    "equip_nature",
+                    "nature"
+                  ],
+                  "label": {
+                    "fr": "Nature",
+                    "en": "Nature"
+                  }
+                },
+                "aps": {
+                  "paths": [
+                    "aps_name"
+                  ],
+                  "kind": "list",
+                  "label": {
+                    "fr": "Sport pratiqué",
+                    "en": "Sport activity"
+                  }
+                },
+                "surface": {
+                  "paths": [
+                    "equip_surf"
+                  ],
+                  "kind": "number",
+                  "label": {
+                    "fr": "Surface",
+                    "en": "Area"
+                  }
+                },
+                "pmr": {
+                  "paths": [
+                    "equip_pmr_acc",
+                    "equip_pmr_chem",
+                    "equip_pmr_douche",
+                    "equip_pmr_sanit",
+                    "equip_pmr_vest",
+                    "equip_pmr_trib"
+                  ],
+                  "kind": "anyTrue",
+                  "label": {
+                    "fr": "PMR",
+                    "en": "Reduced mobility"
+                  }
+                },
+                "pshs": {
+                  "paths": [
+                    "equip_pshs_aire",
+                    "equip_pshs_chem",
+                    "equip_pshs_sanit",
+                    "equip_pshs_vest",
+                    "equip_pshs_trib",
+                    "equip_pshs_sign"
+                  ],
+                  "kind": "anyTrue",
+                  "label": {
+                    "fr": "PSHS",
+                    "en": "Sensory disability"
+                  }
+                },
+                "handi": {
+                  "paths": [
+                    "inst_acc_handi_bool"
+                  ],
+                  "kind": "anyTrue",
+                  "label": {
+                    "fr": "Handi.",
+                    "en": "Disability"
+                  }
+                },
+                "equipName": {
+                  "paths": [
+                    "name"
+                  ],
+                  "label": {
+                    "fr": "Nom de l'équipement",
+                    "en": "Equipment name"
+                  }
+                },
+                "name": {
+                  "paths": [
+                    "inst_nom",
+                    "equip_nom"
+                  ],
+                  "label": {
+                    "fr": "Installation",
+                    "en": "Facility"
+                  }
+                }
+              },
+              "select": {
+                "titleDimension": "equipName",
+                "dimensions": [
+                  "equipName",
+                  "name"
+                ]
+              },
+              "drilldown": true,
+              "kpis": [
+                {
+                  "kind": "count",
+                  "label": {
+                    "fr": "Équipements",
+                    "en": "Equipment"
+                  },
+                  "icon": "activity",
+                  "accent": "primary"
+                },
+                {
+                  "kind": "distinct",
+                  "dimension": "commune",
+                  "label": {
+                    "fr": "Communes",
+                    "en": "Municipalities"
+                  },
+                  "icon": "map-pin",
+                  "accent": "accent"
+                },
+                {
+                  "kind": "percentTrue",
+                  "dimension": "pmr",
+                  "label": {
+                    "fr": "Accessible PMR",
+                    "en": "PMR Accessible"
+                  },
+                  "icon": "accessibility",
+                  "accent": "chart-2"
+                },
+                {
+                  "kind": "percentTrue",
+                  "dimension": "pshs",
+                  "label": {
+                    "fr": "Accessible PSHS",
+                    "en": "PSHS Accessible"
+                  },
+                  "icon": "eye",
+                  "accent": "chart-4"
+                },
+                {
+                  "kind": "valueSplit",
+                  "dimension": "nature",
+                  "value": "Intérieur",
+                  "label": {
+                    "fr": "Intérieur",
+                    "en": "Indoor"
+                  },
+                  "icon": "home",
+                  "accent": "chart-3"
+                },
+                {
+                  "kind": "top",
+                  "dimension": "type",
+                  "label": {
+                    "fr": "Type principal",
+                    "en": "Top type"
+                  },
+                  "icon": "trophy",
+                  "accent": "chart-5"
+                },
+                {
+                  "kind": "sum",
+                  "dimension": "surface",
+                  "unit": "m²",
+                  "label": {
+                    "fr": "Surface totale",
+                    "en": "Total surface"
+                  },
+                  "icon": "ruler",
+                  "accent": "chart-1"
+                }
+              ],
+              "charts": [
+                {
+                  "kind": "donut",
+                  "dimension": "type",
+                  "label": {
+                    "fr": "Répartition par type d'équipement",
+                    "en": "Distribution by equipment type"
+                  },
+                  "layout": "full"
+                },
+                {
+                  "kind": "pie",
+                  "dimension": "nature",
+                  "label": {
+                    "fr": "Intérieur / Extérieur",
+                    "en": "Indoor / Outdoor"
+                  },
+                  "layout": "half",
+                  "colors": {
+                    "Intérieur": "chart-1",
+                    "Découvert": "chart-2",
+                    "Site naturel": "chart-3",
+                    "Site naturel aménagé": "chart-4",
+                    "Donnée non renseignée": "muted"
+                  }
+                },
+                {
+                  "kind": "booleanGroups",
+                  "dimensions": [
+                    "pmr",
+                    "pshs",
+                    "handi"
+                  ],
+                  "label": {
+                    "fr": "Accessibilité (oui / non)",
+                    "en": "Accessibility (yes / no)"
+                  },
+                  "layout": "half"
+                },
+                {
+                  "kind": "barsHorizontal",
+                  "dimension": "aps",
+                  "top": 10,
+                  "label": {
+                    "fr": "Top 10 activités sportives (APS)",
+                    "en": "Top 10 sport activities (APS)"
+                  },
+                  "layout": "full"
+                },
+                {
+                  "kind": "bars",
+                  "dimension": "commune",
+                  "label": {
+                    "fr": "Équipements par commune",
+                    "en": "Equipment by commune"
+                  },
+                  "layout": "full"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "seo": {
+        "description": {
+          "fr": "Annuaire des équipements sportifs des établissements scolaires de La Réunion — filtres par commune, type, aménagements et accès PMR.",
+          "en": "Directory of sports facilities in Réunion's schools — filter by municipality, type, amenities and accessibility."
+        }
+      }
+    },
+    {
+      "path": "/annuaire",
+      "title": {
+        "fr": "Annuaire des associations usagères - Équipements sportifs scolaires",
+        "en": "User associations directory - School Sports Facilities"
+      },
+      "layout": "fullwidth",
+      "sections": [
+        {
+          "type": "searchHeader",
+          "id": "annuaire-header",
+          "props": {
+            "headline": {
+              "fr": "Les associations usagères des équipements sportifs scolaires",
+              "en": "School facility user associations"
+            },
+            "subhead": {
+              "fr": "Les structures qui réservent des créneaux dans les établissements scolaires",
+              "en": "Organisations booking slots in school facilities"
+            },
+            "showSearch": true,
+            "searchPlaceholder": {
+              "fr": "Rechercher une association…",
+              "en": "Search an association…"
+            },
+            "showActiveFiltersTags": false,
+            "dropdownFilters": [
+              {
+                "id": "commune",
+                "label": {
+                  "fr": "Commune",
+                  "en": "Municipality"
+                },
+                "field": "address.localityId",
+                "multiple": true,
+                "options": [
+                  {
+                    "id": "les-avirons",
+                    "value": "54c0965cf6b95c141800a525",
+                    "label": {
+                      "fr": "Les Avirons",
+                      "en": "Les Avirons"
+                    }
+                  },
+                  {
+                    "id": "bras-panon",
+                    "value": "54c0965cf6b95c141800a519",
+                    "label": {
+                      "fr": "Bras-Panon",
+                      "en": "Bras-Panon"
+                    }
+                  },
+                  {
+                    "id": "cilaos",
+                    "value": "54c0965cf6b95c141800a51a",
+                    "label": {
+                      "fr": "Cilaos",
+                      "en": "Cilaos"
+                    }
+                  },
+                  {
+                    "id": "entre-deux",
+                    "value": "54c0965cf6b95c141800a51b",
+                    "label": {
+                      "fr": "Entre-Deux",
+                      "en": "Entre-Deux"
+                    }
+                  },
+                  {
+                    "id": "l-etang-sale",
+                    "value": "54c0965cf6b95c141800a527",
+                    "label": {
+                      "fr": "L'Étang-Salé",
+                      "en": "L'Étang-Salé"
+                    }
+                  },
+                  {
+                    "id": "petite-ile",
+                    "value": "54c0965cf6b95c141800a528",
+                    "label": {
+                      "fr": "Petite-Île",
+                      "en": "Petite-Île"
+                    }
+                  },
+                  {
+                    "id": "la-plaine-des-palmistes",
+                    "value": "54c0965cf6b95c141800a52a",
+                    "label": {
+                      "fr": "La Plaine-des-Palmistes",
+                      "en": "La Plaine-des-Palmistes"
+                    }
+                  },
+                  {
+                    "id": "le-port",
+                    "value": "54c0965cf6b95c141800a520",
+                    "label": {
+                      "fr": "Le Port",
+                      "en": "Le Port"
+                    }
+                  },
+                  {
+                    "id": "la-possession",
+                    "value": "54c0965cf6b95c141800a51f",
+                    "label": {
+                      "fr": "La Possession",
+                      "en": "La Possession"
+                    }
+                  },
+                  {
+                    "id": "saint-andre",
+                    "value": "54c0965cf6b95c141800a534",
+                    "label": {
+                      "fr": "Saint-André",
+                      "en": "Saint-André"
+                    }
+                  },
+                  {
+                    "id": "saint-benoit",
+                    "value": "54c0965cf6b95c141800a531",
+                    "label": {
+                      "fr": "Saint-Benoît",
+                      "en": "Saint-Benoît"
+                    }
+                  },
+                  {
+                    "id": "saint-denis",
+                    "value": "54c0965cf6b95c141800a516",
+                    "label": {
+                      "fr": "Saint-Denis",
+                      "en": "Saint-Denis"
+                    }
+                  },
+                  {
+                    "id": "saint-joseph",
+                    "value": "54c0965cf6b95c141800a53a",
+                    "label": {
+                      "fr": "Saint-Joseph",
+                      "en": "Saint-Joseph"
+                    }
+                  },
+                  {
+                    "id": "saint-leu",
+                    "value": "54c0965cf6b95c141800a51c",
+                    "label": {
+                      "fr": "Saint-Leu",
+                      "en": "Saint-Leu"
+                    }
+                  },
+                  {
+                    "id": "saint-louis",
+                    "value": "54c0965cf6b95c141800a521",
+                    "label": {
+                      "fr": "Saint-Louis",
+                      "en": "Saint-Louis"
+                    }
+                  },
+                  {
+                    "id": "saint-paul",
+                    "value": "54c0965cf6b95c141800a518",
+                    "label": {
+                      "fr": "Saint-Paul",
+                      "en": "Saint-Paul"
+                    }
+                  },
+                  {
+                    "id": "saint-philippe",
+                    "value": "54c0965cf6b95c141800a536",
+                    "label": {
+                      "fr": "Saint-Philippe",
+                      "en": "Saint-Philippe"
+                    }
+                  },
+                  {
+                    "id": "saint-pierre",
+                    "value": "54c0965cf6b95c141800a517",
+                    "label": {
+                      "fr": "Saint-Pierre",
+                      "en": "Saint-Pierre"
+                    }
+                  },
+                  {
+                    "id": "sainte-marie",
+                    "value": "54c0965cf6b95c141800a532",
+                    "label": {
+                      "fr": "Sainte-Marie",
+                      "en": "Sainte-Marie"
+                    }
+                  },
+                  {
+                    "id": "sainte-rose",
+                    "value": "54c0965cf6b95c141800a533",
+                    "label": {
+                      "fr": "Sainte-Rose",
+                      "en": "Sainte-Rose"
+                    }
+                  },
+                  {
+                    "id": "sainte-suzanne",
+                    "value": "54c0965cf6b95c141800a535",
+                    "label": {
+                      "fr": "Sainte-Suzanne",
+                      "en": "Sainte-Suzanne"
+                    }
+                  },
+                  {
+                    "id": "salazie",
+                    "value": "54c0965cf6b95c141800a52c",
+                    "label": {
+                      "fr": "Salazie",
+                      "en": "Salazie"
+                    }
+                  },
+                  {
+                    "id": "le-tampon",
+                    "value": "54c0965cf6b95c141800a51e",
+                    "label": {
+                      "fr": "Le Tampon",
+                      "en": "Le Tampon"
+                    }
+                  },
+                  {
+                    "id": "les-trois-bassins",
+                    "value": "54c0965cf6b95c141800a526",
+                    "label": {
+                      "fr": "Les Trois-Bassins",
+                      "en": "Les Trois-Bassins"
+                    }
+                  }
+                ]
               }
+            ],
+            "reservationFilters": {
+              "reservations": {
+                "form": "6a4e4e4105e5972f7b4b1823",
+                "step": "equipementsSportifs974872026_1619_0",
+                "fields": {
+                  "finder": "mrc3ungb2a9vu945ik8",
+                  "user": "mrc3w4o7rguvxc2vkyq",
+                  "userOrga": "n0a7usagerorga1k9z",
+                  "activity": "mrc3xumnggn5f530i9",
+                  "slots": "mrc40jaxu06fjaa6ngn",
+                  "periodStart": "mrc41scujf3aq9ppw1l",
+                  "periodEnd": "mrc4259ir2xnu4vp2fq",
+                  "bookingType": "mrc3zgl902y2fpfcby3y",
+                  "userType": "mrc3wx4wnlp9ltnpw6d"
+                }
+              },
+              "poiFilters": {
+                "type": "recoveryCenter"
+              },
+              "filters": [
+                {
+                  "id": "activite",
+                  "label": {
+                    "fr": "Activité",
+                    "en": "Activity"
+                  },
+                  "by": "activity"
+                },
+                {
+                  "id": "equipement",
+                  "label": {
+                    "fr": "Équipement",
+                    "en": "Facility"
+                  },
+                  "by": "resource"
+                },
+                {
+                  "id": "jour",
+                  "label": {
+                    "fr": "Jour de pratique",
+                    "en": "Day"
+                  },
+                  "by": "day"
+                },
+                {
+                  "id": "creneaux",
+                  "label": {
+                    "fr": "Créneaux",
+                    "en": "Slots"
+                  },
+                  "by": "planned"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "searchProStatic",
+          "id": "section-annuaire-orgas",
+          "props": {
+            "customHeader": {
+              "title": {
+                "fr": "Tous les usagers",
+                "en": "All users"
+              }
+            },
+            "showSearch": false,
+            "useFilter": true,
+            "showMap": false,
+            "enableMap": true,
+            "defaultViewMode": "list",
+            "showActiveFiltersTypes": false,
+            "showActiveFiltersTags": false,
+            "disableInfiniteScroll": false,
+            "showDetailedViewToggle": false,
+            "addButton": {
+              "show": true,
+              "label": {
+                "fr": "Ajouter une association",
+                "en": "Add an association"
+              },
+              "modal": "add-ess974-association"
+            },
+            "baseParams": {
+              "notSourceKey": true,
+              "defaultTypes": [
+                "organizations"
+              ],
+              "defaultFilters": {
+                "$or": {
+                  "tags": {
+                    "$in": [
+                      "usagerEquipementSportif"
+                    ]
+                  }
+                }
+              },
+              "defaultSortBy": {
+                "name": 1
+              },
+              "searchBy": [
+                "name",
+                "shortDescription",
+                "tags"
+              ],
+              "indexStepList": 24,
+              "indexStepMap": 500,
+              "defaultFields": [
+                "name",
+                "slug",
+                "collection",
+                "type",
+                "source",
+                "shortDescription",
+                "description",
+                "tags",
+                "address",
+                "geo",
+                "geoPosition",
+                "profilImageUrl",
+                "profilMediumImageUrl",
+                "profilThumbImageUrl",
+                "links",
+                "counts",
+                "created"
+              ]
+            },
+            "reservationUsers": {
+              "reservations": {
+                "form": "6a4e4e4105e5972f7b4b1823",
+                "step": "equipementsSportifs974872026_1619_0",
+                "fields": {
+                  "finder": "mrc3ungb2a9vu945ik8",
+                  "user": "mrc3w4o7rguvxc2vkyq",
+                  "userOrga": "n0a7usagerorga1k9z",
+                  "activity": "mrc3xumnggn5f530i9",
+                  "slots": "mrc40jaxu06fjaa6ngn",
+                  "periodStart": "mrc41scujf3aq9ppw1l",
+                  "periodEnd": "mrc4259ir2xnu4vp2fq",
+                  "bookingType": "mrc3zgl902y2fpfcby3y",
+                  "userType": "mrc3wx4wnlp9ltnpw6d"
+                }
+              },
+              "poiFilters": {
+                "type": "recoveryCenter"
+              },
+              "includeCostumOrganizations": true
+            },
+            "list": {
+              "columns": {
+                "sm": 1,
+                "md": 2,
+                "lg": 3,
+                "xl": 3
+              },
+              "previewParam": "preview",
+              "card": {
+                "type": "profile",
+                "showDescription": true,
+                "showAddress": true,
+                "showStats": false,
+                "showTags": false,
+                "detailsMode": "dialog",
+                "bookedHours": true
+              },
+              "preview": {
+                "type": "structure",
+                "reservations": {
+                  "form": "6a4e4e4105e5972f7b4b1823",
+                  "step": "equipementsSportifs974872026_1619_0",
+                  "fields": {
+                    "finder": "mrc3ungb2a9vu945ik8",
+                    "user": "mrc3w4o7rguvxc2vkyq",
+                    "userOrga": "n0a7usagerorga1k9z",
+                    "activity": "mrc3xumnggn5f530i9",
+                    "slots": "mrc40jaxu06fjaa6ngn",
+                    "periodStart": "mrc41scujf3aq9ppw1l",
+                    "periodEnd": "mrc4259ir2xnu4vp2fq",
+                    "bookingType": "mrc3zgl902y2fpfcby3y",
+                    "userType": "mrc3wx4wnlp9ltnpw6d"
+                  },
+                  "periods": true,
+                  "booking": {
+                    "adminOnly": true,
+                    "editHours": true
+                  }
+                },
+                "bookedResources": {
+                  "link": {
+                    "path": "/equipements-sportifs"
+                  },
+                  "poiFilters": {
+                    "type": "recoveryCenter"
+                  },
+                  "hours": true,
+                  "placement": "column"
+                }
+              },
+              "itemAction": {
+                "kind": "preview"
+              },
+              "previewFetch": "organizations"
             },
             "map": {
               "marker": {
@@ -1212,8 +3791,8 @@
       ],
       "seo": {
         "description": {
-          "fr": "Annuaire des équipements sportifs des établissements scolaires de La Réunion — filtres par commune, type, aménagements et accès PMR.",
-          "en": "Directory of sports facilities in Réunion's schools — filter by municipality, type, amenities and accessibility."
+          "fr": "Annuaire des associations qui réservent des créneaux sur les équipements sportifs des établissements scolaires de La Réunion.",
+          "en": "Directory of the associations booking slots on the sports facilities of Réunion's schools."
         }
       }
     },
@@ -1233,7 +3812,18 @@
               "fr": "Les équipements sportifs scolaires en chiffres",
               "en": "School sports facilities in numbers"
             },
-            "headlineClassName": "text-white dark:text-foreground"
+            "headlineClassName": "text-white dark:text-foreground",
+            "buttons": [
+              {
+                "label": {
+                  "fr": "Comment sont calculés ces chiffres ?",
+                  "en": "How are these figures calculated?"
+                },
+                "href": "/methodologie",
+                "icon": "info",
+                "variant": "outline"
+              }
+            ]
           }
         },
         {
@@ -1292,7 +3882,9 @@
                 "address",
                 "geo",
                 "geoPosition",
-                "parent"
+                "parent",
+                "inst_siret",
+                "inst_uai"
               ],
               "defaultFilters": {
                 "type": "recoveryCenter"
@@ -1329,8 +3921,11 @@
               },
               "commune": {
                 "paths": [
-                  "address.addressLocality"
+                  "address.postalCode"
                 ],
+                "valueMapFrom": {
+                  "filter": "poi-postalCode"
+                },
                 "label": {
                   "fr": "Commune",
                   "en": "Municipality"
@@ -1360,6 +3955,7 @@
                   "97431": "Cirest",
                   "97432": "CA Civis",
                   "97433": "Cirest",
+                  "97434": "TCO",
                   "97437": "Cirest",
                   "97438": "CINOR",
                   "97439": "Cirest",
@@ -1473,6 +4069,151 @@
                   "fr": "Handi.",
                   "en": "Disability"
                 }
+              },
+              "categorie": {
+                "paths": [
+                  "categorie"
+                ],
+                "valueMapFrom": {
+                  "filter": "categorie"
+                },
+                "label": {
+                  "fr": "Catégorie",
+                  "en": "Category"
+                }
+              },
+              "categorieCode": {
+                "paths": [
+                  "categorie"
+                ],
+                "label": {
+                  "fr": "Catégorie (code)",
+                  "en": "Category (code)"
+                }
+              },
+              "etablissement": {
+                "paths": [
+                  "inst_uai"
+                ],
+                "valueMapFrom": {
+                  "filter": "etablissement"
+                },
+                "label": {
+                  "fr": "Type d'établissement",
+                  "en": "School type"
+                }
+              },
+              "secteur": {
+                "paths": [
+                  "inst_uai"
+                ],
+                "valueMapFrom": {
+                  "filter": "secteur"
+                },
+                "valueMap": {
+                  "9740752X": "Non identifié"
+                },
+                "label": {
+                  "fr": "Public / privé",
+                  "en": "Public / private"
+                }
+              },
+              "statut": {
+                "paths": [
+                  "__usage.status"
+                ],
+                "label": {
+                  "fr": "Statut d'ouverture",
+                  "en": "Opening status"
+                }
+              },
+              "planifie": {
+                "paths": [
+                  "__usage.planned"
+                ],
+                "kind": "anyTrue",
+                "label": {
+                  "fr": "Avec créneaux",
+                  "en": "With slots"
+                }
+              },
+              "ouvert": {
+                "paths": [
+                  "__usage.open"
+                ],
+                "kind": "anyTrue",
+                "label": {
+                  "fr": "Ouvert aux clubs",
+                  "en": "Open to clubs"
+                }
+              },
+              "heuresClubs": {
+                "paths": [
+                  "__usage.clubHours"
+                ],
+                "kind": "number",
+                "label": {
+                  "fr": "Heures clubs / semaine",
+                  "en": "Club hours / week"
+                }
+              },
+              "heuresScolaires": {
+                "paths": [
+                  "__usage.schoolHours"
+                ],
+                "kind": "number",
+                "label": {
+                  "fr": "Heures scolaires / semaine",
+                  "en": "School hours / week"
+                }
+              },
+              "heuresLibres": {
+                "paths": [
+                  "__usage.freeHours"
+                ],
+                "kind": "number",
+                "label": {
+                  "fr": "Heures disponibles / semaine",
+                  "en": "Available hours / week"
+                }
+              },
+              "taux": {
+                "paths": [
+                  "__usage.rate"
+                ],
+                "kind": "number",
+                "label": {
+                  "fr": "Taux d'occupation",
+                  "en": "Occupancy rate"
+                }
+              },
+              "trancheTaux": {
+                "paths": [
+                  "__usage.rateBand"
+                ],
+                "label": {
+                  "fr": "Taux d'occupation",
+                  "en": "Occupancy rate"
+                }
+              },
+              "trancheClubs": {
+                "paths": [
+                  "__usage.clubHoursBand"
+                ],
+                "label": {
+                  "fr": "Heures clubs / semaine",
+                  "en": "Club hours / week"
+                }
+              },
+              "ouverts": {
+                "paths": [
+                  "__usage.openCount"
+                ],
+                "kind": "number",
+                "label": {
+                  "fr": "Ouverts aux clubs",
+                  "en": "Open to clubs"
+                }
               }
             },
             "filters": [
@@ -1486,6 +4227,30 @@
                 "dependsOn": "epci"
               },
               {
+                "dimension": "categorie",
+                "multiple": true
+              },
+              {
+                "dimension": "etablissement",
+                "multiple": true
+              },
+              {
+                "dimension": "secteur",
+                "multiple": true
+              },
+              {
+                "dimension": "statut",
+                "multiple": true
+              },
+              {
+                "dimension": "trancheTaux",
+                "multiple": true
+              },
+              {
+                "dimension": "trancheClubs",
+                "multiple": true
+              },
+              {
                 "dimension": "type",
                 "multiple": true
               },
@@ -1494,6 +4259,7 @@
                 "multiple": true
               },
               "pmr",
+              "pshs",
               {
                 "dimension": "prop",
                 "multiple": true
@@ -1574,6 +4340,42 @@
                 },
                 {
                   "paths": [
+                    "inst_uai"
+                  ],
+                  "valueMapFrom": {
+                    "filter": "etablissement"
+                  },
+                  "label": {
+                    "fr": "Type d'établissement",
+                    "en": "School type"
+                  }
+                },
+                {
+                  "paths": [
+                    "inst_uai"
+                  ],
+                  "valueMapFrom": {
+                    "filter": "secteur"
+                  },
+                  "valueMap": {
+                    "9740752X": "Non identifié"
+                  },
+                  "label": {
+                    "fr": "Public / privé",
+                    "en": "Public / private"
+                  }
+                },
+                {
+                  "paths": [
+                    "inst_uai"
+                  ],
+                  "label": {
+                    "fr": "Code établissement (UAI)",
+                    "en": "School code (UAI)"
+                  }
+                },
+                {
+                  "paths": [
                     "aps_name"
                   ],
                   "kind": "list",
@@ -1614,7 +4416,19 @@
                     "address.addressLocality"
                   ],
                   "label": {
-                    "fr": "Commune",
+                    "fr": "Localité",
+                    "en": "Locality"
+                  }
+                },
+                {
+                  "paths": [
+                    "address.postalCode"
+                  ],
+                  "valueMapFrom": {
+                    "filter": "poi-postalCode"
+                  },
+                  "label": {
+                    "fr": "Commune de rattachement",
                     "en": "Municipality"
                   }
                 },
@@ -1944,10 +4758,71 @@
                     "fr": "Dernière mise à jour",
                     "en": "Last update"
                   }
+                },
+                {
+                  "paths": [
+                    "__usage.status"
+                  ],
+                  "label": {
+                    "fr": "Statut d'ouverture",
+                    "en": "Opening status"
+                  }
+                },
+                {
+                  "paths": [
+                    "__usage.schoolHours"
+                  ],
+                  "kind": "number",
+                  "label": {
+                    "fr": "Heures scolaires / semaine",
+                    "en": "School hours / week"
+                  }
+                },
+                {
+                  "paths": [
+                    "__usage.clubHours"
+                  ],
+                  "kind": "number",
+                  "label": {
+                    "fr": "Heures clubs / semaine",
+                    "en": "Club hours / week"
+                  }
+                },
+                {
+                  "paths": [
+                    "__usage.unknownHours"
+                  ],
+                  "kind": "number",
+                  "label": {
+                    "fr": "Heures non précisées / semaine",
+                    "en": "Unspecified hours / week"
+                  }
+                },
+                {
+                  "paths": [
+                    "__usage.freeHours"
+                  ],
+                  "kind": "number",
+                  "label": {
+                    "fr": "Heures disponibles / semaine",
+                    "en": "Available hours / week"
+                  }
+                },
+                {
+                  "paths": [
+                    "__usage.rate"
+                  ],
+                  "kind": "number",
+                  "label": {
+                    "fr": "Taux d'occupation (%)",
+                    "en": "Occupancy rate (%)"
+                  }
                 }
-              ]
+              ],
+              "kpis": true
             },
             "drilldown": true,
+            "kpiColumns": 5,
             "kpis": [
               {
                 "kind": "count",
@@ -1957,6 +4832,47 @@
                 },
                 "icon": "activity",
                 "accent": "primary"
+              },
+              {
+                "kind": "valueSplit",
+                "dimension": "categorieCode",
+                "value": "structurant",
+                "label": {
+                  "fr": "Équipements structurants",
+                  "en": "Major facilities"
+                },
+                "icon": "landmark",
+                "accent": "chart-1",
+                "filter": {
+                  "dimension": "categorie"
+                }
+              },
+              {
+                "kind": "sum",
+                "dimension": "ouverts",
+                "label": {
+                  "fr": "Ouverts aux clubs",
+                  "en": "Open to clubs"
+                },
+                "icon": "door-open",
+                "accent": "chart-2",
+                "filter": {
+                  "dimension": "statut",
+                  "where": "ouvert"
+                }
+              },
+              {
+                "kind": "percentTrue",
+                "dimension": "ouvert",
+                "label": {
+                  "fr": "Part des équipements ouverts",
+                  "en": "Share of open facilities"
+                },
+                "icon": "percent",
+                "accent": "chart-3",
+                "filter": {
+                  "dimension": "statut"
+                }
               },
               {
                 "kind": "distinct",
@@ -1976,7 +4892,10 @@
                   "en": "PMR Accessible"
                 },
                 "icon": "accessibility",
-                "accent": "chart-2"
+                "accent": "chart-2",
+                "filter": {
+                  "dimension": "pmr"
+                }
               },
               {
                 "kind": "percentTrue",
@@ -1986,7 +4905,10 @@
                   "en": "PSHS Accessible"
                 },
                 "icon": "eye",
-                "accent": "chart-4"
+                "accent": "chart-4",
+                "filter": {
+                  "dimension": "pshs"
+                }
               },
               {
                 "kind": "valueSplit",
@@ -1997,7 +4919,10 @@
                   "en": "Indoor"
                 },
                 "icon": "home",
-                "accent": "chart-3"
+                "accent": "chart-3",
+                "filter": {
+                  "dimension": "nature"
+                }
               },
               {
                 "kind": "top",
@@ -2007,7 +4932,10 @@
                   "en": "Top type"
                 },
                 "icon": "trophy",
-                "accent": "chart-5"
+                "accent": "chart-5",
+                "filter": {
+                  "dimension": "type"
+                }
               },
               {
                 "kind": "sum",
@@ -2019,6 +4947,81 @@
                 },
                 "icon": "ruler",
                 "accent": "chart-1"
+              },
+              {
+                "kind": "reservationHours",
+                "period": "weekly",
+                "unit": "h",
+                "label": {
+                  "fr": "Heures réservées / semaine",
+                  "en": "Booked hours / week"
+                },
+                "icon": "clock",
+                "accent": "chart-2",
+                "filter": {
+                  "dimension": "statut",
+                  "where": "planifie"
+                }
+              },
+              {
+                "kind": "reservationHours",
+                "period": "cumulative",
+                "unit": "h",
+                "label": {
+                  "fr": "Heures réservées cumulées",
+                  "en": "Cumulative booked hours"
+                },
+                "icon": "calendar-clock",
+                "accent": "chart-4",
+                "filter": {
+                  "dimension": "statut",
+                  "where": "planifie"
+                }
+              },
+              {
+                "kind": "sum",
+                "dimension": "heuresClubs",
+                "unit": "h",
+                "label": {
+                  "fr": "Heures clubs / semaine",
+                  "en": "Club hours / week"
+                },
+                "icon": "users",
+                "accent": "chart-1",
+                "filter": {
+                  "dimension": "statut",
+                  "where": "planifie"
+                }
+              },
+              {
+                "kind": "sum",
+                "dimension": "heuresLibres",
+                "unit": "h",
+                "label": {
+                  "fr": "Heures disponibles / semaine",
+                  "en": "Available hours / week"
+                },
+                "icon": "calendar-check",
+                "accent": "chart-5",
+                "filter": {
+                  "dimension": "statut",
+                  "where": "planifie"
+                }
+              },
+              {
+                "kind": "avg",
+                "dimension": "taux",
+                "unit": "%",
+                "label": {
+                  "fr": "Taux d'occupation moyen",
+                  "en": "Average occupancy rate"
+                },
+                "icon": "gauge",
+                "accent": "primary",
+                "filter": {
+                  "dimension": "statut",
+                  "where": "planifie"
+                }
               }
             ],
             "charts": [
@@ -2078,6 +5081,86 @@
                   "en": "Equipment by commune"
                 },
                 "layout": "full"
+              },
+              {
+                "kind": "pie",
+                "dimension": "categorie",
+                "label": {
+                  "fr": "Structurants / proximité",
+                  "en": "Major / local facilities"
+                },
+                "layout": "half"
+              },
+              {
+                "kind": "pie",
+                "dimension": "etablissement",
+                "label": {
+                  "fr": "Type d'établissement",
+                  "en": "School type"
+                },
+                "layout": "half"
+              },
+              {
+                "kind": "pie",
+                "dimension": "statut",
+                "label": {
+                  "fr": "Statut d'ouverture",
+                  "en": "Opening status"
+                },
+                "layout": "half",
+                "colors": {
+                  "Ouvert": "chart-2",
+                  "Non ouvert": "chart-4",
+                  "Sans planning": "muted",
+                  "Open": "chart-2",
+                  "Not open": "chart-4",
+                  "No schedule": "muted"
+                }
+              },
+              {
+                "kind": "pie",
+                "dimension": "trancheTaux",
+                "label": {
+                  "fr": "Taux d'occupation",
+                  "en": "Occupancy rate"
+                },
+                "layout": "half"
+              },
+              {
+                "kind": "bars",
+                "dimension": "commune",
+                "value": {
+                  "kind": "sum",
+                  "dimension": "heuresClubs"
+                },
+                "label": {
+                  "fr": "Heures occupées par les clubs, par commune (h / semaine)",
+                  "en": "Hours used by clubs, by municipality (h / week)"
+                }
+              },
+              {
+                "kind": "bars",
+                "dimension": "commune",
+                "value": {
+                  "kind": "sum",
+                  "dimension": "heuresLibres"
+                },
+                "label": {
+                  "fr": "Heures disponibles, par commune (h / semaine)",
+                  "en": "Available hours, by municipality (h / week)"
+                }
+              },
+              {
+                "kind": "bars",
+                "dimension": "commune",
+                "value": {
+                  "kind": "avg",
+                  "dimension": "taux"
+                },
+                "label": {
+                  "fr": "Taux d'occupation moyen, par commune (%)",
+                  "en": "Average occupancy rate, by municipality (%)"
+                }
               }
             ],
             "rowAction": {
@@ -2085,6 +5168,7 @@
               "detailsMode": "dialog",
               "preview": {
                 "type": "poi-amenities",
+                "equipmentDetails": true,
                 "reservations": {
                   "form": "6a4e4e4105e5972f7b4b1823",
                   "step": "equipementsSportifs974872026_1619_0",
@@ -2096,7 +5180,47 @@
                     "slots": "mrc40jaxu06fjaa6ngn",
                     "periodStart": "mrc41scujf3aq9ppw1l",
                     "periodEnd": "mrc4259ir2xnu4vp2fq",
-                    "bookingType": "mrc3zgl902y2fpfcby3y"
+                    "bookingType": "mrc3zgl902y2fpfcby3y",
+                    "userType": "mrc3wx4wnlp9ltnpw6d"
+                  },
+                  "booking": {
+                    "startHour": 8,
+                    "endHour": 22,
+                    "slotMinutes": 60,
+                    "adminOnly": true,
+                    "editHours": true
+                  },
+                  "periods": true,
+                  "hours": true,
+                  "orgaLink": {
+                    "path": "/annuaire"
+                  },
+                  "usage": {
+                    "referenceAmplitude": {
+                      "startHour": 8,
+                      "endHour": 22,
+                      "days": 7
+                    },
+                    "schoolUserTypes": [
+                      "Etablissement scolaire",
+                      "Association sportive scolaire"
+                    ],
+                    "schoolOrgTypes": [
+                      "GovernmentOrganization"
+                    ],
+                    "bands": {
+                      "rate": [
+                        0,
+                        25,
+                        50,
+                        75
+                      ],
+                      "clubHours": [
+                        0,
+                        5,
+                        15
+                      ]
+                    }
                   }
                 },
                 "installationDashboard": {
@@ -2218,7 +5342,9 @@
                 "address",
                 "geo",
                 "geoPosition",
-                "parent"
+                "parent",
+                "inst_siret",
+                "inst_uai"
               ],
               "defaultFilters": {
                 "type": "recoveryCenter"
@@ -2255,8 +5381,11 @@
               },
               "commune": {
                 "paths": [
-                  "address.addressLocality"
+                  "address.postalCode"
                 ],
+                "valueMapFrom": {
+                  "filter": "poi-postalCode"
+                },
                 "label": {
                   "fr": "Commune",
                   "en": "Municipality"
@@ -2286,6 +5415,7 @@
                   "97431": "Cirest",
                   "97432": "CA Civis",
                   "97433": "Cirest",
+                  "97434": "TCO",
                   "97437": "Cirest",
                   "97438": "CINOR",
                   "97439": "Cirest",
@@ -2499,6 +5629,7 @@
                 "detailsMode": "dialog",
                 "preview": {
                   "type": "poi-amenities",
+                  "equipmentDetails": true,
                   "reservations": {
                     "form": "6a4e4e4105e5972f7b4b1823",
                     "step": "equipementsSportifs974872026_1619_0",
@@ -2510,7 +5641,47 @@
                       "slots": "mrc40jaxu06fjaa6ngn",
                       "periodStart": "mrc41scujf3aq9ppw1l",
                       "periodEnd": "mrc4259ir2xnu4vp2fq",
-                      "bookingType": "mrc3zgl902y2fpfcby3y"
+                      "bookingType": "mrc3zgl902y2fpfcby3y",
+                      "userType": "mrc3wx4wnlp9ltnpw6d"
+                    },
+                    "booking": {
+                      "startHour": 8,
+                      "endHour": 22,
+                      "slotMinutes": 60,
+                      "adminOnly": true,
+                      "editHours": true
+                    },
+                    "periods": true,
+                    "hours": true,
+                    "orgaLink": {
+                      "path": "/annuaire"
+                    },
+                    "usage": {
+                      "referenceAmplitude": {
+                        "startHour": 8,
+                        "endHour": 22,
+                        "days": 7
+                      },
+                      "schoolUserTypes": [
+                        "Etablissement scolaire",
+                        "Association sportive scolaire"
+                      ],
+                      "schoolOrgTypes": [
+                        "GovernmentOrganization"
+                      ],
+                      "bands": {
+                        "rate": [
+                          0,
+                          25,
+                          50,
+                          75
+                        ],
+                        "clubHours": [
+                          0,
+                          5,
+                          15
+                        ]
+                      }
                     }
                   },
                   "installationDashboard": {
@@ -2972,6 +6143,31 @@
       }
     },
     {
+      "path": "/questionnaire",
+      "title": {
+        "fr": "Questionnaire des communes - Équipements sportifs scolaires",
+        "en": "Municipalities questionnaire - School Sports Facilities"
+      },
+      "layout": "fullwidth",
+      "sections": [
+        {
+          "type": "html",
+          "props": {
+            "html": {
+              "fr": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Questionnaire des communes</h1>\n<p class=\"text-muted-foreground mb-8\">La DRAJES de La Réunion recueille auprès de chaque commune les plannings des équipements sportifs scolaires et les besoins de créneaux des clubs. Les plannings déposés ici sont repris dans les fiches des équipements une fois remis au format commun.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Ce qui est demandé</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>le responsable du suivi des équipements sportifs scolaires et son email ;</li><li>l'outil de gestion des plannings (Planitech, Excel, Word ou autre) et le planning de l'année en cours ;</li><li>le niveau global de saturation des équipements de la commune ;</li><li>les clubs dont la demande de créneau n'a pas pu être satisfaite ;</li><li>si des équipements ne sont pas ouverts, les principaux freins à leur ouverture.</li></ul>\n<p class=\"text-muted-foreground mb-8\">Une connexion est demandée : chaque dépôt garde sa date et son auteur.</p>\n<p><a href=\"/coform/6ae219cc66167fa175d15414\" class=\"inline-flex items-center rounded-md bg-primary px-5 py-2.5 font-semibold text-primary-foreground hover:opacity-90\">Répondre au questionnaire</a></p>\n</div>",
+              "en": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Municipalities questionnaire</h1>\n<p class=\"text-muted-foreground mb-8\">The DRAJES of La Réunion collects from each municipality the schedules of school sports facilities and the clubs' slot needs. The schedules uploaded here are added to the facility pages once converted to the common format.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">What is asked</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>the person in charge of school sports facilities and their email;</li><li>the scheduling tool (Planitech, Excel, Word or other) and the current year's schedule;</li><li>the overall saturation level of the municipality's facilities;</li><li>the clubs whose slot request could not be met;</li><li>if some facilities are not open, the main obstacles to their opening.</li></ul>\n<p class=\"text-muted-foreground mb-8\">Signing in is required: each upload keeps its date and author.</p>\n<p><a href=\"/coform/6ae219cc66167fa175d15414\" class=\"inline-flex items-center rounded-md bg-primary px-5 py-2.5 font-semibold text-primary-foreground hover:opacity-90\">Answer the questionnaire</a></p>\n</div>"
+            }
+          }
+        }
+      ],
+      "seo": {
+        "description": {
+          "fr": "Questionnaire annuel des communes : plannings des équipements sportifs scolaires, saturation, besoins des clubs.",
+          "en": "Annual municipalities questionnaire: school sports facility schedules, saturation, club needs."
+        }
+      }
+    },
+    {
       "path": "/rejoindre",
       "title": {
         "fr": "Rejoindre - Équipements sportifs scolaires",
@@ -3003,8 +6199,8 @@
           "type": "html",
           "props": {
             "html": {
-              "fr": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Mentions légales</h1>\n<p class=\"text-muted-foreground mb-8\">Conformément à l'article 6-III de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique (LCEN).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Éditeur du site</h2>\n<p class=\"text-muted-foreground mb-2\">Région Réunion</p>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>Adresse : 14, allée des Saphirs – CS 61044, 97404 Saint-Denis Cedex</li>\n<li>Téléphone : 0262 48 13 21</li>\n<li>Directeur de la publication : [à compléter]</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Hébergeur</h2>\n<p class=\"text-muted-foreground mb-6\">[Dénomination de l'hébergeur — adresse complète — téléphone]</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Conception et réalisation</h2>\n<p class=\"text-muted-foreground mb-6\">Ce site s'appuie sur la plateforme libre et open source Communecter.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Propriété intellectuelle</h2>\n<p class=\"text-muted-foreground mb-6\">L'ensemble des contenus présents sur ce site (textes, images, logos, structure) est protégé par le droit de la propriété intellectuelle. Toute reproduction ou représentation, totale ou partielle, sans autorisation préalable est interdite. Les données publiques relatives aux équipements sportifs scolaires proviennent du Recensement des équipements sportifs (RES) et sont réutilisables dans les conditions de leur licence d'origine.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Données personnelles</h2>\n<p class=\"text-muted-foreground mb-6\">Les modalités de traitement de vos données personnelles sont décrites dans la <a href=\"/confidentialite\" class=\"underline\">politique de confidentialité</a>.</p>\n</div>",
-              "en": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Legal notice</h1>\n<p class=\"text-muted-foreground mb-8\">In accordance with article 6-III of French law no. 2004-575 of 21 June 2004 on confidence in the digital economy (LCEN).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Site publisher</h2>\n<p class=\"text-muted-foreground mb-2\">Région Réunion</p>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>Address: 14, allée des Saphirs – CS 61044, 97404 Saint-Denis Cedex, France</li>\n<li>Phone: +262 262 48 13 21</li>\n<li>Publication director: [to be completed]</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Hosting provider</h2>\n<p class=\"text-muted-foreground mb-6\">[Hosting provider name — full address — phone]</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Design and development</h2>\n<p class=\"text-muted-foreground mb-6\">This site is built on the free and open source Communecter platform.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Intellectual property</h2>\n<p class=\"text-muted-foreground mb-6\">All content on this site (texts, images, logos, structure) is protected by intellectual property law. Any total or partial reproduction or representation without prior authorisation is prohibited. Public data on school sports facilities comes from the national sports facilities census (RES) and may be reused under the terms of its original licence.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Personal data</h2>\n<p class=\"text-muted-foreground mb-6\">The processing of your personal data is described in the <a href=\"/confidentialite\" class=\"underline\">privacy policy</a>.</p>\n</div>"
+              "fr": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Mentions légales</h1>\n<p class=\"text-muted-foreground mb-8\">Conformément à l'article 6-III de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique (LCEN).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Éditeur du site</h2>\n<p class=\"text-muted-foreground mb-2\">DRAJES de La Réunion (délégation régionale académique à la jeunesse, à l'engagement et aux sports)</p>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>Adresse : [à compléter]</li>\n<li>Téléphone : [à compléter]</li>\n<li>Directeur de la publication : [à compléter]</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Hébergeur</h2>\n<p class=\"text-muted-foreground mb-6\">[Dénomination de l'hébergeur — adresse complète — téléphone]</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Conception et réalisation</h2>\n<p class=\"text-muted-foreground mb-6\">Ce site s'appuie sur la plateforme libre et open source Communecter.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Propriété intellectuelle</h2>\n<p class=\"text-muted-foreground mb-6\">L'ensemble des contenus présents sur ce site (textes, images, logos, structure) est protégé par le droit de la propriété intellectuelle. Toute reproduction ou représentation, totale ou partielle, sans autorisation préalable est interdite. Les données publiques relatives aux équipements sportifs scolaires proviennent du Recensement des équipements sportifs (RES) et sont réutilisables dans les conditions de leur licence d'origine.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Données personnelles</h2>\n<p class=\"text-muted-foreground mb-6\">Les modalités de traitement de vos données personnelles sont décrites dans la <a href=\"/confidentialite\" class=\"underline\">politique de confidentialité</a>.</p>\n</div>",
+              "en": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Legal notice</h1>\n<p class=\"text-muted-foreground mb-8\">In accordance with article 6-III of French law no. 2004-575 of 21 June 2004 on confidence in the digital economy (LCEN).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Site publisher</h2>\n<p class=\"text-muted-foreground mb-2\">DRAJES of La Réunion (regional academic delegation for youth, civic engagement and sports)</p>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>Address: [to be completed]</li>\n<li>Phone: [to be completed]</li>\n<li>Publication director: [to be completed]</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Hosting provider</h2>\n<p class=\"text-muted-foreground mb-6\">[Hosting provider name — full address — phone]</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Design and development</h2>\n<p class=\"text-muted-foreground mb-6\">This site is built on the free and open source Communecter platform.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Intellectual property</h2>\n<p class=\"text-muted-foreground mb-6\">All content on this site (texts, images, logos, structure) is protected by intellectual property law. Any total or partial reproduction or representation without prior authorisation is prohibited. Public data on school sports facilities comes from the national sports facilities census (RES) and may be reused under the terms of its original licence.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Personal data</h2>\n<p class=\"text-muted-foreground mb-6\">The processing of your personal data is described in the <a href=\"/confidentialite\" class=\"underline\">privacy policy</a>.</p>\n</div>"
             }
           }
         }
@@ -3022,8 +6218,8 @@
           "type": "html",
           "props": {
             "html": {
-              "fr": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Politique de confidentialité</h1>\n<p class=\"text-muted-foreground mb-8\">Cette politique décrit les traitements de données personnelles réalisés sur ce site, conformément au Règlement général sur la protection des données (RGPD) et à la loi Informatique et Libertés.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">1. Responsable du traitement</h2>\n<p class=\"text-muted-foreground mb-6\">Région Réunion — 14, allée des Saphirs – CS 61044, 97404 Saint-Denis Cedex. Contact : [adresse e-mail du délégué à la protection des données ou du contact RGPD].</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">2. Données traitées</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>Données de compte si vous créez un compte (nom, adresse e-mail) via la plateforme Communecter ;</li>\n<li>Contenus que vous publiez le cas échéant (messages, contributions) ;</li>\n<li>Journaux techniques du serveur (adresse IP, pages consultées) à des fins de sécurité.</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">3. Finalités et bases légales</h2>\n<p class=\"text-muted-foreground mb-6\">Fournir le service de consultation et d'observatoire des équipements sportifs scolaires (intérêt légitime), gérer les comptes utilisateurs (exécution du contrat) et assurer la sécurité du site (intérêt légitime).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">4. Cookies et stockage local</h2>\n<p class=\"text-muted-foreground mb-6\">Ce site n'utilise aucun traceur publicitaire ni outil de mesure d'audience tiers. Le stockage local de votre navigateur conserve uniquement vos préférences (langue, thème d'affichage) ; un cookie de session est utilisé si vous vous connectez à votre compte.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">5. Durées de conservation</h2>\n<p class=\"text-muted-foreground mb-6\">Les données de compte sont conservées tant que le compte est actif. Les journaux techniques sont conservés pour une durée maximale de [à préciser, ex. 12 mois].</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">6. Vos droits</h2>\n<p class=\"text-muted-foreground mb-6\">Vous disposez d'un droit d'accès, de rectification, d'effacement, d'opposition, de limitation et de portabilité sur vos données. Pour l'exercer, contactez le responsable du traitement (coordonnées ci-dessus). Vous pouvez également adresser une réclamation à la CNIL (<a href=\"https://www.cnil.fr\" class=\"underline\" rel=\"noopener\" target=\"_blank\">cnil.fr</a>).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">7. Sécurité</h2>\n<p class=\"text-muted-foreground mb-6\">Des mesures techniques et organisationnelles appropriées sont mises en œuvre pour protéger vos données (chiffrement des échanges, contrôle d'accès).</p>\n</div>",
-              "en": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Privacy policy</h1>\n<p class=\"text-muted-foreground mb-8\">This policy describes the personal data processing carried out on this site, in accordance with the General Data Protection Regulation (GDPR) and the French Data Protection Act.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">1. Data controller</h2>\n<p class=\"text-muted-foreground mb-6\">Région Réunion — 14, allée des Saphirs – CS 61044, 97404 Saint-Denis Cedex, France. Contact: [e-mail address of the data protection officer or GDPR contact].</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">2. Data we process</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>Account data if you create an account (name, e-mail address) via the Communecter platform;</li>\n<li>Content you may publish (messages, contributions);</li>\n<li>Technical server logs (IP address, pages visited) for security purposes.</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">3. Purposes and legal bases</h2>\n<p class=\"text-muted-foreground mb-6\">Providing the school sports facilities directory and observatory service (legitimate interest), managing user accounts (performance of a contract) and ensuring site security (legitimate interest).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">4. Cookies and local storage</h2>\n<p class=\"text-muted-foreground mb-6\">This site uses no advertising trackers and no third-party audience measurement tools. Your browser's local storage only keeps your preferences (language, display theme); a session cookie is used if you sign in to your account.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">5. Retention periods</h2>\n<p class=\"text-muted-foreground mb-6\">Account data is kept as long as the account is active. Technical logs are kept for a maximum of [to be specified, e.g. 12 months].</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">6. Your rights</h2>\n<p class=\"text-muted-foreground mb-6\">You have the right to access, rectify, erase, object to, restrict and port your data. To exercise these rights, contact the data controller (details above). You may also lodge a complaint with the CNIL (<a href=\"https://www.cnil.fr\" class=\"underline\" rel=\"noopener\" target=\"_blank\">cnil.fr</a>).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">7. Security</h2>\n<p class=\"text-muted-foreground mb-6\">Appropriate technical and organisational measures are implemented to protect your data (encrypted communications, access control).</p>\n</div>"
+              "fr": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Politique de confidentialité</h1>\n<p class=\"text-muted-foreground mb-8\">Cette politique décrit les traitements de données personnelles réalisés sur ce site, conformément au Règlement général sur la protection des données (RGPD) et à la loi Informatique et Libertés.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">1. Responsable du traitement</h2>\n<p class=\"text-muted-foreground mb-6\">DRAJES de La Réunion — [adresse à compléter]. Contact : [adresse e-mail du délégué à la protection des données ou du contact RGPD].</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">2. Données traitées</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>Données de compte si vous créez un compte (nom, adresse e-mail) via la plateforme Communecter ;</li>\n<li>Contenus que vous publiez le cas échéant (messages, contributions) ;</li>\n<li>Journaux techniques du serveur (adresse IP, pages consultées) à des fins de sécurité.</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">3. Finalités et bases légales</h2>\n<p class=\"text-muted-foreground mb-6\">Fournir le service de consultation et d'observatoire des équipements sportifs scolaires (intérêt légitime), gérer les comptes utilisateurs (exécution du contrat) et assurer la sécurité du site (intérêt légitime).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">4. Cookies et stockage local</h2>\n<p class=\"text-muted-foreground mb-6\">Ce site n'utilise aucun traceur publicitaire ni outil de mesure d'audience tiers. Le stockage local de votre navigateur conserve uniquement vos préférences (langue, thème d'affichage) ; un cookie de session est utilisé si vous vous connectez à votre compte.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">5. Durées de conservation</h2>\n<p class=\"text-muted-foreground mb-6\">Les données de compte sont conservées tant que le compte est actif. Les journaux techniques sont conservés pour une durée maximale de [à préciser, ex. 12 mois].</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">6. Vos droits</h2>\n<p class=\"text-muted-foreground mb-6\">Vous disposez d'un droit d'accès, de rectification, d'effacement, d'opposition, de limitation et de portabilité sur vos données. Pour l'exercer, contactez le responsable du traitement (coordonnées ci-dessus). Vous pouvez également adresser une réclamation à la CNIL (<a href=\"https://www.cnil.fr\" class=\"underline\" rel=\"noopener\" target=\"_blank\">cnil.fr</a>).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">7. Sécurité</h2>\n<p class=\"text-muted-foreground mb-6\">Des mesures techniques et organisationnelles appropriées sont mises en œuvre pour protéger vos données (chiffrement des échanges, contrôle d'accès).</p>\n</div>",
+              "en": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Privacy policy</h1>\n<p class=\"text-muted-foreground mb-8\">This policy describes the personal data processing carried out on this site, in accordance with the General Data Protection Regulation (GDPR) and the French Data Protection Act.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">1. Data controller</h2>\n<p class=\"text-muted-foreground mb-6\">DRAJES of La Réunion — [address to be completed]. Contact: [e-mail address of the data protection officer or GDPR contact].</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">2. Data we process</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>Account data if you create an account (name, e-mail address) via the Communecter platform;</li>\n<li>Content you may publish (messages, contributions);</li>\n<li>Technical server logs (IP address, pages visited) for security purposes.</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">3. Purposes and legal bases</h2>\n<p class=\"text-muted-foreground mb-6\">Providing the school sports facilities directory and observatory service (legitimate interest), managing user accounts (performance of a contract) and ensuring site security (legitimate interest).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">4. Cookies and local storage</h2>\n<p class=\"text-muted-foreground mb-6\">This site uses no advertising trackers and no third-party audience measurement tools. Your browser's local storage only keeps your preferences (language, display theme); a session cookie is used if you sign in to your account.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">5. Retention periods</h2>\n<p class=\"text-muted-foreground mb-6\">Account data is kept as long as the account is active. Technical logs are kept for a maximum of [to be specified, e.g. 12 months].</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">6. Your rights</h2>\n<p class=\"text-muted-foreground mb-6\">You have the right to access, rectify, erase, object to, restrict and port your data. To exercise these rights, contact the data controller (details above). You may also lodge a complaint with the CNIL (<a href=\"https://www.cnil.fr\" class=\"underline\" rel=\"noopener\" target=\"_blank\">cnil.fr</a>).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">7. Security</h2>\n<p class=\"text-muted-foreground mb-6\">Appropriate technical and organisational measures are implemented to protect your data (encrypted communications, access control).</p>\n</div>"
             }
           }
         }
@@ -3041,12 +6237,37 @@
           "type": "html",
           "props": {
             "html": {
-              "fr": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Déclaration d'accessibilité</h1>\n<p class=\"text-muted-foreground mb-8\">Région Réunion s'engage à rendre ce site accessible conformément à l'article 47 de la loi n° 2005-102 du 11 février 2005.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">État de conformité</h2>\n<p class=\"text-muted-foreground mb-6\">Ce site n'est pas encore conforme au Référentiel général d'amélioration de l'accessibilité (RGAA) : l'audit de conformité n'a pas encore été réalisé. Une démarche d'amélioration continue est engagée.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Signaler un problème d'accessibilité</h2>\n<p class=\"text-muted-foreground mb-6\">Si vous rencontrez un défaut d'accessibilité vous empêchant d'accéder à un contenu ou à une fonctionnalité du site, contactez-nous au 0262 48 13 21 ou par courrier : Région Réunion, 14, allée des Saphirs – CS 61044, 97404 Saint-Denis Cedex.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Voies de recours</h2>\n<p class=\"text-muted-foreground mb-6\">Si vous n'obtenez pas de réponse satisfaisante, vous pouvez saisir le Défenseur des droits : <a href=\"https://formulaire.defenseurdesdroits.fr\" class=\"underline\" rel=\"noopener\" target=\"_blank\">formulaire.defenseurdesdroits.fr</a>, ou par courrier gratuit (sans affranchissement) : Défenseur des droits, Libre réponse 71120, 75342 Paris CEDEX 07.</p>\n</div>",
-              "en": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Accessibility statement</h1>\n<p class=\"text-muted-foreground mb-8\">Région Réunion is committed to making this site accessible in accordance with article 47 of French law no. 2005-102 of 11 February 2005.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Compliance status</h2>\n<p class=\"text-muted-foreground mb-6\">This site is not yet compliant with the French general accessibility improvement framework (RGAA): the compliance audit has not yet been carried out. A continuous improvement process is under way.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Report an accessibility issue</h2>\n<p class=\"text-muted-foreground mb-6\">If you encounter an accessibility issue preventing you from accessing content or a feature of this site, contact us on +262 262 48 13 21 or by post: Région Réunion, 14, allée des Saphirs – CS 61044, 97404 Saint-Denis Cedex, France.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Remedies</h2>\n<p class=\"text-muted-foreground mb-6\">If you do not receive a satisfactory response, you may contact the French Defender of Rights (Défenseur des droits): <a href=\"https://formulaire.defenseurdesdroits.fr\" class=\"underline\" rel=\"noopener\" target=\"_blank\">formulaire.defenseurdesdroits.fr</a>, or by free post (no stamp needed): Défenseur des droits, Libre réponse 71120, 75342 Paris CEDEX 07, France.</p>\n</div>"
+              "fr": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Déclaration d'accessibilité</h1>\n<p class=\"text-muted-foreground mb-8\">La DRAJES de La Réunion s'engage à rendre ce site accessible conformément à l'article 47 de la loi n° 2005-102 du 11 février 2005.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">État de conformité</h2>\n<p class=\"text-muted-foreground mb-6\">Ce site n'est pas encore conforme au Référentiel général d'amélioration de l'accessibilité (RGAA) : l'audit de conformité n'a pas encore été réalisé. Une démarche d'amélioration continue est engagée.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Signaler un problème d'accessibilité</h2>\n<p class=\"text-muted-foreground mb-6\">Si vous rencontrez un défaut d'accessibilité vous empêchant d'accéder à un contenu ou à une fonctionnalité du site, contactez-nous au [téléphone à compléter] ou par courrier : DRAJES de La Réunion, [adresse à compléter].</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Voies de recours</h2>\n<p class=\"text-muted-foreground mb-6\">Si vous n'obtenez pas de réponse satisfaisante, vous pouvez saisir le Défenseur des droits : <a href=\"https://formulaire.defenseurdesdroits.fr\" class=\"underline\" rel=\"noopener\" target=\"_blank\">formulaire.defenseurdesdroits.fr</a>, ou par courrier gratuit (sans affranchissement) : Défenseur des droits, Libre réponse 71120, 75342 Paris CEDEX 07.</p>\n</div>",
+              "en": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Accessibility statement</h1>\n<p class=\"text-muted-foreground mb-8\">The DRAJES of La Réunion is committed to making this site accessible in accordance with article 47 of French law no. 2005-102 of 11 February 2005.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Compliance status</h2>\n<p class=\"text-muted-foreground mb-6\">This site is not yet compliant with the French general accessibility improvement framework (RGAA): the compliance audit has not yet been carried out. A continuous improvement process is under way.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Report an accessibility issue</h2>\n<p class=\"text-muted-foreground mb-6\">If you encounter an accessibility issue preventing you from accessing content or a feature of this site, contact us on [phone to be completed] or by post: DRAJES of La Réunion, [address to be completed].</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Remedies</h2>\n<p class=\"text-muted-foreground mb-6\">If you do not receive a satisfactory response, you may contact the French Defender of Rights (Défenseur des droits): <a href=\"https://formulaire.defenseurdesdroits.fr\" class=\"underline\" rel=\"noopener\" target=\"_blank\">formulaire.defenseurdesdroits.fr</a>, or by free post (no stamp needed): Défenseur des droits, Libre réponse 71120, 75342 Paris CEDEX 07, France.</p>\n</div>"
             }
           }
         }
       ]
+    },
+    {
+      "path": "/methodologie",
+      "title": {
+        "fr": "Méthodologie - Équipements sportifs scolaires",
+        "en": "Methodology - School Sports Facilities"
+      },
+      "layout": "fullwidth",
+      "sections": [
+        {
+          "type": "html",
+          "props": {
+            "html": {
+              "fr": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Méthodologie</h1>\n<p class=\"text-muted-foreground mb-8\">Ce site recense les équipements sportifs des établissements scolaires de La Réunion et suit leur ouverture aux clubs et associations, à la demande de la DRAJES de La Réunion. Cette page explique d'où viennent les données et comment les chiffres sont calculés. Les définitions marquées « provisoire » attendent la validation de la DRAJES.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Sources</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li><strong>Recensement des équipements sportifs (Data ES)</strong>, extraction d'octobre 2026 : liste des équipements scolaires, leur catégorie (structurant ou de proximité), leur type, leurs sports et le code de leur établissement (UAI).</li><li><strong>Plannings des communes</strong> : transmis dans leur format d'origine (Planitech, Excel, Word), puis remis dans un format commun, au fur et à mesure de leur réception.</li><li><strong>Annuaire de l'Éducation nationale</strong> (data.education.gouv.fr), consulté le 28/10/2026 : type d'établissement (école, collège, lycée) et secteur (public, privé), retrouvés par le code de l'établissement. Cinq codes absents de l'annuaire sont classés à la main : l'université de La Réunion, son campus Sud et l'INSPE (enseignement supérieur, public), le CREPS (public) et l'école Petit Bazar (école, secteur non identifié).</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Périmètre</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>Tous les équipements scolaires du recensement sont affichés. Le filtre « Catégorie » isole les équipements <strong>structurants</strong>, visés en priorité par le cahier des charges.</li><li>Le tableau de bord d'une installation, ouvert depuis la fiche d'un équipement, donne la vue par établissement.</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Définitions</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li><strong>Créneau scolaire</strong> : cours d'EPS et association sportive de l'établissement ; le cahier des charges mesure l'ouverture « hors activités de l'EPS et de l'AS sportive ». <strong>Créneau club</strong> : clubs et associations. Le type d'usager vient du planning de la commune ; à défaut, de la fiche de l'usager (un établissement public compte comme scolaire). Une association sportive d'établissement ajoutée à la main sur le site compte comme club.</li><li><strong>Statut d'ouverture</strong> (provisoire) : <em>ouvert</em> = au moins un créneau de club en cours ou à venir ; <em>non ouvert</em> = des créneaux, mais aucun de club (scolaires, ou dont l'usager n'est pas précisé) ; <em>sans planning</em> = aucun créneau en cours ou à venir (planning pas encore reçu, ou saison terminée).</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Calculs</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>Les heures se lisent sur la <strong>semaine type</strong> de chaque équipement : la semaine en cours si des créneaux y sont actifs, sinon la prochaine semaine réservée. Seuls les créneaux en cours ou à venir comptent.</li><li><strong>Plage de référence</strong> (provisoire) : de 8 h à 22 h, 7 jours sur 7, soit 98 heures par semaine.</li><li><strong>Heures occupées</strong> : deux usagers sur la même heure comptent une seule heure. <strong>Heures disponibles</strong> = 98 h moins les heures occupées. <strong>Taux d'occupation</strong> = heures occupées divisées par 98 h.</li><li>Les heures disponibles et le taux d'occupation ne portent que sur les équipements qui ont un planning : un équipement sans planning n'y compte pas.</li><li>Les chiffres clés et les graphiques suivent les filtres choisis. La moyenne des taux d'une commune vaut son taux global, la plage étant la même pour tous les équipements.</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Limites</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>Toutes les communes n'ont pas encore transmis leur planning : leurs équipements apparaissent « sans planning ».</li><li>Les heures cumulées sur la saison ne déduisent ni les vacances ni les jours fériés.</li><li>Les heures « non précisées » sont celles des créneaux dont l'usager n'est pas identifié.</li></ul>\n<p class=\"text-muted-foreground mb-2\">Dernière mise à jour : 30 octobre 2026.</p></div>",
+              "en": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Methodology</h1>\n<p class=\"text-muted-foreground mb-8\">This site lists the sports facilities of the schools of La Réunion and tracks their opening to clubs and associations, at the request of the DRAJES of La Réunion. This page explains where the data come from and how the figures are calculated. Definitions marked “provisional” await the DRAJES's validation.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Sources</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li><strong>Sports facilities census (Data ES)</strong>, October 2026 extract: school facilities, their category (major or local), type, sports and school code (UAI).</li><li><strong>Municipal schedules</strong>: received in their original format (Planitech, Excel, Word), then converted into a common format as they arrive.</li><li><strong>French Ministry of Education directory</strong> (data.education.gouv.fr), consulted on 28/10/2026: school type (primary, middle, high school) and sector (public, private), matched by school code. Five codes missing from the directory are classified by hand: the University of La Réunion, its southern campus and the INSPE (higher education, public), the CREPS (public) and the Petit Bazar school (primary school, sector unknown).</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Scope</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>All school facilities of the census are shown. The “Category” filter isolates <strong>major</strong> facilities, the priority of the specifications.</li><li>The facility dashboard, opened from a facility's page, gives the view by school.</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Definitions</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li><strong>School slot</strong>: PE classes and the school's sports association; the specifications measure opening “excluding PE and school sports association activities”. <strong>Club slot</strong>: clubs and associations. The user type comes from the municipal schedule; otherwise from the user's record (a public institution counts as school). A school sports association added by hand on the site counts as a club.</li><li><strong>Opening status</strong> (provisional): <em>open</em> = at least one current or upcoming club slot; <em>not open</em> = slots, but no club slot (school slots, or slots whose user is not specified); <em>no schedule</em> = no current or upcoming slot (schedule not received yet, or season over).</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Calculations</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>Hours are read on each facility's <strong>typical week</strong>: the current week if slots are active, otherwise the next booked week. Only current or upcoming slots count.</li><li><strong>Reference range</strong> (provisional): 8 am to 10 pm, 7 days a week, i.e. 98 hours a week.</li><li><strong>Occupied hours</strong>: two users on the same hour count as one hour. <strong>Available hours</strong> = 98 h minus occupied hours. <strong>Occupancy rate</strong> = occupied hours divided by 98 h.</li><li>Available hours and the occupancy rate only cover facilities that have a schedule: a facility without one is left out.</li><li>Key figures and charts follow the selected filters. A municipality's average rate equals its overall rate, the range being the same for all facilities.</li></ul>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Limitations</h2>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\"><li>Not all municipalities have sent their schedules yet: their facilities appear as “no schedule”.</li><li>Season totals do not deduct holidays or public holidays.</li><li>“Unspecified” hours are those of slots whose user is not identified.</li></ul>\n<p class=\"text-muted-foreground mb-2\">Last updated: 30 October 2026.</p></div>"
+            }
+          }
+        }
+      ],
+      "seo": {
+        "description": {
+          "fr": "Sources, définitions et calculs des indicateurs d'ouverture des équipements sportifs scolaires de La Réunion.",
+          "en": "Sources, definitions and calculations of the opening indicators of the school sports facilities of La Réunion."
+        }
+      }
     }
   ],
   "footer": {
@@ -3121,6 +6342,13 @@
           "fr": "Accessibilité",
           "en": "Accessibility"
         }
+      },
+      {
+        "href": "/methodologie",
+        "label": {
+          "fr": "Méthodologie",
+          "en": "Methodology"
+        }
       }
     ],
     "copyright": {
@@ -3154,6 +6382,7 @@
         "detailsMode": "dialog",
         "preview": {
           "type": "poi-amenities",
+          "equipmentDetails": true,
           "reservations": {
             "form": "6a4e4e4105e5972f7b4b1823",
             "step": "equipementsSportifs974872026_1619_0",
@@ -3165,7 +6394,47 @@
               "slots": "mrc40jaxu06fjaa6ngn",
               "periodStart": "mrc41scujf3aq9ppw1l",
               "periodEnd": "mrc4259ir2xnu4vp2fq",
-              "bookingType": "mrc3zgl902y2fpfcby3y"
+              "bookingType": "mrc3zgl902y2fpfcby3y",
+              "userType": "mrc3wx4wnlp9ltnpw6d"
+            },
+            "booking": {
+              "startHour": 8,
+              "endHour": 22,
+              "slotMinutes": 60,
+              "adminOnly": true,
+              "editHours": true
+            },
+            "periods": true,
+            "hours": true,
+            "orgaLink": {
+              "path": "/annuaire"
+            },
+            "usage": {
+              "referenceAmplitude": {
+                "startHour": 8,
+                "endHour": 22,
+                "days": 7
+              },
+              "schoolUserTypes": [
+                "Etablissement scolaire",
+                "Association sportive scolaire"
+              ],
+              "schoolOrgTypes": [
+                "GovernmentOrganization"
+              ],
+              "bands": {
+                "rate": [
+                  0,
+                  25,
+                  50,
+                  75
+                ],
+                "clubHours": [
+                  0,
+                  5,
+                  15
+                ]
+              }
             }
           },
           "installationDashboard": {
@@ -3597,6 +6866,25 @@
       "layout": "default",
       "hideHeader": false,
       "hideFooter": false,
+      "editModals": [
+        {
+          "editModal": "edit-ess974-association",
+          "when": {
+            "or": [
+              {
+                "field": "sourceKeys",
+                "op": "contains",
+                "value": "ESS974"
+              },
+              {
+                "field": "reference.costum",
+                "op": "contains",
+                "value": "ESS974"
+              }
+            ]
+          }
+        }
+      ],
       "sections": [
         {
           "type": "profile-header",
@@ -4369,6 +7657,304 @@
           ]
         }
       ]
+    }
+  },
+  "costumForms": {
+    "ess974-association": {
+      "id": "ess974-association",
+      "entityType": "organizations",
+      "collection": "organizations",
+      "costumSlug": "ESS974",
+      "profileAdd": false,
+      "icon": "users",
+      "layout": {
+        "kind": "tabs"
+      },
+      "serializeGroups": {
+        "address": {
+          "serverKey": "address",
+          "read": "address:read",
+          "write": "address:write"
+        }
+      },
+      "slots": {
+        "duplicates": "slot:entityDuplicates"
+      },
+      "sections": [
+        {
+          "id": "association",
+          "label": {
+            "fr": "Association",
+            "en": "Association"
+          },
+          "icon": "users",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "name",
+                "$slot:duplicates",
+                "profil_avatar",
+                "shortDescription",
+                "description"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "contact",
+          "label": {
+            "fr": "Contact",
+            "en": "Contact"
+          },
+          "icon": "mail",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "email",
+                "telephone",
+                "url"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lieu",
+          "label": {
+            "fr": "Adresse",
+            "en": "Address"
+          },
+          "icon": "map-pin",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "address",
+                "$slot:duplicates"
+              ]
+            }
+          ]
+        }
+      ],
+      "fields": {
+        "name": {
+          "widget": "text",
+          "required": true,
+          "label": {
+            "fr": "Nom de l'association",
+            "en": "Association name"
+          }
+        },
+        "profil_avatar": {
+          "widget": "image",
+          "widgetProps": {
+            "allowOriginal": true
+          },
+          "label": {
+            "fr": "Logo",
+            "en": "Logo"
+          }
+        },
+        "shortDescription": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Présentation courte",
+            "en": "Short presentation"
+          },
+          "info": {
+            "fr": "Une ou deux phrases, affichées sur la carte de l'annuaire.",
+            "en": "One or two sentences, shown on the directory card."
+          }
+        },
+        "description": {
+          "widget": "markdown",
+          "label": {
+            "fr": "Présentation",
+            "en": "Presentation"
+          },
+          "widgetProps": {
+            "height": 240,
+            "preview": "edit"
+          }
+        },
+        "email": {
+          "widget": "email",
+          "write": "omitEmpty",
+          "label": {
+            "fr": "E-mail",
+            "en": "Email"
+          }
+        },
+        "telephone": {
+          "widget": "tel",
+          "label": {
+            "fr": "Téléphone",
+            "en": "Phone"
+          }
+        },
+        "url": {
+          "widget": "text",
+          "label": {
+            "fr": "Site internet",
+            "en": "Website"
+          },
+          "placeholder": {
+            "fr": "https://…",
+            "en": "https://…"
+          },
+          "rules": {
+            "url": true
+          }
+        },
+        "address": {
+          "widget": "location",
+          "label": {
+            "fr": "Adresse",
+            "en": "Address"
+          },
+          "info": {
+            "fr": "Place l'association sur la carte de l'annuaire.",
+            "en": "Places the association on the directory map."
+          }
+        },
+        "addressCountry": {
+          "widget": "hidden",
+          "group": "address"
+        },
+        "addressLocality": {
+          "widget": "hidden",
+          "group": "address"
+        },
+        "postalCode": {
+          "widget": "hidden",
+          "group": "address"
+        },
+        "streetAddress": {
+          "widget": "hidden",
+          "group": "address"
+        },
+        "localityId": {
+          "widget": "hidden",
+          "group": "address"
+        },
+        "geo": {
+          "widget": "hidden",
+          "type": "object",
+          "writeOnly": true,
+          "write": "geo:write"
+        },
+        "geoPosition": {
+          "widget": "hidden",
+          "type": "object",
+          "writeOnly": true,
+          "write": "geoPosition:write"
+        }
+      },
+      "chrome": {
+        "title": {
+          "add": {
+            "fr": "Ajouter une association",
+            "en": "Add an association"
+          },
+          "edit": {
+            "fr": "Modifier l'association",
+            "en": "Edit association"
+          }
+        },
+        "description": {
+          "add": {
+            "fr": "L'association rejoint l'annuaire. Ses créneaux se réservent ensuite depuis la fiche d'un équipement.",
+            "en": "The association joins the directory. Its time slots are then booked from a facility's page."
+          },
+          "edit": {
+            "fr": "Mettez à jour les informations publiées dans l'annuaire.",
+            "en": "Update the information published in the directory."
+          }
+        },
+        "submitLabel": {
+          "add": {
+            "fr": "Ajouter",
+            "en": "Add"
+          },
+          "edit": {
+            "fr": "Enregistrer",
+            "en": "Save"
+          }
+        }
+      },
+      "image": {
+        "field": "profil_avatar",
+        "existingUrlFrom": "image:profilUrl"
+      },
+      "duplicateCheck": {
+        "nameField": "name",
+        "postalCodeField": "postalCode",
+        "minChars": 3,
+        "limit": 5,
+        "confirmOnSubmit": true,
+        "search": {
+          "types": [
+            "organizations"
+          ],
+          "notSourceKey": true,
+          "filters": {
+            "$or": {
+              "tags": {
+                "$in": [
+                  "usagerEquipementSportif"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "mutation": {
+        "entityType": "organizations",
+        "navigateOnSuccess": false,
+        "inject": {
+          "extraFields": {
+            "type": "NGO",
+            "role": "admin"
+          }
+        },
+        "stamps": [
+          {
+            "field": "tags",
+            "value": "usagerEquipementSportif",
+            "op": "append",
+            "on": "both"
+          }
+        ],
+        "successKey": {
+          "add": "toast.add.organizationSuccess",
+          "edit": "toast.profile.updateSuccess"
+        },
+        "errorKey": {
+          "add": "toast.add.organizationError",
+          "edit": "toast.profile.updateError"
+        },
+        "errorContext": {
+          "add": "EntityFormModal · ADD_ESS974_ASSOCIATION",
+          "edit": "EntityFormModal · UPDATE_ESS974_ASSOCIATION"
+        },
+        "invalidateFn": {
+          "fn": "invalidate:standard",
+          "params": {
+            "userList": "organizations",
+            "searchKeys": [
+              "searchCostumStatic",
+              "searchCostumStaticMapAll",
+              "search-reservation-users"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "coform": {
+    "finderAddNew": {
+      "finderequipementsSportifs974872026_1619_0n0a7usagerorga1k9z": "add-ess974-association"
     }
   }
 }

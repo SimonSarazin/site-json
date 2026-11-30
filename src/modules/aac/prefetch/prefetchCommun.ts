@@ -15,9 +15,9 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 import type { Api } from "@communecter/cocolight-api-client";
-import { getBaseUrl } from "@/lib/constant/common";
-import { initApi, type InitApiResult } from "@/lib/apiClient";
+import { ensureInitApi } from "@/lib/cocolightInitQuery";
 import type { CoFormAnswer, CoFormData } from "@/modules/coform/types";
+import { isCommunAccessDenied } from "../lib/communVisibility";
 
 /**
  * Les clés des deux requêtes de la fiche — PARTAGÉES avec `AacCommunDetailPage`,
@@ -35,6 +35,10 @@ export const COMMUN_ANSWER_QUERY_KEY = (answerId: string | null, userId: string 
 /** Toutes les entrées d'une réponse, quel que soit le lecteur. */
 export const COMMUN_ANSWER_PREFIX = (answerId: string) => ["aac-commun-detail", answerId] as const;
 
+/** Nouvel essai de la lecture, sauf sur le refus d'un commun privé : il ne changera pas. */
+export const retryCommunAnswer = (failureCount: number, error: unknown): boolean =>
+  !isCommunAccessDenied(error) && failureCount < 3;
+
 /** Le document d'une réponse, tel que la fiche le met en cache. */
 export async function fetchCommunAnswer(api: Api, answerId: string): Promise<CoFormAnswer> {
   const res = await api.answer({ id: answerId });
@@ -43,19 +47,6 @@ export async function fetchCommunAnswer(api: Api, answerId: string): Promise<CoF
 
 export const COMMUN_FORM_QUERY_KEY = (formId: string | null, userId: string | null = null) =>
   ["aac-commun-form", formId, userId] as const;
-
-/**
- * L'init API de CETTE requête SSR, sous la MÊME entrée de cache
- * qu'`entry-server` (`["cocolight-init"]`, la seule que sa déshydratation
- * exclut). Les loaders tournant avant elle, c'est le loader qui la crée et
- * `entry-server` qui la retrouve : un aller-retour d'init, pas deux.
- */
-function ensureApi(queryClient: QueryClient): Promise<InitApiResult> {
-  return queryClient.ensureQueryData({
-    queryKey: ["cocolight-init"],
-    queryFn: () => initApi({ baseURL: getBaseUrl() }),
-  });
-}
 
 /**
  * Précharge la réponse (le commun) puis le formulaire qui fait autorité.
@@ -69,7 +60,9 @@ export async function prefetchCommunDetail(
   answerId: string,
   siteFormId: string | null = null
 ): Promise<void> {
-  const { api, me } = await ensureApi(queryClient);
+  // L'init API de CETTE requête SSR, partagée avec `entry-server` et les autres loaders
+  // (`cocolightInitQuery`) : un aller-retour d'init par requête, pas un par loader.
+  const { api, me } = await ensureInitApi(queryClient);
   if (!api) return;
 
   const userId = me?.id ?? null;

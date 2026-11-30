@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { resolveMultiDecide } from "./multiDecide";
 import type { CoFormData, CoFormInputField, FormFieldMapping, SubFormFields, MultiCheckboxPlusOptionType, EvaluationConfig, FinderConfig, FinderFilter, SimpleTableConfig, SimpleTableColumn, SimpleTableRow, UploaderConfig, ConditionalDisplay, CommonTableConfig, CommonTableValue, CategorizedCheckboxConfig, CategorizedCheckboxSource, CategorizedCheckboxValue, TimeSlotsConfig, DynamicFieldsConfig } from "../types";
-import { isSlotComplete, isSlotOrdered } from "./timeSlots";
+import { isSlotComplete, isSlotOrdered, isSlotPeriodOrdered } from "./timeSlots";
 
 // ─── Configuration des préfixes de champs ────────────────────────
 // Certains types de champs PHP stockent leurs données avec un préfixe
@@ -226,6 +226,40 @@ export function isTruthyFlag(value: unknown): boolean {
 }
 
 /**
+ * Défauts legacy des libellés d'un finder (`survey/…/cplx/finder.php`, `$paramsData`), PAR CHAMP :
+ * trouvés dans `params`, ils se lisent comme non configurés.
+ *
+ *  - `elementLabel` (en dur) et placeholder (traduit dans la langue de qui configure, en / fr / it) :
+ *    la modale de configuration les ENREGISTRE. Mesuré en base de dev le 01/10 : 21 finders sur 86
+ *    portent « Elément », 32 le placeholder français.
+ *  - libellé du BOUTON (`Yii::t("common", "Search and add")`, en / fr / it) : aucune modale ne
+ *    l'enregistre (0 finder sur 89, mesuré le 12/10), mais le legacy LIT `buttonLabel` dans `params`
+ *    — même boucle sur `$paramsData` : on peut l'y avoir posé à la main. Personnalisé, il s'affiche
+ *    tel quel.
+ *
+ * Un défaut est celui d'UN champ : « Rechercher et ajouter » écrit en placeholder est un choix.
+ */
+const LEGACY_FINDER_DEFAULTS = {
+  elementLabel: new Set(["Elément"]),
+  buttonLabel: new Set(["Search and add", "Rechercher et ajouter", "Cerca e aggiungi"]),
+  placeholderSearchField: new Set([
+    "Enter the name of the item you are looking for",
+    "Saisir le nom de l'élément que vous recherchez",
+    "Inserisci il nome dell'articolo che stai cercando",
+  ]),
+} as const;
+
+/**
+ * Libellé d'un finder : égal à un défaut legacy DE SON CHAMP (`legacyDefaults`), il se lit comme
+ * ABSENT (chaîne vide), pour que le rendu prenne le libellé traduit (`coform.finder.*`) — sinon
+ * « Your Elément doesn't exist yet? » en anglais.
+ */
+function finderLabel(value: unknown, legacyDefaults: ReadonlySet<string>): string {
+  const label = typeof value === "string" ? value.trim() : "";
+  return legacyDefaults.has(label) ? "" : label;
+}
+
+/**
  * Génère le nom du champ avec son préfixe si nécessaire
  * @param componentType - Type du composant
  * @param originalKey - Clé originale du champ dans le formulaire
@@ -272,7 +306,7 @@ export function resolveInputOrder(
  * @param field - Le champ avec son nom possiblement préfixé
  * @returns La clé originale utilisée dans formData.inputs
  */
-export function getOriginalFieldKey(field: FormFieldMapping): string {
+export function getOriginalFieldKey(field: Pick<FormFieldMapping, "name" | "componentType">): string {
   const prefix = FIELD_PREFIX_MAP[field.componentType];
   if (prefix && field.name.startsWith(prefix)) {
     return field.name.slice(prefix.length);
@@ -910,9 +944,14 @@ export function parseCoFormFields(
             notSourceKey: toBool(paramData.notSourceKey ?? true),
             myContacts: toBool(paramData.myContacts),
             initCurrentUser: toBool(paramData.initCurrentUser),
-            elementLabel: (paramData.elementLabel as string) || "Élément",
-            buttonLabel: (paramData.buttonLabel as string) || "Rechercher et ajouter",
-            placeholderSearchField: (paramData.placeholderSearchField as string) || "Entrez le nom de l'élément recherché",
+            // Libellé absent ou défaut legacy ⇒ chaîne vide, et le rendu prend le libellé TRADUIT : un
+            // défaut écrit ici en français s'affichait tel quel en anglais (« Your Élément… »).
+            elementLabel: finderLabel(paramData.elementLabel, LEGACY_FINDER_DEFAULTS.elementLabel),
+            buttonLabel: finderLabel(paramData.buttonLabel, LEGACY_FINDER_DEFAULTS.buttonLabel),
+            placeholderSearchField: finderLabel(
+              paramData.placeholderSearchField,
+              LEGACY_FINDER_DEFAULTS.placeholderSearchField,
+            ),
             field: (paramData.field as string) || "element",
             multiple: toBool(paramData.multiple ?? true),
             addNew: toBool(paramData.addNew),
@@ -1172,6 +1211,9 @@ export function parseCoFormFields(
         conditionalDisplay,
         activeMultieval,
         evaluationKey,
+        // `isTruthyFlag`, comme le serveur qui liste les fils : un `[]` ou un `"false"` laissés par
+        // l'éditeur legacy ne l'ouvrent pas.
+        ...(isTruthyFlag(fieldData.activeComments) ? { activeComments: true } : {}),
       };
       fields.push(mapping);
       displayOrder.set(mapping, resolveInputOrder(rawFieldData, subFormData.formParent));
@@ -1582,6 +1624,9 @@ export function generateZodSchema(
             endMinute: z.string(),
             startAmPm: z.string().optional(),
             endAmPm: z.string().optional(),
+            // Période propre du créneau (jours ISO), cf. `TimeSlotValue`.
+            periodStart: z.string().optional(),
+            periodEnd: z.string().optional(),
           });
           const slotsSchema = z
             .array(slotSchema)
@@ -1590,6 +1635,9 @@ export function generateZodSchema(
             })
             .refine((slots) => slots.every(isSlotOrdered), {
               message: t("coform.validation.timeSlotOrder", "L'heure de fin doit être après l'heure de début"),
+            })
+            .refine((slots) => slots.every(isSlotPeriodOrdered), {
+              message: t("coform.validation.timeSlotPeriodOrder", "La date de fin d'un créneau doit suivre sa date de début"),
             });
           schemaShape[field.name] = field.isRequired
             ? slotsSchema.refine((slots) => slots.length > 0, {

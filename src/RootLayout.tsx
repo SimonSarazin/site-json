@@ -12,6 +12,7 @@ import { lazy } from "vite-preload";
 import { CocolightProvider } from "@/contexts/CocolightProvider";
 import { getBaseUrl, getCostumForceLive } from "@/lib/constant/common";
 import { GoogleFontsLoader } from "@/components/layout/GoogleFontsLoader";
+import { RealtimeBridge } from "@/components/layout/RealtimeBridge";
 import { SiteProvider } from "@/contexts/SiteProvider";
 import { useSite } from "@/hooks/useSite";
 import { CommandPaletteProvider } from "@/modules/commandPalette/contexts/CommandPaletteProvider";
@@ -24,6 +25,8 @@ const FloatingQRCode = lazy(() => import("@/components/layout/FloatingQRCode"));
 const FloatingActionButton = lazy(() => import("@/components/layout/FloatingActionButton"));
 const DiscourseGlobalModal = lazy(() => import("@/modules/interop/components/DiscourseGlobalModal"));
 const PendingInvitationModal = lazy(() => import("@/modules/profil/components/PendingInvitationModal"));
+// Bandeau de consentement global (`config.consent`) : même composant que la section `cookieConsent`.
+const CookieConsentBanner = lazy(() => import("@/components/sections/CookieConsentSection"));
 
 const AdminPanel = import.meta.env.DEV
   ? lazy(() => import("@/components/admin/AdminPanel"))
@@ -44,11 +47,19 @@ function SiteShell() {
       <I18nBridge>
         <SiteTheme />
         <GoogleFontsLoader />
+        <RealtimeBridge />
 
-        <CommandPaletteProvider>
+        {/* La connexion enveloppe la palette : les fiches qu'elle affiche (équipement et ses
+            réservations…) appellent `useAuthModal`, qui exige ce provider au-dessus d'elles. */}
         <AuthModalProvider>
+        <CommandPaletteProvider>
         <Outlet />
         <IntegrationsLoader />
+        {config.consent && (
+          <Suspense fallback={null}>
+            <CookieConsentBanner id="site-consent" props={config.consent} />
+          </Suspense>
+        )}
         <Toaster />
         <DiscourseGlobalModal />
         <PendingInvitationModal />
@@ -80,8 +91,8 @@ function SiteShell() {
             condition={config.floatingActionButton.condition}
           />
         )}
-        </AuthModalProvider>
         </CommandPaletteProvider>
+        </AuthModalProvider>
       </I18nBridge>
     </LocalizationProvider>
   );

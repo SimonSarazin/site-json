@@ -9,7 +9,18 @@
 import "@/modules/search/i18n";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useDynamicFilterOptions } from "@/modules/search/hooks/useDynamicFilterOptions";
+import { useSlotFilter } from "@/modules/search/hooks/useSlotFilter";
+import { SlotFilterControl } from "@/modules/search/components/SlotFilterControl";
+import { useUsageFilter } from "@/modules/search/hooks/useUsageFilter";
+import { UsageFilterControl } from "@/modules/search/components/UsageFilterControl";
+import { useReservationFilters } from "@/modules/search/hooks/useReservationFilters";
+import { ReservationFilterControl } from "@/modules/search/components/ReservationFilterControl";
+import { reservationOptionLabel } from "@/modules/search/lib/reservationFilters";
 import { resolveFilterHydration } from "@/modules/search/lib/hydrateDropdownFilter";
+import { setDateRange } from "@/modules/search/lib/filterToggles";
+import { dropdownOptionEntry } from "@/modules/search/lib/dropdownFilters";
+import { formatReservationPeriod } from "@/modules/search/lib/reservationPeriod";
+import { describeSlot, formatSlotDays, localIsoDay } from "@/modules/search/lib/slotFilter";
 import { optionsDuTitre, SEPARATEUR_TITRE } from "@/modules/search/lib/headlineFromFilter";
 import { useSearchParams } from "react-router";
 import { useT } from "@/hooks/useT";
@@ -51,6 +62,11 @@ type DropdownFilterConfig = NonNullable<SearchHeaderSectionProps["dropdownFilter
  */
 const LEGACY_INHERIT_SUBHEAD_SLUGS = new Set(["nosCommunes", "etangsale1"]);
 
+/** Bouton d'un filtre de la barre — partagé par les dropdowns et le filtre créneau, qui forment une
+ *  seule rangée. `w-full` (Sheet mobile) → `lg:w-auto` en barre desktop. */
+const FILTER_TRIGGER_CLASS =
+    "h-11 w-full justify-between rounded-xl border-border bg-muted/60! px-3 text-foreground shadow-sm hover:border-primary/50 hover:bg-muted! hover:text-foreground lg:w-auto lg:min-w-[150px] lg:max-w-full dark:bg-muted/50! dark:hover:bg-muted/70!";
+
 export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentProps) {
     useLoadNamespace("modules/search");
     // `t` gère les deux cas : clé string → namespace i18n ; objet LocalizedString
@@ -83,6 +99,50 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
     // passe par ce sous-ensemble visible ; l'hydratation, elle, reste sur la liste complète.
     const visibleDropdownFilters = (dropdownFilters ?? []).filter((f) => !f.hidden);
     const hasDropdownFilters = visibleDropdownFilters.length > 0;
+    // Filtre « créneau » (opt-in `slotFilter`) : même rangée, même compteur, même réinitialisation et
+    // mêmes pastilles que les dropdowns. Sans lui, `hasFilters` vaut `hasDropdownFilters` : rendu inchangé.
+    const slotFilter = useSlotFilter(props.slotFilter);
+    // Filtre « statut d'ouverture » (opt-in `usageFilter`) : mêmes règles que le créneau.
+    const usageFilter = useUsageFilter(props.usageFilter);
+    // Filtres d'un annuaire tirés des réservations (opt-in `reservationFilters`) : mêmes règles.
+    const reservationFilters = useReservationFilters(props.reservationFilters);
+    // Filtre « À partir du » (opt-in `dateFilter`) : même rangée, même compteur, même réinitialisation
+    // et mêmes pastilles que les dropdowns — écrit dans `searchByFields` via le réducteur pur partagé
+    // avec `<FiltersSection>` (`setDateRange`), donc filtre la liste (searchByFieldsToQuery → $gt) ET
+    // l'export PDF agenda de la même façon que `territoire`/`public`/`theme`.
+    const dateFilterConf = props.dateFilter;
+    const dateFilterValue = (
+        (dateFilterConf ? searchByFields[dateFilterConf.id]?.value : undefined) ?? {}
+    ) as { start?: string };
+    const dateFilterStart = dateFilterValue.start ?? "";
+    const dateFilterApplied = dateFilterStart.length > 0;
+    const setDateFilterStart = (start: string) => {
+        if (!dateFilterConf) return;
+        setSearchByFields((prev) => setDateRange(prev, dateFilterConf.id, dateFilterConf.field ?? "startDate", { start }));
+        writeParams((params) => {
+            if (start) params.set(dateFilterConf.id, start);
+            else params.delete(dateFilterConf.id);
+        });
+    };
+    const hasFilters =
+        hasDropdownFilters || slotFilter.enabled || usageFilter.enabled || reservationFilters.enabled || !!dateFilterConf;
+
+    // Libellés par champ Mongo (`PageFiltersState.fieldLabels`), posés UNE FOIS depuis la config —
+    // un autre consommateur de page (ex. export PDF de `Agenda.tsx`) peut ainsi nommer un champ actif
+    // sans connaître les `dropdownFilters`/`dateFilter` de CE `searchHeader`. `props.dropdownFilters`
+    // (pas `dropdownFilters` résolu) : le libellé du GROUPE est statique, indépendant des options
+    // dynamiques en cours de résolution.
+    const setFieldLabels = pageFilters?.setFieldLabels;
+    useEffect(() => {
+        if (!setFieldLabels) return;
+        const labels: Record<string, string> = {};
+        (props.dropdownFilters ?? []).forEach((filter) => {
+            if (filter.field) labels[filter.field] = t(filter.label);
+        });
+        if (dateFilterConf) labels[dateFilterConf.field ?? "startDate"] = t(dateFilterConf.label);
+        if (Object.keys(labels).length) setFieldLabels((prev) => ({ ...prev, ...labels }));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [props.dropdownFilters, dateFilterConf, setFieldLabels]);
 
     const activeType = selectedFilters['type']?.[0] ?? "all";
 
@@ -182,11 +242,9 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                         const option = filter.options.find((item) => item.id === selectedId);
                         if (!option) return;
 
-                        const optionField = option.field ?? fieldName;
-                        next[`${filter.id}:${selectedId}`] = {
-                            field: optionField,
-                            value: [option.value ?? option.id],
-                        };
+                        // Sans `variants` : l'en-tête n'interroge pas les graphies d'une source dynamique
+                        // (cf. dropdownOptionEntry) — seules `values` et `match` s'ajoutent à l'existant.
+                        next[`${filter.id}:${selectedId}`] = dropdownOptionEntry(filter, fieldName, option);
                     });
 
                 return next;
@@ -244,7 +302,8 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
     const activeFilterCount = visibleDropdownFilters.reduce(
         (sum, filter) => sum + getDropdownSelectedValues(filter).length,
         0
-    );
+    ) + (slotFilter.applied ? 1 : 0) + (usageFilter.applied ? 1 : 0) + reservationFilters.appliedCount
+        + (dateFilterApplied ? 1 : 0);
 
     // Titre reflétant la valeur active d'un filtre (`headlineFromFilter`) — cherché dans la liste
     // COMPLÈTE, un filtre `hidden` devant pouvoir titrer sa page. Repli : le `headline` déclaré.
@@ -259,8 +318,13 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
         // l'identité de la page (ex. `?theme=` posé par le menu, pas par l'utilisateur ici).
         const filters = visibleDropdownFilters;
         // Une seule mutation : plusieurs setSearchParams dans le même cycle voient le même `prev` (React Router).
+        // Le param du créneau y est retiré aussi : `useSlotFilter` le lit dans l'URL et retire son entrée.
         writeParams((params) => {
             filters.forEach((filter) => params.delete(filter.id));
+            if (props.slotFilter) params.delete(props.slotFilter.id);
+            if (props.usageFilter) params.delete(props.usageFilter.id);
+            props.reservationFilters?.filters.forEach((f) => params.delete(f.id));
+            if (dateFilterConf) params.delete(dateFilterConf.id);
         });
         filters.forEach((filter) => {
             if (filter.field) {
@@ -278,6 +342,9 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                 });
             }
         });
+        if (dateFilterConf) {
+            setSearchByFields((prev) => setDateRange(prev, dateFilterConf.id, dateFilterConf.field ?? "startDate", {}));
+        }
     };
 
     // Hydratation : restaure les filtres depuis l'URL → contexte. Décision PURE et testée
@@ -312,6 +379,19 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [dropdownFilters, searchParams]);
 
+    // Hydratation du filtre date (même garde par-valeur que ci-dessus, pas de `options` à attendre ici).
+    const hydratedDateRawRef = useRef<string | undefined>(undefined);
+    useEffect(() => {
+        if (!dateFilterConf) return;
+        const raw = searchParams.get(dateFilterConf.id) ?? "";
+        if (raw === hydratedDateRawRef.current) return;
+        hydratedDateRawRef.current = raw;
+        if (raw !== dateFilterStart) {
+            setSearchByFields((prev) => setDateRange(prev, dateFilterConf.id, dateFilterConf.field ?? "startDate", { start: raw }));
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [dateFilterConf, searchParams]);
+
     // Tags des filtres actifs (supprimables individuellement). Couvre les DEUX
     // formes de dropdown : à `field` (sélection dans `searchByFields`, clés
     // `filterId:optionId`) ET sans `field` (sélection dans `selectedFilters[filterId]`)
@@ -345,6 +425,112 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
         }
         return result;
     }, [searchByFields, selectedFilters, dropdownFilters, t]);
+
+    // Pastille du créneau APPLIQUÉ (jamais d'un créneau en attente des réservations) : jours et plage
+    // résolus, comme sur le bouton ; la période, seulement si elle a été saisie, dans la formulation des
+    // fiches (« Du 17 août 2026 au 12 août 2027 »). `applied` n'existe qu'après hydratation — aucun écart SSR.
+    const appliedSlot = slotFilter.applied
+        ? describeSlot(slotFilter.applied, localIsoDay(new Date()), props.slotFilter?.amplitude)
+        : null;
+    const slotPeriod = appliedSlot && (appliedSlot.periodStart || appliedSlot.periodEnd)
+        ? formatReservationPeriod(appliedSlot, t)
+        : null;
+    const slotTagLabel = appliedSlot
+        ? t(slotPeriod ? "SlotFilter.chipPeriod" : "SlotFilter.chip", undefined, {
+              days: formatSlotDays(appliedSlot.days, t),
+              start: appliedSlot.start,
+              end: appliedSlot.end,
+              period: slotPeriod,
+          })
+        : null;
+
+    const slotControl = slotFilter.enabled && props.slotFilter ? (
+        <SlotFilterControl
+            label={t(props.slotFilter.label)}
+            slot={slotFilter.slot}
+            amplitude={props.slotFilter.amplitude}
+            pending={slotFilter.pending}
+            error={slotFilter.error}
+            onOpen={slotFilter.prepare}
+            onApply={slotFilter.apply}
+            onRetry={() => void slotFilter.retry()}
+            triggerClassName={FILTER_TRIGGER_CLASS}
+        />
+    ) : null;
+
+    const usageTagLabel = usageFilter.applied
+        ? t("UsageFilter.chip", undefined, { status: t(`UsageFilter.${usageFilter.applied}`) })
+        : null;
+    const usageControl = usageFilter.enabled && props.usageFilter ? (
+        <UsageFilterControl
+            label={t(props.usageFilter.label)}
+            status={usageFilter.status}
+            pending={usageFilter.pending}
+            error={usageFilter.error}
+            onApply={usageFilter.apply}
+            onRetry={() => void usageFilter.retry()}
+            t={t}
+        />
+    ) : null;
+
+    // Filtres tirés des réservations : un contrôle par filtre, UN seul « Réessayer » pour le bloc (même lecture).
+    const reservationControls = reservationFilters.enabled ? (
+        <>
+            {reservationFilters.filters.map((f) => (
+                <ReservationFilterControl
+                    key={`resa-${f.id}`}
+                    filter={f}
+                    label={t(f.label)}
+                    loading={reservationFilters.loading}
+                    onChange={(values) => reservationFilters.apply(f.id, values)}
+                    triggerClassName={FILTER_TRIGGER_CLASS}
+                    t={t}
+                />
+            ))}
+            {reservationFilters.error && (
+                <Button type="button" variant="outline" size="sm" className="h-9 text-xs" onClick={reservationFilters.retry}>
+                    {t("ReservationFilters.retry")}
+                </Button>
+            )}
+        </>
+    ) : null;
+    // Pastilles : une par valeur appliquée, comme les listes déroulantes.
+    const reservationTags = reservationFilters.filters.flatMap((f) =>
+        f.applied.map((value) => {
+            const option = f.options.find((o) => o.value === value);
+            return {
+                key: `resa:${f.id}:${value}`,
+                label: option ? reservationOptionLabel(f.by, option, t) : value,
+                remove: () => reservationFilters.apply(f.id, f.selected.filter((v) => v !== value)),
+            };
+        }),
+    );
+
+    const dateTagLabel = dateFilterApplied && dateFilterConf ? `${t(dateFilterConf.label)} : ${dateFilterStart}` : null;
+    const dateControl = dateFilterConf ? (
+        <Input
+            type="date"
+            value={dateFilterStart}
+            onChange={(e) => setDateFilterStart(e.target.value)}
+            aria-label={t(dateFilterConf.label)}
+            className={FILTER_TRIGGER_CLASS}
+        />
+    ) : null;
+
+    // Pastille d'un filtre actif, supprimable — partagée par les dropdowns et le créneau.
+    const renderActiveTag = (key: string, label: string, onRemove: () => void) => (
+        <Badge key={key} className="gap-1 rounded-full py-1 pe-1">
+            {label}
+            <button
+                type="button"
+                onClick={onRemove}
+                className="-me-0.5 ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-primary-foreground/15 hover:text-primary-foreground/80"
+                aria-label={`${t("Supprimer")} ${label}`}
+            >
+                <X className="h-3.5 w-3.5" />
+            </button>
+        </Badge>
+    );
 
     // Rendu d'un dropdown de filtre, réutilisé en barre desktop (inline) ET dans
     // la Sheet mobile. `w-full` par défaut (Sheet) → `lg:w-auto` en barre desktop.
@@ -382,7 +568,7 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
             >
                 <Button
                     variant="outline"
-                    className="h-11 w-full justify-between rounded-xl border-border bg-muted/60! px-3 text-foreground shadow-sm hover:border-primary/50 hover:bg-muted! hover:text-foreground lg:w-auto lg:min-w-[150px] lg:max-w-full dark:bg-muted/50! dark:hover:bg-muted/70!"
+                    className={FILTER_TRIGGER_CLASS}
                 >
                     <span className="truncate">{getDropdownTriggerLabel(filter)}</span>
                     <ChevronDown className="ml-2 h-4 w-4 shrink-0" />
@@ -431,11 +617,11 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                 <ActionButtonGroup buttons={props.buttons} />
             </div>
 
-            {(props.showSearch || hasDropdownFilters) && (
-                <div className={`container mx-auto px-4 mb-8 ${hasDropdownFilters ? "max-w-6xl" : "max-w-2xl"}`}>
-                    <div className={`gap-3 ${hasDropdownFilters ? (props.filtersClassName ?? "flex flex-col lg:flex-row lg:items-center") : ""}`}>
+            {(props.showSearch || hasFilters) && (
+                <div className={`container mx-auto px-4 mb-8 ${hasFilters ? "max-w-6xl" : "max-w-2xl"}`}>
+                    <div className={`gap-3 ${hasFilters ? (props.filtersClassName ?? "flex flex-col lg:flex-row lg:items-center") : ""}`}>
                         {props.showSearch && (
-                            <div className={hasDropdownFilters ? "relative w-full" : "relative"}>
+                            <div className={hasFilters ? "relative w-full" : "relative"}>
                                 <DynamicIcon
                                     name="search"
                                     className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground"
@@ -445,7 +631,7 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                                     placeholder={props.searchPlaceholder ? t(props.searchPlaceholder) : t("Rechercher...")}
                                     value={localSearchQuery}
                                     onChange={(e) => setLocalSearchQuery(e.target.value)}
-                                    className={hasDropdownFilters
+                                    className={hasFilters
                                         ? "h-11 rounded-xl border-border bg-muted/60! pl-12 text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 dark:bg-muted/50!"
                                         : "pl-12 h-12 bg-secondary/40 backdrop-blur-md border-primary/30 focus:border-primary text-foreground placeholder:text-muted-foreground"
                                     }
@@ -453,11 +639,15 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                             </div>
                         )}
 
-                        {hasDropdownFilters && (
+                        {hasFilters && (
                             <>
                                 {/* Desktop : filtres inline, regroupés dans la barre */}
                                 <div className="hidden w-full flex-wrap items-center justify-center gap-3 lg:flex">
                                     {visibleDropdownFilters.map(renderDropdownFilter)}
+                                    {slotControl}
+                                    {usageControl}
+                                    {reservationControls}
+                                    {dateControl}
                                     {activeFilterCount > 0 && (
                                         <>
                                             <Badge className="rounded-full px-2">{activeFilterCount}</Badge>
@@ -503,6 +693,10 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                                             </SheetHeader>
                                             <div className="flex flex-col gap-3 overflow-y-auto p-4">
                                                 {visibleDropdownFilters.map(renderDropdownFilter)}
+                                                {slotControl}
+                                                {usageControl}
+                                                {reservationControls}
+                                                {dateControl}
                                             </div>
                                             <SheetFooter className="flex-row gap-2 border-t border-border">
                                                 {activeFilterCount > 0 && (
@@ -528,7 +722,7 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                     {/* Tags de filtres actifs — supprimables individuellement.
                         `showActiveFiltersTags` : true/absent = partout · "desktop" =
                         ≥ lg seulement · "mobile" = < lg seulement · false = masqués. */}
-                    {props.showActiveFiltersTags !== false && activeFilterTags.length > 0 && (
+                    {props.showActiveFiltersTags !== false && (activeFilterTags.length > 0 || slotTagLabel || usageTagLabel || reservationTags.length > 0 || dateTagLabel) && (
                         <div
                             className={`${
                                 props.showActiveFiltersTags === "mobile"
@@ -538,24 +732,18 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                                         : "flex"
                             } mx-auto mt-2 w-full max-w-4xl flex-wrap gap-2 rounded-2xl border border-border/60 bg-card/80 px-3 py-2 shadow-lg backdrop-blur-md`}
                         >
-                            {activeFilterTags.map(({ filterId, optionId, label }) => (
-                                <Badge key={`${filterId}:${optionId}`} className="gap-1 rounded-full py-1 pe-1">
-                                    {label}
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            const filter = dropdownFilters?.find((f) => f.id === filterId);
-                                            if (!filter) return;
-                                            const current = getDropdownSelectedValues(filter);
-                                            setDropdownSelection(filter, current.filter((v) => v !== optionId));
-                                        }}
-                                        className="-me-0.5 ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-primary-foreground/15 hover:text-primary-foreground/80"
-                                        aria-label={`${t("Supprimer")} ${label}`}
-                                    >
-                                        <X className="h-3.5 w-3.5" />
-                                    </button>
-                                </Badge>
-                            ))}
+                            {activeFilterTags.map(({ filterId, optionId, label }) =>
+                                renderActiveTag(`${filterId}:${optionId}`, label, () => {
+                                    const filter = dropdownFilters?.find((f) => f.id === filterId);
+                                    if (!filter) return;
+                                    const current = getDropdownSelectedValues(filter);
+                                    setDropdownSelection(filter, current.filter((v) => v !== optionId));
+                                })
+                            )}
+                            {slotTagLabel && renderActiveTag(`slot:${props.slotFilter?.id}`, slotTagLabel, () => slotFilter.apply(null))}
+                            {usageTagLabel && renderActiveTag(`usage:${props.usageFilter?.id}`, usageTagLabel, () => usageFilter.apply(null))}
+                            {reservationTags.map((tag) => renderActiveTag(tag.key, tag.label, tag.remove))}
+                            {dateTagLabel && renderActiveTag(`date:${dateFilterConf?.id}`, dateTagLabel, () => setDateFilterStart(""))}
                         </div>
                     )}
                 </div>

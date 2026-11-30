@@ -7,6 +7,7 @@ import { useLoadNamespace } from "@/hooks/useLoadNamespace";
 import { getBaseUrl } from "@/lib/constant/common";
 import type { PreviewProps } from "../../schema";
 import { parseResourceDirectoryItem, resolveAnswerDetails, resolveAnswerType } from "../../lib/resourceDirectory";
+import { resourceDisplayName } from "../../lib/resourceDirectorySearch";
 import { formatCapacityRange } from "../../helpers/servicePricingAnswers";
 import { useResourceParentsMap } from "../../contexts/resourceDirectory";
 import { ResourceDetail } from "./resource/ResourceDetail";
@@ -53,29 +54,20 @@ export default function PreviewResourceDirectory({ item, list }: PreviewProps) {
     [conf, serverData],
   );
 
-  // Champs du détail déclarés pour ce type (`detailSuffixes`) : mêmes blocs et libellés que la fiche
-  // du lieu. Sinon, rendu historique (équipements / services / à propos de l'annuaire).
-  const details = useMemo(
-    () =>
-      conf
-        ? resolveAnswerDetails(serverData, resolveAnswerType(serverData, conf.resourceTypes), (key) =>
-            t(`resourceDirectory.detail.${key}`),
-          )
-        : null,
-    [conf, serverData, t],
-  );
-
   if (!conf || !model) return null;
+
+  // Champs du détail déclarés pour ce type (`detailSuffixes`) : mêmes blocs et libellés que la fiche
+  // du lieu. Sinon, rendu historique (équipements / services / à propos de l'annuaire). Sans `useMemo` :
+  // `t` (`useT`) change à chaque rendu, le memo recalculerait de toute façon.
+  const details = resolveAnswerDetails(serverData, resolveAnswerType(serverData, conf.resourceTypes), (key) =>
+    t(`resourceDirectory.detail.${key}`),
+  );
 
   const parent = model.parent ? parentsMap?.get(model.parent.id) : undefined;
   const parentName = parent?.name ?? model.parent?.name;
   const room = model.rooms[0];
 
-  const name =
-    model.name ??
-    (model.nameFallback ? t(model.nameFallback.key, undefined, model.nameFallback.params) : undefined) ??
-    parentName ??
-    t("resourceDirectory.unknownPlace");
+  const name = resourceDisplayName(model, t, parentName);
 
   const locality = [parent?.streetAddress, parent?.postalCode, parent?.addressLocality]
     .filter(Boolean)
@@ -141,7 +133,7 @@ export default function PreviewResourceDirectory({ item, list }: PreviewProps) {
         details
           ? details.notes
           : model.description
-            ? [{ label: t("resourceDirectory.about"), value: model.description }]
+            ? [{ label: t("resourceDirectory.about"), value: model.description, plainText: true }]
             : []
       }
       actions={

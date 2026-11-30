@@ -24,6 +24,9 @@
       }
     }
   },
+  "finderAddNew": {
+    "poi": "add-poi"
+  },
   "editModals": {
     "poi": {
       "vierge": "edit-profile",
@@ -117,7 +120,9 @@
           "geo",
           "geoPosition",
           "parent",
-          "source"
+          "source",
+          "inst_siret",
+          "inst_uai"
         ],
         "defaultFilters": {
           "type": "recoveryCenter"
@@ -184,7 +189,9 @@
           "address",
           "geo",
           "geoPosition",
-          "parent"
+          "parent",
+          "inst_siret",
+          "inst_uai"
         ],
         "defaultFilters": {
           "type": "recoveryCenter"
@@ -245,7 +252,9 @@
           "address",
           "geo",
           "geoPosition",
-          "parent"
+          "parent",
+          "inst_siret",
+          "inst_uai"
         ],
         "defaultFilters": {
           "type": "recoveryCenter"

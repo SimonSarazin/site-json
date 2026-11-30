@@ -4,6 +4,7 @@ import { useT } from "@/hooks/useT";
 import { Header } from "@/types/site-schema";
 import { ChevronDown } from "lucide-react";
 import HeaderLogo from "./HeaderLogo";
+import { resolveHeaderLogo } from "./resolveHeaderLogo";
 import { ClientOnly } from "../ClientOnly";
 import NavLink from "../NavLink";
 import LangSwitch from "./LangSwitch";
@@ -74,18 +75,39 @@ const PLANCHER_BANDEAU = {
 } as const;
 
 /**
- * Taille de la marque (logo + wordmark) à partir de `xl:`, même clé que le plancher.
+ * Taille de la marque (wordmark) à partir de `xl:`, même clé que le plancher.
+ * `px` : c'est la résolution SOURCE demandée à `/img` (optimisation), volontairement bien AU-DESSUS
+ * de toute hauteur de rendu réaliste pour ce preset (×2 par le srcSet 2x déjà) — sinon le logo est
+ * servi plus petit qu'affiché et l'agrandissement CSS le floute.
+ *
+ * `logo` : taille EXPLICITE (hauteur = largeur, carré) par palier — approximation de la hauteur du
+ * bloc titre+sous-titre voisin, PAS un alignement pixel-parfait. Avant le 03/11/2026, le logo n'avait
+ * aucune taille posée ici : il s'étirait pour ÉGALER exactement la hauteur du bloc texte voisin, via
+ * CSS Grid (`items-stretch`) + `aspect-square` sur un conteneur dont l'image était sortie du flux
+ * (`absolute inset-0`, cf. historique git pour le détail de cette mécanique). Abandonné : Safari
+ * résout différemment la combinaison `aspect-ratio` + étirement de grille sur une piste `auto`, et
+ * fait déborder le logo sur le texte (constaté en capture d'écran, pas reproductible depuis cet
+ * environnement sans WebKit). Une taille posée en dur est moins précise mais portable.
  *
  * Le plancher SEUL ne réduit rien : la hauteur du bandeau vaut `max(plancher, contenu)`, et à
  * `xl:h-40` + wordmark `text-7xl` le contenu mesure ~290px — il dépassait donc un plancher à 25vh
  * (225px sur un écran de 900) et le bandeau restait à 32% de l'écran. Demander un bandeau plus court
- * implique une marque plus petite ; les deux se règlent d'un seul cran.
+ * implique un wordmark plus petit (donc un logo plus petit, qui en découle) ; les deux se règlent
+ * d'un seul cran.
  * Mobile/tablette inchangés (classes `sm:` communes) : là, le bandeau suit déjà son contenu.
  */
 const MARQUE_BANDEAU = {
-  sm: { logo: "xl:h-20 xl:w-20", wordmark: "xl:text-4xl xl:mb-1", sous: "xl:text-lg", mt: "xl:mt-1", gap: "xl:gap-7", px: 80 },
-  md: { logo: "xl:h-32 xl:w-32", wordmark: "xl:text-6xl xl:mb-2", sous: "xl:text-2xl", mt: "xl:mt-2", gap: "xl:gap-10", px: 128 },
-  lg: { logo: "xl:h-40 xl:w-40", wordmark: "xl:text-7xl xl:mb-3", sous: "xl:text-3xl", mt: "xl:mt-3", gap: "xl:gap-12", px: 160 },
+  sm: { wordmark: "xl:text-4xl xl:mb-1", sous: "xl:text-lg", mt: "xl:mt-1", gap: "xl:gap-7", px: 200, logo: "sm:h-20 sm:w-20 xl:h-28 xl:w-28" },
+  md: { wordmark: "xl:text-6xl xl:mb-2", sous: "xl:text-2xl", mt: "xl:mt-2", gap: "xl:gap-10", px: 260, logo: "sm:h-24 sm:w-24 xl:h-36 xl:w-36" },
+  lg: { wordmark: "xl:text-7xl xl:mb-3", sous: "xl:text-3xl", mt: "xl:mt-3", gap: "xl:gap-12", px: 340, logo: "sm:h-28 sm:w-28 xl:h-44 xl:w-44" },
+} as const;
+
+// `header.navFontSize` — taille du texte de la nav de premier niveau (opt-in, défaut "lg" = taille
+// historique). Sert à faire rentrer une barre pleine sans raccourcir les libellés.
+const NAV_FONT_SIZE = {
+  sm: { stuck: "text-base", unstuck: "text-lg" },
+  md: { stuck: "text-lg", unstuck: "text-xl" },
+  lg: { stuck: "text-xl", unstuck: "text-2xl" },
 } as const;
 
 export default function HeaderStacked({ header }: HeaderStackedProps) {
@@ -110,6 +132,11 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
   }, []);
 
   const marque = MARQUE_BANDEAU[header.height ?? "md"];
+  const navFontSize = NAV_FONT_SIZE[header.navFontSize ?? "lg"];
+  // `HeaderLogo` rend `null` sans image NI `logoIcon` — sans cette garde, sa boîte (44×44 + `gap`)
+  // resterait quand même dans le flux : un trou vide avant le titre/sous-titre. Même condition que
+  // `HeaderLogo` (overlay ici, cf. son appel ci-dessous), dupliquée faute d'export booléen partagé.
+  const hasLogo = Boolean(resolveHeaderLogo(header, { isOverlay: true }) || header.logoIcon);
 
   const navVisibility = useVisibilityList(header.nav.map((item) => item.visibility));
   const visibleNavItems = header.nav.filter((_, idx) => navVisibility[idx]);
@@ -155,15 +182,29 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
             superpose au bas du bandeau + une fine respiration — le wordmark ne
             passe jamais sous la barre. */}
         <div className={`relative flex flex-col items-center justify-center px-4 pt-4 pb-16 ${PLANCHER_BANDEAU[header.height ?? "md"]}`}>
+          {/* `sm:flex-row` (au lieu de `flex-col`) : à partir de `sm:`, logo et titre/sous-titre
+              passent en ligne. Taille du logo EXPLICITE par palier (`marque.logo`, cf. `MARQUE_BANDEAU`
+              plus haut) — avant le 03/11/2026 elle était calculée (grid + `items-stretch` +
+              `aspect-square`, pour égaler EXACTEMENT la hauteur du bloc texte voisin) ; abandonné,
+              Safari résout cette combinaison différemment et fait déborder le logo sur le texte
+              (capture d'écran utilisateur, non reproductible depuis cet environnement sans WebKit).
+              Le logo n'est donc plus un item de grille à étirer : un simple `flex items-center` aligne
+              les deux blocs sur leur hauteur naturelle. Logo carré comme ailleurs dans ce header
+              (vignette compacte `h-11 w-11` ci-dessous) : à revoir si un site au logo non carré adopte
+              un jour ce header. Mobile (`flex-col`) inchangé : centré, logo `h-11 w-11` fixe. */}
           <NavLink to={header.path || "/"} className={`flex flex-col sm:flex-row items-center gap-3 sm:gap-5 ${marque.gap} text-center sm:text-left cursor-pointer group`}>
-            <HeaderLogo
-              header={header}
-              isOverlay
-              iconTone="white"
-              imageClassName={`h-11 w-11 sm:h-12 sm:w-12 ${marque.logo} shrink-0 object-contain transition-transform group-hover:scale-110`}
-              iconClassName={`w-11 h-11 sm:w-12 sm:h-12 ${marque.logo} shrink-0 transition-transform group-hover:scale-110`}
-              imageHeight={marque.px}
-            />
+            {hasLogo && (
+              <div className={`relative h-11 w-11 ${marque.logo} shrink-0`}>
+                <HeaderLogo
+                  header={header}
+                  isOverlay
+                  iconTone="white"
+                  imageClassName="absolute inset-0 h-full w-full object-contain transition-transform group-hover:scale-110"
+                  iconClassName="absolute inset-0 h-full w-full transition-transform group-hover:scale-110"
+                  imageHeight={marque.px}
+                />
+              </div>
+            )}
             {(header.logoTitle || header.logoSubtitle) && (
               <span className="flex flex-col items-center sm:items-start leading-tight">
                 {header.logoTitle && (
@@ -240,15 +281,15 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
               to={header.path || "/"}
               className={cn(
                 "relative flex items-center shrink-0 overflow-hidden justify-self-start group transition-all duration-300 ease-out",
-                stuck ? "w-11 sm:w-13 opacity-100 scale-100" : "w-0 opacity-0 scale-75 pointer-events-none"
+                stuck ? "w-12 sm:w-14 opacity-100 scale-100" : "w-0 opacity-0 scale-75 pointer-events-none"
               )}
             >
               <HeaderLogo
                 header={header}
                 iconTone="white"
-                imageClassName="h-11 w-11 sm:h-13 sm:w-13 relative shrink-0 object-contain transition-transform group-hover:scale-110"
-                iconClassName="w-11 h-11 sm:w-13 sm:h-13 relative shrink-0 transition-transform group-hover:scale-110"
-                imageHeight={52}
+                imageClassName="h-12 w-12 sm:h-14 sm:w-14 relative shrink-0 object-contain transition-transform group-hover:scale-110"
+                iconClassName="w-12 h-12 sm:w-14 sm:h-14 relative shrink-0 transition-transform group-hover:scale-110"
+                imageHeight={56}
               />
             </NavLink>
 
@@ -276,7 +317,7 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
                       title={iconOnly ? t(item.label) : undefined}
                       className={cn(
                         "font-display transition-all relative inline-flex items-center gap-1.5 whitespace-nowrap font-serif",
-                        stuck ? "text-xl" : "text-2xl",
+                        stuck ? navFontSize.stuck : navFontSize.unstuck,
                         isActive
                           ? "text-white"
                           : "text-white/90 hover:text-white"

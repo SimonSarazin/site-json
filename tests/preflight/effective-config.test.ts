@@ -3,7 +3,8 @@ import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
 
-import { costumCreateKey } from "@/modules/profil/components/action-buttons/AddEntityDropdown";
+import { STANDARD_ADD_MODAL_BY_TYPE, costumCreateKey } from "@/modules/profil/components/add/addModals";
+import { resolveFinderAddNewModal } from "@/modules/coform/utils/finderAddNew";
 import { resolveEditModalName } from "@/modules/profil/components/profile-edit/EditModalRegistry";
 import { LISTES } from "@/modules/profil/components/tabs/MembershipTab";
 import { resolveCreateModal, resolveEditModal } from "@/modules/admin/sections/resourceHelpers";
@@ -22,10 +23,10 @@ import { searchByFieldsToQuery } from "@/modules/search/lib/searchByFieldsToQuer
  * GARDE D'IMPACT INTER-CONFIGS — étage 2 : le « comportement résolu par site ».
  *
  * Pour chaque `config.prod.*.json`, ce test matérialise une projection SÉMANTIQUE calculée par les
- * MÊMES fonctions pures que l'app (résolution des menus d'ajout, des routes d'édition, des
- * baseParams admin expansés, des sous-types de référencement, des défauts membership) — plus les
- * contributions déclarées des pages publiques (ajouter / modifier) —, et la compare à une fixture
- * committée (`__effective__/<site>.json`).
+ * MÊMES fonctions pures que l'app (résolution des menus d'ajout, des routes d'édition, de la modale
+ * d'« Ajouter » d'un finder coform, des baseParams admin expansés, des sous-types de référencement,
+ * des défauts membership) — plus les contributions déclarées des pages publiques (ajouter /
+ * modifier) —, et la compare à une fixture committée (`__effective__/<site>.json`).
  *
  * L'effet recherché : tout changement de CODE PARTAGÉ qui altère le comportement effectif d'un
  * site — même un site dont on ne touche pas la config — apparaît comme un diff de SA fixture.
@@ -101,15 +102,20 @@ function poser(obj: Record<string, unknown>, chemin: string, valeur: unknown): v
   ref[parts[parts.length - 1]] = valeur;
 }
 
-/** Entité-sonde minimale : `resolveEditModalName` ne lit que `getEntityType()` + `serverData`. */
+/** Entité-sonde minimale : `resolveEditModalName` ne lit que `getEntityType()`, `slug` + `serverData`. */
+const SONDE_SLUG = "sonde";
 function sonde(collection: string, serverData: Record<string, unknown>) {
-  return { getEntityType: () => collection, serverData } as never;
+  return { getEntityType: () => collection, slug: SONDE_SLUG, serverData } as never;
 }
+/** Visiteur PROPRIÉTAIRE de la sonde (route `userContext:"own"`) et visiteur tiers. */
+const VISITEUR_PROPRIO = { me: { slug: SONDE_SLUG } };
+const VISITEUR_TIERS = { me: { slug: "quelqu-un-d-autre" } };
 
 interface RouteDecl {
   editModal?: string;
   editModalMatch?: Record<string, unknown>;
   when?: unknown;
+  userContext?: "own" | "other";
 }
 
 /** Les routes déclarées d'un profil, dans l'ordre du registry (table `editModals`, puis la paire
@@ -156,6 +162,24 @@ function projeter(site: string, cfg: Cfg) {
     }
   }
 
+  // ── Bouton « Ajouter » d'un finder coform : la modale EFFECTIVE, par type cherché puis par
+  //    question déclarée (`null` = pas de bouton). Ne sont projetés que les types où la réponse PEUT
+  //    ne pas être la modale standard : ceux pour lesquels le site déclare un formulaire costum, ou
+  //    une entrée `coform.finderAddNew`. Précédent mesuré : une règle « formulaire costum unique du
+  //    site » a rerouté les finders d'organisations, de projets, d'événements et de POI de 11 sites
+  //    sans qu'aucune fixture ne bouge (revue de la MR !83) — ce chemin n'était pas projeté.
+  const declarations = (cfg.coform as { finderAddNew?: Record<string, unknown> } | undefined)?.finderAddNew ?? {};
+  const finderAddNew: Record<string, unknown> = {};
+  for (const type of Object.keys(STANDARD_ADD_MODAL_BY_TYPE)) {
+    const concerne = type in declarations || Object.values(forms).some((doc) => doc?.entityType === type);
+    if (concerne) finderAddNew[type] = resolveFinderAddNewModal(declarations, undefined, type, forms);
+  }
+  for (const cle of Object.keys(declarations)) {
+    if (cle in STANDARD_ADD_MODAL_BY_TYPE) continue;
+    // La question l'emporte sur tout type : celui de la sonde n'entre pas dans la réponse.
+    finderAddNew[`question:${cle}`] = resolveFinderAddNewModal(declarations, cle, "", forms);
+  }
+
   // ── Routes d'édition : résolution RÉELLE sur des sondes — une « native » (champs du match +
   //    périmètre du site) et une « hors périmètre » (mêmes champs, sans provenance) par route,
   //    plus une sonde vierge par collection. C'est ce qui rend visibles les changements de
@@ -164,7 +188,8 @@ function projeter(site: string, cfg: Cfg) {
   for (const [collection, profil] of Object.entries(profils)) {
     const routes = routesDe(profil);
     if (routes.length === 0) continue;
-    const resolue = (sd: Record<string, unknown>) => resolveEditModalName(sonde(collection, sd), cfg as never);
+    const resolue = (sd: Record<string, unknown>, visiteur = VISITEUR_PROPRIO) =>
+      resolveEditModalName(sonde(collection, sd), cfg as never, visiteur);
     editModals[collection] = {
       vierge: resolue({}),
       routes: routes.map((route) => {
@@ -175,7 +200,14 @@ function projeter(site: string, cfg: Cfg) {
           poser(native, "source.keys", [slug]);
           poser(native, "reference.costum", [slug]);
         }
-        return { declare: route.editModal, native: resolue(native), horsPerimetre: resolue(identite) };
+        // Route conditionnée au VISITEUR (`userContext`) : la sonde native est aussi résolue pour un
+        // tiers — c'est l'écart « propriétaire ≠ tiers » que la clé introduit, il doit être visible.
+        return {
+          declare: route.editModal,
+          native: resolue(native),
+          horsPerimetre: resolue(identite),
+          ...(route.userContext ? { nativeVuParUnTiers: resolue(native, VISITEUR_TIERS) } : {}),
+        };
       }),
     };
   }
@@ -370,6 +402,7 @@ function projeter(site: string, cfg: Cfg) {
     slug,
     ...(deploiements.length > 1 ? { deploiements } : {}),
     addMenus,
+    ...(Object.keys(finderAddNew).length ? { finderAddNew } : {}),
     editModals,
     adminResources,
     pages,

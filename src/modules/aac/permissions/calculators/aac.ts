@@ -160,6 +160,9 @@ export function calculateAacPermissions(
     return commun.authorId === currentUserId;
   };
 
+  // 8. Rendre un commun privé ou public — même règle que la suppression.
+  const canManageVisibility = canDeleteCommun;
+
   return {
     canCreateCommun,
     canCreateCommunReason,
@@ -172,6 +175,7 @@ export function calculateAacPermissions(
     canContributeFundingReason,
     canSelectCommun,
     canDeleteCommun,
+    canManageVisibility,
     isConnected,
     isAdmin,
     currentUserId,

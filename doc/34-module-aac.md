@@ -145,7 +145,7 @@ déclaré dans [`src/types/site-schema.ts`](../src/types/site-schema.ts) juste a
 
 | `type` | rôle | props |
 |---|---|---|
-| `aac-directory` | **l'annuaire des communs** : filtres (recherche, usages, tags, maturité, tri), grille ou liste, défilement infini, bouton « Je dépose un commun » | `title`, `description`, `className`, `display` (`grid` \| `list`, mode initial), `columns` (1-4), `pageSize` (1-100), `filters{search,usage,tags,maturity,sort}`, `emptyText`, `showDepositButton`, `depositButtonLabel`, `variant` (`full` \| `preview`), `moreLink{href,label}` |
+| `aac-directory` | **l'annuaire des communs** : filtres (recherche, usages, tags, maturité, commune, tri), grille ou liste, défilement infini, bouton « Je dépose un commun » | `title`, `description`, `className`, `display` (`grid` \| `list`, mode initial), `columns` (1-4), `pageSize` (1-100), `filters{search,usage,tags,maturity,commune,sort}`, `emptyText`, `showDepositButton`, `depositButtonLabel`, `variant` (`full` \| `preview`), `moreLink{href,label}` |
 | `aac-highlight` | bande d'appel à l'action avec médaillon chiffré — le nombre de communs est **compté** (mode `countonly`), jamais saisi | `title` (requis), `description`, `className`, `tone` (`primary` \| `muted`), `cta{label,href}`, `count{source:"communs",label}` |
 
 `variant: "preview"` rend les mêmes cartes, bornées à `pageSize`, sans filtre ni compteur ni
@@ -170,6 +170,11 @@ avec `AacCommunList` : review MR 53, M25/H11/H13.)
   l'hydratation. Il ne disparaît que sur **échec réel** du décompte, et n'est pas rendu du tout si
   `config.aac.formId` est absent (le nombre ne sera jamais connu : mieux vaut pas de médaillon
   qu'un médaillon vide).
+- **le même chiffre en tuile** : `stats.props.items[].source` ou `cta-card-grid.props.stats[].source`
+  = `{"type": "aacCommuns"}` — même décompte et même garde de joignabilité
+  (`useAacCommunsCountState`, partagé avec le médaillon). Compté côté client : squelette en SSR ;
+  AAC absent ou irrésoluble ⇒ tiret, tranché après hydratation — jamais un squelette perpétuel.
+  Usage réel : accueil d'Open Atlas (`stats` en `design: "tiles"`).
 
 ⚠️ Les `.default()` Zod de ces props sont **documentaires** : la config n'est pas parsée par Zod à
 l'exécution, chaque composant applique ses propres défauts.
@@ -207,6 +212,8 @@ champs (§ chaîne ci-dessous). Le bloc sert d'échappatoire déterministe.
       // une RÉPONSE : chemin complet, l'étape en fait partie
       "description": "answers.aapStep1.aapStep1lzi62x3etw49gyc424d",
       "maturity":    "answers.aapStep1.aapStep1m2ucu54mopm33osqxpd",
+      // question adresse (`tpls.forms.cplx.address`) : allume le filtre « Commune »
+      "adresse":     "answers.aapStep1.aapStep1mud6k0tblptwdgxwd5a",
       // un chemin à la RACINE du document : pas d'étape, profondeur libre
       "title":       "name",
       "users":       "links.cae"
@@ -219,7 +226,7 @@ champs (§ chaîne ci-dessous). Le bloc sert d'échappatoire déterministe.
 
 - **`answers.<étape>.<idQuestion>`** — une réponse au formulaire. L'étape fait partie du
   chemin : un form AAP en compte 4 ou 5, l'id seul n'en désigne aucune, et la seule devinette
-  disponible serait l'étape du RÔLE (`depenseStepKey`, ou `evalStepKey` pour `choose`) — juste
+  disponible serait l'étape du RÔLE (`depenseStepKey`) — juste
   dans le cas canonique, fausse dès qu'une question sort de son étape attendue, et
   indisponible quand la dérivation échoue. C'est aussi la forme de `form.mapping` en base et
   celle de la lecture réelle (`answers[étape][id]`).
@@ -240,7 +247,7 @@ Le schéma ([`modules/aac/schema.ts`](../src/modules/aac/schema.ts)) ne contrain
 la forme de la valeur : une regex assez étroite pour les questions refuserait les champs
 racine.
 
-Les 8 rôles, et ce que chacun pilote **au-delà de la carte** :
+Les 10 rôles, et ce que chacun pilote **au-delà de la carte** :
 
 | rôle | carte | ailleurs |
 |---|---|---|
@@ -250,8 +257,10 @@ Les 8 rôles, et ce que chacun pilote **au-delà de la carte** :
 | `maturity` | — | filtre « maturité » (ses OPTIONS viennent de la question) ; **aucun repli backend** : non résolu ⇒ `null` et filtre masqué |
 | `image` | visuel | **c'est lui qui pilote la vignette** — cf. l'ordre de lecture ci-dessous |
 | `depense` | jauge de financement | repli quand `funds` n'est pas pré-calculé, **avec le même filtre `include !== false`** que le backend (§13.3) |
-| `choose` | badge « en attente » | lu sur l'étape d'ÉVALUATION, pas celle de dépôt ; la clé de contexte est la **1ʳᵉ entrée de `form.parent`** (`firstParent`), pas l'entité du slug du site |
+| `choose` | badge « en attente » / « sélectionné » | **résolu par la config SEULEMENT, jamais deviné** : un AAC a une étape de sélection, un AAP non (le form OCECO d'Open Atlas n'a qu'un `decide`). Déclaré ⇒ badge, bouton « Ajouter à l'annuaire » et **annuaire public restreint aux sélectionnés** ; absent ⇒ ni statut, ni bouton, ni restriction : toute proposition titrée est publique. L'étape masquée au non-admin à l'édition suit l'étape d'**évaluation** (`choose` déclaré, sinon `roles.evalStepKeyFound`) : un AAP garde ses votes hors de portée de l'auteur. Seule une étape **trouvée** par scan (question `choose`/`decide`/de vote) est masquée — `roles.evalStepKey`, qui retombe sur une POSITION (2ᵉ ou 3ᵉ étape), désignerait sur un AAP sans vote une étape ordinaire de l'auteur. Un chemin sans préfixe `answers.` est refusé par `config:validate` (le runtime l'ignore). La clé de contexte est la **1ʳᵉ entrée de `form.parent`** (`firstParent`), pas l'entité du slug du site |
+| `adresse` | la COMMUNE (interface `editorial` seulement) | filtre « Commune » ; **strictement opt-in** — cf. ci-dessous |
 | `users` | nombre de membres | **le seul rôle qui ne parle pas du formulaire** — cf. ci-dessous |
+| `keywords` | mots-clés en badges (interface `editorial` seulement) | — ; distinct de `tags` (filtre « Thème »), **strictement opt-in** : ni scan ni défaut, non renseigné ⇒ aucun mot-clé (projets.re : `answers.aapStep1.tags`) |
 
 **`image` : la QUESTION d'abord, la vignette backend en repli.** L'ordre est
 `question résolue` (override de config → scan du premier `uploader` → défaut canonique `image`)
@@ -274,6 +283,26 @@ cofinancement en cours ». Le collecté entre aussi dans la condition parce que 
 portent un `price` booléen ou `null` (⇒ 0) : masquer ce qu'elles ont déjà collecté serait une
 régression.
 
+**`adresse` : une valeur COMPOSITE, et aucune devinette.** La question visée est presque
+toujours un `tpls.forms.cplx.address`, dont la valeur stockée est
+`{formLocality[], address, geo, geoPosition}` — pas une chaîne. `lib/communAddress.ts` la lit
+en réutilisant `parseStoredToEntries` (`coform/utils/coformLocality`), qui absorbe déjà les
+quatre formes coexistant en base, retient l'adresse marquée `center` et rend
+`{locality, postalCode, streetAddress, country, localityId, label}`. Une question **texte**
+est tolérée : elle devient le `label`, sans commune.
+
+Ce rôle est le seul à n'avoir **ni scan, ni défaut canonique, ni repli backend** — pas même le
+scan facile qu'il pourrait avoir (une question adresse se reconnaît à son `componentType`
+`location`, comme l'uploader de `image`). La raison : il pilote le **filtre « Commune »**. Le
+deviner ferait surgir ce filtre sur tout site dont le formulaire porte une adresse, alors que
+personne ne l'a demandé. Non renseigné ⇒ pas d'adresse sur les communs, aucune option de
+facette, donc filtre masqué. Un test le verrouille (`resolveAacCardFields.test.ts`).
+
+⚠️ La facette groupe les communes par leur **nom**, pas par `localityId` : deux communes
+homonymes de départements différents comptent pour une seule option. Et le filtre reste
+**client** (créneau `$or` unique, regex non ancrées côté serveur — cf. `aacQueryParams`) :
+il impose donc le balayage borné à `AAC_SCAN_SIZE`, comme `usage` et `maturity`.
+
 **`users` : le vivier dépend de la PLATEFORME, pas du form.** Un même commun peut être porté
 par deux AAC, avec des membres différents de part et d'autre : `links.cae` sur la fédération
 des CAE, `links.tls` sur les communs des tiers-lieux. Le chemin est donc libre — rien n'oblige
@@ -289,8 +318,15 @@ ensemble.
 ([`lib/resolveAacCardFields.ts`](../src/modules/aac/lib/resolveAacCardFields.ts)) :
 
 `config` → `form.mapping` → scan (type/libellé) → défaut canonique
-(`titre`/`description`/`tags`/`image`/`depense`/`choose` ; ni `maturity` ni `users` n'en ont
-un) → `null`.
+(`titre`/`description`/`tags`/`image`/`depense` ; ni `maturity`, ni `adresse`, ni `users`, ni `keywords` n'en ont
+un) → `null`. **Sauf `choose`** : `config` → `null`, rien d'autre — le deviner fabriquait
+`aapStep2.choose` sur tout formulaire, et un AAP voyait chaque proposition « en attente » et son
+annuaire public vide. Un site AAC **doit** donc déclarer `"choose": "answers.<étape>.choose"`.
+Les oublis ne passent plus en silence : `config:validate` refuse un chemin sans `answers.` ;
+`config:probe` lit le formulaire réel (`diagnoseAacChoose`) et échoue (code 1) sur un `choose` qui ne
+désigne aucune question, avertit quand le formulaire porte une question `choose` que la config ne
+déclare pas ; en développement, l'annuaire dit les mêmes constats dans la console. Le signal est la
+QUESTION `choose`, pas `aapType` : le formulaire de la Fédération des CAE, un AAC, n'en a pas.
 
 Le résultat porte un champ **`source`** (`"config" | "mapping" | "scan" | "default" | "none"`)
 qui dit lequel a répondu : c'est par lui qu'on diagnostique une carte vide.
@@ -338,9 +374,9 @@ ne peut dire quelles questions d'un appel font une section, ni dans quel ordre
   "detail": {
     "gallery": "aapStep1.image",                        // subKey des documents de la galerie
     "sections": [
-      { "id": "modele",      "title": { "fr": "Modèle économique" },  "icon": "Layers",
+      { "id": "modele",      "title": { "fr": "Modèle économique" },  "icon": "layers",
         "field": "answers.aapStep1.aapStep1lpvinn7ld70wbk7w339" },
-      { "id": "gouvernance", "title": { "fr": "Mode de gouvernance" }, "icon": "UsersRound",
+      { "id": "gouvernance", "title": { "fr": "Mode de gouvernance" }, "icon": "users-round",
         "field": "answers.aapStep1.aapStep1lpvioouzejcnjy7ffw" }
     ]
   }
@@ -361,6 +397,59 @@ dès que `detail.sections` est absent ou vide, et `useAacGallerySubKey()` rend `
 `detail.gallery`. Une fiche sans prose ni galerie sur un nouveau site n'est pas un bug : c'est le
 bloc `detail` qui manque — et rien ne le signale à `config:validate` (tout y est optionnel).
 
+> Les icônes s'écrivent en **kebab-case** (`users-round`, jamais `UsersRound`) : `DynamicIcon`
+> indexe son catalogue ainsi, et le préflight `aac-detail-icons` refuse toute autre forme.
+
+**La barre d'actions de la fiche** ([`CommunActionBar`](../src/modules/aac/components/pageDetail/CommunActionBar.tsx),
+arbitrage du 01/10) suit quatre règles :
+
+- **l'état se lit, pour tous** — « En attente » / « Sélectionné », « Privé » et « Phase proposition »
+  à gauche, admin compris : une action ne remplace plus une pastille ;
+- **un seul bouton plein**, la décision encore ouverte : « Ajouter à l'annuaire » (admin, commun non
+  sélectionné), en dernier avant « ⋯ » ;
+- **« ⋯ »** porte le passage en projet (« Générer le projet », « Associer un projet existant »), puis
+  « Retirer de l'annuaire » et « Publier dans d'autres annuaires », puis « Rendre privé » / « Rendre
+  public », puis, à l'écart et en rouge, « Supprimer le commun ». Sous `sm`, « Éditeurs » y passe
+  aussi ; « Ouvrir le projet » reste un bouton, visible de tous ;
+- chaque action garde **son** gate et **sa** confirmation : cinq hooks
+  (`useCommunSelectionAction`, `useCommunOtherDirectoriesAction`, `useCommunProjectActions`,
+  `useCommunVisibilityAction`, `useCommunDeleteAction`) portent écriture, dialogue et état ; la barre
+  ne place que les déclencheurs.
+
+**Commun privé** : `preferences.private = true` à la racine de la réponse, la convention Communecter des éléments
+privés. Le commun n'est alors lu que par les admins des porteurs dont l'annuaire le montre (dépôt,
+sélection `aapStep2.choose`, appel lié `links.aacForm`), son déposant, ses contributeurs à l'édition
+(`links.canEdit`), les membres validés de son projet lié et les super-admins. « Je contribue »
+(`links.contributors`) n'y donne pas accès : tout connecté peut cocher cette réaction. Le **backend**
+fait la garde (§13.5) : l'annuaire l'écarte pour les autres, `findanswered` leur répond 403 et la
+fiche affiche alors « Commun privé » (statut `restricted` du contrôleur, invitation à se connecter
+pour un anonyme). Avant hydratation, ce refus reste un chargement : le SSR est anonyme, un ayant
+droit ne voit pas la carte clignoter. La fiche d'un commun privé, lisible ou non, porte `noindex`.
+L'écriture passe par `Answer.setAacVisibility` (route `AAC_COMMUN_VISIBILITY`, §13.6) ;
+`updatepathvalue` refuse la racine `preferences` d'une réponse hors super-admin.
+
+**Publier dans d'autres annuaires** (port du legacy « Sélectionner » → « Choisir un appel à commun »,
+`campDetail.php`) : une case par porteur d'appel que l'utilisateur administre, l'annuaire courant
+exclu — il garde « Ajouter à l'annuaire ». Cochée, la case écrit
+`answers.aapStep2.choose.<porteur> = {value: "selected", type, name}` ; décochée, `"notselected"`. Le
+commun n'est jamais copié : l'annuaire du porteur le ramasse par le `$or` de `directoryproposal`
+(§13.2), qui lit l'étape `aapStep2` **en dur** — d'où `OTHER_DIRECTORIES_STEP`
+([`lib/otherDirectories.ts`](../src/modules/aac/lib/otherDirectories.ts)) plutôt que `fields.choose`.
+L'entrée n'apparaît que si l'utilisateur administre un autre porteur (`useAacAdminHosts`, route
+`AAC_ADMIN_HOSTS`) ; l'écriture passe par `Answer.setAacSelection` (route `AAC_COMMUN_SELECTION`, §13.6),
+jamais par `updatepathvalue`, qui refuserait l'admin du porteur cible s'il n'administre pas l'appel
+d'origine. La fiche affiche, pour tous, « Aussi dans l'annuaire de … » : les autres porteurs dont
+l'entrée vaut `selected` (`alsoListedIn`, nom enregistré dans l'entrée).
+
+Deux pièges : les dialogues sont rendus **hors** du menu (son contenu est démonté à la fermeture), et
+le menu est **non modal** — modal, il laissait `pointer-events: none` sur `<body>` à la fermeture de
+la recherche de projets montée depuis une de ses entrées (page figée). Le passage en projet n'existe
+que si le commun peut encore en recevoir un (`canLink`) : un dialogue ouvert disparaît si un projet
+arrive entre-temps, sinon « Associer » écraserait le lien existant.
+
+Toutes les interfaces de la fiche (§3.4 Variantes d'interface) rendent cette barre telle quelle, avec
+les props du contrôleur : `<CommunActionBar {...vm.actions} />`.
+
 ### 3.3 La fiche — financement, paliers, cofinanceurs, SEO
 
 Les blocs structurels de `/aac/commun/:answerId` ne se déclarent pas ; ce qui suit décrit ce
@@ -377,12 +466,46 @@ l'étape de dépôt n'est pas la première, les paliers s'affichent quand même.
 réaction appellent `useAuthModal().openLogin()` et **rejouent l'intention** une fois la connexion
 faite (patron décrit dans [`doc/23`](23-module-auth.md)) — pas de bouton grisé ni de `toast.error`.
 
-**Paliers clos.** « Besoins financiers » **liste** les paliers clôturés, avec un badge « Clos »
-(`detail.objectives.closedBadge` / `…Hint`) et la restauration possible ; ils sont **exclus des
-totaux** de la carte et des cofinanceurs comptés. Les deux cartes de palier (« Besoins financiers »
+**Paliers clos.** Les quatre listes de paliers — « Besoins financiers » (rendus `cards` et `list`),
+« Suivi des actions » et « Jalons » (interface `editorial`) — montrent d'abord les paliers en cours.
+Les paliers clos (`close`, ou `done` côté projet : `isClosedMilestone`, `lib/objectiveHelpers.ts`)
+sont rangés dessous, **masqués par défaut**. Le bouton « Afficher les paliers clos (n) »
+(`ClosedMilestonesGroup`, exporté par `CommunActionsSection.tsx`) les affiche ; son état est propre à
+chaque liste, et il dit « jalons » ou « dépenses » dans l'interface `editorial`. Un palier garde son
+numéro « Palier n », sa position dans la liste complète ; dans « Suivi des actions », la première carte
+**en cours** est dépliée. « Besoins financiers » marque les paliers clôturés d'un badge « Clos »
+(`detail.objectives.closedBadge` / `…Hint`), et on les restaure depuis le groupe déplié ; ils sont
+**exclus des totaux** de la carte et des cofinanceurs comptés (en rendu `list`, le total, au-dessus du
+bouton, est celui de la carte : hors dépenses `close`). Les deux cartes de palier (« Besoins financiers »
 et « Suivi des actions ») affichent leur barre de gestion dès qu'**UN** des trois droits est acquis
 — édition, suppression ou restauration — et passent `canRestore = canRestoreMilestone(status)` :
 un palier **clos ET financé** reste donc restaurable, alors qu'il n'est plus supprimable.
+
+**Retirer une promesse** (clé `cagnotteModuleConfig.pledgeRetraction`). Dans « Besoins financiers »
+(rendus `cards` et `list`), une ligne de financement porte « Retirer » quand
+`useCommunPledgeRetraction` (porté par le contrôleur des paliers) l'accepte :
+- la ligne est relue dans le document brut (`findPledgeLine` : sa `finkey`, son financeur, la CLÉ de
+  sa dépense) ;
+- elle ne porte aucun argent (`isRetractablePledgeLine`) ;
+- l'utilisateur en est le financeur (lui-même ou une organisation qu'il administre) ou admin du commun
+  (`cagnottePerms.isAdmin` : admin du projet lié ou déposant ; ou admin de son organisation parente,
+  `isProjectAdmin(…, { checkHierarchy: true })`) ;
+- l'étape résolue est `aapStep1`, la seule que lise le serveur.
+
+Une ligne en cours de paiement affiche « Paiement en cours » à la place de son statut, sans bouton :
+promesse cochée dans « Mes promesses », par n'importe qui, payeur compris, ou facture ouverte. La fiche
+relit ces paiements (`usePledgesInProgress` dans `useCommunPledgeRetraction`) seulement pour qui peut voir
+ce signal, admin du commun ou financeur d'une promesse retirable : toutes les 60 s page visible, au retour
+sur l'onglet, et aussitôt qu'un autre onglet du navigateur signale un changement. Sinon, et tant que la
+relecture n'a pas répondu, elle lit `paymentsInProgress` de l'enveloppe du commun. La
+confirmation est montée une fois par page (`CommunMilestoneDialogs`). Après le retrait, la page relit dépenses, enveloppe, réponse du commun
+et annuaire. Règle serveur et refus : `doc/18` §Permissions.
+
+**Contribution en cours sur un palier** (`paymentsInProgress.depenses`, `depenseInProgress` de
+`useCommunPledgeRetraction`, même relecture). La suppression du palier disparaît, quelle que soit la clé du site, dans
+« Besoins financiers » comme dans la barre de gestion de « Suivi des actions » (`hasTransactions`) : le
+serveur la refuse aussi (`doc/18` §Permissions, écrans legacy). Avec la clé, l'en-tête du palier
+affiche « Paiement en cours ».
 
 **Cofinanceurs : une seule agrégation.** `lib/cofinancers.ts` (`aggregateCofinancers`) agrège les
 lignes `allFunding` des paliers **ouverts** par `id` → à défaut par `nom` → à défaut en ligne
@@ -409,6 +532,155 @@ borné à 160 caractères ; l'image est absolutisée ; le `canonical` est bâti 
 invalide `[aac-milestone-list-depenses, answerId]` (cf. §7) et relit la réponse : sans quoi la
 carte et la modale de dépôt affichaient encore l'état d'avant.
 
+### 3.4 Variantes d'interface — mêmes fonctionnalités, autre interface
+
+Un site peut habiller l'annuaire et la fiche autrement **sans toucher à une seule règle métier**.
+Toute la logique vit dans deux **contrôleurs** — `useAacDirectoryController`,
+`useCommunDetailController` — qui rendent un **view-model** ; une interface n'en est qu'une
+**vue** : ni requête, ni mutation, ni navigation. C'est la seule garantie *structurelle* de
+« mêmes fonctionnalités » : une vue ne peut pas régresser une commande qu'elle n'a pas le droit
+d'implémenter. RFC : [doc/36](36-rfc-variantes-interface-aac.md).
+
+```jsonc
+"aac": {
+  "directory": {
+    "defaultCardVariant": "editorial",   // cartes, lignes ET squelettes de toutes les sections aac-directory
+    "defaultShellVariant": "editorial"   // la disposition : en-tête, filtres, compteur, bascule
+  },
+  "detail": { "pageVariant": "editorial" } // la fiche /aac/commun/:answerId
+}
+// par section : aac-directory.props.cardVariant / shellVariant, qui priment sur les défauts
+```
+
+| Clé | Registre | Résolution |
+|---|---|---|
+| `detail.pageVariant` | `AAC_DETAIL_VARIANTS` — `components/pageDetail/variants/registry.ts` | config → `default` (une route : aucune surcharge possible) |
+| `props.cardVariant` ?? `directory.defaultCardVariant` | `AAC_DIRECTORY_CARD/ROW/SKELETON_VARIANTS` — `components/directory/variants/items.ts` | prop → config → `default` |
+| `props.shellVariant` ?? `directory.defaultShellVariant` | `AAC_DIRECTORY_SHELL_VARIANTS` — `components/directory/variants/shells.ts` | prop → config → `default` |
+
+Interfaces : **`default`** (celle d'origine) et **`editorial`** (maquette projets.re : fiche à
+onglets, barre de filtres au-dessus des résultats, titres en police d'affichage — slot `serif`
+de `config.theme`). La clé voyage par `useAacDirectoryContext().variants`, avec le reste de
+`config.aac` ; une clé inconnue retombe sur `default`, **en silence** — d'où le préflight.
+
+**Règles** — chacune tient à un piège rencontré :
+
+- **Nommer par DESIGN, jamais par site** (`editorial`, pas `projetsre`) : le deuxième site qui
+  voudrait l'interface hériterait d'un nom qui n'est pas le sien. Préflight `aac-variants` : toute
+  clé posée existe dans son registre, aucune ne porte un slug de `sites.json`.
+- **`variant` n'est PAS une interface.** Sur `aac-directory`, `variant: "full" | "preview"` choisit
+  un MODE fonctionnel (annuaire complet ou vitrine) ; il se combine avec `shellVariant`. D'où
+  `pageVariant` et non `detail.variant`.
+- **Le `default` est embarqué** (`staticVariant`, `@/lib/variants`) : ni chunk ni frontière
+  `Suspense` de plus — un site sans interface choisie rend le même HTML qu'avant (mesuré : diff SSR
+  de federationDesCae vide, hors ordre des `modulepreload` et ids `useId`).
+- **Une interface code-splittée se déclare dans `variants/lazyVariants.ts`, jamais dans son
+  registre.** Ce module est chargé par `routes.tsx`, donc par le chunk d'entrée. Écrit dans le
+  registre — qui vit dans le chunk de la page —, l'`import()` laisse Rollup présumer la page chargée
+  avant la variante : il remonte leurs dépendances communes dans le chunk de la page, qui perd sa
+  façade, donc sa clé de manifest, donc ses `modulepreload` SSR — pour tous les sites (mesuré :
+  75 → 48 préchargements sur la fiche). Préflight `lazy-entry-facades` (build requis).
+- **Ce qu'une vue ne porte pas** : les overlays sans position — dialogues des paliers, modale
+  d'édition (coquille de la page), dialogue de suppression (section). Une vue ne peut pas les perdre.
+- **Carte et ligne vont par paire** (la bascule grille/liste est un choix du visiteur) ; le
+  **squelette** est obligatoire dès qu'une interface change les dimensions d'un commun : c'est lui
+  que rend le SSR, et le repli `Suspense` tant que la carte se charge.
+- **Le sommaire est opt-in** (`useCommunToc`, appelé par la vue) : une vue à onglets n'en a pas, et
+  un `IntersectionObserver` y suivrait des ancres que Radix ne rend pas.
+- **Les gestes de filtrage sont partagés** (`lib/directoryFilterActions.ts`) : une disposition choisit
+  comment PRÉSENTER un filtre, pas ce que produit un clic — en particulier la règle des
+  sous-catégories d'usage.
+
+**Ajouter une interface** : une vue `export default` recevant `{ vm }` (et `{ id, vm }` pour une
+coquille) ; sa déclaration `lazy(() => import("…"))` dans `variants/lazyVariants.ts` ; une entrée
+par registre concerné. Les tests de conformité la prennent **d'office** (paramétrés sur `keys()`) :
+`detail.conformance.test.tsx` — les quatre commandes reçoivent les props du contrôleur, financement
+ssi `funding !== null`, paliers et contributeurs ssi phase `project` (actualités et agenda aussi,
+pour une interface qui les rend), chaque bloc atteignable (ancre ou onglet), aucun contenu de
+démonstration sans `demoBlocks` ; `directory.conformance.test.tsx` — lien vers la fiche, badge « en attente »,
+suppression par item, et **un contrôle marqué `data-aac-filter="<nom>"` par filtre activé**.
+
+**Contenu de démonstration** (`variants/editorial/demo/`). Ce que la maquette montre et que l'AAC
+ne sait pas faire (maturation, coopérations, avis, soutiens, appels à projets) est rendu avec
+des données **figées, identiques sur tous les communs**, chaque bloc
+portant le bandeau « Exemple » et ses commandes désactivées. Quand une fonctionnalité arrive, son
+bloc lit le view-model et `demoContent.ts` rétrécit — il disparaît quand il est vide. Ces blocs ne
+sont rendus que si **`config.aac.detail.demoBlocks: true`** (faux par défaut, `vm.demoBlocks`) ;
+coupés, les onglets Maturation et Coopérations disparaissent aussi. **À couper avant la mise en
+ligne d'un site réel** : un visiteur y lirait des dons et des chiffres qui n'existent pas.
+
+**Indicateurs d'impact** (aside de « La fiche », interface `editorial`). Un indicateur d'impact
+**compte la mobilisation réelle autour du commun** : les structures qui l'utilisent et les personnes
+qui s'y impliquent. Il est calculé à partir des liens de la réponse et du projet lié, sans requête
+supplémentaire (`lib/communImpact.ts`, `vm.impact`). Cinq règles :
+
+- calculé, jamais déclaré : ni saisie du porteur, ni question de formulaire ;
+- identique pour tous : un visiteur anonyme voit le même chiffre qu'un membre connecté ;
+- sans doublon : on compte des identifiants distincts ;
+- non nul : un indicateur à 0 est masqué. S'il n'en reste aucun, le bloc affiche « Indicateurs en
+  cours de définition. » ;
+- vérifiable : quand la liste existe sur la fiche, le chiffre y mène.
+
+| indicateur | ensemble compté |
+|---|---|
+| Structures utilisatrices | clés de `links.tls` de la réponse (« J'utilise ») — le même compte que « Utilisateur·rices » dans l'en-tête |
+| Personnes impliquées | union des bénévoles, des intéressé·es (clés de `vote`), des structures utilisatrices et des porteur·euses (déposant et co-éditeurs, `links.canEdit` ∪ la question « Référent du commun ») |
+| Bénévoles | union de `links.contributors` de la réponse (« Je contribue ») et des contributeurs **validés** du projet lié (`links.contributors` du projet, sans `toBeValidated` ni `isInviting`). Avec un projet lié, le chiffre mène à l'onglet Communauté. |
+
+Le bloc est rendu sur toute fiche `editorial`, `demoBlocks` ou non. L'interface `default` ne le rend
+pas : elle montre déjà ces comptes dans les réactions. Une réaction réussie relit la réponse, pour
+que l'en-tête et le bloc restent d'accord. Écartés par décision du 05/11 : événements, financement
+et cofinanceurs, ainsi que les actions réalisées, chargées seulement en session.
+
+**Jalons et actions** (onglet « Passage à l'action » de l'interface `editorial`). Deux colonnes à
+partir de `lg`, sur le même contrôleur et les mêmes droits que `CommunActionsSection` (interface par
+défaut) : `CommunMilestonesList` (frise des paliers, gestion au survol, « Ajouter un palier », jalons
+clos masqués sous « Afficher les jalons clos (n) », cf. §3.3) et
+`CommunActionsFeed` (toutes les actions à plat, commandes en ligne), dans
+`components/pageDetail/CommunActionsLists.tsx`. Les dialogues d'action (`CommunActionDialogs`) sont
+montés une fois par la page (`AacCommunDetailPage`), à côté de `CommunMilestoneDialogs`, pour toutes
+les interfaces : une vue ne les monte pas. Création et édition passent par la modale d'action unique
+du module cagnotte (`ActionEditorDialog`, la même que compact). Ses champs se règlent par
+`config.cagnotteModuleConfig.actionFields` (défaut : contributeurs, tags, dates, statut ; vocabulaire
+dans [doc/18](18-module-cagnotte.md#dialogs-autonomes-rhf)), sa garde de clôture par
+`config.cagnotteModuleConfig.actionClosingGuard` (défaut non). Ses droits se calculent sur le projet
+lié, comme le contrôle du SDK : le déposant du commun (`ownerIds`) qui n'est ni admin du projet, ni
+auteur, ni contributeur d'une action la voit en lecture seule. Les commandes de la liste gardent les
+droits de la fiche. La liste ne montre chaque action qu'une fois
+(`uniqueActionRows`, `lib/objectiveHelpers.ts`). Un clic sur un palier filtre la liste des actions sur
+ce palier, un second clic ou « Toutes les actions » retire le filtre. Pour qu'une longue liste de
+jalons ne cache pas les actions filtrées, la carte « Actions » reste collée sous l'en-tête à partir de
+`lg` (`sticky top-24`, défilement interne si elle dépasse l'écran). Sur mobile, où les actions suivent
+les jalons, choisir un palier fait défiler la page jusqu'à elles quand elles sont hors de vue
+(`revealSection`, `hooks/useCommunSectionNav.ts`). L'état vit dans l'interface
+(`selectedMilestoneId`/`onSelectMilestone`, `milestoneFilter`/`onClearMilestoneFilter`) ; sans ces
+props, les deux listes restent sans filtre. Les actions terminées sont masquées par défaut :
+l'interrupteur « Masquer les terminées (n) », état local de `CommunActionsFeed`, les réaffiche.
+
+**Frise des paliers** (interface `editorial`), **active par défaut** ; **`config.aac.detail.planning:
+false`** la coupe (lu `!== false`, `vm.planning`). La période propre de chaque palier (ses deux dates,
+`oceco.milestones[]`) s'affiche sur une frise commune, sous chaque ligne de « Dépenses engagées » (onglet
+« Financement ») et de la liste des jalons (« Passage à l'action ») : `showTimeline` de
+`CommunFinancingSection` et `CommunMilestonesList`, `hooks/useCommunMilestoneSpans.tsx`,
+`lib/communPlanning.ts` (`buildMilestoneTimeline`), `cagnotte/planning/components/MilestoneSpanStrip.tsx`.
+Rien n'est déduit : un palier sans ses deux dates n'a pas de frise. Une échelle pour les paliers en cours,
+une autre pour les clos ; dates en infobulle ; condition `canManageActions` (un projet lié) ; côté client
+seulement.
+
+**Actualités et agenda** (onglet « Actus et agenda » de l'interface `editorial`). Ils sont ceux du
+**projet lié** au commun, donc rendus en phase `project` seulement (`vm.objectives.news` /
+`.agenda`, `{ projectId }`) :
+- `CommunNewsSection` monte le fil du module news (`NewsFeed`) sur l'entité projet
+  (`useCommunProjectEntityQuery`) — publication, réactions et commentaires selon les droits du
+  visiteur sur le projet ;
+- `CommunAgendaSection` liste les événements dont le projet est organisateur ou participant
+  (`project.getEvents`, `useCommunProjectEvents`), en deux flux bornés côté serveur : à venir
+  (`from` = maintenant, `asc`) et passés (`to` = maintenant, `desc`, sans récurrents), paginés par
+  « Voir plus ». « Ajouter un événement », pour un admin du projet ou de son parent
+  (`isProjectAdmin(project, { checkHierarchy: true })`, le droit de « Ajouter > Événement » du profil),
+  ouvre la modale d'ajout d'événement organisé par le projet, ou le formulaire costum du site
+  (`costumCreateKey`) ; les deux flux sont relus après la création (`COMMUN_EVENTS_PREFIX`).
+
 ---
 
 ### 3.4 Contributeurs à l'édition
@@ -420,7 +692,7 @@ le commun.
 | | |
 |---|---|
 | Stockage | `answers.<id>.links.canEdit = { <userId>: { name, type } }` — le legacy y range parfois une vignette (`profilThumbImageUrl`), reprise à la réécriture en chemin **relatif** (la lecture SDK la rend absolue, cf. pièges) |
-| Bouton | `CommunEditorsControl`, à côté de « Modifier », gardé par `canManageEditors` (auteur ou admin) |
+| Bouton | « Éditeurs », dans la barre de la fiche à côté de « Modifier » (dans « ⋯ » sous `sm`), dialogue `CommunEditorsDialog` ; gardé par `canManageEditors` (auteur ou admin) |
 | Recherche | `FinderSearchModal`, citoyens, recherche globale (`notSourceKey`) — le `initType: ['citoyens']` du legacy |
 | Droit donné | modifier le commun (`canEditCommun`), pas le supprimer — et, quand la question « Référent » est reliée, changer la liste par elle (ci-dessous) |
 | Écriture | `useSaveCommunEditors` : `updateField("links.canEdit", …)` puis la question liée, chacune seulement si elle change ; une liste vide s'écrit `null` (`$unset`) |
@@ -519,8 +791,13 @@ Les règles qu'il reproduit — **chacune est un piège du legacy** :
 | **Config org-spécifique** | Deux configs CoForm coexistent (**template héritable** vs **org-spécifique**) → on lit **celle pointée par `form.config`**. |
 | **`typeCoFinancer` à la RACINE du form** | Nature des organisations cofinanceuses : `"tiersLieux"` (le défaut legacy FTL) ou un **TAG d'organisation** (`"cae"`…, `Organization::get_cofinancer_bytags`). Clé racine du form parent, comme les gates — `financer.php:835` lit `costum.mainFormData.typeCoFinancer` puis `parentForm.typeCoFinancer`, `AnswerAction.php:268` teste `$params["parentForm"]["typeCoFinancer"]` : **ni `params`, ni l'aapConfig**. Absent ⇒ `null` ; le repli appartient à l'**affichage**, pas au résolveur. Périmètre de « J'utilise » (`useAacPlaceSourceKeys`), par priorité : `aac.detail.placeSourceKeys`, `aac.detail.placeKind`, ce `typeCoFinancer` (`"cae"` sans casse ⇒ CAE, toute autre valeur ⇒ tiers-lieux), puis tiers-lieux. |
 
-Sortie (`AacResolvedConfig`) : `steps[]`, `roles{depenseStepKey, evalStepKey, financementStepKey,
-suiviStepKey}`, `criteria[]`, `criteriaSource`, `gates`, `campaigns[]`, `typeCoFinancer`.
+Sortie (`AacResolvedConfig`) : `steps[]`, `roles{depenseStepKey, evalStepKey, evalStepKeyFound,
+financementStepKey, suiviStepKey}`, `criteria[]`, `criteriaSource`, `gates`, `campaigns[]`,
+`typeCoFinancer`. `evalStepKeyFound` = l'étape d'évaluation TROUVÉE par scan (`choose`, `decide`,
+sélection, vote ou grille `tpls.forms.aap.evaluation`), `null` quand `evalStepKey` n'est qu'une
+position (dispatch 4 vs 5) — seule elle est masquée à l'auteur. Le scan ÉCARTE l'étape de dépôt
+(`depenseStepKey`) : une grille de critères posée à côté de la proposition la désignerait, et
+l'auteur perdrait sa propre étape à l'édition.
 
 > **Nommage — ne pas confondre :**
 > - **`AacConfig`** (`schema.ts`) = le bloc **DÉCLARÉ** dans `config.aac` (juste `{ formId }`).
@@ -545,7 +822,10 @@ src/modules/aac/
   lib/filterCommuns.ts      # filtrage + tri CLIENT du chemin balayage (usageSubKey / parseUsageSubKey)
   lib/associateExistingProject.ts # rattacher un commun à un projet DÉJÀ existant (§9 piège n°11)
   lib/communDeletion.ts     # resolveCommunDeletionPlan : ce qu'une suppression emporterait, et
-                            #   quand elle est INTERDITE (dès qu'un versement existe, §6)
+                            #   quand elle est INTERDITE (versement ou paiement en cours, §6)
+  lib/otherDirectories.ts   # publier un commun dans l'annuaire d'autres appels : lecture de
+                            #   aapStep2.choose, changements à écrire, « Aussi dans l'annuaire de » (§3.2)
+  lib/communVisibility.ts   # commun privé (preferences.private) et refus 403 de sa lecture (§3.2)
   hooks/useAacConfig.ts     # résolveur câblé (api.form ×2, 0 nouvel endpoint)
   hooks/useCommunFundingContext.ts # où vit un commun : l'appel où il a été DÉPOSÉ
   hooks/useCommunFundingHost.ts    # l'entité de ce contexte — celle qui détient l'enveloppe
@@ -555,10 +835,21 @@ src/modules/aac/
   hooks/useDeleteCommun.ts  # cascade EXPLICITE commun → actions → projet : le backend n'en fait
                             #   AUCUNE (`Element::deleteSimple` laisse les actions orphelines)
   hooks/useAacPermissions.ts
+  hooks/useCommunDetailController.ts # TOUTE la logique de la fiche → view-model (§3.4)
+  hooks/useAacDirectoryController.ts # idem pour l'annuaire
+  hooks/useCommunToc.ts     # sommaire à ancres + section active — OPT-IN, appelé par la vue
+  lib/communDetailContent.tsx    # iconFor / proseOf / extractGalleryImages (purs)
+  lib/directoryFilterActions.ts  # gestes de filtrage, partagés par toutes les dispositions
+  lib/communPath.ts         # LE chemin de la fiche d'un commun
+  components/pageDetail/variants/  # registry.ts (AAC_DETAIL_VARIANTS), CommunDetailDefault, conformité
+  components/directory/variants/   # items.ts (cartes/lignes/squelettes), shells.ts, coquille par défaut, conformité
+  variants/lazyVariants.ts  # les interfaces CODE-SPLITTÉES — chargé par routes.tsx (chunk d'entrée, §3.4)
+  variants/editorial/       # interface « editorial » (maquette projets.re) ; demo/ = contenu de démonstration
   permissions/              # types, defaults, calculators/aac.ts, register, index
   constants/queryKeys.ts    # AAC_QUERY_KEYS
   sections/AacDirectorySection.tsx, AacHighlightSection.tsx  # sections (export default, `import "../i18n"` en 1re ligne)
-  pages/AacPage.tsx, AacCommunDetailPage.tsx  # pages des routes
+  pages/AacPage.tsx, AacCommunDetailPage.tsx  # pages des routes (la fiche n'est qu'une COQUILLE :
+                                              #   gardes, chrome, SEO, overlays — §3.4)
   i18n.ts + i18n/{fr,en}.json
 ```
 
@@ -616,13 +907,16 @@ financière.
   `anyOnewithLinkCanAnswer` ni la liste n'y ouvrent —, mais ce n'est **pas** une frontière de
   droit : la question « Référent » reliée à la liste reste modifiable par tout éditeur (parité
   legacy).
-- **Lecture** : publique, sauf `onlymemberaccess` (membres et admins — `Form.php:1869`). Pas de
-  clé `annuaire` : la restriction de **listing** (`onlyAdminCanSeeList`) est appliquée par le
-  backend, §13.5.
+- **Lecture** : publique, sauf `onlymemberaccess` (membres et admins — `Form.php:1869`) et sauf
+  commun **privé** (ses ayants droit seulement, §3.2). Pas de clé `annuaire` : la restriction de
+  **listing** (`onlyAdminCanSeeList`) et celle des communs privés sont appliquées par le backend,
+  §13.5.
 - **Compte temporaire** : un answer peut avoir pour auteur un **compte temporaire (email seul,
   sans `userId`)** → tout calcul ancré sur `userId` doit tolérer son absence.
-- **Manquant, à ajouter au moment du financement** : la **garde d'immuabilité `paid`**
-  (aucun garde en lecture seule n'existe aujourd'hui sur un financement payé).
+- **Garde d'immuabilité `paid`** : une ligne qui porte de l'argent (versement, même en attente,
+  marqueur legacy, facture ouverte) ne se retire pas (`Aap::deleteFinancerEngagement`, front §3.3).
+  Les écrans legacy ne peuvent ni la modifier ni l'effacer (garde de la route générique), et le commun
+  qui la porte ne se supprime pas (§6). `doc/18` §Permissions.
 
 **Paliers et actions d'un commun** — droits calculés par le namespace `cagnotte`, pas `aac` :
 `useCommunObjectivesController` passe l'entité **du projet lié SEULE** (jamais de repli sur l'org du
@@ -638,9 +932,12 @@ ci-dessous.
 | Action | Qui | Où |
 |---|---|---|
 | Sélectionner / valider un commun | admin de l'appel | `aac` (`canSelectCommun`) |
-| **Générer / Associer un projet** | admin de l'appel **ou** déposant | `CommunProjectControl.canManageProject` |
+| **Publier un commun dans l'annuaire d'un AUTRE appel** | admin du porteur de CET appel (lien d'admin direct sur lui ou sur un parent, ou super-admin) — l'admin de l'appel courant n'y suffit pas | `useCommunOtherDirectoriesAction` ; serveur `Aap::isAacHostAdmin` (contrôlé à l'écriture) |
+| **Générer / Associer un projet** | admin de l'appel **ou** déposant | `project.canManage` de `CommunActionBar` (entrées de « ⋯ ») |
 | **Ajouter / éditer palier et action** | admin du **projet lié** **ou** déposant | `cagnotte` + `ownerIds` |
+| **Retirer une promesse sans versement** | financeur (soi, admin de l'organisation financeuse) **ou** admin du projet lié ou de son organisation parente **ou** déposant | `useCommunPledgeRetraction` ; serveur `Aap::canDeleteFinancerLine` |
 | **Supprimer DÉFINITIVEMENT un commun** | auteur **ou** admin | `aac` (`canDeleteCommun`) |
+| **Rendre un commun privé / public** | déposant **ou** admin du porteur de l'appel de dépôt (lien direct sur lui ou un parent, ou super-admin) — pas ses éditeurs | `aac` (`canManageVisibility`, affichage) ; serveur `AacAction::commun_visibility` |
 | **Gérer les contributeurs à l'édition** | bouton : auteur **ou** admin ; par la question « Référent » reliée : tout éditeur (parité legacy) | `aac` (`canManageEditors`) |
 
 Porter l'appel autorise à instruire et à **promouvoir** un commun, pas à écrire dans le plan de
@@ -659,8 +956,10 @@ Deux garde-fous s'ajoutent au droit, côté front :
 - **L'argent bloque.** `resolveCommunDeletionPlan` ([`lib/communDeletion.ts`](../src/modules/aac/lib/communDeletion.ts))
   refuse la suppression dès qu'un versement existe — compté sur `items[].allFunding`, **jamais** sur
   `resourceFinancedAmount`, qui ne somme que les paliers OUVERTS : un commun financé puis clôturé
-  afficherait 0 € et redeviendrait supprimable. Le retrait de l'annuaire
-  (`CommunSelectionControl`) reste la voie non destructive.
+  afficherait 0 € et redeviendrait supprimable. Un paiement en cours bloque aussi (`paymentInProgress`,
+  lu par `hasPaymentInProgress` dans l'enveloppe : promesse réservée ou facturée, contribution), avec
+  son propre motif. Le retrait de l'annuaire (« Retirer de l'annuaire », `useCommunSelectionAction`)
+  reste la voie non destructive.
 - **La cascade est EXPLICITE et sur demande** : le backend n'en fait aucune (`Element::deleteSimple`
   retire le document, ses commentaires et ses fichiers, mais ni les actions d'un projet ni les liens
   croisés). `useDeleteCommun` supprime le commun d'abord — seul échec qui fait échouer le geste —
@@ -670,10 +969,13 @@ Deux garde-fous s'ajoutent au droit, côté front :
 
 Depuis l'annuaire, le plan vient de `useCommunDeletionPlan` : document réponse, hôte de son contexte
 (`useCommunFundingHost`), enveloppe, repli sur le document. Au repos, ni le commun ni son enveloppe ne
-sont lus ; le dialogue reste en attente tant que le plan n'est pas résolu.
+sont lus ; le dialogue reste en attente tant que le plan n'est pas résolu. Depuis la fiche,
+`useAacFundingResource` fournit la ressource et `paymentInProgress`, lu dans la relecture de la fiche
+(sans nouvel appel), à défaut dans l'enveloppe.
 
 ⚠️ Gate d'**affichage** uniquement, comme les autres : le backend reste la source de vérité
-(`Authorisation::canDeleteElement`).
+(`Authorisation::canDeleteElement`, puis `Aap::answerDeleteBlock` dans `Element::deleteSimple` : une
+réponse qui porte de l'argent ou un paiement en cours n'est pas supprimée).
 
 ## 7. Query keys
 
@@ -688,7 +990,7 @@ convention du repo, **plus une spécificité AAC** :
   est contributeur à l'édition (§3.4, §13.5).
 
 **Le balayage de l'annuaire est MÉMORISÉ.** Le chemin « filtre client » (`usage`, `usageSub`,
-`maturity`, et `q`/`tags` tant que la question n'est pas résolue — cf. §3.1) balaie jusqu'à
+`maturity`, `commune`, et `q`/`tags` tant que la question n'est pas résolue — cf. §3.1) balaie jusqu'à
 `AAC_SCAN_SIZE = 300` documents. Ce balayage vit désormais dans le cache sous sa propre clé :
 
 ```ts
@@ -716,12 +1018,19 @@ AAC_QUERY_KEYS.COMMUNS_SCAN(formId, campaignId, serverParams, userId)
 > lèverait `projectMissing` une fois la saisie faite. Le commentaire de `queryKeys.ts` ne cite
 > aujourd'hui que le producteur.
 
-**Invalider après un dépôt ou une sélection** : `AacDepositButton` comme `CommunSelectionControl`
+**Invalider après un dépôt ou une sélection** : `AacDepositButton` comme `useCommunSelectionAction`
 invalident les **TROIS** préfixes `COMMUNS_PREFIX()` / `COUNT_PREFIX()` / `FACETS_PREFIX()`. Les trois,
 parce qu'ils sont volontairement disjoints : le décompte ignore les filtres de l'annuaire (il doit
 survivre à leur changement sans refetch) et les facettes se calculent sur le jeu NON filtré (sinon
 cocher une option ferait disparaître les autres). Un dépôt qui n'invaliderait que le listing laisserait
-un médaillon périmé (M10).
+un médaillon périmé (M10). `useSaveOtherDirectories` (« Publier dans d'autres annuaires ») invalide les
+mêmes trois préfixes, plus la réponse de la fiche et ses lectures coform. `useSaveCommunVisibility`
+(« Rendre privé / public ») invalide les trois préfixes et la réponse de la fiche.
+
+La lecture de la fiche (`retryCommunAnswer`) ne se retente pas sur le refus d'un commun privé.
+
+`ADMIN_HOSTS(userId)` — les porteurs d'appel que l'utilisateur administre (`useAacAdminHosts`), user-scopé,
+frais 10 min.
 
 **Hors module** : la clé du cache brut `depense[]` d'une réponse
 (`[aac-milestone-list-depenses, answerId, step]`) vit **côté cagnotte** —
@@ -791,7 +1100,8 @@ mentionne pour ces deux surfaces est périmée.
 8. **Dérive de version SDK** : le repo `cocolight-api-client` peut être **en retard** sur le paquet
    installé. **Coder contre `node_modules`**, pas contre les sources du repo.
 9. **Un commun listé ici n'y a pas forcément été DÉPOSÉ.** Il suffit qu'un admin d'ici l'ait
-   sélectionné (`answers.aapStep2.choose.<contextId>`, où `<contextId>` est la **1ʳᵉ entrée de
+   sélectionné, ici ou depuis la fiche d'un autre site (« Publier dans d'autres annuaires », §3.2)
+   (`answers.aapStep2.choose.<contextId>`, où `<contextId>` est la **1ʳᵉ entrée de
    `form.parent`** — `firstParent` —, ni le costum courant ni l'entité du slug du site : c'est la
    clé qu'emploie le backend AAP et celle sur laquelle l'annuaire filtre). Sa **fiche** est rendue avec le formulaire
    de l'appel COURANT (`directory.formId ?? answer.form`), mais son **financement** appartient à
@@ -807,6 +1117,22 @@ mentionne pour ces deux surfaces est périmée.
    (`config.roles.depenseStepKey`) aux replis document, `buildResourceFromAnswer` comme
    `useCommunRawDepenses`, plutôt que de laisser jouer leur défaut `DEFAULT_AAC_STEP`.
    Sur les limites du repli lui-même (index Mongo, suppression refusée) : `doc/18` §Pièges n°2bis.
+
+   L'hôte ne suffit pas : il peut porter plusieurs appels (Open Atlas en a trois), et
+   `getFormData` lit par défaut le premier, le plus récent. Les lecteurs de la fiche passent donc
+   `form: { id: useCommunFundingContext().formId, answerId }` à `useFundingEnvelope`
+   (`openContext.envelopeForm` pour `CagnotteDialog`) ; le champ coform `MilestoneListField` passe
+   le formulaire qu'il rend (`formId`). L'enveloppe ne lit alors que la réponse du commun, et une
+   réponse illisible ailleurs dans le formulaire ne la fait plus échouer. Le contrôleur des paliers
+   n'interroge l'enveloppe qu'une fois l'id de la réponse connu : sans lui, `getFormData` lirait tout
+   le formulaire.
+
+   Backend : `params.answerId` est lu par `FundingEnvelopeAction` (`getFormData`, filtre `_id` de
+   `Aap::getEnvelopeFormData`) depuis citizenToolKit `a897bcae` (17/04/2026). Sans `43a52369`
+   (21/10/2026, déploiement à confirmer), une réponse dont un `financer` est stocké en objet fait
+   échouer `getFormData` sur toute lecture qui l'inclut : sa fiche, ou tout le formulaire pour les
+   boutons du header (tirelire, « Mes promesses »). L'enveloppe retombe alors sur `getEnvelopeData`,
+   sans projets, actions ni totaux.
 10. **Les `.default()` des schémas de section ne jouent PAS à l'exécution** (la config n'est jamais
    parsée par Zod au runtime — cf. `doc/05`, encadré d'en-tête). Un sous-objet de la config arrive
    donc **tel quel**, et un défaut de destructuration (`filters = {…}`) ne joue que s'il est
@@ -838,6 +1164,17 @@ mentionne pour ces deux surfaces est périmée.
     filtre ne consulte plus du tout. Une clé **nue** reste tolérée (l'état historique) et se lit sous
     les catégories retenues, toutes si aucune ne l'est : l'union qui en résulte est la limite de
     cette forme, pas un choix.
+13. **Le projet d'un commun se lit sur `answer.project.id`, jamais sur `project.answer`.** C'est le
+    lien qu'écrivent Oceco, `generateproject` et l'association, et celui que lit le legacy (qui
+    retrouve la réponse d'un projet en interrogeant `answers` sur `project.id`). Le renvoi
+    `project.answer` n'est posé par `generateproject` que depuis septembre 2026 : il manque sur les
+    liens anciens. Les deux lectures doivent donc RECEVOIR `project` :
+    - **fiche** : `findanswered` (`api.answer`) le projette par défaut (`FindAnsweredByIdAction`).
+      Sans lui, le repli `buildResourceFromAnswer` est aveugle, et un commun absent de l'enveloppe
+      (visiteur anonyme, ou enveloppe lue sur un autre formulaire de l'hôte) n'a plus de projet ;
+    - **annuaire** : chaque ligne porte `project`, et le bloc `projects` (§13.3) donne nom et slug.
+      `parseAacAnswer` en fait `card.project`, affiché par `AacCommunProjectLink` : « Projet : nom »
+      vers `/profil/<slug>`, ou « En projet » sans lien quand le projet n'est pas résolu.
 
 ---
 
@@ -907,6 +1244,13 @@ npx tsc -b --noEmit
 **Filets automatiques** : le typage `SectionPropsMap ↔ LazySections` **casse le build** si l'union
 et le renderer désynchronisent ; `i18n-files.test.ts` casse sur toute divergence de clés fr↔en ;
 `skill-integrity.test.ts` casse si la table Modules du SKILL config-assistant dérive.
+
+**Interfaces (§3.4)** : `detail.conformance.test.tsx` et `directory.conformance.test.tsx`
+(paramétrés sur les registres) ; `useCommunDetailController.test.tsx` grave l'ORDRE des cinq gardes ;
+préflights `aac-variants` (clés posées ⇔ registres, jamais un slug) et `lazy-entry-facades`
+(chaque module `lazy` garde sa façade dans le manifest — **build requis** : relancer
+`npm run test:preflight` après `npm run build`). Non-régression d'un site existant : diff du HTML
+SSR avant/après, normalisé (état React Query déshydraté, hashes, ids `useId`, ordre des préchargements).
 
 ---
 
@@ -1012,7 +1356,7 @@ appelé). Vaut `0` si l'utilisateur n'est pas connecté.
 **Mode `countonly`** — `{ "count": { "<searchType[0]>": int } }`, sans `results`. ⚠️ Les blocs latéraux
 ci-dessous sont **tout de même présents** (vides) : `parsePropositionData` est appelé dans ce mode aussi.
 
-**Mode normal** — `results`, `count` optionnel, et dix blocs latéraux batch-résolus :
+**Mode normal** — `results`, `count` optionnel, et onze blocs latéraux batch-résolus :
 
 | Clé | Forme | Contenu |
 |---|---|---|
@@ -1026,6 +1370,7 @@ ci-dessous sont **tout de même présents** (vides) : `parsePropositionData` est
 | `allImages` | map | documents `subKey = aapStep1.image`, extensions image |
 | `allDocuments` | map | documents hors image, `doctype`\|`docType` = `file` |
 | `elements` | map | entités de contexte — `name`, `slug`, `collection` |
+| `projects` | map | projets liés aux réponses (par `project.id`) — `name`, `slug`, `profilThumbImageUrl` ; un projet supprimé en est absent |
 | `inputs` | map | `forms.inputs` des formulaires concernés — `step`, `inputs` |
 | `allNotSeenComments` | map `contextId → int` | nombre de commentaires non vus |
 
@@ -1068,8 +1413,10 @@ jetées**.
 |---|---|
 | `form.params.onlyAdminCanSeeList` | si actif et que l'utilisateur n'est ni admin (élément ou super-admin) ni porteur des rôles `aapStep2.canEdit` / `aapStep3.canEdit`, la requête est **restreinte à ses propres réponses** (`user = <userId>`) |
 | `filters.formStandalone` | bypass du gate ci-dessus |
+| `preferences.private` (commun privé) | hors admin du porteur de l'annuaire (`Aap::isAacHostAdmin`), la requête ne garde que les communs non privés, ceux de l'utilisateur, ceux dont il est contributeur à l'édition et ceux de ses projets (`Aap::privateCommunsFilter`) ; **non** levé par `formStandalone`. Même filtre sur `communs_directory`, et `findanswered` répond 403 `{reason: "private_commun"}` à qui n'y a pas droit (`Aap::canSeePrivateCommun`) |
 
-Rien à réimplémenter côté client pour ces deux-là.
+Rien à réimplémenter côté client pour ces trois-là. L'admin du costum de la requête ne lève pas le
+filtre des communs privés.
 
 > ⚠️ **Constat pour le GATE §10** — la clé réelle du flag « Publier sur l'annuaire des appels à
 > communs » est **`isPublishedInAacOrg`**, portée par le **form**, en **opt-out** : `getAacElements()`
@@ -1085,6 +1432,28 @@ Mêmes fondations, **hors périmètre du module** aujourd'hui :
 
 - `POST /co2/aap/aac/method/aac_directory` — annuaire **des AAC** (`Aap::aacQuery` + `parseAacData`)
 - `POST /co2/aap/aac/method/communs_directory` — communs **inter-AAC** (`Aap::communsQuery`)
+
+Dans le périmètre, pour « Publier dans d'autres annuaires » (§3.2), toutes deux **connectées** :
+
+- `POST /co2/aap/aac/method/admin_aac_hosts` (`AAC_ADMIN_HOSTS`, `User.getAacAdminHosts`) — les porteurs
+  que l'utilisateur administre **directement** et qui sont le 1er parent d'un appel AAP actif
+  (`aapType` ≠ `disabled`, absent compris : les formulaires CAE, projetsre et Open Atlas n'en ont pas) et
+  publié (`isPublishedInAacOrg`), avec leurs appels ; `Aap::adminAacHosts` ;
+- `POST /co2/aap/aac/method/commun_selection` (`AAC_COMMUN_SELECTION`, `Answer.setAacSelection`) —
+  `{answerId, selection: {<porteur>: "selected"|"notselected"}}`, tout ou rien ; 400 porteur sans appel
+  actif, 403 porteur non administré, 404 commun introuvable.
+
+Pour « Rendre privé / public » (§3.2), **connectée** :
+
+- `POST /co2/aap/aac/method/commun_visibility` (`AAC_COMMUN_VISIBILITY`, `Answer.setAacVisibility`) —
+  `{answerId, visibility: "private"|"public"}` : pose ou retire `preferences.private`, et `updated` ;
+  déposant, admin du porteur de l'appel de dépôt ou super-admin ; 400 paramètres invalides ou commun
+  hors d'un appel, 403 ni déposant ni admin, 404 commun introuvable.
+
+Les routes legacy de la même modale ne sont **pas** reprises : `aac_globalautocomplete` filtre
+`aapType: "aac"` et son filtre de droits est cassé (`Authorisation::isSourceAdmin` teste une variable
+non définie : seuls super-admins et admins du costum courant voient la liste, et ils voient tout) ;
+`commonaap/action/updateSelection` écrit sans aucun contrôle de droits.
 
 ---
 

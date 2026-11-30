@@ -46,6 +46,20 @@ export function initials(name: string): string {
 }
 
 /**
+ * Formate une date (timestamp ms) en chiffres : jour/mois/année.
+ *
+ * @example
+ *   formatNumericDate(new Date(2026, 10, 19).getTime()) // "19/11/2026" en fr, "11/19/2026" en en
+ */
+export function formatNumericDate(value: number): string {
+  return new Date(value).toLocaleDateString(i18n.language, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
+/**
  * Formate une date (timestamp ms ou string ISO) au format jour mois année (court).
  *
  * @example
@@ -57,6 +71,16 @@ export function formatDate(value: number | string): string {
     month: "short",
     year: "numeric",
   });
+}
+
+/**
+ * Formate l'heure d'une date (timestamp ms ou string ISO) en heures et minutes.
+ *
+ * @example
+ *   formatTime(new Date(2024, 4, 14, 14, 30).getTime()) // "14:30" en fr, "02:30 PM" en en
+ */
+export function formatTime(value: number | string): string {
+  return new Date(value).toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" });
 }
 
 /**

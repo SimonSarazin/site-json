@@ -69,4 +69,11 @@ describe("AacSeo", () => {
     expect(meta).toContain('name="description" content="Le réseau des CAE"');
     expect(meta).toContain('property="og:image" content="https://cae.example.org/og-default.png"');
   });
+
+  it("noindex : balise robots seulement quand elle est demandée", () => {
+    expect(String(renderSeo(<AacSeo path="/aac/commun/x" noindex />).helmet?.meta)).toContain(
+      'name="robots" content="noindex"'
+    );
+    expect(String(renderSeo(<AacSeo path="/aac/commun/x" />).helmet?.meta)).not.toContain('name="robots"');
+  });
 });

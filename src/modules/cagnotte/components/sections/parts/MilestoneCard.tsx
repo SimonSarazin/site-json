@@ -16,6 +16,7 @@ import {
   Pencil,
   Plus,
   Trash2,
+  UserMinus,
   UserPlus,
   Zap,
 } from "lucide-react";
@@ -58,6 +59,7 @@ export interface MilestoneCardProps {
   /** IDs d'action en cours d'opération (pour afficher les spinners). */
   loadingIds: {
     candidateActionId: string;
+    leaveActionId: string;
     doneActionId: string;
     deletingActionId: string;
     deletingMilestoneId: string;
@@ -80,6 +82,8 @@ export interface MilestoneCardProps {
   onCloseMilestone: (milestone: Milestone) => void;
   onDeleteMilestone: (milestone: Milestone) => void;
   onCandidateAction: (milestoneId: string, action: ProjectAction) => void;
+  /** Se retirer des contributeurs d'une action. */
+  onLeaveAction: (milestoneId: string, action: ProjectAction) => void;
   onMarkActionDone: (milestoneId: string, action: ProjectAction) => void;
   onEditAction: (milestoneId: string, action: ProjectAction) => void;
   onDeleteAction: (milestoneId: string, action: ProjectAction) => void;
@@ -102,6 +106,7 @@ export function MilestoneCard({
   onCloseMilestone,
   onDeleteMilestone,
   onCandidateAction,
+  onLeaveAction,
   onMarkActionDone,
   onEditAction,
   onDeleteAction,
@@ -212,12 +217,14 @@ export function MilestoneCard({
                   status: action.status,
                   contributorIds: action.contributors.map((c) => c.id),
                   authorId: action.authorId,
+                  max: action.max,
                 };
                 const showCandidate = permissions.canCandidateAction(actionLike);
+                const showLeave = permissions.canLeaveAction(actionLike);
                 const showMarkDone = permissions.canMarkActionDone(actionLike);
                 const showEdit = permissions.canEditAction(actionLike);
                 const showDelete = permissions.canDeleteAction(actionLike);
-                const hasAnyButton = showCandidate || showMarkDone || showEdit || showDelete;
+                const hasAnyButton = showCandidate || showLeave || showMarkDone || showEdit || showDelete;
 
                 return (
                   <div
@@ -278,6 +285,22 @@ export function MilestoneCard({
                               <UserPlus className="h-3 w-3" />
                             )}
                             {String(t("ActionsSection.actionsButtons.candidate"))}
+                          </Button>
+                        ) : null}
+                        {showLeave ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 text-[11px] gap-1 px-2"
+                            disabled={loadingIds.leaveActionId === action.id}
+                            onClick={() => onLeaveAction(milestone.id, action)}
+                          >
+                            {loadingIds.leaveActionId === action.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <UserMinus className="h-3 w-3" />
+                            )}
+                            {String(t("ActionsSection.actionsButtons.leave"))}
                           </Button>
                         ) : null}
                         {showMarkDone ? (

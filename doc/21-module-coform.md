@@ -137,7 +137,10 @@ src/modules/coform/
 │   ├── CoFormProvider.tsx   # Provider : état multi-étapes, navigation, stepsDataRef, brouillon localStorage
 │   ├── CoFormProvider.test.tsx # Tests unitaires CoFormProvider
 │   ├── CommonTableCatalogsContext.ts   # Contexte des catalogues collaboratifs commonTable
-│   └── CommonTableCatalogsProvider.tsx
+│   ├── CommonTableCatalogsProvider.tsx
+│   ├── MilestoneLineSlotContext.ts     # Emplacement qu'un HÔTE remplit sur chaque ligne de `MilestoneListField` (vide par défaut ; lu par `useMilestoneLineSlot`) — la fiche d'un commun y pose le bouton de discussion du palier, cf. doc/38 §17.3
+│   ├── TimeSlotCheckContext.ts         # Contrôle en direct des créneaux (`slotCheck` de l'appelant)
+│   └── TimeSlotPeriodsContext.ts       # Saisie de période par créneau (`slotPeriods` de l'appelant)
 ├── hooks/
 │   ├── useCategorizedCheckboxOptions.ts # Arbre d'options (liste manuelle ∪ questions commonTable distantes)
 │   ├── useCoForm.tsx            # useCoForm() + useOptionalCoForm()
@@ -151,6 +154,7 @@ src/modules/coform/
 │   │                            #   (re-exporte useCoFormFinalMutation depuis mutations/file.ts)
 │   ├── useCoFormStep.tsx        # react-hook-form + Zod par étape
 │   ├── useCommonTableCatalog.ts # Catalogue (lecture seule) d'un input commonTable
+│   ├── useMilestoneLineSlot.ts  # Ce qu'un hôte pose sur chaque ligne de `MilestoneListField` (`null` sans hôte)
 │   ├── useCommonTableContributors.tsx # Contributions individuelles d'une ligne de commonTable
 │   ├── useConditionalFields.ts  # Visibilité conditionnelle des champs
 │   ├── useConditionalFields.test.ts
@@ -159,6 +163,7 @@ src/modules/coform/
 │   ├── useFinderSearchResults.ts  # Recherche d'entités via searchCostum (RQ + debounce)
 │   ├── useFinderSearchResults.test.tsx
 │   ├── useMultiEvalData.tsx     # Datasets agrégés des évaluations multiples (radar)
+│   ├── useTimeSlotNotices.ts    # Avertissements de l'appelant sous les créneaux (`slotCheck`)
 │   └── useUnsavedChangesWarning.ts # beforeunload tant que le formulaire est dirty
 ├── i18n/
 │   ├── en.json / fr.json    # Traductions
@@ -271,6 +276,42 @@ elle rend `PlaceFormView`.
 - Sur le détail, `useCoFormQuery` reçoit `elementId: placeId` + `elementType: "organizations"` pour que le
   serveur renvoie l'`access` de la **réponse partagée du lieu**, et non la réponse personnelle de l'utilisateur.
 
+### CoFormAnswerPage — une réponse existante, vide ou absente
+
+`pages/CoFormAnswerPage.tsx` sert `/coform/:formId/answer/:answerId?mode=readonly|edit` : la réponse en lecture
+(`CoFormReadOnly`) ou en édition (`SmartCoForm` pré-rempli), le mode édition n'étant tenu que si le serveur dit
+`canEdit` (sinon bandeau de refus, puis lecture).
+
+**Trois cas que la page distingue** (14/10/2026) :
+
+| Cas | Ce que rend le serveur | Ce qu'affiche la page |
+|---|---|---|
+| Réponse remplie | le document, avec `answers` | ses étapes et ses questions |
+| Réponse **vide** — existe, aucune valeur | le document, **sans** `answers` (ou des étapes vides) | en lecture, un encart « Cette réponse est encore vide » à la place des étapes, avec « Remplir » pour qui peut la modifier ; en édition, le formulaire vide |
+| Réponse **absente** | des données sans identifiant — le SDK lève un `ApiError` **404** (`Answer.get`) | « Réponse introuvable » |
+
+Une réponse vide n'est pas rare : un dossier ouvert puis jamais rempli. En base de dev le 14/10/2026, **4 388 réponses
+sur 17 927** n'avaient pas de champ `answers` ou un objet vide, et 64 autres n'y gardaient que des étapes vides. La
+page les disait toutes « introuvables », même en édition — on ne pouvait pas les remplir depuis là.
+
+- « Vide » se juge par `hasAnswerContent` (`utils/helpers.ts`) : aucune valeur à aucune profondeur — `null`, chaîne
+  blanche, tableau ou objet vides ; `false` et `0` comptent comme des valeurs.
+- L'encart garde le bandeau et l'auteur (`CoFormReadOnly`, prop `emptyState`) ; la barre d'actions s'efface (son
+  « Modifier » doublerait « Remplir »), « Soumis le » aussi : la réponse n'a jamais été soumise. « Remplir » démonte
+  l'encart et son bouton : le focus passe au bandeau d'édition, au lieu de tomber sur la page.
+- « Introuvable » se juge par `isNotFoundError` : un `ApiError` au statut 404, l'erreur de l'ENTITÉ — y compris quand
+  React Query garde une ancienne donnée en cache, une réponse supprimée pendant qu'on la regarde. Le 404 du
+  TRANSPORT (`ApiClientError`, une route qui manque : SDK non régénéré, serveur mal déployé) reste « Erreur » +
+  message, comme toute autre erreur : dire « introuvable » cacherait la panne.
+- `useCoFormAnswerQuery` ne réessaie pas un 404 : la réponse ne reviendra pas, et les trois tentatives par défaut
+  tenaient la page plusieurs secondes sur « Chargement ».
+
+Preuves : `CoFormAnswerPage.test.tsx`, `CoFormReadOnly.test.tsx`, `helpers.test.ts`, et `useCoFormAnswerQuery.test.tsx`
+— ce dernier au niveau du TRANSPORT (`client.callEndpoint`) : `Form.get` et `Answer.get` y tournent pour de vrai,
+puisque c'est `Answer.get` qui décide qu'une réponse est absente. Contre-épreuve par mutation ; sonde navigateur sur
+le serveur de dev (compte simple, 20/20 : réponse vide en lecture puis « Remplir » — focus au bandeau d'édition —,
+ouverte en édition, réponse absente lue une seule fois, réponse remplie inchangée).
+
 ---
 
 ## Composants principaux
@@ -305,9 +346,40 @@ interface SmartCoFormProps {
   discardDraftRef?: React.RefObject<(() => void) | null>; // rejet explicite du brouillon
   baseUpdatedAt?: number | null;// `answer.updated` — OBLIGATOIRE dès qu'on passe `answerId`
   lockedFields?: string[];      // Champs en lecture seule (pointer-events-none)
+  submitButtonText?: string;    // Libellé du bouton d'envoi (mono-étape)
+  hideBanner?: boolean;         // Form EMBARQUÉ : la surface hôte porte déjà son titre
   hiddenFields?: readonly string[]; // Champs MASQUÉS par l'appelant, valeur conservée (cf. DynamicCoForm)
+  beforeSubmit?: (allData) => Promise<string | null> | string | null; // Contrôle métier avant enregistrement
+  slotPeriods?: boolean;        // Période saisissable sur chaque créneau des champs timeSlots
+  slotCheck?: TimeSlotCheck;    // Avertissement en direct sous les créneaux des champs timeSlots
+  hideStepHeaders?: boolean;    // Formulaire à UNE étape : pas d'en-tête d'étape (« Étape 1 »)
 }
 ```
+
+**En-tête d'étape — `hideStepHeaders`.** Un formulaire à une seule étape affiche le nom de cette étape en titre
+de carte (souvent « Étape 1 », sans étape suivante). L'appelant dont le titre suffit — une fenêtre de réservation
+— le masque : `DynamicCoForm` reçoit `hideStepHeaders` (déjà utilisé par le mode champ seul), la description de
+l'étape disparaît avec lui. Sans effet sur le parcours en plusieurs étapes, dont la navigation a besoin des titres,
+ni sur la lecture seule.
+
+**Contrôle de l'appelant — `beforeSubmit`.** Rejoué juste avant l'enregistrement, sur les données au format
+serveur (étapes emballées, `denormalizeAnswerData` appliqué), sur les deux chemins. Un message REFUSE : il
+s'affiche (toast), rien ne part au serveur et la saisie est gardée — le formulaire simple résout `false`
+(`DynamicCoForm` garde le brouillon), le wizard lève (`CoFormProvider.submitAllData` ne purge pas). `null`
+laisse passer. Le contrôle ne doit pas lever : c'est à lui de trancher quand il ne peut pas conclure. Premier
+consommateur : la prise de réservation par période (`search`, `reservations.periods`).
+
+**Contrôle en direct des créneaux — `slotCheck`.** L'aperçu de `beforeSubmit` pendant la saisie, pour les champs
+`timeSlots` : l'appelant reçoit la saisie de l'étape (`{ [étape]: valeurs }`, 300 ms après la dernière frappe)
+et rend, par nom de champ, un motif par créneau (`null` : rien). Le champ l'affiche SOUS le créneau en cause,
+comme son erreur d'ordre (`TimeSlotsField.notices`). Transmis par `TimeSlotCheckContext` et calculé par
+`useTimeSlotNotices`, partagé par `DynamicCoForm` et `MultiStepCoForm` : sans contrôle posé, aucun abonnement aux
+valeurs ni calcul — SSBE, Le Tampon et tout formulaire qui ne le demande pas restent inchangés. Un résultat
+dépassé par une frappe plus récente est ignoré, un contrôle en échec n'affiche rien. C'est un AVERTISSEMENT :
+ce qui doit bloquer l'enregistrement reste `beforeSubmit`. Premier consommateur : « ce créneau est déjà
+réservé par… » des fiches équipement et organisation (`search`, `useBookingChecks`).
+
+**Formulaire embarqué dans une section hôte** — `hideBanner` + `submitButtonText` vont de pair. Sans `hideBanner`, le nom du formulaire s'affiche en `<h1>` 4xl au milieu de la page qui l'accueille, en doublon de son propre titre ; `submitButtonText` laisse l'hôte porter son appel à l'action plutôt que le générique `coform.navigation.submit`. Premier usage : la colonne gauche d'`AmpliFeatures` (cf. [Module Ampli](22-module-ampli.md#amplideaform--le-formulaire-en-ligne)). En multi-étapes, seul `hideBanner` s'applique — la navigation du wizard garde ses libellés.
 
 **Logique de sélection du mode :**
 
@@ -406,6 +478,9 @@ export interface CoFormModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title?: string;
+  titleClassName?: string;    // Style du titre (à poser avec hideBanner)
+  hideBanner?: boolean;       // Masque le nom du formulaire (<h1> 4xl)
+  headerActions?: ReactNode;  // Actions à droite du titre (ex. « Modifier »)
   stepKey?: string;
   inputKey?: string;
   answerId?: string;
@@ -416,8 +491,16 @@ export interface CoFormModalProps {
   className?: string;
   lockedFields?: string[];
   hiddenFields?: readonly string[]; // transmis à SmartCoForm (cf. plus haut)
+  beforeSubmit?: (allData) => Promise<string | null> | string | null; // idem
+  slotPeriods?: boolean;            // idem
+  slotCheck?: TimeSlotCheck;        // idem
+  hideStepHeaders?: boolean;        // idem
 }
 ```
+
+**`headerActions`** — rendu à droite du titre, avec `pr-8` pour ne pas passer sous le bouton de fermeture du Dialog (`absolute top-4 right-4`). Ces actions doivent vivre **dans** le Dialog : le contenu est monté dans un portail, l'appelant ne peut rien poser par-dessus. Usage type : basculer une fiche en lecture seule vers l'édition (`MeeteemAnswerModal`).
+
+**`hideBanner` + `titleClassName`** — une modale a déjà un titre qui dit ce qu'on regarde. Sans `hideBanner`, la bannière du formulaire peint son nom en `<h1>` 4xl **sous** ce titre laissé en `text-lg` : le nom du FORMULAIRE écrase visuellement celui de la RÉPONSE affichée. Les deux props se posent ensemble — la bannière disparaît, le titre reprend une taille de titre de fiche. Premier usage : `MeeteemAnswerModal` (module ampli).
 
 **Comportement de fermeture** :
 - Si `isDirty && !isSubmitting` → affiche `AlertDialog` avec 3 options : "Continuer l'édition", "Annuler les modifications", "Enregistrer"
@@ -471,7 +554,11 @@ Affiche une réponse existante en lecture seule. Caractéristiques :
 - Badge Oui/Non pour les booléens
 - `ReadOnlyUploaderGallery` pour les fichiers uploadés
 
-Props : `{ formData, answerData, answerId?, hideBanner?, hideStepHeaders?, hideMetadata? }`
+Props : `{ formData, answerData, answerId?, hideBanner?, hideStepHeaders?, hideMetadata?, emptyState? }` —
+`emptyState`, si fourni, remplace les étapes (bandeau et auteur restent). Le composant ne juge pas la vacuité : la
+page qui sait la réponse vide le fournit (`CoFormAnswerPage`). Typé `ReactElement` et non `ReactNode` :
+`emptyState={vide && <Encart />}` passerait `false`, que `??` garde, et les questions d'une réponse remplie
+disparaîtraient sans un mot.
 
 ---
 
@@ -601,6 +688,43 @@ Valeur stockée : `Record<string, Record<string, EvaluationVoteValue>>` où la c
 Recherche et sélection d'entités Cocolight (organisations, citoyens, événements, projets, etc.).
 
 - Ouvre `FinderSearchModal` qui utilise `useFinderSearchResults` (React Query + debounce 300ms) appelant `searchCostum`
+- Modale de **hauteur fixe** (la zone de résultats défile) et réponse précédente **conservée** pendant la
+  recherche suivante (`keepPreviousData`) : la zone ne se vide jamais entre deux frappes. Avant, la
+  modale (centrée) changeait de taille et le champ de saisie sautait de 84 px à chaque frappe.
+- **Seule une réponse COURANTE conclut** (`isCurrentAnswer` : debounce écoulé, pas une réponse
+  conservée) : « aucun résultat », « déjà dans la liste » et « Ajouter » n'apparaissent qu'avec la réponse
+  de la saisie en cours. Sinon « Recherche en cours… » tient la place — une réponse VIDE conservée
+  (champ vidé puis retapé) affichait « Aucun résultat » et un « Ajouter » cliquable avant la réponse.
+- **Erreur** : message et bouton « Réessayer » (`retry`) — l'état « Recherche en cours… » ne se terminait
+  jamais. **Tout déjà sélectionné** : message dédié (« Les résultats pour … sont déjà sélectionnés »),
+  jamais « aucun résultat » (risque de doublon). L'ajout reste proposé : « n'existe pas encore ? » quand
+  tout ce qui répond est déjà dans la QUESTION (aucune liste à l'écran) ; l'encart discret « pas dans la
+  liste ? » quand c'est la sélection en cours qui a vidé la liste — sélectionner ne change pas la forme
+  de l'offre.
+- **Un élément sélectionné quitte les résultats** : il ne s'affiche que dans la zone « Sélectionnés »
+  (il apparaissait deux fois — coché dans la liste, et au-dessus) ; désélectionné, il y reprend sa place.
+  Vaut pour tous les montages de la modale (`FinderField`, `PlacesListView`, `CommunEditorsDialog`,
+  `useCommunProjectActions`). La carte activée disparaissant de sa zone, trois conséquences sont traitées :
+  - **focus clavier** : il passe à la carte qui prend la place DANS LA MÊME ZONE — la suivante, sinon la
+    précédente —, sinon au champ de recherche : on garde sa place dans la liste (Espace, Espace
+    sélectionne deux résultats d'affilée). Jamais dans l'autre zone, où l'Espace suivant ferait l'inverse
+    sur un autre élément ; ni vers une voisine en choix unique, où il remplacerait le choix. Le focus
+    n'est rendu que si la case activée le portait, et au clavier : à la souris, focaliser une carte ferait
+    défiler la liste. Arbitrage : suivre l'élément dans l'autre zone obligeait à retraverser la liste à
+    chaque sélection ;
+  - **annonce** : la bascule se dit dans une région `aria-live="polite"` (« Ajout à la sélection : … »,
+    « Retrait de la sélection : … », « Sélection : … » en choix unique), la case cochée n'étant plus sous
+    le focus pour la confirmer. Dite 150 ms APRÈS le déplacement du focus (un lecteur d'écran coupe ce
+    qu'il disait quand le focus change), et remontée à chaque bascule (deux homonymes à la suite) ;
+  - **double-clic** : le second clic est ignoré, sur TOUT contrôle de la zone de contenu. La liste se
+    décale d'un cran, et ce qui glisse sous le curseur — une carte voisine, ou le bouton « Ajouter » —
+    était activé à son tour : mesuré au navigateur, 8 double-clics sur 15 sélectionnaient aussi la voisine
+    (elle aurait remplacé l'élément visé en choix unique), 0 sur 15 ensuite ; même résultat pour une double
+    tape sur écran tactile émulé (Chrome). La garde lit le compte de clics du navigateur (`detail`) :
+    deux clics volontaires très rapprochés au même endroit n'en font qu'un ;
+  - ⚠️ **limites connues** : liste défilée, la carte cliquée disparaît sans que la zone « Sélectionnés »,
+    restée en haut, soit visible ; l'annonce n'a pas été écoutée avec un vrai lecteur d'écran, ni la
+    double tape essayée sur un appareil réel.
 - Sélection simple ou multiple selon `config.multiple`
 - Affiche les éléments sélectionnés via `FinderElementCard`
 - Contrôles additionnels : `addNew`, `invite` (email), `editElement`, `linkToAnswer`
@@ -608,6 +732,27 @@ Recherche et sélection d'entités Cocolight (organisations, citoyens, événeme
 Valeur stockée : `Record<string, FinderElement> | null` (clé = `element.id`).
 
 Types d'éléments recherchables (`FinderElementType`) : `organizations`, `citoyens`, `events`, `projects`, `news`, `cities`, `things`, `poi`, `classified`, `products`, `services`, `surveys`, `bookmarks`, `proposals`, `rooms`, `actions`, `networks`, `urls`, `circuits`, `risks`, `badges`.
+
+**Libellés (`elementLabel`, `buttonLabel`, `placeholderSearchField`).** Lus dans
+`params.finder<clé>` par `parseCoFormFields`. Absent, ou resté au **défaut du legacy**, un libellé
+se lit comme non configuré et le rendu prend le libellé traduit (`coform.finder.*`) : un défaut
+enregistré en français s'affichait tel quel en anglais (« Your Elément doesn't exist yet? »). Un
+défaut n'est un défaut que dans SON champ.
+
+- `elementLabel` et le placeholder : la modale de configuration legacy **enregistre** leurs défauts
+  (« Elément », placeholder traduit dans la langue de qui configure).
+- `buttonLabel` : **aucune modale legacy ne l'écrit**, mais `cplx/finder.php` le lit dans `params`.
+  Posé en base à la main, il s'affiche sur le bouton, comme dans `cplx/finder.php` ; égal au défaut
+  du legacy (`Search and add` et ses traductions fr / it), il est traduit comme les autres. Les
+  variantes costum du legacy, elles, l'ignorent (`rfflabs` : libellé en dur) ou n'ont pas de bouton
+  (recherche en ligne des variantes tiers-lieux) : React, qui les rend toutes par `FinderField`,
+  l'affiche pour toutes. Deux limites : il est rendu comme du **texte** (le legacy l'insère en
+  HTML) ; et ré-enregistrer la config du finder dans la modale legacy l'**efface** — le bloc
+  `params.finder<clé>` y est réécrit depuis les seuls champs de la modale (`finder.php`, `save` →
+  `Element::updatePathValue`, un `$set` du bloc ; lu dans le code, non rejoué).
+- La vue « par lieu » (`PlacesListView`) a ses propres libellés, accordés à la nature du lieu : le
+  `buttonLabel` du finder partagé n'y est pas repris.
+- Non repris : `elementGender` (genre du libellé, pour l'article « un / une » du legacy).
 
 **Filtres d'inclusion + exclusion.** La config finder legacy porte deux listes
 `{attributeName, valueName}` : `filter` (inclusions, « Filtres appliqués ») et
@@ -627,6 +772,59 @@ Quand un attribut porte **à la fois** inclusion et exclusion (ex. `tags`
 `$or`-objet + `tags:{$nin}` (le DSL ne combine pas `$in`+`$nin` sur une clé).
 ⚠️ Hypothèse : **une seule collision** attendue (`$or` mono-niveau → ≥2 attributs
 en collision donneraient un OR). Sans exclusion, sortie identique à l'historique.
+
+**Ajouter un élément (`addNew`).** Quand la recherche ne trouve rien — ou sous des
+résultats qui ne sont pas les bons (« Votre … n'est pas dans la liste ? ») —, le bouton
+« Ajouter » ouvre la modale de **création** du formulaire costum (`EntityFormModal`,
+cf. [28-module-formengine](28-module-formengine.md)), **imbriquée** dans la modale de
+recherche et pré-remplie avec le nom tapé. Comme le legacy (`finder.addInForm`),
+l'élément créé est **aussitôt rangé dans la question** (avec la sélection en cours ; il
+la remplace en choix unique), sans redirection vers sa fiche (`onCreated`).
+
+Le formulaire **costum** se déclare dans la **config du site**. Sans déclaration, le bouton
+ouvre la modale **standard** du type :
+
+```jsonc
+"coform": {
+  "finderAddNew": {
+    "finderaapStep1lurzepkc4q8n686r8h": "add-cae",   // une QUESTION (clé `finder<étape><id>`)
+    "organizations": "add-cae"                       // ou TOUT finder d'un type
+  }
+}
+```
+
+Précédence : **question > type > modale standard du type** ; pas de modale pour `citoyens`
+(l'invitation reprend sa place). Résolution :
+[`utils/finderAddNew.ts`](../src/modules/coform/utils/finderAddNew.ts).
+
+- **Un formulaire costum ne s'ouvre que déclaré.** Le legacy prenait d'office celui du costum
+  pour le type cherché (`typeObj[type].dynFormCostum`) ; ici c'est au site de le demander, parce
+  qu'un formulaire costum **estampille** ce qu'il crée (sous-type, mots-clés, rattachement au
+  costum) : une organisation créée depuis un finder « partenaire » naîtrait du type du site, et
+  entrerait dans son annuaire. Un site qui veut le comportement du legacy déclare le type
+  (`"organizations": "add-<son formulaire>"`). L'« Ajouter » d'un profil et la création
+  `inherit` de l'admin, eux, gardent leur règle propre (`siteCostumAddModal`, cf.
+  [08-module-profil](08-module-profil.md)).
+- **Une déclaration qui ne désigne aucune modale ouvrable** — faute de frappe (`add-ca`), modale
+  d'édition (`edit-cae`), formulaire retiré de `costumForms`, valeur mal formée — **retire le
+  bouton** « Ajouter » ; `FinderField` le dit dans la console, en développement. Elle ne retombe ni
+  sur le type ni sur le standard : le site a demandé un formulaire précis, en ouvrir un autre
+  créerait des éléments sans son estampille. Le schéma n'admet que `add-*`, mais il ne tourne pas
+  sur la config au runtime : c'est le resolveur qui contrôle (`isOpenableAddModal` — une modale
+  standard, ou `add-<id>` d'un `costumForms` du site, reconnu à son `id`). Le **préflight** échoue
+  sur une telle déclaration (`tests/preflight/edit-modal-scope.test.ts`, volet finder) et
+  `audit:config` la signale (`ref-morte`), avec ce même contrôle.
+- **Ce qu'« Ajouter » ouvre, site par site**, est figé par la garde d'impact
+  (`tests/preflight/__effective__/<site>.json`, clé `finderAddNew`) : une règle du moteur qui
+  changerait de formulaire sur un site apparaît comme un diff de SA fixture.
+- **Finder à plusieurs types** (`params.type` en liste — aucun en base de dev au 12/10, mais rien
+  n'y contraint la donnée) : le formulaire est celui du **premier** type. Convention d'ici :
+  l'écran de config du legacy n'enregistre qu'un type.
+- ⚠️ La clé d'une question est celle d'un MODÈLE d'AAP : ses copies la partagent (9 formulaires
+  en base pour celle-ci), et le réglage vaut pour chacune d'elles.
+
+Cas réel : la question « Partenaires du commun » du dépôt de la Fédération des CAE → formulaire
+costum `cae`, port du « Créer votre CAE » legacy (`typeObj.organizationsTls`).
 
 ---
 
@@ -720,6 +918,19 @@ Format de sauvegarde = legacy (vérifié sur les answers réelles) : jour en ang
 heures et minutes en chaînes zéro-paddées séparées. `startAmPm`/`endAmPm` n'existent que dans les données legacy
 saisies en 12 h — ils sont **lus** puis résolus en 24 h à l'édition, jamais ré-écrits. Logique pure et testée :
 `utils/timeSlots.ts`.
+
+**Période propre d'un créneau** (`periodStart` / `periodEnd`, jours ISO) : contrat des créneaux de réservation
+datés par cycle d'une saison ; absente, le créneau vaut pour toute la période de la réponse. Comme toute clé du
+créneau (`duree`, `prix`…), elle est **conservée** à l'édition (`normalizeSlot`, schéma `looseObject`) : changer
+une heure ne la perd pas. Le champ l'affiche en lecture (« Du 19/08/2026 au 10/10/2026 », `formatSlotPeriod`),
+de même que `CoFormReadOnly` ; elle n'est SAISISSABLE (deux dates par créneau, facultatives) que si l'appelant
+l'active — `slotPeriods` de `SmartCoForm` / `CoFormModal`, transmis par `TimeSlotPeriodsContext`, parce que le
+même champ sert à des formulaires qui ne datent pas leurs créneaux (SSBE, Le Tampon). Une période à l'envers est
+signalée sous le créneau et refusée par le schéma.
+
+**Avertissement de l'appelant** (`notices`, un motif par créneau, même index que la valeur) : affiché sous le
+créneau en cause, bordure rouge, comme l'erreur d'ordre — cf. `slotCheck` plus haut. Il ne bloque rien dans le
+champ ; c'est l'appelant qui refuse l'enregistrement.
 
 ---
 
@@ -932,6 +1143,10 @@ const {
 
 Charge une réponse existante via `api.form({ id: formId })` → `form.answer({ id: answerId })`. La normalisation uploader (format Array → `{updateDate, files}`) est effectuée côté lib (`_transformServerData`), plus besoin de `normalizeAnswerData` pour les champs uploader.
 
+`answerData` vaut `null` quand la réponse n'a pas de champ `answers` — elle existe pourtant (`answer` non nul). Une
+réponse **absente** fait lever un `ApiError` 404 au SDK, que la requête ne réessaie pas ; les autres erreurs gardent
+trois nouvelles tentatives.
+
 ---
 
 ### useCoForm / useCoFormNavigation / useCoFormStep / useCoFormSubmit
@@ -992,9 +1207,11 @@ Wrapper sur `usePermissions(["coform"], entity, data)`. Retourne `CoFormPermissi
 
 ```ts
 const {
-  results,     // FinderSearchResult[]
-  isFetching,  // boolean
-  error,       // Error | null
+  results,         // FinderSearchResult[]
+  isFetching,      // boolean
+  isCurrentAnswer, // la réponse affichée est celle de la saisie courante (seule à pouvoir conclure)
+  error,           // Error | null — erreur de la saisie courante (ou hôte indisponible)
+  retry,           // () => void — relance la recherche de la saisie courante
 } = useFinderSearchResults({
   query: string,    // texte tapé (debounce appliqué en interne, 300ms)
   config: FinderConfig,
@@ -1004,10 +1221,12 @@ const {
 
 Hook React Query pour la recherche d'entités via `entity.searchCostum`. Caractéristiques :
 - Debounce 300ms intégré
-- Activation uniquement si `query.length >= 2` et entité disponible
+- Activation uniquement si `query.length >= FINDER_MIN_CHARS` (2, **exporté** : la modale compare au même
+  seuil) et entité disponible
+- Réponse précédente conservée pendant la suivante (`keepPreviousData`), jamais `isCurrentAnswer`
 - Cache 30s
 - Transforme `SearchEntity → FinderSearchResult` via `toFinderSearchResult`
-- Le filtrage des éléments déjà sélectionnés se fait côté composant
+- Le filtrage des éléments déjà sélectionnés (dans la question, ou dans la modale) se fait côté composant
 - Les `filters` envoyés sont construits par le builder partagé `buildFinderMongoFilters(config.filters, config.excludeFilters)` (DSL backend, inclusions + exclusions) — même sortie que la liste `getEligiblePlaces`
 
 ---
@@ -1365,6 +1584,8 @@ final se terminant par `finder` → `finder` (on perd la création custom du cos
 | `formatTimestamp(timestamp)` | Formate un timestamp Unix en date lisible |
 | `isStepComplete(data, requiredFields)` | Vérifie si tous les champs requis sont remplis |
 | `mergeStepsData(stepsData)` | Fusionne `AllStepsData` → `SubFormData` plat |
+| `hasAnswerContent(value)` | Une réponse (ou toute valeur) porte-t-elle au moins une valeur, à n'importe quelle profondeur ? `false` et `0` en sont |
+| `isNotFoundError(error)` | Un `ApiError` 404 — l'entité du SDK dit la chose absente ? (Pas le 404 du transport, `ApiClientError` : une route qui manque) |
 
 `src/modules/coform/utils/toFinderSearchResult.ts` :
 
@@ -1415,7 +1636,7 @@ Convertit une URL d'image absolue en chemin relatif (`pathname + search`) pour u
 | `SimpleTableConfig` | `{ tableName, columns, rows, activeNewLine, singleAnswerByLine, editInModal }` |
 | `CategorizedCheckboxConfig` | `{ dataSourceToUse, list, sublist, formParamsSource, questionsParamsSource }` (+ `CategorizedCheckboxValue` `{list, sublist}`, `CategorizedCheckboxOption`/`Child` pour l'arbre rendu) |
 | `CommonTableConfig` | `{ showColumns, labels, usages[] }` (+ `CommonTableValue` `{scores, myCatalog}`, `CommonTableSolution`, `CommonTableMyCatalogEntry`, `CommonTableCatalog(s)`, `HappinessValue`) |
-| `TimeSlotsConfig` | `{ enableMultipleSlots?, timeFormat?, minuteStep?, defaultStartTime?, defaultEndTime? }` (+ `TimeSlotValue`) |
+| `TimeSlotsConfig` | `{ enableMultipleSlots?, timeFormat?, minuteStep?, defaultStartTime?, defaultEndTime? }` (+ `TimeSlotValue`, période propre `periodStart?` / `periodEnd?` comprise) |
 | `DynamicFieldsConfig` | `{ enableMultipleRows?, minRows?, maxRows?, fieldsConfig[], layout?, ui? }` (+ `DynamicFieldsSubField`, `DynamicFieldsRow`) |
 | `CoFormDraft` | Brouillon localStorage : `{ version:1, data, currentStepIndex, completedSteps, addedOptions, timestamp, baseUpdatedAt }` |
 | `UploaderConfig` | `{ docType, itemLimit, sizeLimit, formats?, displayMode? }` |

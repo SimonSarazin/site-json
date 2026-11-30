@@ -15,7 +15,7 @@ import { Activity } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
-import { TextField, TextAreaField, RadioField, CheckboxField, SelectField, ProseContent, SectionTitleField, SectionDescriptionField, TitleSeparatorField } from "./FormFields";
+import { TextField, TextAreaField, RadioField, CheckboxField, SelectField, ProseContent, PROSE_CESURE, SectionTitleField, SectionDescriptionField, TitleSeparatorField } from "./FormFields";
 import { TagsField } from "./TagsField";
 import type { DepenseEntry } from "../utils/depense";
 import { MultiCheckboxPlusField } from "./MultiCheckboxPlusField";
@@ -42,11 +42,13 @@ import { scrollToFieldByName } from "../utils/helpers";
 import { cn } from "@/lib/utils";
 import { useConditionalFields } from "../hooks/useConditionalFields";
 import { useHiddenFields } from "../hooks/useHiddenFields";
+import { useTimeSlotNotices } from "../hooks/useTimeSlotNotices";
 import { ConditionalField } from "./ConditionalField";
 import { useCoFormDraft } from "../hooks/useCoFormDraft";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
 import { useT } from "@/hooks/useT";
 import { useLoadNamespace } from "@/hooks/useLoadNamespace";
+import { FormStepKeyContext } from "../contexts/FormStepKeyContext";
 
 import "../i18n/i18n";
 
@@ -364,6 +366,8 @@ export function DynamicCoForm({
   // Auto-submit unifié : useWatch détecte les changements de valeur (tous types d'input)
   // puis debounce 600ms avant de soumettre si la valeur a effectivement changé.
   const watchedValues = useWatch({ control });
+  // Avertissements de l'appelant sous les créneaux (`slotCheck`) — vide sans contrôle posé.
+  const slotNotices = useTimeSlotNotices(control, subFormId);
 
   // Propager isDirty vers CoFormModal (détection de modifications non enregistrées)
   useEffect(() => {
@@ -876,6 +880,7 @@ export function DynamicCoForm({
                           errors={errors}
                           value={controllerField.value}
                           onChange={controllerField.onChange}
+                          notices={slotNotices[field.name]}
                         />
                       )}
                     />
@@ -917,6 +922,7 @@ export function DynamicCoForm({
                           value={controllerField.value as DepenseEntry[]}
                           onChange={controllerField.onChange}
                           answerId={answerId}
+                          formId={formData.id}
                           readOnly={isLocked}
                         />
                       )}
@@ -985,8 +991,11 @@ export function DynamicCoForm({
             </div>
           );
 
+          // La clé de l'étape, pour le bouton de discussion de chaque question (`FieldLabel`).
+          const grilleDeLEtape = <FormStepKeyContext.Provider value={subForm.subFormId}>{fieldsGrid}</FormStepKeyContext.Provider>;
+
           if (hideStepHeaders) {
-            return <div key={subForm.subFormId}>{fieldsGrid}</div>;
+            return <div key={subForm.subFormId}>{grilleDeLEtape}</div>;
           }
 
           // Bouton "Voir les évaluations" — visible uniquement si la step
@@ -1026,13 +1035,13 @@ export function DynamicCoForm({
                     <ProseContent
                       text={formData.inputs[subForm.subFormId].info as string}
                       source="formDefinition"
-                      className="prose prose-sm dark:prose-invert max-w-none"
+                      className={`${PROSE_CESURE} prose prose-sm dark:prose-invert max-w-none`}
                     />
                   </CardDescription>
                 )}
               </CardHeader>
               <CardContent>
-                {fieldsGrid}
+                {grilleDeLEtape}
               </CardContent>
             </Card>
           );

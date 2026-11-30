@@ -18,12 +18,20 @@ export interface PageFiltersState {
   selectedFilters: Record<string, string[]>;
   searchQuery: string;
   searchByFields: Record<string, SearchByFieldValue>;
+  /** Libellé AFFICHABLE (déjà résolu par `t()`) d'un champ Mongo filtrable — ex. `{ territoires:
+   *  "Territoires", "address.addressLocality": "Villes", startDate: "À partir du" }`. Posé UNE FOIS par
+   *  le producteur (`SearchHeaderSection`, depuis `dropdownFilters[].label`/`dateFilter.label`) —
+   *  STATIQUE (dérivé de la config, pas de la sélection courante) — consommé par tout autre
+   *  consommateur de page qui doit nommer un champ actif sans connaître sa config d'origine (ex.
+   *  export PDF de l'agenda, `Agenda.tsx`). */
+  fieldLabels: Record<string, string>;
 }
 
 const initialState: PageFiltersState = {
   selectedFilters: {},
   searchQuery: "",
   searchByFields: {},
+  fieldLabels: {},
 };
 
 /**
@@ -59,6 +67,18 @@ export const PageFilters = createPageActionsState({
       })),
 
     clearFilters: () => reset(),
+
+    /** MERGE (jamais remplacement) : plusieurs `dropdownFilters`/`dateFilter` d'un même `searchHeader`
+     *  posent chacun leur bout de la map au même effet de montage, sans se piétiner. */
+    setFieldLabels: (
+      v:
+        | PageFiltersState["fieldLabels"]
+        | ((prev: PageFiltersState["fieldLabels"]) => PageFiltersState["fieldLabels"])
+    ) =>
+      set((s) => ({
+        ...s,
+        fieldLabels: typeof v === "function" ? v(s.fieldLabels) : { ...s.fieldLabels, ...v },
+      })),
   }),
 
   derived: (s) => ({
@@ -83,6 +103,8 @@ export function usePageFilters() {
     setSearchQuery: actions.setSearchQuery,
     searchByFields: state.searchByFields,
     setSearchByFields: actions.setSearchByFields,
+    fieldLabels: state.fieldLabels,
+    setFieldLabels: actions.setFieldLabels,
     filterNames: state.filterNames,
     clearFilters: actions.clearFilters,
   };
@@ -102,6 +124,8 @@ export function usePageFiltersOptional() {
     setSearchQuery: actions.setSearchQuery,
     searchByFields: state.searchByFields,
     setSearchByFields: actions.setSearchByFields,
+    fieldLabels: state.fieldLabels,
+    setFieldLabels: actions.setFieldLabels,
     filterNames: state.filterNames,
     clearFilters: actions.clearFilters,
   };

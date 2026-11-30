@@ -6,8 +6,9 @@ import type { SearchEntity, News } from "@communecter/cocolight-api-client";
 import { IconName } from "lucide-react/dynamic";
 // Primitives du tableau de bord (dimensions/KPI/graphes) : fichier SANS import
 // search — `observatoire/schema.ts`, lui, importe celui-ci (cf. son en-tête).
-import { ObservatoryPanelConfSchema } from "@/modules/observatoire/dashboardSchema";
+import { ColorTokenSchema, ObservatoryPanelConfSchema } from "@/modules/observatoire/dashboardSchema";
 import { z } from "zod";
+import { RESOURCE_NOTE_KEYS, RESOURCE_TAG_KEYS, type ResourceDetailKey } from "./lib/resourceDetails";
 
 /**
  * Nom d'icône lucide. Typé `IconName` (au lieu de `z.string()`) sans énumérer les
@@ -181,8 +182,10 @@ export const FiltersByAnswersSchema = z.record(z.string(), z.object({
    *    ex. `/creneaux`) → prédicat sur le chemin de la réponse (cf. `answerFilterClause`).
    * Sans ce réglage, une facette posée sur une liste d'answers filtre par id
    * d'organisation et ne rend jamais rien.
+   *  - `parentId` : la liste porte des documents RATTACHÉS aux éléments liés (ressources de
+   *    l'annuaire, rattachées à leur lieu porteur) → `parentId: {$in: orgaNameArray}`.
    */
-  filterTarget: z.enum(["answers", "linkedElements"]).optional(),
+  filterTarget: z.enum(["answers", "linkedElements", "parentId"]).optional(),
   /** Widget compact (cf. {@link FilterSelectConfigSchema}). Absent → accordéon. */
   select: FilterSelectConfigSchema.optional(),
   /** Style des lignes en accordéon (cf. {@link FilterOptionStyleSchema}). */
@@ -214,8 +217,10 @@ export const FiltersByPathSchema = z.record(z.string(), z.object({
    *    ex. `/creneaux`) → prédicat sur le chemin de la réponse (cf. `answerFilterClause`).
    * Sans ce réglage, une facette posée sur une liste d'answers filtre par id
    * d'organisation et ne rend jamais rien.
+   *  - `parentId` : la liste porte des documents RATTACHÉS aux éléments liés (ressources de
+   *    l'annuaire, rattachées à leur lieu porteur) → `parentId: {$in: orgaNameArray}`.
    */
-  filterTarget: z.enum(["answers", "linkedElements"]).optional(),
+  filterTarget: z.enum(["answers", "linkedElements", "parentId"]).optional(),
   /** Widget compact (cf. {@link FilterSelectConfigSchema}). Absent → accordéon. */
   select: FilterSelectConfigSchema.optional(),
   /** Style des lignes en accordéon (cf. {@link FilterOptionStyleSchema}). */
@@ -236,6 +241,8 @@ export const FiltersSectionSchema = z.object({
     className: z.string().optional(),
     /** Masque le champ de recherche texte du panneau (ne garde que les groupes de filtres). */
     hideSearch: z.boolean().optional(),
+    /** Texte d'aide du champ de recherche. Absent : « Rechercher par nom… ». */
+    searchPlaceholder: LocalizedString.optional(),
   }),
 });
 
@@ -328,8 +335,13 @@ export const ReservationsConfSchema = z.object({
     periodStart: z.string().optional(),
     periodEnd: z.string().optional(),
     bookingType: z.string().optional(),
+    /** Type d'usager porté par la réponse (« Etablissement scolaire », « Association sportive »…) : posé
+     *  par l'import des plannings, valeurs d'un même regroupement accumulées « a | b ». Lu par `usage`. */
+    userType: z.string().optional(),
   }),
-  /** Plafond d'answers chargées (garde de pagination). Défaut : 200. */
+  /** Plafond d'answers chargées (garde de pagination) par la fiche ORGANISATION (`useOrgaReservationsQuery`,
+   *  défaut 200) ; taille de page du tableau de bord d'installation (défaut 500). Les lectures par équipement —
+   *  fiche et contrôles d'enregistrement — n'en tiennent pas compte : elles lisent tout. */
   maxAnswers: z.number().int().positive().optional(),
   /**
    * Bouton « fiche » de l'ORGANISATION usagère, sur sa rangée dans la section
@@ -340,6 +352,26 @@ export const ReservationsConfSchema = z.object({
    * pas de bouton : jamais de lien mort.
    */
   orgaLink: EntitySheetLinkSchema.optional(),
+  /**
+   * Volume horaire sur la fiche équipement (OPT-IN) : total de l'équipement sous le titre, et
+   * celui de chaque usager sur sa rangée — par semaine et cumulé sur la période des créneaux
+   * EN COURS OU À VENIR (`lib/reservationHours.ts`). Absent = fiche inchangée.
+   */
+  hours: z.boolean().optional(),
+  /**
+   * Gestion des PÉRIODES sur la fiche équipement (OPT-IN). La section réservations gagne un filtre
+   * « du … au … » : ne restent que les créneaux dont la période — la leur, sinon celle de leur
+   * réservation (`slotPeriod`) — recouvre l'intervalle ; sans date, les créneaux en cours ou à venir.
+   * Chaque usager affiche ses périodes, fiche repliée. Avec `booking`, la prise de réservation suit la
+   * période choisie : une case n'est occupée que par un créneau affiché, Date début / Date fin sont
+   * pré-remplies, et l'enregistrement est refusé sans période ou en cas de chevauchement
+   * (`lib/reservationBooking.ts`). Une réservation vaut pour UNE période : une autre période est une
+   * autre réservation, comme à l'import (« une réservation par période », 23/10) — le formulaire ne
+   * propose pas de période par créneau. Sur la fiche d'une ORGANISATION (`bookedResources`), même
+   * filtre, même défaut. Exige `fields.periodStart` et `fields.periodEnd`. Absent = section et prise de
+   * réservation historiques (toute réservation, terminée comprise, occupe sa case).
+   */
+  periods: z.boolean().optional(),
   /**
    * Prise de réservation depuis la fiche (OPT-IN). Absent = comportement
    * historique : grille hebdo en blocs empilés, lecture seule. Présent = grille
@@ -361,6 +393,10 @@ export const ReservationsConfSchema = z.object({
     slotMinutes: z.number().int().min(5).max(240).optional(),
     /** Réserver réservé aux admins de l'entité du site. Défaut code : true. */
     adminOnly: z.boolean().optional(),
+    /** Bouton « modifier l'horaire » sur chaque créneau (fiche équipement, et fiche organisation avec
+     *  `bookedResources`) : seules les heures changent — ni le jour, ni la période. Toujours réservé aux
+     *  admins de l'entité du site, quel que soit `adminOnly`. Défaut code : false. */
+    editHours: z.boolean().optional(),
   })
     // Les deux bornes étaient valides SÉPARÉMENT (0-23 et 1-24) mais jamais l'une par rapport à
     // l'autre : `startHour: 22, endHour: 8` passait la validation et donnait une grille réduite à
@@ -370,7 +406,46 @@ export const ReservationsConfSchema = z.object({
       { message: "booking.startHour doit être strictement inférieur à booking.endHour", path: ["startHour"] },
     )
     .optional(),
-});
+  /**
+   * Mesure d'USAGE des créneaux (OPT-IN) : statut d'ouverture, heures scolaires / clubs, heures libres et
+   * taux d'occupation de chaque équipement, sur sa semaine type (`modules/observatoire/usage.ts`). Lue par la
+   * fiche équipement (résumé, cases « Libre » visibles de tous), par l'observatoire (champs `__usage.*` des
+   * items) et par le filtre de statut du bandeau (`searchHeader.usageFilter`). Absent = rien ne change.
+   */
+  usage: z.object({
+    /** Plage de référence du taux et des heures libres (ex. 8 h → 22 h × 7 j = 98 h/sem). */
+    referenceAmplitude: z.object({
+      startHour: z.number().int().min(0).max(24),
+      endHour: z.number().int().min(0).max(24),
+      days: z.number().int().min(1).max(7),
+    }),
+    /** Valeurs SCOLAIRES de `fields.userType` — ESS974 : « Etablissement scolaire » et « Association sportive
+     *  scolaire », le CDC de la DRAJES mesurant l'ouverture « hors EPS et AS ». Une réponse qui accumule
+     *  plusieurs types n'est scolaire que si TOUS le sont. */
+    schoolUserTypes: z.array(z.string()).min(1),
+    /** Types de FICHE usagère (organisation du finder `userOrga`) scolaires, lus quand la réponse ne porte pas
+     *  de `userType` — ex. « GovernmentOrganization » ; toute autre fiche compte comme club. Une réponse sans
+     *  `userType` ni fiche usagère n'est ni scolaire ni club (« non précisé »). */
+    schoolOrgTypes: z.array(z.string()).optional(),
+    /** Seuils CROISSANTS des tranches lues par les filtres : taux d'occupation en %, heures clubs par
+     *  semaine (ex. `[0, 25, 50, 75]` → 0 %, 1 à 25 %, 26 à 50 %, 51 à 75 %, plus de 75 %). */
+    bands: z.object({
+      rate: z.array(z.number()).min(1),
+      clubHours: z.array(z.number()).min(1),
+    }).optional(),
+  })
+    .refine((u) => u.referenceAmplitude.startHour < u.referenceAmplitude.endHour, {
+      message: "usage.referenceAmplitude.startHour doit être strictement inférieur à endHour",
+      path: ["referenceAmplitude", "startHour"],
+    })
+    .optional(),
+})
+  // Sans les deux champs de dates, une réservation n'a pas de période : le filtre ne pourrait que tout
+  // garder et le contrôle d'enregistrement tout refuser. À `config:validate` de le dire, pas au rendu.
+  .refine((c) => !c.periods || Boolean(c.fields.periodStart && c.fields.periodEnd), {
+    message: "reservations.periods exige fields.periodStart et fields.periodEnd",
+    path: ["periods"],
+  });
 export type ReservationsConf = z.infer<typeof ReservationsConfSchema>;
 
 /**
@@ -430,8 +505,59 @@ export const BookedResourcesConfSchema = z.object({
   link: EntitySheetLinkSchema.optional(),
   /** Titre de la section. Défaut : libellé i18n du module search. */
   label: LocalizedString.optional(),
+  /**
+   * Ne garder que les équipements de CE périmètre (ex. `{ "type": "recoveryCenter" }`, scopé au
+   * costum du site) : une organisation réserve aussi AILLEURS — sur un site scolaire, ses salles
+   * municipales n'ont rien à faire dans sa fiche, et leur bouton « fiche » n'ouvrirait rien.
+   * Même sémantique que `installationDashboard.poiFilters`. `{}` = tous les équipements du costum du site, quel
+   * que soit leur type. Absent = toutes ses réservations.
+   */
+  poiFilters: z.record(z.string(), z.unknown()).optional(),
+  /** Costum des équipements quand ils vivent sous un AUTRE costum que le site (cf.
+   *  `installationDashboard.sourceKey`). Absent → costum du site. Sans effet sans `poiFilters`. */
+  sourceKey: z.array(z.string()).optional(),
+  /** Volume horaire (OPT-IN) : total de l'organisation sur les équipements listés, et celui de
+   *  chaque équipement — même calcul que `reservations.hours`. Absent = section inchangée. */
+  hours: z.boolean().optional(),
+  /** Place de la section dans la fiche : `full` (défaut) en pleine largeur SOUS la localisation et les
+   *  personnes ; `column` dans la colonne de GAUCHE, la large, la localisation à droite — personnes,
+   *  informations et documents passant alors sous la localisation ; sur téléphone, la section vient en premier.
+   *  En colonne, une organisation sans réservation affichée garde la section, avec un message, plutôt qu'une
+   *  colonne vide. */
+  placement: z.enum(["full", "column"]).optional(),
 });
 export type BookedResourcesConf = z.infer<typeof BookedResourcesConfSchema>;
+
+/**
+ * Périmètre CALCULÉ d'une liste d'organisations (`searchProStatic.reservationUsers`) : les
+ * usagères d'au moins une réservation portant sur un équipement du périmètre du site — ex. sur un
+ * site scolaire, les clubs qui ont un créneau dans un établissement. Aucun filtre de la recherche
+ * ne sait relier réservation, équipement et organisation : la liste est calculée côté client ET au
+ * prefetch SSR (même clé), puis envoyée en `_id: {$in}`. Elle suit seule les nouveaux créneaux,
+ * les nouvelles organisations et les équipements nouvellement rattachés au site. Avec
+ * `includeCostumOrganizations`, les organisations rattachées au costum du site s'y ajoutent.
+ */
+export const ReservationUsersConfSchema = z
+  .object({
+    /** Ancrage du formulaire des réservations — le même bloc que `preview.reservations`. */
+    reservations: ReservationsConfSchema,
+    /** Équipements qui comptent (ex. `{ "type": "recoveryCenter" }` ; `{}` = tous ceux du costum), scopés au
+     *  costum du site — même sémantique que `installationDashboard.poiFilters`. */
+    poiFilters: z.record(z.string(), z.unknown()),
+    /** Cf. `installationDashboard.sourceKey`. Absent → costum du site. */
+    sourceKey: z.array(z.string()).optional(),
+    /** Ajoute au périmètre les organisations RATTACHÉES au costum du site (`source.keys` ou
+     *  `reference.costum`, recherche scopée par le SDK) — ex. une association ajoutée depuis l'annuaire,
+     *  présente avant son premier créneau. Absent = usagères seules. */
+    includeCostumOrganizations: z.boolean().optional(),
+  })
+  // Seul le finder `userOrga` relie une réservation à une organisation PAR IDENTIFIANT : sans lui,
+  // le périmètre serait toujours vide. C'est à `config:validate` de l'attraper, pas au rendu.
+  .refine((c) => Boolean(c.reservations.fields.userOrga), {
+    message: "reservationUsers.reservations.fields.userOrga est requis (finder de l'organisation usagère)",
+    path: ["reservations", "fields", "userOrga"],
+  });
+export type ReservationUsersConf = z.infer<typeof ReservationUsersConfSchema>;
 
 export const PreviewConfSchema = z.object({
   type: z.enum(["default", "poi-amenities", "coform-answer", "event", "facets", "news", "testimonial", "resource", "resource-directory", "structure"]).default("default"),
@@ -452,6 +578,14 @@ export const PreviewConfSchema = z.object({
    * Lu par `PreviewFacets`.
    */
   showDescription: z.boolean().optional(),
+  /**
+   * Fiche `poi-amenities` des sites d'ÉQUIPEMENTS SPORTIFS (opt-in) : « Type d'équipement » (`equip_type_name`),
+   * « Catégorie » (`categorie`) et « Type de particularité » (`inst_part_type`) en valeurs cliquables, sports
+   * cliquables (`aps_name`), SIRET et UAI sous la fiche nationale. Absent : la fiche historique — « Catégorie »
+   * sur `equip_type_name`, sport en texte, « Partenariat » (`inst_part_bool` / `inst_part_type`), celle de
+   * sport-santé-bien-être. Lu par `PreviewPoiAmenities` (testé `=== true`, la config n'étant pas parsée).
+   */
+  equipmentDetails: z.boolean().optional(),
   /** Section « réservations » du preview `poi-amenities` (absente = masquée). */
   reservations: ReservationsConfSchema.optional(),
   /** Modal tableau de bord installation (requiert `reservations`). */
@@ -580,6 +714,20 @@ export const ResourceConfSchema = z.object({
 export type ResourceConf = z.infer<typeof ResourceConfSchema>;
 
 /**
+ * Suffixes d'input du détail d'une ressource (`resourceTypes[].detailSuffixes`), tous optionnels. Clés
+ * tirées de `RESOURCE_TAG_KEYS`/`RESOURCE_NOTE_KEYS` : la liste des blocs n'est écrite qu'une fois.
+ */
+const DetailSuffixesSchema = z
+  .object(
+    Object.fromEntries([...RESOURCE_TAG_KEYS, ...RESOURCE_NOTE_KEYS].map((cle) => [cle, z.string()])) as Record<
+      ResourceDetailKey,
+      z.ZodString
+    >,
+  )
+  .partial()
+  .optional();
+
+/**
  * Contrat « resource-directory » (cf. section `coform-resource-directory`) — lu
  * par Card/PreviewResourceDirectory dans `list.resourceDirectory`. La section le
  * remplit depuis ses propres props ; il n'est pas destiné à être écrit à la main.
@@ -594,10 +742,7 @@ export const ResourceDirectoryConfSchema = z.object({
     linkSuffix: z.string().optional(),
     descriptionSuffix: z.string().optional(),
     servicesSuffix: z.string().optional(),
-    detailSuffixes: z.object({
-      equipments: z.string(), catering: z.string(), services: z.string(), roomType: z.string(),
-      moreInfo: z.string(), about: z.string(), tip: z.string(),
-    }).partial().optional(),
+    detailSuffixes: DetailSuffixesSchema,
   })),
   finderSuffix: z.string(),
   fieldSuffixes: z.object({
@@ -659,6 +804,10 @@ export const CardConfSchema = z.object({
     // parc inchangés). `false` sur un annuaire de LIEUX : on ne « suit » pas un cabinet, et
     // « Contacter » n'ouvre aujourd'hui qu'un toast « à venir ».
     showActions:     z.boolean().optional(),
+    // Chips de tags de la carte `profile`, « Aucun tag » compris. Absent = affichées (usages du parc
+    // inchangés). `false` sur un annuaire dont les tags n'informent pas : une fiche sans tag y
+    // afficherait « Aucun tag » sur chaque carte.
+    showTags:        z.boolean().optional(),
     // Affiche la barre de progression de financement (cagnotte) sur la carte +
     // déclenche la query useFundingEnvelope. Découple la feature funding du style
     // de carte. Défaut : actif uniquement pour le variant "rezo-la-mer" (rétrocompat).
@@ -735,6 +884,19 @@ export const CardConfSchema = z.object({
      *  renoncer au détail. Le clic sur la ligne ouvre la fiche comme d'habitude ;
      *  seul le chevron déplie. Honoré aujourd'hui par `poi-amenities`. */
     collapsible: z.boolean().optional(),
+    /** Commune de RATTACHEMENT sous l'adresse (`poi-amenities`) : libellé de l'option du filtre déroulant
+     *  désigné qui interroge le code postal de la fiche (ex. `poi-postalCode` d'ESS974, codes regroupés en
+     *  communes) — l'adresse ne donne que le lieu-dit. Absent ou code inconnu = pas de ligne. */
+    communeFrom: z.object({ filter: z.string() }).optional(),
+    /** Bande de gauche (`poi-amenities`) dans une autre couleur quand l'équipement a des créneaux en cours ou à
+     *  venir, avec son taux d'occupation (`usage`) — d'après les réservations de la fiche
+     *  (`list.preview.reservations`), lues une fois pour la page. Légende au-dessus de la liste. `color` : jeton de
+     *  thème, défaut `accent`. Absent = bande inchangée, aucune réservation lue. */
+    slotsBand: z.object({ color: ColorTokenSchema.optional() }).optional(),
+    /** « Heures / semaine » et « Heures cumulées » de l'organisation (`profile`), en petit : même calcul que sa fiche
+     *  (`list.preview.bookedResources` — périmètre, créneaux en cours ou à venir), d'après les réservations de la
+     *  fiche (`list.preview.reservations`), lues une fois pour la page. Absent = carte inchangée. */
+    bookedHours: z.boolean().optional(),
     // Valeurs DESIGN/FONCTIONNALITÉ (jamais de nom de site). `Preview`/détail =
     // axe séparé (`preview.type`/`detailsMode`).
     type: z.enum(["overlay", "default", "image-cover", "event", "funding", "profile", "event-featured", "resource-booking", "poi-amenities", "image-panel", "contact-card", "card-answer", "news", "testimonial", "resource", "resource-directory"]).default("default"),
@@ -970,7 +1132,9 @@ export const MapConfSchema = z.object({
    *  Pilote aussi les colonnes de la liste. */
   splitRatio: z.enum(["30-70", "40-60", "50-50", "60-40"]).optional(),
   popup: z.object({
-    type: z.enum(["default"]).default("default"),
+    /** `resource-place` : popup d'un LIEU listant ses services (annuaire des ressources), chacun
+     *  ouvrant sa fiche — l'item porte `resources` (cf. `MapPopupResourcePlace`). */
+    type: z.enum(["default", "resource-place"]).default("default"),
   }).partial().optional(),
   /** Action du bouton de la popup : détail du module search (défaut
    *  `preview` — `SwitchDetailsMode` avec `list.card`/`list.preview`) ou
@@ -1222,6 +1386,11 @@ const CsvButtonConfigSchema = z.object({
   separator: z.string().default(";"),
   filename: z.string().optional(),
   columns: z.array(CsvColumnSchema).optional(),
+  /** Bouton réservé aux admins du site (même règle que `addButton`). Opt-in, défaut `false`. */
+  adminOnly: z.boolean().optional(),
+  /** Champs chargés EN PLUS des `baseParams.defaultFields`, au seul moment de l'export (ex. contacts :
+   *  pas envoyés à chaque visiteur de la liste). Sans effet si la liste n'a pas de `defaultFields`. */
+  fields: z.array(z.string()).optional(),
 }).optional();
 
 export type CsvButtonConfig = z.infer<typeof CsvButtonConfigSchema>;
@@ -1308,6 +1477,23 @@ export const SearchProStaticSectionSchema = z.object({
     filters: z.record(z.string(), TagsFilterSchema).optional(),
 
     baseParams: SearchBaseParamsSchema.optional(),
+    /**
+     * Restreint la liste aux organisations usagères des réservations du site (cf.
+     * {@link ReservationUsersConfSchema}). Absent = périmètre de `baseParams` seul.
+     */
+    reservationUsers: ReservationUsersConfSchema.optional(),
+    /**
+     * Tri de la liste par TAUX D'OCCUPATION (opt-in) : un sélecteur « Trier » au-dessus des résultats — nom (tri
+     * du serveur, défaut), taux décroissant ou croissant. Le taux se calcule sur les réservations de la fiche
+     * (`list.preview.reservations`, avec `usage`) : les équipements qui ont un planning viennent d'abord, classés,
+     * puis les autres par nom. Trié, la liste lit tout le périmètre (celui de la carte) et s'affiche par tranches.
+     */
+    usageSort: z.object({
+      /** Param d'URL du tri (défaut `tri`) : `?tri=desc` ou `?tri=asc`. */
+      id: z.string().optional(),
+      /** Libellé du sélecteur. Défaut : libellé i18n du module search. */
+      label: LocalizedString.optional(),
+    }).optional(),
 
     list: ListConfSchema.optional(),
     map:  MapConfSchema.optional(),
@@ -1325,11 +1511,22 @@ export const SearchProStaticSectionSchema = z.object({
      */
     observatory: ObservatoryPanelConfSchema.optional(),
     bg: z.enum(["default", "card", "muted", "primary", "secondary", "accent", "transparent", "page-accent"]).optional(),
+    /**
+     * Section EMBARQUÉE : carte ET liste prennent la hauteur `flex-1` du PARENT au lieu de leur
+     * hauteur naturelle (carte : écran visible sous la barre de nav via `MAP_VIEW_HEIGHT` ; liste :
+     * croissance libre avec le contenu). À réserver à un parent qui impose déjà une hauteur
+     * contrainte — ex. un `gridLayout` en `align:"stretch"`, pour aligner la section sur une
+     * voisine (une seconde rangée agenda/acteurs côte à côte, parent62). Sans un tel parent,
+     * `flex-1` sans base se résout à 0 et la section s'effondre. Défaut `false` (comportement
+     * historique) — AUCUN site existant n'est affecté sans l'activer explicitement.
+     */
+    fillParent: z.boolean().optional(),
   }),
 });
 
 export type SearchProStaticSection = z.infer<typeof SearchProStaticSectionSchema>;
 export type SearchProStaticSectionProps = z.infer<typeof SearchProStaticSectionSchema>["props"]
+export type UsageSortConf = NonNullable<SearchProStaticSectionProps["usageSort"]>;
 
 /**
  * Un type de ressource de l'annuaire `coform-resource-directory` : une option de
@@ -1361,10 +1558,7 @@ const ResourceTypeConfSchema = z.object({
    * `tip` (« Le petit truc en plus »). Fourni, l'aperçu montre CES blocs, sous les libellés de la fiche,
    * à la place de `fieldSuffixes.equipments`/`descriptionSuffix`/`servicesSuffix`. Absent : rendu historique.
    */
-  detailSuffixes: z.object({
-    equipments: z.string(), catering: z.string(), services: z.string(), roomType: z.string(),
-    moreInfo: z.string(), about: z.string(), tip: z.string(),
-  }).partial().optional(),
+  detailSuffixes: DetailSuffixesSchema,
 });
 
 /**
@@ -1412,8 +1606,9 @@ export const CoformResourceDirectorySectionSchema = z.object({
     /**
      * Garde géographique : ne conserve que les ressources dont le tiers-lieu
      * porteur est dans cette zone (`address.level1`). Reproduit
-     * `filters[address.level1]` du legacy — appliqué CÔTÉ CLIENT après
-     * résolution des lieux porteurs (l'`answer` ne porte pas d'adresse fiable).
+     * `filters[address.level1]` du legacy — envoyé au backend (`defaultFilters`),
+     * qui retire la clé puis filtre sur l'adresse des lieux porteurs résolus
+     * (l'`answer` ne porte pas d'adresse fiable).
      */
     scope: z.object({ addressLevel1: z.string() }).optional(),
     /** Colonnes de la grille de résultats. */
@@ -1429,8 +1624,57 @@ export const CoformResourceDirectorySectionSchema = z.object({
     showFilters: z.boolean().optional(),
     /** Titre de la colonne de filtres (défaut i18n « Filtres »). */
     filtersTitle: LocalizedString.optional(),
-    /* Les facettes prix sont figées (3 groupes heure / demi-journée / journée,
-       calqués sur Communecter — cf. `PRICE_FILTER_GROUPS`), pas de prop. */
+    /**
+     * Facettes prix (3 groupes heure / demi-journée / journée, calqués sur Communecter — cf.
+     * `PRICE_FILTER_GROUPS`), filtrées par le backend. Défaut : true.
+     */
+    priceFilters: z.boolean().optional(),
+    /**
+     * Facette « Capacité d'accueil » (tranches 1-10 / 10-30 / 30-50 / 50+, cf. `CAPACITY_FILTER_RANGES`),
+     * sur la capacité de la pastille : personnes (salle), postes (coworking), chambres (hébergement).
+     * Filtre CÔTÉ NAVIGATEUR. Défaut : false.
+     */
+    capacityFilter: z.boolean().optional(),
+    /**
+     * Facette géographique : zones d'un niveau (`scopeList`, ex. `level: ["3"]` = régions), comparées à
+     * l'adresse du LIEU PORTEUR (la réponse n'en a pas). Filtre CÔTÉ NAVIGATEUR. Absente : pas de facette.
+     */
+    regionFilter: z.object({
+      label: LocalizedString,
+      countryCode: z.array(z.string()),
+      level: z.array(z.string()),
+    }).optional(),
+    /**
+     * Facette « réseaux thématiques » du lieu porteur — même réglage que `filtersByPath` de la section
+     * `filters` (réponses CoForm qui rattachent un lieu à des thématiques). Les lieux membres des réseaux
+     * cochés partent au backend en `filters.parentId`. Absente : pas de facette.
+     */
+    thematicFilter: z.object({
+      label: LocalizedString,
+      thematicPath: z.string(),
+      finderPath: z.string(),
+    }).optional(),
+    /**
+     * Facette « typologies » du lieu porteur — mêmes options que le groupe `typologies` de `/lieux` :
+     * `name` = tag de l'organisation (« Ateliers artisanaux partagés »…). Groupe `typologies`, donc
+     * même paramètre d'URL (`?typologies=`). Filtre CÔTÉ NAVIGATEUR sur les tags du lieu porteur
+     * (un service passe si son lieu porte l'une des typologies cochées). Absente : pas de facette.
+     */
+    typologyFilter: z.object({
+      label: LocalizedString,
+      options: z.array(z.object({ id: z.string(), label: LocalizedString, name: z.string() })),
+    }).optional(),
+    /**
+     * Champ de recherche texte dans la colonne de filtres (relu/écrit en `?search=`) : nom du service,
+     * nom du lieu porteur, ville, code postal — filtre CÔTÉ NAVIGATEUR (le backend ne sait pas
+     * chercher par lieu). Défaut : false.
+     */
+    searchFilter: z.boolean().optional(),
+    /**
+     * Bascule Liste / Carte au-dessus des résultats : un repère par lieu porteur, sa popup liste ses
+     * services ; « En savoir plus » filtre la liste sur ce lieu. Défaut : false.
+     */
+    showMap: z.boolean().optional(),
     bg: z.enum(["default", "card", "muted", "primary", "secondary", "accent", "transparent"]).optional(),
   }),
 });
@@ -1566,6 +1810,10 @@ const TitleWithFiltersDropdownOptionSchema = z.object({
   id: z.string(),
   label: LocalizedString,
   value: z.string().optional(),
+  /** Valeurs interrogées ENSEMBLE par l'option (en OU), qui priment sur `value` — ex. une commune et
+   *  tous ses codes postaux. Un jeton égal à l'une d'elles désigne l'option (facette cliquable, ancien
+   *  lien `?filtre=97460`). Déclaré en config ; distinct des `variants` d'une source dynamique. */
+  values: z.array(z.string()).optional(),
   field: z.string().optional(),
   icon: z.string().optional(),
 });
@@ -1575,6 +1823,10 @@ const TitleWithFiltersDropdownSchema = z.object({
   label: LocalizedString,
   field: z.string().optional(),
   multiple: z.boolean().optional(),
+  /** Comparaison des valeurs cochées. `exact` (défaut CÔTÉ CODE) : égalité stricte (`$in`).
+   *  `token` : la valeur est un élément ENTIER d'une liste « a, b » stockée en chaîne — pour les champs
+   *  multi-valeurs, où `exact` ignore toute fiche qui porte plusieurs valeurs (cf. `lib/tokenMatch.ts`). */
+  match: z.enum(["exact", "token"]).optional(),
   allLabel: LocalizedString.optional(),
   options: z.array(TitleWithFiltersDropdownOptionSchema).default([]),
   optionsFrom: OptionsFromSchema.optional(),
@@ -1588,6 +1840,105 @@ const TitleWithFiltersDropdownSchema = z.object({
    *  de la page n'a pas de sens, contrairement à `public`/`territoire` qui restent des affinages. */
   hidden: z.boolean().optional(),
 });
+
+/**
+ * Filtre « créneau » du bandeau (disponibilité) : un JOUR et une PLAGE HORAIRE ; la liste ne garde que
+ * les ressources sans réservation sur ce créneau — règles et contrats dans `lib/slotFilter.ts`.
+ * Producteur du `PageFiltersContext` comme les dropdowns : il se combine en ET avec eux et partage
+ * leur URL, leurs pastilles, leur compteur et leur réinitialisation.
+ */
+export const SlotFilterSchema = z.object({
+  /** Param d'URL (`?<id>=`) et préfixe de l'entrée `searchByFields` — distinct des `id` de
+   *  `dropdownFilters`, dont le nettoyage par préfixe effacerait le créneau. */
+  id: z.string(),
+  /** Libellé du bouton du filtre dans le bandeau (« Créneau disponible ») ; un créneau choisi, le bouton
+   *  affiche son résumé à la place. */
+  label: LocalizedString,
+  /** Formulaire des réservations dont on déduit l'occupation — même bloc que
+   *  `list.preview.reservations` de la liste. */
+  reservations: ReservationsConfSchema,
+  /** Journée de référence qui complète un créneau à une seule borne : début seul → jusqu'à `endHour`,
+   *  fin seule → depuis `startHour`. Défaut code : 8 → 22. Comme `booking`, une grille de référence :
+   *  aucun horaire d'ouverture n'existe en base. */
+  amplitude: z.object({
+    startHour: z.number().int().min(0).max(23).optional(),
+    endHour: z.number().int().min(1).max(24).optional(),
+  })
+    .refine(
+      (a) => a.startHour === undefined || a.endHour === undefined || a.startHour < a.endHour,
+      { message: "slotFilter.amplitude.startHour doit être strictement inférieur à endHour", path: ["startHour"] },
+    )
+    .optional(),
+});
+export type SlotFilterConf = z.infer<typeof SlotFilterSchema>;
+
+/**
+ * Filtre « Statut d'ouverture » du bandeau (OPT-IN) : un statut choisi — ouvert, non ouvert, sans planning,
+ * calculé par la mesure d'usage (`reservations.usage`, `modules/observatoire/usage.ts`) — restreint la liste.
+ * Règles et traduction en requête : `lib/usageFilter.ts`. Même rangée, même URL, mêmes pastilles et même
+ * réinitialisation que le filtre créneau.
+ */
+export const UsageFilterSchema = z.object({
+  /** Param d'URL (`?<id>=open`) et préfixe de l'entrée `searchByFields` — distinct des `id` de `dropdownFilters`. */
+  id: z.string(),
+  /** Libellé du sélecteur dans le bandeau (« Statut d'ouverture »). */
+  label: LocalizedString,
+  /** Formulaire des réservations ET mesure d'usage — même bloc que `list.preview.reservations` de la liste. */
+  reservations: ReservationsConfSchema,
+})
+  // Sans mesure d'usage, aucun statut à calculer : à `config:validate` de le dire, pas au rendu.
+  .refine((c) => Boolean(c.reservations.usage), {
+    message: "usageFilter.reservations.usage est requis (mesure d'usage qui calcule le statut)",
+    path: ["reservations", "usage"],
+  });
+export type UsageFilterConf = z.infer<typeof UsageFilterSchema>;
+
+/**
+ * Filtres d'un annuaire d'usagers tirés des RÉSERVATIONS (OPT-IN) : activité, équipement, jour de pratique,
+ * avec ou sans créneau. Une organisation ne porte en base ni activité ni jour : ils vivent dans ses
+ * réservations, que le bandeau lit (même requête, en cache, que les heures des cartes) pour publier des
+ * identifiants d'organisations. Règles et traduction : `lib/reservationFilters.ts`. Même rangée, même URL,
+ * mêmes pastilles et même réinitialisation que les autres filtres du bandeau.
+ */
+export const ReservationFiltersSchema = z.object({
+  /** Formulaire des réservations — même bloc que `list.preview.reservations` de la liste (même cache). */
+  reservations: ReservationsConfSchema,
+  /** Équipements qui comptent — même sens que `bookedResources.poiFilters` de la fiche : `{}` = tous ceux du costum
+   *  du site ; absent = toutes les réservations. */
+  poiFilters: z.record(z.string(), z.unknown()).optional(),
+  filters: z.array(z.object({
+    /** Param d'URL (`?<id>=v1,v2`) et préfixe de l'entrée `searchByFields` — distinct des `id` de
+     *  `dropdownFilters`, dont le nettoyage par préfixe l'effacerait. */
+    id: z.string(),
+    label: LocalizedString,
+    /** `activity` activité des créneaux · `resource` équipement réservé · `day` jour des créneaux ·
+     *  `planned` avec ou sans créneau en cours ou à venir. */
+    by: z.enum(["activity", "resource", "day", "planned"]),
+  }))
+    .min(1)
+    // Deux filtres au même `id` partageraient param d'URL et entrée publiée : le second effacerait le premier.
+    .refine((filters) => new Set(filters.map((f) => f.id)).size === filters.length, {
+      message: "reservationFilters.filters : chaque id doit être unique",
+    }),
+});
+export type ReservationFiltersConf = z.infer<typeof ReservationFiltersSchema>;
+
+/**
+ * Filtre « À partir du » du bandeau (OPT-IN, CDC parents62) : une seule date, même rangée que les
+ * dropdowns. Écrit dans `searchByFields[id]` sous la forme `{ field, type:"dateRange", value:{start} }`
+ * (cf. `lib/filterToggles.ts#setDateRange`) — traduit par `searchByFieldsToQuery` en `filters[field].$gt`
+ * (SEUL opérateur date converti par le backend, `SearchNew::getQueries`/`searchFilters`), donc filtre la
+ * liste à l'écran ET l'export PDF agenda de la même façon que `territoire`/`public`/`theme`.
+ */
+export const DateFilterSchema = z.object({
+  /** Param d'URL (`?<id>=`) et clé `searchByFields` — distinct des `id` de `dropdownFilters`. */
+  id: z.string(),
+  /** Champ Mongo filtré. Défaut `startDate`. */
+  field: z.string().optional(),
+  /** Libellé du champ dans le bandeau (« À partir du »). */
+  label: LocalizedString,
+});
+export type DateFilterConf = z.infer<typeof DateFilterSchema>;
 
 // Props partagées entre le type canonique `searchHeader` et son alias.
 const SearchHeaderProps = z.object({
@@ -1621,6 +1972,14 @@ const SearchHeaderProps = z.object({
     })
   ).optional(),
   dropdownFilters: z.array(TitleWithFiltersDropdownSchema).optional(),
+  /** Filtre « créneau » (disponibilité), à droite des dropdowns — cf. {@link SlotFilterSchema}. */
+  slotFilter: SlotFilterSchema.optional(),
+  /** Filtre « statut d'ouverture », à côté du filtre créneau — cf. {@link UsageFilterSchema}. */
+  usageFilter: UsageFilterSchema.optional(),
+  /** Filtres d'un annuaire tirés des réservations, après le statut — cf. {@link ReservationFiltersSchema}. */
+  reservationFilters: ReservationFiltersSchema.optional(),
+  /** Filtre « À partir du », même rangée que les dropdowns — cf. {@link DateFilterSchema}. */
+  dateFilter: DateFilterSchema.optional(),
   buttons: z.array(ActionButtonSchema).optional(),
   showSearch: z.boolean().optional(),
   searchPlaceholder: LocalizedString.optional(),
@@ -1861,11 +2220,15 @@ export interface SearchMapProps<T extends SearchListEntity = SearchEntity> {
 
 export interface MapPopupProps<T extends SearchListEntity = SearchEntity> {
   item: T;
-  t: (key: string) => string;
+  /** Le `useT("modules/search")` de SearchMap : interpolation et pluriel (`{ count }`) compris. */
+  t: (key: string, fallback?: string, params?: Record<string, unknown>) => string;
   /** Libellé/intention du bouton d'action (cf. MapConf.itemAction). */
   actionKind?: "profil" | "preview";
   /** Handler du bouton d'action — fourni par SearchMap (popup react-map-gl). */
   onAction?: () => void;
+  /** Ouvre le détail d'UNE entité donnée (même cascade que `onAction`) — pour une popup qui liste
+   *  plusieurs entités (`resource-place`). Fourni par SearchMap. */
+  onOpenItem?: (entry: SearchEntity) => void;
   /** Chips de tags : la MÊME conf que la carte de liste (`list.card.tagColors`) — un tag masqué en liste l'est aussi ici. */
   tagColors?: TagColorsConf;
 }

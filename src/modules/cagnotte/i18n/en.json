@@ -6,15 +6,18 @@
     "action": {
       "nameRequired": "Action name is required",
       "idRequired": "Missing action identifier",
-      "tagsMax": "Up to 10 tags allowed",
-      "dateRange": "End date must be after start date"
+      "tagsMax": "Up to 30 tags allowed",
+      "dateRange": "End date must be after start date",
+      "maxInvalid": "The maximum must be a whole number of at least 1",
+      "timeSpentInvalid": "Time spent must be a whole number of minutes"
     },
     "amount": {
       "nonNegative": "Amount must be zero or positive",
-      "invalid": "Invalid amount"
+      "invalid": "Invalid amount",
+      "integer": "Amount must be a whole number"
     },
     "date": {
-      "frenchFormat": "Expected format: DD/MM/YYYY"
+      "invalid": "Invalid date."
     },
     "id": {
       "format": "Invalid identifier"
@@ -74,7 +77,11 @@
       "noIndexForDelete": "No valid index found to delete this milestone.",
       "actionIdMissing": "Some milestone actions have no valid ID.",
       "deleteActionUnavailable": "Action delete unavailable: missing apiClient.",
-      "projectMissing": "Cocolight Project entity unavailable — cannot create."
+      "projectMissing": "Cocolight Project entity unavailable — cannot create.",
+      "apiClientUnavailable": "API client unavailable.",
+      "answerIdMissing": "Linked answer not found: cannot change this milestone.",
+      "projectIdMissing": "Project not found: cannot change this milestone.",
+      "projectOnlyUnsupported": "Not available for a milestone without a funding plan."
     }
   },
   "PaymentConfigPage": {
@@ -283,31 +290,13 @@
     },
     "actionsButtons": {
       "candidate": "Apply",
+      "leave": "Withdraw",
       "complete": "Complete",
       "edit": "Edit",
       "delete": "Delete"
     },
     "createActionDialog": {
-      "title": "Add an action",
-      "milestoneLabel": "Milestone:",
-      "noMilestoneSelected": "Not selected",
-      "nameLabel": "Action name",
-      "contributorsLabel": "Contributors",
-      "contributorsPlaceholder": "Search and click to add...",
-      "tagsLabel": "Tags",
-      "tagsPlaceholder": "Add tags",
-      "tagsMaxReached": "Maximum {{max}} tags allowed",
-      "startDateLabel": "Start date",
-      "startDatePlaceholder": "Select a start date",
-      "endDateLabel": "End date",
-      "endDatePlaceholder": "Select an end date",
-      "invalidDateFormat": "Invalid format (expected: dd/MM/yyyy).",
-      "invalidDateRange": "End date must be greater than or equal to start date.",
-      "creditsLabel": "Credits",
-      "statusLabel": "Initial status",
-      "statusPlaceholder": "Choose a status",
-      "statusOptionTodo": "In progress",
-      "statusOptionDone": "Completed",
+      "title": "New action",
       "savingState": "Saving...",
       "cancel": "Cancel",
       "submit": "Create action",
@@ -315,29 +304,10 @@
     },
     "editActionDialog": {
       "title": "Edit action",
-      "milestoneLabel": "Milestone:",
-      "noMilestoneSelected": "Not selected",
-      "nameLabel": "Action name",
-      "namePlaceholder": "Ex: Organize an awareness workshop",
-      "contributorsLabel": "Contributors (citizens)",
-      "contributorsPlaceholder": "Search and click to add...",
-      "tagsLabel": "Tags",
-      "tagsPlaceholder": "Add tags for the action...",
-      "tagsMaxReached": "Maximum {{max}} tags allowed",
-      "startDateLabel": "Start date",
-      "startDatePlaceholder": "Select a start date",
-      "endDateLabel": "End date",
-      "endDatePlaceholder": "Select an end date",
-      "invalidDateFormat": "Invalid format (expected: dd/MM/yyyy).",
-      "invalidDateRange": "End date must be greater than or equal to start date.",
-      "creditsLabel": "Credits",
-      "statusLabel": "Status",
-      "statusPlaceholder": "Choose a status",
-      "statusOptionTodo": "In progress",
-      "statusOptionDone": "Completed",
+      "progressTitle": "Task progress",
       "updatingState": "Updating...",
       "cancel": "Cancel",
-      "submit": "Update",
+      "submit": "Save",
       "submitting": "Updating..."
     },
     "editMilestoneDialog": {
@@ -371,7 +341,6 @@
       "actionFormInvalid": "The form could not be submitted. Please check the fields, or reload the page if the problem persists.",
       "actionNameRequired": "Action name is required.",
       "invalidCredits": "Credits amount must be greater than or equal to 0.",
-      "invalidDates": "Dates must be in dd/MM/yyyy format and end date must be greater than or equal to start date.",
       "projectNotFoundForEdit": "Project not found for action update.",
       "noActionSelected": "No action selected.",
       "actionEditNameRequired": "Action name is required.",
@@ -400,7 +369,8 @@
         "editAction": "You must be logged in to edit an action.",
         "deleteAction": "You must be logged in to delete an action.",
         "completeAction": "You must be logged in to complete an action.",
-        "candidate": "You must be logged in to apply."
+        "candidate": "You must be logged in to apply.",
+        "leave": "You must be logged in to withdraw from an action."
       },
       "createMilestone": {
         "title": "Creation impossible",
@@ -469,6 +439,19 @@
       },
       "candidateFailed": {
         "title": "Cannot apply"
+      },
+      "leaveSuccess": {
+        "title": "Application withdrawn",
+        "description": "You are no longer a contributor to this action."
+      },
+      "leaveFailed": {
+        "title": "Cannot withdraw the application"
+      },
+      "contributorRemoved": {
+        "title": "Contributor removed"
+      },
+      "contributorRemoveFailed": {
+        "title": "Cannot remove the contributor"
       },
       "actionCompleted": {
         "title": "Action completed",
@@ -864,5 +847,203 @@
     "subtitleMultiple": "Your {{count}} pledges ({{amount}} €) have been successfully recorded.",
     "hint": "You can pay this amount at any time using the pledges button.",
     "closeButton": "Close"
+  },
+  "PledgeRetract": {
+    "action": "Withdraw",
+    "inProgress": "Payment in progress",
+    "inProgressHint": "A payment is in progress or awaiting reconciliation on this pledge: it cannot be withdrawn for now.",
+    "retracted": "Pledge withdrawn",
+    "notAllowed": "Not allowed",
+    "notAllowedHint": "You cannot pay this pledge on behalf of this funder.",
+    "aria": "Withdraw the pledge of {{financer}}",
+    "confirm": {
+      "title": "Withdraw this pledge?",
+      "description": "The pledge of {{financer}} ({{amount}}) on “{{depense}}” will be withdrawn: this need will no longer be covered by it.",
+      "confirm": "Yes, withdraw",
+      "cancel": "Cancel",
+      "locked": "A payment is in progress for this pledge, until {{until}} at the latest: it cannot be withdrawn for now."
+    },
+    "toasts": {
+      "success": "Pledge withdrawn",
+      "errorTitle": "Pledge not withdrawn"
+    },
+    "errors": {
+      "hasPayment": "A payment is recorded or in progress on this pledge: it cannot be withdrawn.",
+      "notFound": "This pledge cannot be found: it may already have been withdrawn.",
+      "notAllowed": "You cannot withdraw this pledge.",
+      "login": "Log in to withdraw a pledge.",
+      "generic": "The withdrawal failed, please try again."
+    }
+  },
+  "ActionFields": {
+    "milestone": {
+      "label": "Milestone",
+      "none": "None",
+      "missing": "Milestone not found"
+    },
+    "dates": {
+      "start": "Start date",
+      "end": "Due date",
+      "placeholder": "dd/mm/yyyy hh:mm"
+    },
+    "status": {
+      "label": "Status",
+      "todo": "To do",
+      "totest": "To test",
+      "tracking": "In progress",
+      "next": "Next",
+      "discuter": "To discuss",
+      "done": "Done",
+      "notCompleted": "The action was created, but could not be completed: complete it by editing the action."
+    },
+    "importance": {
+      "label": "Priority",
+      "none": "None",
+      "low": "Low",
+      "medium": "Medium",
+      "urgent": "Urgent"
+    },
+    "max": {
+      "label": "Max. contributors",
+      "inline": "max",
+      "hint": "Without a maximum, applications stay open to every member."
+    },
+    "timeSpent": {
+      "label": "Time spent (minutes)",
+      "fromSubtasks": "Sum of the checked subtasks.",
+      "sharing": "Everyone spent this time",
+      "sharingHint": "Meeting, workshop: time is not split between participants. Credits are still shared."
+    },
+    "header": {
+      "noMilestone": "No milestone",
+      "createdBy": "Created by {{name}}",
+      "createdOn": "on {{date}}"
+    },
+    "name": {
+      "label": "Title",
+      "placeholder": "E.g. Run an awareness workshop"
+    },
+    "sections": {
+      "tracking": "Tracking",
+      "schedule": "When and for how much",
+      "reward": "Reward",
+      "progress": "Progress",
+      "contributors": "Contributors",
+      "captures": "Screenshots",
+      "comments": "Comments"
+    },
+    "captures": {
+      "loading": "Loading screenshots…",
+      "empty": "No screenshots.",
+      "drop": "Paste a screenshot (Ctrl+V), drop an image or choose a file",
+      "open": "Open screenshot “{{name}}”",
+      "remove": "Remove this screenshot",
+      "uploading": "Uploading screenshot…",
+      "unsupported": "Only PNG, JPEG, WebP or GIF images are accepted.",
+      "unreadable": "Unreadable image: {{name}}",
+      "skipped_one": "{{count}} file skipped: only PNG, JPEG, WebP or GIF images are accepted.",
+      "skipped_other": "{{count}} files skipped: only PNG, JPEG, WebP or GIF images are accepted.",
+      "removeConfirm": {
+        "title": "Remove this screenshot?",
+        "description": "The image is deleted from the action.",
+        "confirm": "Remove",
+        "cancel": "Cancel"
+      },
+      "toasts": {
+        "added_one": "Screenshot added",
+        "added_other": "{{count}} screenshots added",
+        "addFailed": "Screenshot not added",
+        "removed": "Screenshot removed",
+        "removeFailed": "Screenshot not removed"
+      }
+    },
+    "comments": {
+      "loading": "Loading comments…",
+      "drafts": {
+        "list": "Comments to publish",
+        "hint": "Published when the action is created, in this order.",
+        "add": "Add",
+        "remove": "Remove this comment",
+        "pending": "A comment is still being written: add it or clear it."
+      },
+      "toasts": {
+        "notPosted_one": "The action was created, but {{count}} comment was not published: reopen the action to resume it in the thread.",
+        "notPosted_other": "The action was created, but {{count}} comments were not published: reopen the action to resume them in the thread."
+      }
+    },
+    "closingGuard": {
+      "endDate": "Set the end date before finishing this task: it dates the completion.",
+      "timeSpent": "Enter the time spent before finishing this task."
+    },
+    "afterCreate": {
+      "captures": "Screenshots can be added once the action is created."
+    },
+    "progress": {
+      "summary": "{{done}}/{{total}} subtasks · {{minutes}} min"
+    },
+    "credits": {
+      "label": "Reward",
+      "unit": "credits"
+    },
+    "tags": {
+      "label": "Tags",
+      "placeholder": "Add tags",
+      "maxReached": "Maximum {{max}} tags allowed",
+      "offWarning": "Hides the action from reports, queues and the time grid."
+    },
+    "contributors": {
+      "label": "Assign contributors",
+      "placeholder": "Search for a project member…"
+    },
+    "subtasks": {
+      "minutes": "{{count}} min",
+      "empty": "No subtasks.",
+      "progressLabel": "Completed subtasks",
+      "addPlaceholder": "+ New subtask",
+      "minutesPlaceholder": "min",
+      "minutesInput": "Minutes spent",
+      "labelInput": "Subtask label",
+      "add": "Add",
+      "check": "Check \"{{name}}\"",
+      "edit": "Edit \"{{name}}\"",
+      "remove": "Delete \"{{name}}\"",
+      "save": "Save the subtask",
+      "cancel": "Cancel the change",
+      "unsupported": "These subtasks are stored in a legacy format: they cannot be edited here.",
+      "doneLocked": "Subtasks cannot be added to a finished action.",
+      "join": "Join",
+      "joinHint": "Join the action to check and add its subtasks.",
+      "toasts": {
+        "saved": "Subtask saved",
+        "failed": "Subtask not saved",
+        "notSaved_one": "The action was created, but {{count}} subtask was not saved: add it by editing the action.",
+        "notSaved_other": "The action was created, but {{count}} subtasks were not saved: add them by editing the action."
+      }
+    },
+    "candidatures": {
+      "count": "Applications ({{count}})",
+      "countMax": "Applications {{count}}/{{max}}",
+      "open": "Open",
+      "full": "Full",
+      "closed": "Closed",
+      "apply": "Apply",
+      "applyCredits": "Apply · {{credits}} credits",
+      "leave": "Withdraw",
+      "listLabel": "Action contributors",
+      "empty": "Nobody has applied yet.",
+      "unknown": "Contributor",
+      "remove": "Remove {{name}} from the action"
+    },
+    "readOnly": "You can view this action but not edit it.",
+    "fullView": "Full details"
+  },
+  "ActionEditor": {
+    "loading": "Loading…",
+    "projectMissing": "Project not found.",
+    "actionMissing": "Action not found: it may have been deleted.",
+    "close": "Close",
+    "milestoneTitle": "Milestone",
+    "milestoneMissing": "Milestone not found in this project.",
+    "milestoneForbidden": "Only project administrators manage its milestones."
   }
 }

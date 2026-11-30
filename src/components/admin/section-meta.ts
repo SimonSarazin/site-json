@@ -20,6 +20,7 @@ export const SECTION_FAMILIES = [
   "agenda",
   "blog",
   "aac",
+  "compact",
 ] as const;
 
 export type SectionFamily = (typeof SECTION_FAMILIES)[number];
@@ -95,7 +96,7 @@ const SECTION_META: Record<string, SectionMeta> = {
 
   // utilitaires
   breadcrumb: { label: "Breadcrumb", desc: "Fil d'Ariane de navigation", image: "https://placehold.co/300x180/b2bec3/333?text=Breadcrumb", family: "utilitaires" },
-  cookieConsent: { label: "Cookie Consent", desc: "Bannière de consentement cookies", image: "https://placehold.co/300x180/2d3436/eee?text=Cookie", family: "utilitaires" },
+  cookieConsent: { label: "Cookie Consent", desc: "Consentement cookies : bandeau flottant, ou panneau de préférences dans la page (inline) pour le droit d'opposition", image: "https://placehold.co/300x180/2d3436/eee?text=Cookie", family: "utilitaires" },
   socialFeed: { label: "Social Feed", desc: "Flux de réseaux sociaux", image: "https://placehold.co/300x180/e84393/eee?text=Social+Feed", family: "utilitaires" },
 
   // formulaire
@@ -134,6 +135,8 @@ const SECTION_META: Record<string, SectionMeta> = {
 
   // toolsCatalog
   toolsCatalog: { label: "Catalogue d'outils", desc: "Catalogue générique d'outils d'usage synthétisé depuis les réponses coform (formId/step/finderPath), avec recherche, filtres (catégorie/usage/open-source) et pagination CÔTÉ SERVEUR (défilement infini), plus une modale détaillant les lieux utilisateurs et leur satisfaction, le commun porteur, un bouton de réponse au questionnaire et l'édition de l'enrichissement pour les admins du costum", image: "https://placehold.co/300x180/6c5ce7/eee?text=Outils", family: "search" },
+  // compact
+  compactDashboard: { label: "Tableau de bord compact", desc: "Tableau de bord de pilotage de l'entité, réservé à ses membres : communauté (groupes et personnes actives), projets actifs sur 90 jours avec avancement et financement, et actions filtrables par projet, par personne ou par statut", image: "https://placehold.co/300x180/e17055/eee?text=Compact", family: "compact" },
 
   // cagnotte
   actions: { label: "Actions cagnotte", desc: "Liste détaillée des actions par milestone d'un projet cagnotte, avec CRUD complet actions et milestones (candidature, complétion, clôture) — typiquement en tab profil project", image: "https://placehold.co/300x180/fdcb6e/333?text=Actions", family: "cagnotte" },

@@ -8,6 +8,7 @@ import type {
   ProfileTiersLieuxInfoSection,
   ProfileTiersLieuxAboutSection,
   ProfileSsbeAboutSection,
+  ProfileParent62AboutSection,
   ProfileMapSection,
   ProfileMembersSection,
   ProfileOrganizerSection,
@@ -25,6 +26,7 @@ import type {
 import type { Section } from "@/types/site-schema";
 import { SectionRenderer } from "@/components/sections/SectionRenderer";
 import { useProfileEntity } from "./hooks/useProfileEntity";
+import { scopeAgendaToProfile } from "./lib/scopeAgendaToProfile";
 
 // Lazy load des sections
 const ProfileHeader = lazy(() => import("./components/sections/ProfileHeader"));
@@ -46,6 +48,7 @@ const ProfileTabLayout = lazy(() => import("./components/sections/ProfileTabLayo
 const ProfileTiersLieuxInfo = lazy(() => import("./components/sections/custom/ProfileTiersLieuxInfo"));
 const ProfileTiersLieuxAbout = lazy(() => import("./components/sections/custom/ProfilTiersLieuxAbout"));
 const ProfileSsbeAbout = lazy(() => import("./components/sections/custom/ProfileSsbeAbout"));
+const ProfileParent62About = lazy(() => import("./components/sections/custom/ProfileParent62About"));
 const ProfileTools = lazy(() => import("./components/sections/custom/ProfileTools"));
 // Lazy load des templates
 const ProfileTemplateDynamic = lazy(() => import("./components/templates/ProfileTemplateDynamic"));
@@ -61,6 +64,7 @@ const PROFILE_SECTION_TYPES = [
   "profile-info-tl",
   "profile-about",
   "profile-about-ssbe",
+  "profile-parent62-about",
   "profile-about-tl",
   "profile-map",
   "profile-organizer",
@@ -100,6 +104,12 @@ export function ProfileSectionRenderer({ section }: ProfileSectionRendererProps)
       />;
     }
 
+    // Agenda d'onglet de fiche (`scopeToProfile`) : sans l'id de l'entité, il afficherait tout le réseau.
+    if (section.type === "agenda" && (section as { props?: { scopeToProfile?: boolean } }).props?.scopeToProfile) {
+      if (!entity?.id) return null;
+      return <SectionRenderer section={scopeAgendaToProfile(section as Section, entity.id)} />;
+    }
+
     // It's a site section - use the SectionRenderer
     return <SectionRenderer section={section as Section} />;
   }
@@ -118,6 +128,8 @@ export function ProfileSectionRenderer({ section }: ProfileSectionRendererProps)
       return <ProfileAbout section={section as ProfileAboutSection} />;
     case "profile-about-ssbe":
       return <ProfileSsbeAbout section={section as ProfileSsbeAboutSection} />;
+    case "profile-parent62-about":
+      return <ProfileParent62About section={section as ProfileParent62AboutSection} />;
     case "profile-about-tl":
       return <ProfileTiersLieuxAbout section={section as ProfileTiersLieuxAboutSection} />;
 

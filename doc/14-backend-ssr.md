@@ -190,9 +190,10 @@ Cette section décrit en détail le fonctionnement des fichiers responsables du 
      res.write(envScript);
 
      const { render } = await vite.ssrLoadModule("/src/entry-server.tsx");
-     await render(req, res, config, (helmetHead, dehydratedState) => {
+     // `stateJson` arrive sérialisé ET échappé (`serializeSsrState`) : injecté tel quel.
+     await render(req, res, config, (helmetHead, stateJson) => {
        res.write(helmetHead);
-       res.write(`<script>window.__REACT_QUERY_STATE__=${serialize(dehydratedState, { isJSON: true })}</script>`);
+       res.write(`<script>window.__REACT_QUERY_STATE__=${stateJson}</script>`);
        res.write(beforeBody);
      }, tail);  // 5e argument : closing tags issus du template
 
@@ -293,6 +294,7 @@ Cette section décrit en détail le fonctionnement des fichiers responsables du 
 4. **Routes API, RSS et SEO** (montées avant les statiques et le SSR)
 
    ```js
+   app.use(canonicalHostRedirect(process.env.VITE_SITE_PUBLIC_URL)); // EN PREMIER : hôte jumeau → canonique (301), cf. ci-dessous
    app.get("/api/realtime/flux", realtimeFluxHandler); // avant compression() : flux SSE
    app.use(express.json());
    app.all("/api/realtime/push/*splat", realtimePushHandler);
@@ -306,6 +308,15 @@ Cette section décrit en détail le fonctionnement des fichiers responsables du 
    Seule subsiste, temporairement, la redirection de l'ancienne route de retour HelloAsso
    (`server/api/helloasso-callback.js`) vers `${VITE_BASE_URL_BACKEND}/co2/helloAsso/callback`, query
    conservée.
+
+   **Hôte canonique** (`server/lib/canonicalHost.js`, testé dans `server/__tests__/canonical-host.test.ts`) :
+   la règle se déduit **une fois au montage** de `VITE_SITE_PUBLIC_URL` (loguée au démarrage) : l'hôte
+   **jumeau** de la canonique — l'apex nu si elle est en `www.` (`parent62.org` → `www.parent62.org`), le
+   `www.` si elle est nue — reçoit, sur GET/HEAD hors `/api/` (casse ignorée, comme le routage Express),
+   un 301 vers l'URL publique, chemin et query conservés. L'hôte est lu par `req.hostname` (port, IPv6 et
+   proxy gérés par Express), point final d'un FQDN absolu retiré. Tout autre hôte passe, en particulier le
+   sous-domaine d'amorce `*.00.re`. Aucune configuration. Pourquoi pas le réglage
+   « Redirect to www » de Coolify : voir [Déploiement Docker](16-deploiement-docker.md#ajouter-un-vrai-domaine-a-un-site-existant).
 
 5. **Route SSR universelle**
 
@@ -332,9 +343,9 @@ Cette section décrit en détail le fonctionnement des fichiers responsables du 
      res.write(injectEnvScript); // window.__ENV__ (conditionnel)
 
      const { render } = await import("../dist/server/entry-server.js");
-     await render(req, res, cachedConfig, (helmetHead, dehydratedState) => {
+     await render(req, res, cachedConfig, (helmetHead, stateJson) => {
        res.write(helmetHead);
-       res.write(`<script>window.__REACT_QUERY_STATE__=${serialize(dehydratedState, { isJSON: true })}</script>`);
+       res.write(`<script>window.__REACT_QUERY_STATE__=${stateJson}</script>`);
        res.write(beforeRoot);
      }, tail);  // 5e argument : closing tags du template
 
@@ -380,12 +391,13 @@ Cette section décrit en détail le fonctionnement des fichiers responsables du 
      req: Request,
      res: Response,
      cfg: SiteConfig,
-     onHead: (headHtml: string, dehydratedState: DehydratedState) => Promise<void>,
+     onHead: (headHtml: string, stateJson: string) => Promise<void>,
      closingTags = '</div></body></html>',
    ): Promise<void>
    ```
 
-   La callback `onHead` reçoit `headHtml` (balises fonts/images/preload/title/meta) et `dehydratedState`.
+   La callback `onHead` reçoit `headHtml` (balises fonts/images/preload/title/meta) et `stateJson`, le
+   texte de `window.__REACT_QUERY_STATE__` déjà sérialisé et échappé (`serializeSsrState`, cf. plus bas).
    Le 5e argument `closingTags` contient le HTML de fermeture issu du template (par défaut `</div></body></html>`).
 
 3. **Reset de l'état API entre requêtes**
@@ -447,6 +459,32 @@ Cette section décrit en détail le fonctionnement des fichiers responsables du 
    - `["cocolight-init"]` : résultat brut de `initApi()`, contient des classes non-JSON-sérialisables (`ApiClient`). **Exclu** de la déshydratation.
    - `["cocolight-data"]` : sous-ensemble sérialisable (`me`, `entity`, `contextType`, `contextId`). **Inclus** dans la déshydratation et transmis au client via `window.__REACT_QUERY_STATE__`.
 
+   **Parents factorisés au transport** (`src/lib/ssrStatePacking.ts`). Chaque entité du SDK se
+   sérialise avec la méta de son parent (`BaseEntity.toJSON` → `parent`, `links` compris pour
+   `isAdmin()`), recopiée dans chaque carte d'une liste — sur /communaute d'Open Atlas, 42 copies de
+   44 Ko (1,8 Mo d'un état de 3,3 Mo). `entry-server` sérialise donc l'état par `serializeSsrState`
+   et passe à `onHead` le TEXTE prêt à injecter : chaque parent distinct est rangé une fois dans
+   `__ssrParents`, une référence `{ __ssrParentRef: n }` reste à sa place. Côté client,
+   `src/lib/ssrStateBootstrap.ts`, importé EN PREMIER par `entry-client`, restitue une copie par
+   entité avant toute lecture (`HydrationBoundary`, `getHydratedCocolightData`). React Query et le SDK
+   reçoivent le même JSON qu'avant (vérifié à l'identique sur /communaute, horodatages mis à part) ;
+   l'état emballé reste un `DehydratedState` lisible (`queries`, `mutations`).
+
+   **Un seul passage JSON.** `serializeSsrState` fait UN `JSON.stringify` (le replacer voit chaque
+   entité après son `toJSON`), ajoute la table au texte sans reparse et l'échappe comme
+   `serialize-javascript` (`isJSON`) — les deux serveurs l'injectent TEL QUEL, sans `serialize`
+   derrière (verrouillé par `tests/preflight/ssr-state-packing.test.ts` : l'échappement est la seule
+   barrière XSS de ce `<script>`). Un parent n'est sérialisé qu'une fois par instance du SDK. Mesuré
+   sur /communaute (15/10, dev, à chaud) : 72 ms, contre 158 ms pour l'état non emballé et 170 ms pour
+   la première version (emballage + reparse + `serialize`), sortie identique à l'octet près. Le
+   temps est loggué en dev (`[PERF entry-server] serializeState`).
+
+   **Restitution ratée** : `ssrStateBootstrap` l'avale (`console.error("[ssr] …")`) pour ne jamais
+   bloquer l'hydratation — la page vit, mais `isAdmin()` et la méta de parent sont faux jusqu'au
+   prochain refetch. `e2e/hydration.spec.ts` (« parents d'entités factorisés ») le voit : aucune
+   `__ssrParentRef` ni `__ssrParents` dans l'état après hydratation, aucune erreur `[ssr]`. Page
+   lourde : `E2E_PACKED_PATH=/communaute VITE_SLUG=openAtlas npx playwright test e2e/hydration.spec.ts`.
+
 ### Intégration vite-preload
 
    Le module `vite-preload` trace les composants lazy-loaded et injecte les balises `<link rel="modulepreload">` dans le HTML SSR. Il est initialisé **après** la déshydratation React Query mais **avant** le rendu :
@@ -500,7 +538,7 @@ Cette section décrit en détail le fonctionnement des fichiers responsables du 
         ${helmetCtx.helmet?.title ?? ''}
         ${helmetCtx.helmet?.meta  ?? ''}
         ${helmetCtx.helmet?.link  ?? ''}`,
-       dehydratedState
+       serializeSsrState(dehydratedState)   // parents factorisés, échappé pour un <script>
      );
 
      pipe(res as unknown as Writable);
@@ -1033,8 +1071,8 @@ const dehydratedState = dehydrate(queryClient, {
   shouldDehydrateQuery: (q) => q.queryKey[0] !== "cocolight-init"
 });
 
-// 2. Injecter dans le HTML (via la callback onHead)
-res.write(`<script>window.__REACT_QUERY_STATE__=${serialize(dehydratedState, { isJSON: true })}</script>`);
+// 2. Sérialiser (parents factorisés, échappé) et injecter tel quel (via la callback onHead)
+res.write(`<script>window.__REACT_QUERY_STATE__=${serializeSsrState(dehydratedState)}</script>`);
 ```
 
 Côté client (`entry-client.tsx`):

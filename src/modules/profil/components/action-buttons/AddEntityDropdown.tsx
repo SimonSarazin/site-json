@@ -1,10 +1,11 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router";
 import { Plus, Building2, Briefcase, Calendar, MapPin } from "lucide-react";
 import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 import type { EntityTypes } from "@communecter/cocolight-api-client";
 import { useProfilPermissions } from "../../hooks/useProfilPermissions";
-import { useSite } from "@/hooks/useSite";
-import { useCocolight } from "@/hooks/useCocolight";
+import { useProfilePageIntent } from "../../hooks/useUrlIntent";
+import { useCostumAddModal } from "../../hooks/useCostumAddModal";
 import { useT } from "@/hooks/useT";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { VariantProps } from "class-variance-authority";
@@ -17,9 +18,9 @@ import {
 import type { AddConfig } from "../../schema";
 
 import { DynamicModal } from "../add/ModalRegistry";
+import type { AddEntityType } from "../add/addModals";
 import { useVisibilityList } from "@/lib/visibility";
 
-type AddEntityType = "organization" | "project" | "event" | "poi";
 type AddOpenState = AddEntityType | { kind: "custom"; modalKey: string } | null;
 
 interface AddEntityDropdownProps {
@@ -39,38 +40,6 @@ interface AddOption {
   modalKey: string;
 }
 
-/** Type d'ajout → collection, sous laquelle `costumForms` déclare son `entityType`. */
-const COLLECTION_BY_ADD: Record<AddEntityType, string> = {
-  organization: "organizations",
-  project: "projects",
-  event: "events",
-  poi: "poi",
-};
-
-/**
- * Form COSTUM du site pour ce type d'entité, s'il y en a UN SEUL — même règle que la création
- * `inherit` de l'admin (`resolveCreateModal`, modules/admin/sections/resourceHelpers.ts) : un site qui
- * déclare un formulaire pour ses événements ne veut pas du formulaire standard, ni dans son admin ni
- * depuis un profil. Sans cette résolution, « Ajouter un événement » depuis une organisation ouvrait le
- * form générique, et l'événement naissait sans les champs du costum.
- *
- * DEUX formulaires ou plus pour le même type (institutBleu déclare `document` ET `financement` sur
- * `poi`) : on ne choisit pas à la place du site — la modale standard est conservée, et le site déclare
- * l'entrée qu'il veut via `addConfig.custom`.
- */
-export function costumCreateKey(
-  type: AddEntityType,
-  costumForms: Record<string, { id?: string; entityType?: string; costumSlug?: string } | undefined> | undefined,
-  siteSlug: string | undefined,
-): string | null {
-  const collection = COLLECTION_BY_ADD[type];
-  const docs = Object.entries(costumForms ?? {}).filter(([, d]) => d?.entityType === collection);
-  const duSite = docs.filter(([, d]) => siteSlug && d?.costumSlug === siteSlug);
-  const retenus = duSite.length > 0 ? duSite : docs;
-  if (retenus.length !== 1) return null;
-  const [cle, doc] = retenus[0];
-  return `add-${doc?.id ?? cle}`;
-}
 
 /**
  * Dropdown pour créer des entités (organization, project, event, poi).
@@ -87,9 +56,7 @@ export function costumCreateKey(
 export function AddEntityDropdown({ entity, config, label, variant = "outline", size, className }: AddEntityDropdownProps) {
   const permissions = useProfilPermissions(entity);
   const t = useT("modules/profil");
-  const { config: siteConfig } = useSite();
-  const costumForms = (siteConfig as { costumForms?: Record<string, { id?: string; entityType?: string; costumSlug?: string }> } | undefined)?.costumForms;
-  const siteSlug = (useCocolight().entity as { slug?: string } | null)?.slug;
+  const modalFor = useCostumAddModal();
 
   // État du modal ouvert
   const [openModal, setOpenModal] = useState<AddOpenState>(null);
@@ -117,23 +84,31 @@ export function AddEntityDropdown({ entity, config, label, variant = "outline", 
   // inchangées — seule la modale ouverte peut être celle du costum du site.
   const availableOptions = useMemo(() => {
     const options: AddOption[] = [];
-    const modal = (type: AddEntityType) => costumCreateKey(type, costumForms, siteSlug) ?? `add-${type}`;
 
     if (config?.organization !== false && permissions.canAddOrganization) {
-      options.push({ type: "organization", label: t("AddEntity.organization"), icon: Building2, modalKey: modal("organization") });
+      options.push({ type: "organization", label: t("AddEntity.organization"), icon: Building2, modalKey: modalFor("organization") });
     }
     if (config?.project !== false && permissions.canAddProject) {
-      options.push({ type: "project", label: t("AddEntity.project"), icon: Briefcase, modalKey: modal("project") });
+      options.push({ type: "project", label: t("AddEntity.project"), icon: Briefcase, modalKey: modalFor("project") });
     }
     if (config?.event !== false && permissions.canAddEvent) {
-      options.push({ type: "event", label: t("AddEntity.event"), icon: Calendar, modalKey: modal("event") });
+      options.push({ type: "event", label: t("AddEntity.event"), icon: Calendar, modalKey: modalFor("event") });
     }
     if (config?.poi !== false && permissions.canAddPoi) {
-      options.push({ type: "poi", label: t("AddEntity.poi"), icon: MapPin, modalKey: modal("poi") });
+      options.push({ type: "poi", label: t("AddEntity.poi"), icon: MapPin, modalKey: modalFor("poi") });
     }
 
     return options;
-  }, [permissions, config, t, costumForms, siteSlug]);
+  }, [permissions, config, t, modalFor]);
+
+  // `?ajouter=<type>` dans l'URL de la fiche (lien posé par un site tiers, cf. doc/08) : la modale
+  // de création de ce type s'ouvre directement — si et seulement si l'option figure dans le menu,
+  // donc avec les MÊMES gardes de permission qu'un clic. Sans droit, rien ne s'ouvre. Ouverture
+  // DÉRIVÉE (clic, sinon URL), jamais posée par un effet ; le paramètre part à la fermeture.
+  const navigate = useNavigate();
+  const ajouter = useProfilePageIntent("ajouter", entity);
+  const fromUrl = ajouter.value !== null ? availableOptions.find((o) => o.type === ajouter.value) ?? null : null;
+  const currentModal: AddOpenState = openModal ?? fromUrl?.type ?? null;
 
   // Ne rien afficher si aucune option n'est visible (ni builtin, ni custom).
   if (availableOptions.length === 0 && visibleCustomItems.length === 0) {
@@ -142,10 +117,19 @@ export function AddEntityDropdown({ entity, config, label, variant = "outline", 
 
   const handleCloseModal = () => {
     setOpenModal(null);
+    if (fromUrl) ajouter.clear();
+  };
+
+  // Création partie d'un lien : la modale ne redirige PAS elle-même (`onCreated` coupe
+  // `navigateOnSuccess`, cf. EntityFormModal). Elle se ferme d'abord — ce qui retire `?ajouter` de
+  // l'URL du lieu — puis on va sur la fiche créée. Dans l'ordre inverse, le `replace` du paramètre,
+  // résolu contre l'URL courante, atterrirait sur la fiche créée avec les paramètres résiduels du lieu.
+  const handleCreatedFromUrl = (created: EntityTypes) => {
+    if (created.slug) navigate(`/profil/${created.slug}`);
   };
 
   const isCustomOpen = (modalKey: string) =>
-    typeof openModal === "object" && openModal !== null && openModal.modalKey === modalKey;
+    typeof currentModal === "object" && currentModal !== null && currentModal.modalKey === modalKey;
 
   return (
     <>
@@ -179,12 +163,13 @@ export function AddEntityDropdown({ entity, config, label, variant = "outline", 
       </DropdownMenu>
 
       {/* Modals builtins — via ModalRegistry (add-organization/project/event/poi = modals génériques formEngine). */}
-      {typeof openModal === "string" && (
+      {typeof currentModal === "string" && (
         <DynamicModal
-          modalName={availableOptions.find((o) => o.type === openModal)?.modalKey ?? `add-${openModal}`}
+          modalName={availableOptions.find((o) => o.type === currentModal)?.modalKey ?? `add-${currentModal}`}
           open
           onOpenChange={(open) => !open && handleCloseModal()}
           parent={entity}
+          onCreated={fromUrl ? handleCreatedFromUrl : undefined}
         />
       )}
 

@@ -1,13 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  actionCreatedLabel,
+  actionRights,
   canManageObjectiveActions,
   normalizeActionForEdit,
   resolveCommunOwnerIds,
   fundableItemToMilestone,
   fundableItemToMilestoneRef,
+  isClosedMilestone,
+  splitOpenAndClosedMilestones,
   toMilestoneStatus,
+  uniqueActionRows,
 } from "./objectiveHelpers";
-import type { CagnotteFundableItem } from "@/modules/cagnotte/types";
+import type { CagnotteFundableItem, FundingAction } from "@/modules/cagnotte/types";
+import type { MilestoneCardPermissions } from "@/modules/cagnotte/permissions/types";
 
 describe("resolveCommunOwnerIds", () => {
   it("retient le déposant, quel que soit le visiteur", () => {
@@ -73,6 +79,13 @@ describe("normalizeActionForEdit", () => {
     expect(normalizeActionForEdit({}).status).toBe("todo");
   });
 
+  it("recopie le maximum de contributeurs ; absent ou nul = sans limite", () => {
+    expect(normalizeActionForEdit({ max: 3 }).max).toBe(3);
+    expect(normalizeActionForEdit({ max: "2" }).max).toBe(2);
+    expect(normalizeActionForEdit({ max: 0 }).max).toBeNull();
+    expect(normalizeActionForEdit({}).max).toBeNull();
+  });
+
   it("reconnaît `done` quelle que soit la casse — une action terminée ne se rouvre pas par un `Done`", () => {
     expect(normalizeActionForEdit({ status: "Done" }).status).toBe("done");
     expect(normalizeActionForEdit({ status: "DONE" }).status).toBe("done");
@@ -134,5 +147,111 @@ describe("toMilestoneStatus", () => {
     expect(toMilestoneStatus(undefined)).toBe("open");
     expect(toMilestoneStatus("")).toBe("open");
     expect(toMilestoneStatus("archivé")).toBe("open");
+  });
+});
+
+describe("isClosedMilestone", () => {
+  it("clos ou terminé : fermé ; ouvert ou inconnu : en cours", () => {
+    expect(isClosedMilestone({ status: "close" })).toBe(true);
+    expect(isClosedMilestone({ status: "done" })).toBe(true);
+    expect(isClosedMilestone({ status: "open" })).toBe(false);
+    expect(isClosedMilestone({ status: "archivé" })).toBe(false);
+  });
+});
+
+describe("splitOpenAndClosedMilestones", () => {
+  const item = (itemId: string, status: string) => ({ itemId, status }) as unknown as CagnotteFundableItem;
+
+  it("en cours puis clos, chacun dans son ordre, avec sa position dans la liste complète", () => {
+    const { open, closed } = splitOpenAndClosedMilestones([
+      item("a", "close"),
+      item("b", "open"),
+      item("c", "done"),
+      item("d", "open"),
+    ]);
+    expect(open.map(({ item: it, index }) => `${it.itemId}:${index}`)).toEqual(["b:1", "d:3"]);
+    expect(closed.map(({ item: it, index }) => `${it.itemId}:${index}`)).toEqual(["a:0", "c:2"]);
+  });
+
+  it("liste vide : deux groupes vides", () => {
+    expect(splitOpenAndClosedMilestones([])).toEqual({ open: [], closed: [] });
+  });
+});
+
+// La langue active, lue par `actionCreatedLabel`.
+const { mockI18n } = vi.hoisted(() => ({ mockI18n: { language: "fr" } }));
+vi.mock("@/i18n", () => ({ default: mockI18n }));
+
+describe("actionCreatedLabel", () => {
+  const label = (created?: string | number) =>
+    actionCreatedLabel({ id: "a1", name: "Atelier", credits: 0, status: "todo", tags: [], contributors: [], created });
+
+  // 15/11/2023 à midi UTC.
+  it("lit des secondes (`time()` PHP), des millisecondes ou une chaîne", () => {
+    expect(label(1700049600)).toBe("15/11/2023");
+    expect(label(1700049600000)).toBe("15/11/2023");
+    expect(label("1700049600")).toBe("15/11/2023");
+    expect(label("2023-11-15T12:00:00Z")).toBe("15/11/2023");
+  });
+
+  it("vide si absente ou illisible", () => {
+    expect(label(undefined)).toBe("");
+    expect(label("")).toBe("");
+    expect(label("pas une date")).toBe("");
+  });
+
+  it("suit la langue active", () => {
+    mockI18n.language = "en";
+    try {
+      expect(label(1700049600)).toBe("11/15/2023");
+    } finally {
+      mockI18n.language = "fr";
+    }
+  });
+});
+
+describe("uniqueActionRows", () => {
+  const action = (id: string): FundingAction => ({ id, name: id, credits: 0, status: "todo", tags: [], contributors: [] });
+  const item = (itemId: string, actions: FundingAction[]) => ({ itemId, actions }) as unknown as CagnotteFundableItem;
+
+  it("chaque action une seule fois, avec le premier palier qui la porte", () => {
+    const rows = uniqueActionRows([item("25", [action("a1"), action("a2")]), item("30", [action("a1"), action("a3")])]);
+    expect(rows.map((row) => `${row.item.itemId}:${row.action.id}`)).toEqual(["25:a1", "25:a2", "30:a3"]);
+  });
+
+  it("garde toutes les actions sans id", () => {
+    expect(uniqueActionRows([item("1", [action(""), action("")])])).toHaveLength(2);
+  });
+});
+
+describe("actionRights", () => {
+  it("transmet le maximum au droit de candidater", () => {
+    const canCandidateAction = vi.fn(() => false);
+    const permissions = {
+      canCandidateAction,
+      canLeaveAction: () => false,
+      canMarkActionDone: () => false,
+      canEditAction: () => false,
+      canDeleteAction: () => false,
+    } as unknown as MilestoneCardPermissions;
+    const action = normalizeActionForEdit({ id: "a1", status: "todo", max: 1, links: { contributors: { u2: {} } } });
+
+    expect(actionRights(permissions, action).canCandidate).toBe(false);
+    expect(canCandidateAction).toHaveBeenCalledWith({ status: "todo", contributorIds: ["u2"], authorId: "", max: 1 });
+  });
+
+  it("se retirer suit `canLeaveAction`", () => {
+    const canLeaveAction = vi.fn(() => true);
+    const permissions = {
+      canCandidateAction: () => false,
+      canLeaveAction,
+      canMarkActionDone: () => false,
+      canEditAction: () => false,
+      canDeleteAction: () => false,
+    } as unknown as MilestoneCardPermissions;
+    const action = normalizeActionForEdit({ id: "a1", status: "todo", links: { contributors: { u2: {} } } });
+
+    expect(actionRights(permissions, action).canLeave).toBe(true);
+    expect(canLeaveAction).toHaveBeenCalledWith(expect.objectContaining({ status: "todo", contributorIds: ["u2"] }));
   });
 });
