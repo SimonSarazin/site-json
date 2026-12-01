@@ -26,6 +26,7 @@ import type { AacCardFieldRef, AacCardFields } from "./resolveAacCardFields";
 import { readUsageAnswer, type AacUsageAnswer } from "./aacUsage";
 import { readCommunAddress, type AacCommunAddress } from "./communAddress";
 import { resolveAnswerAuthorId } from "./answerAuthor";
+import { isPrivateCommun } from "./communVisibility";
 
 type Rec = Record<string, unknown>;
 
@@ -92,6 +93,11 @@ function absoluteUrl(baseUrl: string, src: string): string {
 
 /** Les extensions que `ReadOnlyUploaderGallery` tient pour des images. */
 const IMAGE_PATH = /\.(jpe?g|png|gif|webp|svg|bmp)$/i;
+
+/** Vignette générique du backend (`getPropositionThumbnail` sans image) : vaut absence d'image. */
+function isDefaultThumbnail(path: string): boolean {
+  return /\/thumbnail-default\.jpg$/.test(path);
+}
 
 /**
  * Premier visuel d'une réponse `uploader`, dans les formes que le champ écrit :
@@ -188,6 +194,8 @@ export interface AacCommunCard {
    * sélectionné » (règle du backend), donc `false`.
    */
   isSelected: boolean | null;
+  /** Commun privé (`preferences.private`) : le serveur ne le liste qu'à ses ayants droit. */
+  isPrivate: boolean;
   /** Usage catégorisé — alimente le filtre « Filtrer par besoins ». */
   usage: AacUsageAnswer;
   /** Adresse du commun (filtre « Commune ») ; `null` sans `directory.fields.adresse` ou sans réponse. */
@@ -285,7 +293,9 @@ export function parseAacAnswer(
   // pas `aapStep1` (`getPropositionThumbnail` cherche `aapStep1.image` en dur).
   // Puis la vignette pré-calculée, qui reste le seul repli pour une réponse
   // legacy dont les fichiers ne sont pas dans `answers`.
-  const imagePath = firstImagePath(readField(a, fields.image)) || toStr(a.image).trim();
+  const backendThumb = toStr(a.image).trim();
+  const imagePath =
+    firstImagePath(readField(a, fields.image)) || (isDefaultThumbnail(backendThumb) ? "" : backendThumb);
   const imageUrl = imagePath ? absoluteUrl(baseUrl, imagePath) : null;
 
   // Membres. Chemin configuré ⇒ on compte ses entrées, **sans repli** : « 0
@@ -346,6 +356,7 @@ export function parseAacAnswer(
     usersCount,
     interestCount: toSafeInt(a.interrest_count),
     isSelected,
+    isPrivate: isPrivateCommun(a),
     // L'usage vit dans l'étape de DÉPÔT, celle que porte `fields.title` — jamais
     // une clé d'étape en dur.
     usage: readUsageAnswer(answers[fields.title?.stepKey ?? mainStepKey(answers)], usageId),

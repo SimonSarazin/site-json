@@ -27,6 +27,8 @@ import {
   type LabelMaps,
 } from "./dimensions";
 import { countBy } from "./utils";
+import { formatHours } from "./installation";
+import type { ReservationHours } from "@/modules/search/lib/reservationHours";
 
 export const PLACEHOLDER = "—";
 
@@ -168,12 +170,15 @@ export function applySelection(
 /* KPI                                                           */
 /*───────────────────────────────────────────────────────────────*/
 
-/** Calcule la valeur d'un KPI déclaratif (formes : count/distinct/percentTrue/valueSplit/top). */
+/** Calcule la valeur d'un KPI déclaratif (formes : count/distinct/percentTrue/valueSplit/top/sum/avg/
+ *  reservationHours). `reservationHours` ne se calcule pas sur les items : la section lui passe les
+ *  heures déjà sommées sur les items affichés — absentes (chargement), la valeur est `PLACEHOLDER`. */
 export function computeKpiValue(
   def: KpiDef,
   data: ObservatoryItem[],
   dims: DimensionsConfig,
   labels?: LabelMaps,
+  reservationHours?: ReservationHours,
 ): string {
   const total = data.length;
   const dim = def.dimension ? dims[def.dimension] : undefined;
@@ -200,8 +205,7 @@ export function computeKpiValue(
     }
     case "top": {
       if (!dim) return PLACEHOLDER;
-      const counts = countBy(data, (d) => dimensionValue(d, dim, dimLabels));
-      return counts.sort((a, b) => b.value - a.value)[0]?.name ?? PLACEHOLDER;
+      return topValue(data, dim, dimLabels) ?? PLACEHOLDER;
     }
     case "sum":
     case "avg": {
@@ -217,7 +221,90 @@ export function computeKpiValue(
       const text = rounded.toLocaleString("fr-FR");
       return def.unit ? `${text} ${def.unit}` : text;
     }
+    case "reservationHours": {
+      if (!reservationHours) return PLACEHOLDER;
+      const text = formatHours(
+        def.period === "cumulative" ? reservationHours.cumulativeMinutes : reservationHours.weeklyMinutes,
+      );
+      return def.unit ? `${text} ${def.unit}` : text;
+    }
   }
+}
+
+/** Valeur la plus fréquente d'une dimension (KPI `top`). */
+function topValue(data: ObservatoryItem[], dim: DimensionDef, dimLabels?: LabelMaps[string]): string | undefined {
+  const counts = countBy(data, (d) => dimensionValue(d, dim, dimLabels));
+  return counts.sort((a, b) => b.value - a.value)[0]?.name;
+}
+
+/** Items RETENUS par un KPI cliquable : ceux de `filter.where`, sinon ceux que la carte compte. Une carte sans
+ *  sous-ensemble (somme, moyenne, compte, heures) et sans `where` n'en retient aucun. */
+function kpiRetains(
+  def: KpiDef,
+  shown: ObservatoryItem[],
+  dims: DimensionsConfig,
+  labels?: LabelMaps,
+): ((d: ObservatoryItem) => boolean) | undefined {
+  if (def.filter?.where) {
+    const where = dims[def.filter.where];
+    return where && isBoolKind(where.kind) ? (d) => dimensionBool(d, where) : undefined;
+  }
+  const dim = def.dimension ? dims[def.dimension] : undefined;
+  if (!dim) return undefined;
+  const dimLabels = def.dimension ? labels?.[def.dimension] : undefined;
+  switch (def.kind) {
+    case "valueSplit":
+      return def.value ? (d) => dimensionValue(d, dim, dimLabels) === def.value : undefined;
+    case "percentTrue":
+      return (d) => dimensionBool(d, dim);
+    case "top": {
+      const top = topValue(shown, dim, dimLabels);
+      return top === undefined ? undefined : (d) => dimensionValue(d, dim, dimLabels) === top;
+    }
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Valeur du filtre que pose le clic sur un KPI (`def.filter`) : les valeurs que prennent, sur la dimension filtrée,
+ * les items retenus — triées, jointes par virgule comme un filtre multiple —, `"true"` pour une dimension
+ * booléenne. Les items retenus se lisent sur le jeu COMPLET (`items`) : la valeur ne dépend pas des filtres en
+ * place, et deux cartes qui visent la même dimension (ouverts, avec créneaux) gardent chacune la sienne. Seul le
+ * premier d'un `top` se lit sur les items AFFICHÉS (`shown`), comme la valeur de la carte. `undefined` : rien à
+ * filtrer (aucun item retenu, dimension inconnue ou de type liste) — ou plusieurs valeurs pour un filtre à choix
+ * unique (`multiple` faux) : sa liste déroulante n'afficherait pas la valeur posée, ni ne saurait la retirer.
+ */
+export function kpiFilterValue(
+  def: KpiDef,
+  items: readonly ObservatoryItem[],
+  shown: ObservatoryItem[],
+  dims: DimensionsConfig,
+  labels?: LabelMaps,
+  multiple = true,
+): string | undefined {
+  const target = def.filter ? dims[def.filter.dimension] : undefined;
+  if (!def.filter || !target || target.kind === "list") return undefined;
+  const retains = kpiRetains(def, shown, dims, labels);
+  if (!retains) return undefined;
+  const retained = items.filter(retains);
+  if (retained.length === 0) return undefined;
+  if (isBoolKind(target.kind)) return BOOL_FILTER_VALUES.TRUE;
+  const targetLabels = labels?.[def.filter.dimension];
+  const values = new Set(
+    retained.map((d) => dimensionValue(d, target, targetLabels)).filter((v): v is string => v !== undefined),
+  );
+  if (values.size === 0 || (values.size > 1 && !multiple)) return undefined;
+  return [...values].sort().join(",");
+}
+
+/** Le filtre d'un KPI est-il celui en place sur sa dimension ? Mêmes valeurs, dans n'importe quel ordre. */
+export function isKpiFilterActive(value: string | undefined, current: string | undefined): boolean {
+  if (!value || !current) return false;
+  const split = (s: string) => new Set(s.split(",").map((v) => v.trim()).filter(Boolean));
+  const mine = split(value);
+  const inPlace = split(current);
+  return mine.size === inPlace.size && [...mine].every((v) => inPlace.has(v));
 }
 
 /*───────────────────────────────────────────────────────────────*/
@@ -243,7 +330,8 @@ export function colorFor(def: ChartDef, name: string, fallbackIndex: number): st
   return CATEGORICAL_COLORS[fallbackIndex % CATEGORICAL_COLORS.length];
 }
 
-/** Décomptes {name, value} triés décroissants pour une dimension. */
+/** Décomptes {name, value} triés décroissants pour une dimension — ou, avec `def.value`, la somme / la
+ *  moyenne d'une dimension numérique par valeur de la dimension (`aggregateBy`). */
 export function itemsFor(
   def: ChartDef,
   data: ObservatoryItem[],
@@ -253,11 +341,43 @@ export function itemsFor(
   const dim = def.dimension ? dims[def.dimension] : undefined;
   if (!dim) return [];
   const dimLabels = def.dimension ? labels?.[def.dimension] : undefined;
+  if (def.value) {
+    const valueDim = dims[def.value.dimension];
+    return valueDim ? aggregateBy(data, dim, valueDim, def.value.kind, dimLabels) : [];
+  }
   const counts =
     dim.kind === "list"
       ? countBy(data.flatMap((d) => dimensionList(d, dim)), (v) => v)
       : countBy(data, (d) => dimensionValue(d, dim, dimLabels));
   return counts.sort((a, b) => b.value - a.value);
+}
+
+/**
+ * Somme ou moyenne de `valueDim` (numérique) par valeur de `groupDim`, arrondie au dixième et triée
+ * décroissante — ex. heures clubs par commune. Un item sans valeur numérique ne compte pas dans la
+ * moyenne ; un item sans groupe est ignoré (`countBy` fait de même).
+ */
+export function aggregateBy(
+  data: readonly ObservatoryItem[],
+  groupDim: DimensionDef,
+  valueDim: DimensionDef,
+  kind: "sum" | "avg",
+  groupLabels?: LabelMaps[string],
+): Array<{ name: string; value: number }> {
+  const acc = new Map<string, { sum: number; n: number }>();
+  for (const d of data) {
+    const groups = groupDim.kind === "list" ? dimensionList(d, groupDim) : [dimensionValue(d, groupDim, groupLabels)];
+    const v = dimensionNumber(d, valueDim);
+    if (v === undefined) continue;
+    for (const g of groups) {
+      if (!g) continue;
+      const cur = acc.get(g) ?? { sum: 0, n: 0 };
+      acc.set(g, { sum: cur.sum + v, n: cur.n + 1 });
+    }
+  }
+  return [...acc]
+    .map(([name, { sum, n }]) => ({ name, value: Math.round((kind === "sum" ? sum : sum / n) * 10) / 10 }))
+    .sort((a, b) => b.value - a.value);
 }
 
 /** Titre d'un graphe : label (config) > labelKey (i18n) > label de la dimension. */
@@ -266,6 +386,25 @@ export function chartTitle(def: ChartDef, dims: DimensionsConfig, t: T): string 
   if (def.labelKey) return t(def.labelKey);
   if (def.dimension) return dimensionLabel(t, dims, def.dimension);
   return "";
+}
+
+/** Dimensions LUES par un graphe : la sienne, celle de sa valeur (`value`, somme ou moyenne) et celles d'un
+ *  `booleanGroups` — un graphe attend une mesure en calcul dès qu'il en lit une seule. */
+export function chartDimensionIds(def: ChartDef): string[] {
+  return [def.dimension, def.value?.dimension, ...(def.dimensions ?? [])].filter((id): id is string => Boolean(id));
+}
+
+/** Libellé d'un KPI, même règle que le titre d'un graphe — partagé par les cartes et l'export des chiffres clés. */
+export function kpiLabel(def: KpiDef, dims: DimensionsConfig, t: T): string {
+  if (def.label) return t(def.label);
+  if (def.labelKey) return t(def.labelKey);
+  if (def.dimension) return dimensionLabel(t, dims, def.dimension);
+  return "";
+}
+
+/** Export CSV des chiffres clés (`export.kpis`) : une ligne par KPI, libellé et valeur telle qu'affichée. */
+export function buildKpiCsv(rows: ReadonlyArray<{ label: string; value: string }>, headers: readonly [string, string]): string {
+  return [headers, ...rows.map((r) => [r.label, r.value])].map((cells) => cells.map(csvEscape).join(";")).join("\n");
 }
 
 /** Appairage par layout : les `half` consécutifs vont par deux, les `full`

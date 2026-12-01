@@ -257,6 +257,47 @@ describe("ActionEditDialog — enregistrement", () => {
     });
   });
 
+  describe("action relue pendant l'édition (créneau étiré dans le calendrier)", () => {
+    const opened = editingAction();
+    const stretched = { ...opened.action, date_end: START + 90 * 60_000, timeSpent: 90 };
+    const timeInput = () => screen.getByLabelText("ActionFields.timeSpent.label") as HTMLInputElement;
+    const rerenderWith = (view: ReturnType<typeof renderDialog>, liveAction: EditingActionContext["action"]) =>
+      view.rerender(
+        <ActionEditDialog
+          open
+          onOpenChange={vi.fn()}
+          actionCtx={ctx}
+          editingAction={opened}
+          milestoneTitle="Jalon 1"
+          projectEntity={null}
+          features={ALL}
+          liveAction={liveAction}
+        />,
+      );
+
+    it("le temps et les dates suivent l'action relue, sans être renvoyés à l'enregistrement", async () => {
+      const view = renderDialog({ features: ALL, editingAction: opened, liveAction: opened.action });
+      rerenderWith(view, stretched);
+
+      expect(timeInput().value).toBe("90");
+      rename("Renommée");
+      submit();
+      await waitFor(() => expect(mocks.mutate).toHaveBeenCalled());
+      expect(mocks.mutate.mock.calls[0][0].updates).toEqual({ name: "Renommée" });
+    });
+
+    it("un champ modifié dans la modale garde la saisie, qui part à l'enregistrement", async () => {
+      const view = renderDialog({ features: ALL, editingAction: opened, liveAction: opened.action });
+      fireEvent.change(timeInput(), { target: { value: "45" } });
+      rerenderWith(view, stretched);
+
+      expect(timeInput().value).toBe("45");
+      submit();
+      await waitFor(() => expect(mocks.mutate).toHaveBeenCalled());
+      expect(mocks.mutate.mock.calls[0][0].updates).toEqual({ timeSpent: 45 });
+    });
+  });
+
   it("max vidé : retiré", async () => {
     renderDialog({ features: ALL, editingAction: editingAction({ max: 3 }) });
     fireEvent.change(screen.getByLabelText("ActionFields.max.label"), { target: { value: "" } });
@@ -386,6 +427,18 @@ describe("ActionEditDialog — commentaires", () => {
     submit();
     await waitFor(() => expect(mocks.successToast).toHaveBeenCalledTimes(1));
     expect(mocks.successToast).toHaveBeenLastCalledWith("ActionsSection.toasts.actionUpdated.title", expect.anything());
+  });
+
+  it("formulaire inchangé après une candidature ou un retrait : « Action modifiée »", async () => {
+    renderDialog({
+      features: { ...ALL, candidatures: true },
+      candidatures: { status: "todo", credits: 0, max: null, contributors: [], canCandidate: true, canLeave: false },
+    });
+    act(() => mocks.candidatures.mock.lastCall?.[0].onChanged());
+    submit();
+    await waitFor(() => expect(mocks.successToast).toHaveBeenCalledTimes(1));
+    expect(mocks.successToast).toHaveBeenLastCalledWith("ActionsSection.toasts.actionUpdated.title", expect.anything());
+    expect(mocks.mutate).not.toHaveBeenCalled();
   });
 
   it("Échap dans l'éditeur du fil ne ferme pas la modale", () => {

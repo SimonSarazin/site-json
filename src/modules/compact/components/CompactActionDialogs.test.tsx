@@ -71,6 +71,13 @@ describe("CompactActionDialogs", () => {
     });
   });
 
+  it("compact relu une fois, à la fermeture de l'éditeur d'action, pas à chaque geste", () => {
+    renderDialogs({ kind: "editAction", projectId: "p1", actionId: "a1" });
+
+    expect(lastProps().closeInvalidate).toEqual([["compact"]]);
+    expect(lastProps().extraInvalidate).toBeUndefined();
+  });
+
   it("transmet la garde de clôture et la vue « Avancement »", () => {
     renderDialogs({ kind: "editAction", projectId: "p1", actionId: "a1", view: "progress" }, true);
 

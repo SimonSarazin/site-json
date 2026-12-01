@@ -70,12 +70,11 @@ describe("dropRequest", () => {
   const item = { actionId: "a1", name: "Atelier", parentName: "Projet", status: "tracking", kind: "queue" as const };
 
   it("une action se pose : dates seulement (`place`)", () => {
-    expect(dropRequest(item, 100, 1000, 500)).toEqual({ slot: { actionId: "a1", taskId: "" }, startAt: 100, endAt: 1000, place: true });
+    expect(dropRequest(item, 100, 1000)).toEqual({ slot: { actionId: "a1", taskId: "" }, startAt: 100, endAt: 1000, place: true });
   });
 
-  it("une sous-tâche prend la durée du créneau, et se coche s'il est fini", () => {
+  it("une sous-tâche prend la durée du créneau et se déclare (`declare`)", () => {
     const subtask = { ...item, taskId: "t1" };
-    expect(dropRequest(subtask, 100, 1000, 2000)).toEqual({ slot: { actionId: "a1", taskId: "t1" }, startAt: 100, endAt: 1000, markDone: true });
-    expect(dropRequest(subtask, 100, 1000, 500).markDone).toBe(false);
+    expect(dropRequest(subtask, 100, 1000)).toEqual({ slot: { actionId: "a1", taskId: "t1" }, startAt: 100, endAt: 1000, declare: true });
   });
 });

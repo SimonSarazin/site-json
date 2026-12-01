@@ -17,6 +17,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { Api } from "@communecter/cocolight-api-client";
 import { ensureInitApi } from "@/lib/cocolightInitQuery";
 import type { CoFormAnswer, CoFormData } from "@/modules/coform/types";
+import { isCommunAccessDenied } from "../lib/communVisibility";
 
 /**
  * Les clés des deux requêtes de la fiche — PARTAGÉES avec `AacCommunDetailPage`,
@@ -33,6 +34,10 @@ export const COMMUN_ANSWER_QUERY_KEY = (answerId: string | null, userId: string 
 
 /** Toutes les entrées d'une réponse, quel que soit le lecteur. */
 export const COMMUN_ANSWER_PREFIX = (answerId: string) => ["aac-commun-detail", answerId] as const;
+
+/** Nouvel essai de la lecture, sauf sur le refus d'un commun privé : il ne changera pas. */
+export const retryCommunAnswer = (failureCount: number, error: unknown): boolean =>
+  !isCommunAccessDenied(error) && failureCount < 3;
 
 /** Le document d'une réponse, tel que la fiche le met en cache. */
 export async function fetchCommunAnswer(api: Api, answerId: string): Promise<CoFormAnswer> {

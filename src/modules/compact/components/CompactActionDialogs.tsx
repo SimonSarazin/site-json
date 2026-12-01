@@ -1,6 +1,7 @@
 /**
  * Modales d'action et de jalon du tableau de bord : champs de la config, caches compact rafraîchis
- * après chaque écriture ; la création propose le jalon et la personne filtrés.
+ * après l'écriture (à la fermeture pour l'éditeur d'action) ; la création propose le jalon et la
+ * personne filtrés.
  */
 import { useMemo } from "react";
 import type { QueryKey } from "@tanstack/react-query";
@@ -14,7 +15,9 @@ import {
   type ActionEditorField,
   type EditorPeople,
 } from "@/modules/cagnotte/components/editors";
+import { COMPACT_QUERY_KEYS } from "../constants/queryKeys";
 import { useCompleteAction } from "../hooks/useCompactDashboard";
+import { errorMessage } from "../lib/apiResponse";
 import { contributorsFromPerson } from "../lib/actionEditor";
 import { DOCKED_CALENDAR_EDITOR, DOCKED_DAY_EDITOR, DOCKED_EDITOR, DOCKED_FINANCE_EDITOR } from "../lib/dockedDialogs";
 import { MilestoneBatchDialog } from "./MilestoneBatchDialog";
@@ -29,8 +32,12 @@ const DOCKED_EDITORS = {
   finance: DOCKED_FINANCE_EDITOR,
 } as const;
 
-/** Tableau de bord, listes d'actions et pastilles d'en-tête (`useCompactDashboard`, `useCompactHeader`). */
-const COMPACT_INVALIDATE: QueryKey[] = [["compact"]];
+/**
+ * Tableau de bord, listes d'actions et pastilles d'en-tête (`useCompactDashboard`, `useCompactHeader`) :
+ * une dizaine de requêtes. L'éditeur d'action les relit une fois, à sa fermeture (`closeInvalidate`),
+ * pas à chaque coche, candidature ou ligne : celles-là ne relisent que l'action qu'il affiche.
+ */
+const COMPACT_INVALIDATE: QueryKey[] = [COMPACT_QUERY_KEYS.ALL_PREFIX()];
 
 interface CompactActionDialogsProps {
   modal: CompactModal | null;
@@ -68,7 +75,7 @@ export function CompactActionDialogs({ modal, onClose, fields, people, closingGu
       if (myShare > 0) toast.success(t("actions.creditsReceived", undefined, { credits: myShare }));
     } catch (error) {
       const code = completeErrorCode(error);
-      throw new Error(code ? t(`actions.error_${code}`) : (error as Error).message);
+      throw new Error(code ? t(`actions.error_${code}`) : errorMessage(error));
     }
   };
 
@@ -89,7 +96,7 @@ export function CompactActionDialogs({ modal, onClose, fields, people, closingGu
         defaultTimeSpent={creation?.timeSpent}
         defaultStatus={creation?.status}
         features={features}
-        extraInvalidate={COMPACT_INVALIDATE}
+        closeInvalidate={COMPACT_INVALIDATE}
         people={peopleById}
         contentClassName={dock ? DOCKED_EDITORS[dock] : undefined}
         docked={!!dock}

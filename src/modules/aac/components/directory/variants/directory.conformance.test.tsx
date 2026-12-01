@@ -15,7 +15,8 @@ import type { LazyVariant } from "@/lib/variants";
 /**
  * Conformité des interfaces de l'annuaire, paramétrée sur les clés des registres.
  *  - Communs (carte et ligne) : lien vers la fiche, titre ou repli, badge « en attente » ssi
- *    `isSelected === false`, projet lié, suppression ssi le droit est accordé, sur ce commun.
+ *    `isSelected === false`, projet lié, image ssi `imageUrl`, suppression ssi le droit est
+ *    accordé, sur ce commun.
  *  - Dispositions : un contrôle `data-aac-filter="<nom>"` par filtre activé et résolu, compteur,
  *    bascule, dépôt, résultats du contrôleur ; en vitrine, le lien « voir tout » sans commande.
  */
@@ -78,6 +79,7 @@ function commun(patch: Partial<CommunCard> = {}): CommunCard {
     usersCount: 4,
     interestCount: 2,
     isSelected: true,
+    isPrivate: false,
     usage: EMPTY_AAC_USAGE,
     address: null,
     project: null,
@@ -149,6 +151,15 @@ describe.each(AAC_DIRECTORY_CARD_VARIANTS.keys())("interface de commun « %s »"
       expect(screen.queryByText("directory.card.pending")).toBeNull();
     });
 
+    it("pastille « privé » ssi le commun est privé", async () => {
+      await renderLazy(Item as LazyVariant<never>, <Item commun={commun({ isPrivate: true })} />);
+      expect(screen.getAllByText("directory.card.private").length).toBeGreaterThan(0);
+      cleanup();
+
+      await renderLazy(Item as LazyVariant<never>, <Item commun={commun()} />);
+      expect(screen.queryByText("directory.card.private")).toBeNull();
+    });
+
     it("projet lié : son nom vers sa page, « en projet » sans slug, rien sans projet", async () => {
       const resolved = { id: "p1", name: "SPORTS PEI", slug: "sportsPei" };
       await renderLazy(Item as LazyVariant<never>, <Item commun={commun({ project: resolved })} />);
@@ -164,6 +175,15 @@ describe.each(AAC_DIRECTORY_CARD_VARIANTS.keys())("interface de commun « %s »"
 
       await renderLazy(Item as LazyVariant<never>, <Item commun={commun()} />);
       expect(screen.queryByText(/directory\.card\.(project|inProject)/)).toBeNull();
+    });
+
+    it("visuel : l'image du commun ssi `imageUrl` est posé", async () => {
+      await renderLazy(Item as LazyVariant<never>, <Item commun={commun({ imageUrl: "https://x.test/c1.png" })} />);
+      expect(document.querySelector('img[src="https://x.test/c1.png"]')).not.toBeNull();
+      cleanup();
+
+      await renderLazy(Item as LazyVariant<never>, <Item commun={commun()} />);
+      expect(document.querySelector("img")).toBeNull();
     });
 
     it("suppression : un bouton ssi le droit est accordé, et il vise CE commun", async () => {

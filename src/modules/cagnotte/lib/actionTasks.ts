@@ -4,6 +4,7 @@
  * l'index `tasks.<i>` se recalcule sur l'action relue juste avant chaque écriture.
  */
 import type { Action } from "@communecter/cocolight-api-client";
+import { clearField } from "./clearField";
 import { asRecord, toId, toString, toTimestampMs } from "@/modules/cagnotte/utils/dataTransform";
 
 export interface ActionTask {
@@ -27,6 +28,9 @@ export type ActionTaskOperation =
   | { kind: "toggle"; taskId: string; checked: boolean }
   | { kind: "edit"; taskId: string; label?: string; minutes?: number }
   | { kind: "remove"; taskId: string };
+
+/** Durée proposée pour une sous-tâche ajoutée ; la saisie la remplace, vidée elle vaut zéro. */
+export const DEFAULT_SUBTASK_MINUTES = 15;
 
 /** Minutes entières positives, comme `toMinutesInt` côté PHP (« 1,5 » → 2). */
 export function toMinutes(value: unknown): number {
@@ -103,7 +107,7 @@ export function applyTaskOperationLocally(tasks: readonly ActionTask[], operatio
 export function writeMinutes(action: Action, path: string, minutes: number): Promise<unknown> {
   return minutes > 0
     ? action.updateField(path, minutes, { setType: "int" })
-    : action.updateField(path, null);
+    : clearField(action, path);
 }
 
 /**

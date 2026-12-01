@@ -1,5 +1,6 @@
 import MarkdownIt from "markdown-it";
-import { sanitize } from "@/lib/sanitize";
+import { sanitizeAllowingTarget } from "@/lib/sanitize";
+import { applyExternalLinkTargetRule } from "@/lib/markdownExternalLinks";
 import { cn } from "@/lib/utils";
 import { MarkdownSectionProps } from "@/types/site-schema";
 
@@ -9,6 +10,8 @@ const mdParser = new MarkdownIt({
   linkify: true,     // transforme les URL en <a>
   typographer: true, // guillemets français, —, …, etc.
 });
+// Même règle « lien externe → nouvel onglet » que ContentSection/ProseContent/renderMarkdown.
+applyExternalLinkTargetRule(mdParser);
 
 export function MarkdownSection({
   id,
@@ -25,7 +28,7 @@ export function MarkdownSection({
     sourceType === "inline" ? mdParser.render(md) : `<p>Content from: ${md}</p>`;
 
   // 3) Désinfection XSS :
-  const safeHtml = sanitize(rawHtml);
+  const safeHtml = sanitizeAllowingTarget(rawHtml);
 
   return (
     <section

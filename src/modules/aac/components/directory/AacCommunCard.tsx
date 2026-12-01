@@ -3,6 +3,7 @@ import { useT } from "@/hooks/useT";
 import { AacHiddenTagsBadge } from "./AacHiddenTagsBadge";
 import { AacCommunDeleteButton } from "./AacCommunDeleteButton";
 import { AacCommunProjectLink } from "./AacCommunProjectLink";
+import { AacPrivateBadge } from "../AacPrivateBadge";
 import type { AacCommunCard as CommunCard } from "../../lib/parseAacAnswer";
 import {
   AAC_VISIBLE_TAGS,
@@ -101,6 +102,7 @@ export function AacCommunCard({ commun, onRequestDelete, isDeleting, className }
           project={commun.project}
           className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-full border border-border bg-card/90 px-2 py-0.5 font-medium text-primary backdrop-blur-sm"
         />
+        {commun.isPrivate ? <AacPrivateBadge className="absolute top-2 left-2" /> : null}
       </div>
 
       <div className="relative block pt-3">

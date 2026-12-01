@@ -1,6 +1,6 @@
 /**
  * Contenu de démonstration de l'interface « editorial » (maturation, coopérations, avis,
- * soutiens, impact), figé et identique sur tous les communs ; affiché sous `DemoNotice`.
+ * soutiens), figé et identique sur tous les communs ; affiché sous `DemoNotice`.
  * En français seulement, dates sans année. Une rubrique implémentée lit le view-model
  * et sort de ce fichier.
  */
@@ -24,11 +24,6 @@ export interface DemoSupport {
   kind: string;
   amount: number | null;
   message: string;
-}
-
-export interface DemoImpact {
-  label: string;
-  value: string;
 }
 
 export interface DemoCooperation {
@@ -96,12 +91,6 @@ export const DEMO_SUPPORTS: DemoSupport[] = [
   { name: "Jean-Marc", kind: "Bénévolat", amount: null, message: "Disponible le mercredi pour les permanences." },
   { name: "Famille Payet", kind: "Don", amount: 300, message: "Bravo pour la démarche." },
   { name: "Collectif libre 974", kind: "Soutien", amount: null, message: "Nous relayons vos outils auprès de nos adhérents." },
-];
-
-export const DEMO_IMPACT: DemoImpact[] = [
-  { label: "Structures membres", value: "14" },
-  { label: "Personnes accompagnées", value: "48 par semaine" },
-  { label: "Bénévoles actifs", value: "19" },
 ];
 
 export const DEMO_COOPERATIONS: DemoCooperation[] = [

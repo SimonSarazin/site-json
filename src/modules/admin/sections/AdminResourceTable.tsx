@@ -1,10 +1,12 @@
-import { ArrowLeftRight, BadgeCheck, BadgeX, ChevronDown, ChevronUp, CircleCheck, CircleDashed, CircleDot, CirclePlay, CircleX, Eye, Link2, MoreHorizontal, Pencil, Plus, Trash2, Star } from "lucide-react";
+import { ArrowLeftRight, BadgeCheck, BadgeX, ChevronDown, ChevronUp, CircleCheck, CircleDashed, CircleDot, CirclePlay, CircleX, Copy, Eye, Link2, Mail, MoreHorizontal, Pencil, Plus, Trash2, Star } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Suspense, useMemo, useState } from "react";
 import { lazy } from "vite-preload";
 
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { AdminMailingDialog } from "../components/AdminMailingDialog";
+import { recipientFromEntity, uniqueRecipients } from "../lib/mailing";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -27,6 +29,7 @@ import { useMutationWithToast } from "@/hooks/useMutationWithToast";
 import { publicSurfaceKeys } from "@/lib/queryKeys";
 import { useSite } from "@/hooks/useSite";
 import { useT } from "@/hooks/useT";
+import { seedFromEntity } from "@/modules/formEngine";
 import "@/modules/admin/i18n";
 // Effet de bord : enregistre le bundle i18n "modules/search" (clés `days.*`/`card.event.recurring*`,
 // utilisées par `formatColumnCell` pour la colonne `startDate` d'un event récurrent). Les autres
@@ -50,6 +53,7 @@ import { useSetExclusiveFlag, type ExclusiveFlagEntity } from "../hooks/useSetEx
 import { useValidateGroup, type ValidatableCarrier } from "../hooks/useValidateGroup";
 import type { AdminResourceSection, AdminSection } from "../schema";
 import { downloadCsv } from "../lib/downloadCsv";
+import { blobToNamedFile } from "../lib/duplicateFiles";
 import { ensureCostumScope } from "@/lib/ensureCostumScope";
 import { AudioPlayer } from "@/components/media/AudioPlayer";
 import { STATUS_TONE_CLASS, audioSrc, createCoformId, formatColumnCell, getColumnValue, getPath, normalizeColumns, readStatusValue, resolveCreateModal, resolveEditModal, type CostumFormDocLike } from "./resourceHelpers";
@@ -88,6 +92,50 @@ const STATUS_TONE_ICON: Record<string, typeof CircleDot> = {
   negative: CircleX,
 };
 
+/** Type de ressource admin → méthode SDK de rechargement complet d'une entité par id. */
+const EDIT_LOAD_METHOD: Record<string, "poi" | "organization" | "project" | "event"> = {
+  poi: "poi", organizations: "organization", projects: "project", events: "event",
+};
+
+/** Champs d'IDENTITÉ jamais repris sur une copie — utile seulement au repli `seedBrut` (le
+ *  pipeline `seedFromEntity` n'émet que des champs de FORMULAIRE : id/_id/slug n'en sont jamais). */
+const DUPLICATE_SKIP_FIELDS = new Set(["id", "_id", "slug"]);
+
+/** Repli minimal si aucun descripteur costum n'est résolu (type standard — poi/organization/
+ *  project/event sans costumForm) : copie brute, sans codec de lecture. `openingHours`/`address`
+ *  resteraient dans la forme SERVEUR (tableau legacy / objet composite), pas celle attendue par le
+ *  widget — limite connue, non couverte par ce repli (cf. §9septdecies, doc-projets/parent62.md). */
+function seedBrut(serverData: Record<string, unknown>): Record<string, unknown> {
+  const seed: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(serverData)) {
+    if (v === undefined || DUPLICATE_SKIP_FIELDS.has(k)) continue;
+    seed[k] = v;
+  }
+  return seed;
+}
+
+/** Recharge l'entité COMPLÈTE par id — la ligne de liste (searchCostum) est ALLÉGÉE, sans les
+ *  champs `images`/`files` fusionnés par `about`. Repli sur la ligne allégée (`item`) si le
+ *  chargement échoue ou si le type de ressource n'a pas de méthode dans `EDIT_LOAD_METHOD`.
+ *  Partagé par `openEditEntity` et `openDuplicateEntity`, qui ont tous deux besoin de la galerie
+ *  (édition : seed `existing` ; duplication : recopie best-effort, cf. `copyDuplicateFiles`). */
+async function loadFullEntity(
+  me: unknown,
+  entityType: string,
+  item: unknown,
+  realId: string | undefined,
+): Promise<unknown> {
+  const method = EDIT_LOAD_METHOD[entityType];
+  const sdk = me as Record<string, ((a: { id: string }) => Promise<unknown>) | undefined> | null;
+  if (sdk && realId && method && typeof sdk[method] === "function") {
+    try {
+      const full = await sdk[method]!({ id: realId });
+      if (full) return full;
+    } catch { /* repli sur la ligne allégée */ }
+  }
+  return item;
+}
+
 export default function AdminResourceTable({ section }: { section: AdminSection }) {
   const resource = section as AdminResourceSection;
   const { entity: carrier, contextId, contextType, me } = useCocolight();
@@ -101,23 +149,104 @@ export default function AdminResourceTable({ section }: { section: AdminSection 
     if (canCostumAdmin) (item as { setCostumAdminAuthorized?: (v?: boolean) => void })?.setCostumAdminAuthorized?.();
     return item;
   };
-  // Ouverture de l'édition : la ligne de liste (searchCostum) est ALLÉGÉE — sans les champs `images`/`files`
-  // fusionnés par `about`. On (re)charge l'entité COMPLÈTE par id avant d'ouvrir le form, sinon le seed galerie
-  // (`getGalleryImages` / `data.files`) est vide → les images/documents EXISTANTS ne s'affichent pas à l'édition.
-  // Repli sur la ligne allégée si le chargement échoue (au moins le form s'ouvre).
-  const EDIT_LOAD_METHOD: Record<string, "poi" | "organization" | "project" | "event"> = {
-    poi: "poi", organizations: "organization", projects: "project", events: "event",
-  };
+  // Ouverture de l'édition : on (re)charge l'entité COMPLÈTE par id avant d'ouvrir le form, sinon
+  // le seed galerie (`getGalleryImages` / `data.files`) est vide → les images/documents EXISTANTS
+  // ne s'affichent pas à l'édition. Cf. `loadFullEntity` (module, partagé avec la duplication).
   const openEditEntity = async (item: unknown, realId: string | undefined): Promise<void> => {
-    const method = EDIT_LOAD_METHOD[resource.entityType];
-    const sdk = me as unknown as Record<string, ((a: { id: string }) => Promise<unknown>) | undefined> | null;
-    if (sdk && realId && method && typeof sdk[method] === "function") {
+    const full = await loadFullEntity(me, resource.entityType, item, realId);
+    setEditEntity(grantCostumAdmin(full) as unknown as EntityTypes);
+  };
+  const openDuplicateEntity = async (item: unknown, realId: string | undefined): Promise<void> => {
+    if (isDuplicating) return; // anti-double-clic : cf. déclaration de l'état
+    setIsDuplicating(true);
+    try {
+    const source = await loadFullEntity(me, resource.entityType, item, realId);
+    const serverData = ((source as { serverData?: Record<string, unknown> })?.serverData ?? source) as Record<string, unknown>;
+    // `createModal` ("add-<id>") pointe un costumForm de la config → son descripteur COMPILÉ (déjà
+    // enregistré par `registerCostumForms.ts`, chargé dynamiquement par `ModalRegistry` — on force
+    // l'import ici pour ne pas dépendre de l'ordre d'ouverture des modales) donne le VRAI pipeline de
+    // lecture (`seedFromEntity` : groupes `address`/`openingHours` ET tout champ à `read` déclaré ou
+    // par défaut de widget, ex. `category` en multiselect `coerce:stringArray` — pas seulement les 2
+    // cas vus en test). Un type STANDARD (poi/organization/project/event sans costumForm) n'a pas
+    // d'entrée dans ce registre : repli sur la copie brute (`seedBrut`).
+    const costumId = createModal?.replace(/^add-/, "");
+    let seed: Record<string, unknown> | undefined;
+    if (costumId) {
       try {
-        const full = await sdk[method]!({ id: realId });
-        if (full) { setEditEntity(grantCostumAdmin(full) as unknown as EntityTypes); return; }
-      } catch { /* repli sur la ligne allégée */ }
+        const { getCostumModalSpec } = await import("@/modules/profil/forms/costum/registerCostumForms");
+        if (getCostumModalSpec(costumId)) {
+          const { getDescriptor } = await import("@/modules/profil/forms/specRegistries");
+          const descriptor = getDescriptor(costumId);
+          if (descriptor) seed = seedFromEntity(descriptor, serverData ?? {});
+        }
+      } catch { /* registre costum indisponible (ex. test unitaire isolé) → repli brut */ }
     }
-    setEditEntity(grantCostumAdmin(item) as unknown as EntityTypes);
+    seed ??= seedBrut(serverData ?? {});
+    // `seedFromEntity` lit TOUS les champs du formulaire par leur `field.name` — un costumForm qui
+    // déclarerait un `slug`/`id` ÉDITABLE (aucun des formulaires dupliquables aujourd'hui, mais
+    // `seedFromEntity` lui-même ne le garantit pas) le recopierait sinon tel quel.
+    for (const k of DUPLICATE_SKIP_FIELDS) delete seed[k];
+    const originalName = typeof serverData?.name === "string" ? serverData.name : "";
+    seed.name = tAdmin("AdminResourceTable.duplicateNamePrefix", undefined, { name: originalName });
+    setDuplicateSeed(seed);
+    // Galerie/documents : PAS un champ de formulaire (renderOnly, uploadés APRÈS la création — cf.
+    // `uploadDocument`, qui exige un `id`). Capturés ICI pour être recopiés sur la fiche nouvellement
+    // créée, via `onCreated` (cf. plus bas) — best-effort, jamais bloquant pour la création elle-même.
+    try {
+      const withGallery = source as { getGalleryImages?: (k?: string) => Array<Record<string, unknown>>; getGalleryFiles?: () => Promise<Array<Record<string, unknown>>> };
+      const images = typeof withGallery.getGalleryImages === "function" ? withGallery.getGalleryImages("slider") : [];
+      const documents = typeof withGallery.getGalleryFiles === "function" ? await withGallery.getGalleryFiles() : [];
+      setPendingDuplicateFiles(images.length || documents.length ? { images, documents } : null);
+    } catch {
+      setPendingDuplicateFiles(null);
+    }
+    setCreateOpen(true);
+    } finally {
+      setIsDuplicating(false);
+    }
+  };
+  /** Recopie best-effort la galerie/documents de l'original sur l'entité VENANT d'être créée par
+   *  duplication — `fetch` du fichier existant (même origine publique que son affichage en `<img>`/
+   *  lien, mais ICI en XHR : nécessite CORS côté serveur de fichiers, non vérifiable depuis cet
+   *  environnement sans session navigateur réelle) puis `uploadDocument`. Échec PAR FICHIER avalé
+   *  (jamais toute la copie à cause d'une pièce) ; un résumé est toasté si au moins un fichier a
+   *  échoué, pour ne pas laisser l'admin croire la copie complète à tort. */
+  // Refetch TOUJOURS en sortie (galerie recopiée ou non) : c'est le SEUL refetch de la duplication,
+  // celui de `onOpenChange(false)` de la modale de création est volontairement sauté dans ce cas
+  // (cf. plus bas) — un refetch là-bas arriverait avant la copie et montrerait la fiche sans sa
+  // galerie, aussitôt remplacée par celui-ci.
+  const copyDuplicateFiles = async (created: EntityTypes): Promise<void> => {
+    const pending = pendingDuplicateFiles;
+    setPendingDuplicateFiles(null);
+    if (pending) {
+      const target = created as unknown as { uploadDocument: (f: File, o: { contentKey: string; docType: "image" | "file" }) => Promise<unknown> };
+      let failed = 0;
+      const total = pending.images.length + pending.documents.length;
+      for (const img of pending.images) {
+        const path = (img.imagePath ?? img.docPath) as string | undefined;
+        if (!path) { failed++; continue; }
+        try {
+          const res = await fetch(path);
+          if (!res.ok) throw new Error(String(res.status));
+          const file = blobToNamedFile(await res.blob(), path, img.name as string | undefined);
+          await target.uploadDocument(file, { contentKey: "slider", docType: "image" });
+        } catch { failed++; }
+      }
+      for (const doc of pending.documents) {
+        const path = doc.docPath as string | undefined;
+        if (!path) { failed++; continue; }
+        try {
+          const res = await fetch(path);
+          if (!res.ok) throw new Error(String(res.status));
+          const file = blobToNamedFile(await res.blob(), path, doc.name as string | undefined);
+          await target.uploadDocument(file, { contentKey: "file", docType: "file" });
+        } catch { failed++; }
+      }
+      if (failed > 0) {
+        toast.warning(tAdmin("AdminResourceTable.duplicateFilesPartial", undefined, { failed: String(failed), total: String(total) }));
+      }
+    }
+    void refetch();
   };
   const t = useT();
   // Second hook nommé : `t` reste réservé aux LocalizedString de config, `tAdmin` au namespace du module.
@@ -252,6 +381,17 @@ export default function AdminResourceTable({ section }: { section: AdminSection 
   }
 
   const [editEntity, setEditEntity] = useState<EntityTypes | null>(null);
+  // Semis de la modale de CRÉATION pour « Dupliquer » (prioritaire sur `resource.createDefaults`
+  // statique tant qu'il est posé) — cf. `openDuplicateEntity`. `null` = bouton « Ajouter » normal.
+  const [duplicateSeed, setDuplicateSeed] = useState<Record<string, unknown> | null>(null);
+  // Anti-double-clic : `openDuplicateEntity` attend un rechargement réseau + un import dynamique
+  // avant de poser `duplicateSeed`/`pendingDuplicateFiles` — sans garde, un 2ᵉ « Dupliquer » cliqué
+  // sur une AUTRE ligne pendant ce délai mélangerait le seed d'une ligne et la galerie de l'autre.
+  const [isDuplicating, setIsDuplicating] = useState(false);
+  // Galerie/documents de l'original à recopier sur la fiche dupliquée une fois créée (cf.
+  // `copyDuplicateFiles`) — `null` tant qu'aucune duplication n'est en cours ou que l'original n'a
+  // ni image ni document.
+  const [pendingDuplicateFiles, setPendingDuplicateFiles] = useState<{ images: Array<Record<string, unknown>>; documents: Array<Record<string, unknown>> } | null>(null);
   const [toDelete, setToDelete] = useState<{ entity: DeletableEntity; label: string } | null>(null);
   // Détacher = action FORTE (l'élément sort du scope costum et disparaît de la table) → confirmation.
   const [toDetach, setToDetach] = useState<{ item: unknown; id: string; label: string } | null>(null);
@@ -266,6 +406,20 @@ export default function AdminResourceTable({ section }: { section: AdminSection 
   // toujours `source`, on ne peut pas le dériver des fiches de façon fiable.
   const [bulkTransferOpen, setBulkTransferOpen] = useState(false);
   const canBulkTransfer = bulkActions.includes("transfer") && !!resource.transferFrom;
+  // bulkAction `mail` : « Envoyer un e-mail » aux fiches cochées (ADMIN_MAILING_SEND, backend docs/36).
+  // Citoyens → par _id (e-mail résolu serveur) ; autres fiches → champ `email` ; sans e-mail → ignorée + avertissement.
+  const [bulkMailOpen, setBulkMailOpen] = useState(false);
+  const mailRecipients = uniqueRecipients(
+    [...selected.values()]
+      .map((item) => recipientFromEntity(resource.entityType, item as { id?: unknown; serverData?: Record<string, unknown> }))
+      .filter((r): r is NonNullable<typeof r> => r !== null),
+  );
+  const openBulkMail = () => {
+    const sansEmail = selected.size - mailRecipients.length;
+    if (mailRecipients.length === 0) { toast.warning(tAdmin("AdminMailing.noRecipient")); return; }
+    if (sansEmail > 0) toast.warning(tAdmin("AdminResourceTable.bulkMailNoEmail", undefined, { count: String(sansEmail) }));
+    setBulkMailOpen(true);
+  };
   const invalidateAdmin = () =>
     queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0] ?? "").startsWith("admin-") });
   const toggleSelect = (id: string, item: unknown) =>
@@ -515,6 +669,11 @@ export default function AdminResourceTable({ section }: { section: AdminSection 
                 <ArrowLeftRight className="mr-1.5 h-3.5 w-3.5" /> {tAdmin("AdminResourceTable.bulkTransfer")}
               </Button>
             )}
+            {bulkActions.includes("mail") && (
+              <Button size="sm" variant="outline" disabled={bulkBusy} onClick={openBulkMail} data-testid="bulk-mail">
+                <Mail className="mr-1.5 h-3.5 w-3.5" /> {tAdmin("AdminResourceTable.bulkMail")}
+              </Button>
+            )}
             {bulkActions.includes("delete") && (
               <Button size="sm" variant="destructive" disabled={bulkBusy} onClick={() => setBulkDeleteOpen(true)}>
                 <Trash2 className="mr-1.5 h-3.5 w-3.5" /> {tAdmin("AdminResourceTable.bulkDelete")}
@@ -703,6 +862,11 @@ export default function AdminResourceTable({ section }: { section: AdminSection 
                             <Pencil className="mr-2 h-4 w-4" /> {tAdmin("AdminResourceTable.edit")}
                           </DropdownMenuItem>
                         )}
+                        {actionnable && rowActions.includes("duplicate") && createModal && hasRealId && (
+                          <DropdownMenuItem disabled={isDuplicating} onClick={() => void openDuplicateEntity(item, id)}>
+                            <Copy className="mr-2 h-4 w-4" /> {tAdmin("AdminResourceTable.duplicate")}
+                          </DropdownMenuItem>
+                        )}
                         {actionnable && fieldStatus && rowActions.includes("validate") && hasRealId && (() => {
                           // Une action par ÉTAT CIBLE (l'état courant est omis) — le libellé porte
                           // l'état, l'icône (ton) n'est qu'un repère. Écrit la valeur brute config.
@@ -838,13 +1002,24 @@ export default function AdminResourceTable({ section }: { section: AdminSection 
       {createModal && (
         <DynamicModal
           modalName={createModal}
-          createDefaults={resource.createDefaults}
+          createDefaults={duplicateSeed ?? resource.createDefaults}
+          // Uniquement pendant une duplication (sinon `undefined`, comportement `Ajouter` inchangé) :
+          // force `navigateOnSuccess:false` (déjà la valeur des forms costum parent62-article/-event,
+          // donc sans effet ici) et reçoit l'entité créée pour y recopier galerie/documents.
+          {...(duplicateSeed ? { onCreated: (created: EntityTypes) => void copyDuplicateFiles(created) } : {})}
           open={createOpen}
           onOpenChange={(o) => {
             setCreateOpen(o);
-            // REVIEW M4 : à la fermeture de la modale de création, refetch (un élément vient
-            // peut-être d'être créé — staleTime 60s sinon).
-            if (!o) void refetch();
+            if (!o) {
+              // REVIEW M4 : à la fermeture de la modale de création, refetch (un élément vient
+              // peut-être d'être créé — staleTime 60s sinon). SAUF duplication : `onCreated`
+              // (juste avant ce handler, cf. EntityFormModal) déclenche `copyDuplicateFiles`, qui
+              // refetch déjà une fois seul après la recopie — un 2ᵉ refetch ici serait prématuré.
+              if (!duplicateSeed) void refetch();
+              // Semis de duplication à USAGE UNIQUE : sans ce reset, un « Ajouter » normal après
+              // une duplication annulée réouvrirait avec les valeurs de la ligne dupliquée.
+              setDuplicateSeed(null);
+            }
           }}
           parent={carrier}
         />
@@ -927,6 +1102,15 @@ export default function AdminResourceTable({ section }: { section: AdminSection 
         isPending={del.isPending}
       />
 
+      {bulkActions.includes("mail") && (
+        <AdminMailingDialog
+          open={bulkMailOpen}
+          onOpenChange={setBulkMailOpen}
+          recipients={mailRecipients}
+          onRemove={(key) => setSelected((m) => { const n = new Map(m); n.delete(key); return n; })}
+          onSent={() => setSelected(new Map())}
+        />
+      )}
       {/* bulkAction `transfer` : le dialog partagé de migration d'appropriation, en mode ids[] sur
           la sélection. `open &&` remonte la sélection au moment de l'ouverture (le dialog relance
           son analyse à chaque ouverture) ; apply/rollback réussi → invalidation + désélection. */}

@@ -191,3 +191,6 @@ function PayablesGroups({
     </div>
   );
 }
+
+// Chargée en lazy par `lazyDialogs` (`lazy()` attend un export par défaut).
+export default PayablesDialog;

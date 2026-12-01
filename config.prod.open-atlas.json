@@ -34,7 +34,8 @@
     }
   },
   "cagnotteModuleConfig": {
-    "defaultType": "aac"
+    "defaultType": "aac",
+    "pledgeRetraction": true
   },
   "header": {
     "type": "transparent-scroll",
@@ -875,6 +876,10 @@
       },
       "layout": "fullwidth",
       "hideFooter": true,
+      "auth": {
+        "required": true,
+        "mode": "prompt"
+      },
       "sections": [
         {
           "type": "compactDashboard",

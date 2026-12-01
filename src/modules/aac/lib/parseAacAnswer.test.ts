@@ -531,6 +531,14 @@ describe("parseAacAnswer — compteurs et badge", () => {
       ).isSelected
     ).toBeNull();
   });
+
+  it("commun privé : lu sur preferences.private", () => {
+    const base = { _id: { $id: "a1" } };
+    expect(parse({ ...base, preferences: { private: true } }).isPrivate).toBe(true);
+    expect(parse({ ...base, preferences: { private: "true" } }).isPrivate).toBe(true);
+    expect(parse({ ...base, preferences: {} }).isPrivate).toBe(false);
+    expect(parse(base).isPrivate).toBe(false);
+  });
 });
 
 describe("parseAacAnswer — sans aucun champ résolu (formulaire indisponible)", () => {
@@ -587,6 +595,12 @@ describe("parseAacAnswer — image et identifiant", () => {
   it("image absente ⇒ null (l'UI met SON placeholder)", () => {
     expect(parse({ _id: { $id: "a" } }).imageUrl).toBeNull();
     expect(parse({ _id: { $id: "a" }, image: "  " }).imageUrl).toBeNull();
+  });
+
+  it("vignette générique du backend ⇒ null", () => {
+    expect(
+      parse({ _id: { $id: "a" }, image: "/assets/e4c6cc5a/images/thumbnail-default.jpg" }).imageUrl
+    ).toBeNull();
   });
 
   it("sans vignette backend, le visuel vient de la question `image` RÉSOLUE", () => {

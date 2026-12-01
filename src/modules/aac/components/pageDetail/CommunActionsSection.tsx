@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { ChevronDown, Plus, Pencil, Trash2, UserPlus, Loader2 } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { ChevronDown, Plus, Pencil, Trash2, UserMinus, UserPlus, Loader2 } from "lucide-react";
 import type { CoFormData } from "@/modules/coform/types";
 import type { AacResolvedConfig } from "../../types";
 import { useT } from "@/hooks/useT";
@@ -25,6 +25,7 @@ import {
   fundableItemToMilestoneRef,
   actionRights,
   actionCreatedLabel,
+  splitOpenAndClosedMilestones,
   type MilestoneCardPermissions,
 } from "@/modules/aac/lib/objectiveHelpers";
 
@@ -74,19 +75,21 @@ function ActionRowButton({
     );
 }
 
-/** Candidater, modifier, supprimer : les boutons d'une ligne d'action, selon ses droits. */
+/** Candidater, se retirer, modifier, supprimer : les boutons d'une ligne d'action, selon ses droits. */
 export function ActionRowButtons({
     action,
     rights,
     loadingIds,
     onCandidate,
+    onLeave,
     onEdit,
     onDelete,
 }: {
     action: ProjectAction;
     rights: ReturnType<typeof actionRights>;
-    loadingIds: Pick<ActionLoadingIds, "candidateActionId" | "deletingActionId">;
+    loadingIds: Pick<ActionLoadingIds, "candidateActionId" | "leaveActionId" | "deletingActionId">;
     onCandidate: () => void;
+    onLeave: () => void;
     onEdit: () => void;
     onDelete: () => void;
 }) {
@@ -99,6 +102,14 @@ export function ActionRowButtons({
                     icon={<UserPlus className="size-3.5" />}
                     onClick={onCandidate}
                     isPending={loadingIds.candidateActionId === action.id}
+                />
+            ) : null}
+            {rights.canLeave ? (
+                <ActionRowButton
+                    label={String(c("detail.objectives.actionsButtons.leave"))}
+                    icon={<UserMinus className="size-3.5" />}
+                    onClick={onLeave}
+                    isPending={loadingIds.leaveActionId === action.id}
                 />
             ) : null}
             {rights.canEdit ? (
@@ -137,6 +148,49 @@ export function AddMilestoneButton({ ctrl }: { ctrl: CommunObjectivesController 
 }
 
 /**
+ * Paliers clos, masqués par défaut derrière un bouton Afficher / Masquer ; `labelKey` : préfixe des libellés
+ * `show` / `hide` (`{{count}}`).
+ */
+export function ClosedMilestonesGroup({
+    count,
+    labelKey,
+    className,
+    children,
+}: {
+    count: number;
+    labelKey: string;
+    className?: string;
+    /** Le conteneur des paliers clos : grille de cartes, `ul` ou `ol`. */
+    children: ReactNode;
+}) {
+    const c = useT("modules/aac");
+    const [expanded, setExpanded] = useState(false);
+    const panelId = useId();
+
+    if (count === 0) return null;
+
+    return (
+        <div className={className}>
+            <button
+                type="button"
+                onClick={() => setExpanded((e) => !e)}
+                aria-expanded={expanded}
+                aria-controls={panelId}
+                className="w-full flex items-center gap-2 text-[11px] font-medium uppercase tracking-widest text-muted-foreground px-1 hover:text-foreground transition-colors cursor-pointer"
+            >
+                {String(c(`${labelKey}.${expanded ? "hide" : "show"}`, undefined, { count }))}
+                <ChevronDown className={`size-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
+            </button>
+            {expanded ? (
+                <div id={panelId} className="mt-4">
+                    {children}
+                </div>
+            ) : null}
+        </div>
+    );
+}
+
+/**
  * Barre de gestion d'un palier, dépliée au survol ou au focus du parent `group` :
  * modifier / clore / supprimer / restaurer, puis « Ajouter une action ».
  */
@@ -149,6 +203,7 @@ export function MilestoneManageBar({
     onMilestoneDelete,
     onMilestoneRestore,
     onActionCreate,
+    paymentInProgress = false,
     className = "mb-3",
 }: {
     item: CagnotteFundableItem;
@@ -158,7 +213,9 @@ export function MilestoneManageBar({
     onMilestoneClose: (itemId: string, milestone: Milestone) => void;
     onMilestoneDelete: (itemId: string, milestone: Milestone) => void;
     onMilestoneRestore: (itemId: string, milestone: Milestone) => void;
-    onActionCreate: (milestoneId: string, milestoneTitle: string) => void;
+    onActionCreate: (milestoneId: string) => void;
+    /** Une contribution est en cours de paiement sur ce palier : il ne se supprime pas avant son issue. */
+    paymentInProgress?: boolean;
     /** Marges du contenu déplié. */
     className?: string;
 }) {
@@ -168,7 +225,7 @@ export function MilestoneManageBar({
     const canEditThisMilestone = permissions.canEditMilestone({ status: milestoneStatus });
     const canDeleteThisMilestone = permissions.canDeleteMilestone({
         status: milestoneStatus,
-        hasTransactions: toSafeInt(item.currentFunding) > 0,
+        hasTransactions: toSafeInt(item.currentFunding) > 0 || paymentInProgress,
     });
     // « Restaurer » a sa propre règle : un palier clos et financé reste restaurable.
     const canRestoreThisMilestone = permissions.canRestoreMilestone({ status: milestoneStatus });
@@ -201,7 +258,7 @@ export function MilestoneManageBar({
                         <Button
                             size="sm"
                             className="h-7 text-[11px] gap-1 px-2 bg-primary hover:bg-primary/90 mb-2"
-                            onClick={() => onActionCreate(item.milestoneId, item.name)}
+                            onClick={() => onActionCreate(item.milestoneId)}
                         >
                             <Plus className="h-3 w-3" /> {String(c("detail.addAction"))}
                         </Button>
@@ -214,26 +271,33 @@ export function MilestoneManageBar({
 
 function ActionsMilestoneCard({
     index,
+    defaultOpen,
     item,
     openEditMilestoneModal,
     onActionCreate,
     onActionEdit,
     onActionDelete,
     onActionCandidate,
+    onActionLeave,
     onActionDone,
     onMilestoneClose,
     onMilestoneDelete,
     onMilestoneRestore,
     permissions,
     loadingIds,
+    paymentInProgress,
 }: {
+    /** Position dans la liste complète : le numéro « Palier n ». */
     index: number;
+    /** Carte dépliée au premier rendu. */
+    defaultOpen: boolean;
     item: CagnotteFundableItem;
     openEditMilestoneModal: (milestone: Milestone) => void;
-    onActionCreate: (milestoneId: string, milestoneTitle: string) => void;
-    onActionEdit: (milestoneId: string, milestoneTitle: string, action: ProjectAction) => void;
+    onActionCreate: (milestoneId: string) => void;
+    onActionEdit: (milestoneId: string, action: ProjectAction) => void;
     onActionDelete: (milestoneId: string, action: ProjectAction) => void;
     onActionCandidate: (milestoneId: string, action: ProjectAction) => void;
+    onActionLeave: (milestoneId: string, action: ProjectAction) => void;
     onActionDone: (milestoneId: string, action: ProjectAction) => void;
     onMilestoneClose: (itemId: string, milestone: Milestone) => void;
     onMilestoneDelete: (itemId: string, milestone: Milestone) => void;
@@ -241,14 +305,16 @@ function ActionsMilestoneCard({
     permissions: MilestoneCardPermissions & Pick<CagnottePermissions, "canRestoreMilestone">;
     loadingIds: {
         candidateActionId: string;
+        leaveActionId: string;
         doneActionId: string;
         deletingActionId: string;
         deletingItemId: string;
         closingItemId: string;
         restoringItemId: string;
     };
+    paymentInProgress: boolean;
 }) {
-    const [open, setOpen] = useState(index === 0);
+    const [open, setOpen] = useState(defaultOpen);
     const panelId = `palier-actions-${index}-panel`;
 
     useLoadNamespace("modules/aac");
@@ -345,7 +411,8 @@ function ActionsMilestoneCard({
                                                     rights={rights}
                                                     loadingIds={loadingIds}
                                                     onCandidate={() => onActionCandidate(item.milestoneId, action)}
-                                                    onEdit={() => onActionEdit(item.milestoneId, item.name, action)}
+                                                    onLeave={() => onActionLeave(item.milestoneId, action)}
+                                                    onEdit={() => onActionEdit(item.milestoneId, action)}
                                                     onDelete={() => onActionDelete(item.milestoneId, action)}
                                                 />
                                             </span>
@@ -367,6 +434,7 @@ function ActionsMilestoneCard({
                 onMilestoneDelete={onMilestoneDelete}
                 onMilestoneRestore={onMilestoneRestore}
                 onActionCreate={onActionCreate}
+                paymentInProgress={paymentInProgress}
             />
         </div>
     );
@@ -380,28 +448,38 @@ export function CommunActionsSection({ funding, ctrl }: CommunActionsSectionProp
         return null;
     }
 
+    const { open, closed } = splitOpenAndClosedMilestones(funding?.items ?? []);
+    const card = ({ item, index }: { item: CagnotteFundableItem; index: number }, defaultOpen: boolean) => (
+        <ActionsMilestoneCard
+            key={item.itemId || index}
+            index={index}
+            defaultOpen={defaultOpen}
+            item={item}
+            openEditMilestoneModal={ctrl.openEditMilestoneModal}
+            onMilestoneClose={ctrl.handleCloseMilestone}
+            onMilestoneRestore={ctrl.handleRestoreMilestone}
+            onMilestoneDelete={ctrl.handleDeleteMilestone}
+            onActionCreate={ctrl.handleCreateAction}
+            onActionEdit={ctrl.handleActionEdit}
+            onActionDelete={ctrl.handleActionDelete}
+            onActionCandidate={ctrl.handleActionCandidate}
+            onActionLeave={ctrl.handleActionLeave}
+            onActionDone={ctrl.handleActionDone}
+            permissions={ctrl.cagnottePerms}
+            loadingIds={ctrl.loadingIds}
+            paymentInProgress={ctrl.pledgeRetraction.depenseInProgress(item)}
+        />
+    );
+
     return (
         <div className="grid gap-4">
             <AddMilestoneButton ctrl={ctrl} />
             {ctrl.isLoadingData && !funding?.items?.length ? <MilestoneCardsSkeleton /> : null}
-            {funding?.items?.map((o: CagnotteFundableItem, i: number) => (
-                <ActionsMilestoneCard
-                    key={i}
-                    index={i}
-                    item={o}
-                    openEditMilestoneModal={ctrl.openEditMilestoneModal}
-                    onMilestoneClose={ctrl.handleCloseMilestone}
-                    onMilestoneRestore={ctrl.handleRestoreMilestone}
-                    onMilestoneDelete={ctrl.handleDeleteMilestone}
-                    onActionCreate={ctrl.handleCreateAction}
-                    onActionEdit={ctrl.handleActionEdit}
-                    onActionDelete={ctrl.handleActionDelete}
-                    onActionCandidate={ctrl.handleActionCandidate}
-                    onActionDone={ctrl.handleActionDone}
-                    permissions={ctrl.cagnottePerms}
-                    loadingIds={ctrl.loadingIds}
-                />
-            ))}
+            {/* La première carte en cours est dépliée. */}
+            {open.map((entry, i) => card(entry, i === 0))}
+            <ClosedMilestonesGroup count={closed.length} labelKey="detail.objectives.closedToggle" className="pt-2">
+                <div className="grid gap-4">{closed.map((entry) => card(entry, false))}</div>
+            </ClosedMilestonesGroup>
         </div>
     );
 }

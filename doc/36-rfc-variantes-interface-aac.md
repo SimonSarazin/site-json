@@ -34,6 +34,7 @@ contrôleurs ou par du contenu de démonstration.
 | `Milestone` · `ProjectAction` | paliers et actions (`CommunActionsSection` ; interface editorial : `CommunMilestonesList` + `CommunActionsFeed` ; dialogues `CommunActionDialogs`, montés par la page) |
 | `Expense` · `Funder` | besoins financiers · cofinanceurs (`CommunFinancingSection`, `CommunCofinancersTable`) |
 | `value_added`, `needs_answered`, `objectives[]` | blocs de prose `detail.sections` |
+| `impact[]` | indicateurs calculés : structures utilisatrices, personnes impliquées, bénévoles (`vm.impact`, doc/34 §3.4) |
 | `slug` | `answerId` (route `/aac/commun/:answerId`, cf. `lib/communPath.ts`) |
 
 ## 2. Les trois écarts qui ont décidé du découpage
@@ -46,6 +47,8 @@ démonstration**, figé et identique sur tous les communs, marqué « Exemple »
 (`variants/editorial/demo/`). L'export du dossier reste un bouton désactivé : imprimer des données
 de démo produirait un faux document. **Mise à jour** : « Actus et agenda » est désormais réel — les
 actualités et les événements Communecter du projet lié au commun (doc/34, « Actualités et agenda »).
+**Mise à jour** : les indicateurs d'impact sont désormais réels — calculés à partir des liens du
+commun et de son projet lié (doc/34 §3.4, « Indicateurs d'impact »), sans `demoBlocks`.
 **Mise à jour** : ce contenu n'est rendu que si `aac.detail.demoBlocks` est vrai (faux par défaut ;
 doc/34 §3.4).
 
@@ -57,7 +60,7 @@ qui en a un). C'est le point de conception que seule la maquette révélait.
 **Écart 3 — des champs sans équivalent.** `commune` est un **filtre** de la maquette ; un vrai filtre
 demanderait un rôle de plus ET un passage par le chemin balayage du transport. **Décision** :
 **masqué en v1** — la règle de l'annuaire est de masquer un filtre inopérant, jamais de l'afficher
-inerte. `carrier_name`, `impact[]` : pas de v1 (`impact` passe par la démo).
+inerte. `carrier_name` : pas de v1. `impact[]` : indicateurs calculés (`vm.impact`).
 
 ## 3. La règle qui tient tout
 

@@ -118,12 +118,28 @@ describe("ActionSubtasksBlock — gestes", () => {
     expect(document.activeElement).toBe(minutes);
     expect(mocks.mutate).not.toHaveBeenCalled();
 
-    fireEvent.change(minutes, { target: { value: "15" } });
+    fireEvent.change(minutes, { target: { value: "40" } });
     fireEvent.keyDown(minutes, { key: "Enter" });
 
-    expect(lastOperation().operation).toEqual({ kind: "add", label: "Tests", minutes: 15 });
+    expect(lastOperation().operation).toEqual({ kind: "add", label: "Tests", minutes: 40 });
     act(() => mocks.mutate.mock.lastCall?.[1].onSuccess());
     expect(label.value).toBe("");
+    expect(minutes.value).toBe("15");
+  });
+
+  it("minutes préremplies à 15 : l'ajout sans y toucher compte 15 min, vidées elles valent zéro", () => {
+    renderBlock();
+    const label = screen.getByLabelText("ActionFields.subtasks.addPlaceholder") as HTMLInputElement;
+    const minutes = screen.getAllByLabelText("ActionFields.subtasks.minutesInput")[0] as HTMLInputElement;
+    expect(minutes.value).toBe("15");
+
+    fireEvent.change(label, { target: { value: "Relecture" } });
+    fireEvent.click(screen.getByText("ActionFields.subtasks.add"));
+    expect(lastOperation().operation).toEqual({ kind: "add", label: "Relecture", minutes: 15 });
+
+    fireEvent.change(minutes, { target: { value: "" } });
+    fireEvent.click(screen.getByText("ActionFields.subtasks.add"));
+    expect(lastOperation().operation).toEqual({ kind: "add", label: "Relecture", minutes: 0 });
   });
 
   it("modifier n'envoie que ce qui change ; Échap abandonne", () => {

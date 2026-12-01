@@ -5,8 +5,9 @@ import { renderHook } from "@testing-library/react";
 /**
  * L'ORDRE des gardes de la fiche, tenu par le contrôleur — et non par chaque
  * interface. Le test de page observe le rendu ; celui-ci grave la séquence :
- * réponse absente → chargement → erreur de données → erreur de config →
- * introuvable → prête. Une erreur de config ne masque pas une erreur de données.
+ * réponse absente → chargement → commun privé refusé → erreur de données →
+ * erreur de config → introuvable → prête. Une erreur de config ne masque pas une
+ * erreur de données.
  */
 
 vi.mock("@/hooks/useT", () => ({ useT: () => (key: string) => key }));
@@ -55,14 +56,20 @@ vi.mock("./useAacDetailSections", () => ({
   useAacDetailSections: () => ({ sections: [], isLoading: false }),
   useAacGallerySubKey: () => null,
   useAacDemoBlocks: () => false,
+  useAacPlanningEnabled: () => false,
 }));
+let hydrated = true;
+vi.mock("@/hooks/useIsMounted", () => ({ useIsMounted: () => hydrated }));
 
 const { useCommunDetailController } = await import("./useCommunDetailController");
 
 const ok = (data: unknown): Q => ({ data, isLoading: false, error: null });
 const boom = new Error("boom");
+/** Le refus de `findanswered` sur un commun privé, tel que le SDK le lève. */
+const refusPrive = Object.assign(new Error("refus"), { status: 403, details: { reason: "private_commun" } });
 
 beforeEach(() => {
+  hydrated = true;
   answerId = "a1";
   answerQ = ok({ _id: { $id: "a1" }, form: "f1", answers: {}, documents: [] });
   formQ = ok({ id: "f1", name: "Appel test" });
@@ -113,6 +120,39 @@ describe("useCommunDetailController — l'ordre des gardes", () => {
     expect(result.current.pageVariant).toBe("editorial");
   });
 
+  it("commun privé refusé : « restricted » après le chargement, avant les erreurs de config", () => {
+    answerQ = { data: undefined, isLoading: false, error: refusPrive };
+    configState = { config: null, isLoading: false, error: boom };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { result } = renderHook(() => useCommunDetailController());
+    expect(result.current.status).toBe("restricted");
+    expect(result.current.seo.noindex).toBe(true);
+
+    configState = { config: null, isLoading: true, error: null };
+    expect(statusOf()).toBe("loading");
+  });
+
+  it("avant hydratation, un refus reste un chargement : le SSR est anonyme", () => {
+    hydrated = false;
+    answerQ = { data: undefined, isLoading: false, error: refusPrive };
+    expect(statusOf()).toBe("loading");
+  });
+
+  it("un autre 403 reste une erreur de données", () => {
+    answerQ = { data: undefined, isLoading: false, error: Object.assign(new Error("x"), { status: 403 }) };
+    expect(statusOf()).toBe("error:data");
+  });
+
+  it("commun privé lisible : prête, non indexée, et la barre connaît son état", () => {
+    answerQ = ok({ _id: { $id: "a1" }, form: "f1", answers: {}, documents: [], preferences: { private: true } });
+    const { result } = renderHook(() => useCommunDetailController());
+    const vm = result.current;
+    if (vm.status !== "ready") throw new Error(`fiche non prête : ${vm.status}`);
+    expect(vm.seo.noindex).toBe(true);
+    expect(vm.actions.visibility.isPrivate).toBe(true);
+    expect(vm.summary.card.isPrivate).toBe(true);
+  });
+
   it("sinon : prête, et le SEO est présent dans TOUS les états", () => {
     expect(statusOf()).toBe("ready");
     answerId = undefined;
@@ -144,5 +184,35 @@ describe("useCommunDetailController — lectures de la réponse mémoïsées", (
     rerender();
 
     expect(readyVM(result.current).summary.card).not.toBe(first.summary.card);
+  });
+});
+
+describe("useCommunDetailController — indicateurs d'impact", () => {
+  const COEDITEUR = "c0ed17000000000000000001";
+
+  it("se calculent sur la réponse : structures, personnes impliquées sans doublon, bénévoles", () => {
+    answerQ = ok({
+      _id: { $id: "a1" },
+      form: "f1",
+      user: "auteur",
+      answers: {},
+      documents: [],
+      // Co-éditeur : un identifiant Mongo, seule forme que lit le finder.
+      links: { tls: { org1: {} }, contributors: { u1: {} }, canEdit: { [COEDITEUR]: { name: "Co" } } },
+      vote: { u1: { status: "love" }, u2: { status: "love" } },
+    });
+    const { result } = renderHook(() => useCommunDetailController());
+    const vm = result.current;
+    if (vm.status !== "ready") throw new Error(`fiche non prête : ${vm.status}`);
+
+    // org1, u1, u2, auteur, coediteur — sans projet lié, aucune section.
+    expect(vm.impact).toEqual({
+      items: [
+        { id: "structures", value: 1 },
+        { id: "people", value: 5 },
+        { id: "volunteers", value: 1 },
+      ],
+      isLoading: false,
+    });
   });
 });

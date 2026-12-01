@@ -67,8 +67,6 @@
     "typeAction": "Type of action",
     "publicCible": "Target audience",
     "territoires": "Territories",
-    "publics": "Audiences",
-    "themes": "Topics",
     "socialNetworks": "Social networks",
     "accessibility": "Access / parking",
     "provisionResources": "Resources available",
@@ -806,7 +804,8 @@
       "imageUploadSuccess": "Profile picture uploaded successfully",
       "imageUploadError": "Unable to upload profile picture",
       "bannerUploadSuccess": "Banner uploaded successfully",
-      "bannerUploadError": "Unable to upload banner"
+      "bannerUploadError": "Unable to upload banner",
+      "extraFieldsError": "Some fields could not be saved — try again from your profile"
     },
     "friends": {
       "requestSent": "Friend request sent successfully",
@@ -958,6 +957,11 @@
         "searching": "Searching...",
         "noResults": "No tags found",
         "typeToSearch": "Type at least 2 characters"
+      },
+      "skills": {
+        "label": "Skills",
+        "placeholder": "Add a skill...",
+        "description": "Your know-how, shown on your profile and used to find members."
       },
       "type": {
         "label": "Organization type",

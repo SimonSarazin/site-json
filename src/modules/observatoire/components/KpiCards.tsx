@@ -1,46 +1,21 @@
-import { DynamicIcon, type IconName } from "lucide-react/dynamic";
-import { Card, CardContent } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
 import { useT } from "@/hooks/useT";
-import type { DimensionsConfig, ObservatoryItem, KpiDef } from "../schema";
-import { TOKEN_TINT_CLASSES, dimensionLabel, type LabelMaps } from "../dimensions";
-import { computeKpiValue } from "../dashboard";
+import type { DataObservatorySectionProps, DimensionsConfig, ObservatoryItem, KpiDef } from "../schema";
+import { TOKEN_TINT_CLASSES, type LabelMaps } from "../dimensions";
+import { PLACEHOLDER, computeKpiValue, kpiLabel } from "../dashboard";
+import type { ReservationHours } from "@/modules/search/lib/reservationHours";
+import { KpiCard } from "./KpiCard";
 
-/** Taille de police adaptée à la longueur de la valeur. */
-function valueClass(value: string): string {
-  if (value.length <= 6) return "text-3xl whitespace-nowrap";
-  if (value.length <= 12) return "text-2xl whitespace-nowrap";
-  return "text-base leading-snug break-words";
-}
+type KpiColumns = NonNullable<DataObservatorySectionProps["kpiColumns"]>;
 
-interface KpiCardProps {
-  icon: string;
-  label: string;
-  value: string;
-  accentClasses: string;
-}
-
-// Exporté : réutilisé par la modal installation (même look de carte KPI).
-export function KpiCard({ icon, label, value, accentClasses }: KpiCardProps) {
-  return (
-    <Card className="gap-0 rounded-2xl border-border/50 py-5 hover:shadow-md transition-shadow min-w-0">
-      <CardContent className="px-5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
-              {label}
-            </p>
-            <p className={`mt-2 font-bold text-foreground tabular-nums ${valueClass(value)}`}>
-              {value}
-            </p>
-          </div>
-          <div className={`rounded-xl p-2.5 ${accentClasses}`}>
-            <DynamicIcon name={icon as IconName} className="h-5 w-5" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
+/** Colonnes dès 1024 px quand la config les fixe (`kpiColumns`). Classes ÉCRITES EN ENTIER : Tailwind
+ *  ne génère que celles qu'il lit dans le code ; le `Record` oblige à couvrir chaque valeur du schéma. */
+const LG_COLUMNS: Record<KpiColumns, string> = {
+  3: "lg:grid-cols-3",
+  4: "lg:grid-cols-4",
+  5: "lg:grid-cols-5",
+  6: "lg:grid-cols-6",
+};
 
 interface KpiCardsProps {
   data: ObservatoryItem[];
@@ -49,6 +24,24 @@ interface KpiCardsProps {
   kpis: readonly KpiDef[];
   /** Libellés canoniques (dimensions à `keyPaths`). */
   labels?: LabelMaps;
+  /** Heures réservées sur `data`, pour les KPI `reservationHours` — absentes pendant le chargement. */
+  reservationHours?: ReservationHours;
+  /** Réservations en cours de chargement : les KPI `reservationHours` montrent un sablier plutôt que
+   *  « — », qui se lisait comme une absence de données (le chargement prend plusieurs secondes). */
+  reservationHoursLoading?: boolean;
+  /** Dimensions encore en calcul (champs `__usage.*` de la mesure d'usage) : leurs KPI montrent le même
+   *  sablier que `reservationHours`. */
+  loadingDimensions?: ReadonlySet<string>;
+  /** Dimensions sans valeur possible (mesure d'usage en échec) : leurs KPI disent « — », comme
+   *  `reservationHours` sans réservations, plutôt qu'un sablier sans fin ou un 0 % trompeur. */
+  unavailableDimensions?: ReadonlySet<string>;
+  /** Cartes par ligne dès 1024 px (`kpiColumns`) ; absent = remplissage automatique. */
+  columns?: KpiColumns;
+  /** KPI cliquables (`kpi.filter`), alignés sur `kpis` : le filtre que pose chaque carte et s'il est en place
+   *  (`null` = carte inerte). Calculés par la section, seule à connaître la barre de filtres. */
+  filterStates?: ReadonlyArray<{ active: boolean } | null>;
+  /** Clic sur la carte `index` : pose son filtre, ou le retire s'il est en place. */
+  onFilter?: (index: number) => void;
   /**
    * Densité de rendu. `cards` (défaut) = une carte par indicateur, pour une
    * page d'observatoire où le tableau de bord EST le sujet. `inline` = une
@@ -59,29 +52,56 @@ interface KpiCardsProps {
   layout?: "cards" | "inline";
 }
 
-export function KpiCards({ data, dimensions, kpis, labels, layout = "cards" }: KpiCardsProps) {
+export function KpiCards({
+  data,
+  dimensions,
+  kpis,
+  labels,
+  reservationHours,
+  reservationHoursLoading,
+  loadingDimensions,
+  unavailableDimensions,
+  columns,
+  layout = "cards",
+  filterStates,
+  onFilter,
+}: KpiCardsProps) {
   const t = useT("modules/observatoire");
 
-  const entries = kpis.map((def, i) => ({
-    key: `${def.kind}-${def.dimension ?? i}`,
-    icon: def.icon ?? "activity",
-    label: def.label
-      ? t(def.label)
-      : def.labelKey
-        ? t(def.labelKey)
-        : def.dimension
-          ? dimensionLabel(t, dimensions, def.dimension)
-          : "",
-    value: computeKpiValue(def, data, dimensions, labels),
-    accentClasses: TOKEN_TINT_CLASSES[def.accent ?? "primary"],
-  }));
+  const entries = kpis.map((def, i) => {
+    const label = kpiLabel(def, dimensions, t);
+    const loading =
+      (def.kind === "reservationHours" && Boolean(reservationHoursLoading)) ||
+      Boolean(def.dimension && loadingDimensions?.has(def.dimension));
+    const filter = filterStates?.[i] ?? null;
+    return {
+      key: `${def.kind}-${def.dimension ?? i}`,
+      icon: def.icon ?? "activity",
+      label,
+      value:
+        def.dimension && unavailableDimensions?.has(def.dimension)
+          ? PLACEHOLDER
+          : computeKpiValue(def, data, dimensions, labels, reservationHours),
+      loading,
+      accentClasses: TOKEN_TINT_CLASSES[def.accent ?? "primary"],
+      // Pas de clic pendant le calcul : la carte ne dit pas encore ce qu'elle compte.
+      onClick: filter && onFilter && !loading ? () => onFilter(i) : undefined,
+      active: Boolean(filter?.active),
+      actionLabel: filter
+        ? t(filter.active ? "kpiFilter.remove" : "kpiFilter.apply", undefined, { label })
+        : undefined,
+    };
+  });
 
   if (layout === "inline") {
     return (
       <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-3">
         {entries.map((e) => (
           <div key={e.key} className="flex items-baseline gap-2">
-            <dd className="text-2xl font-bold text-foreground tabular-nums">{e.value}</dd>
+            {/* Sablier pendant le calcul, comme `KpiCard` : « — » se lirait comme une absence de données. */}
+            <dd className="text-2xl font-bold text-foreground tabular-nums">
+              {e.loading ? <Spinner className="h-6 w-6" label={t("kpiComputing")} /> : e.value}
+            </dd>
             <dt className="text-sm text-muted-foreground">{e.label}</dt>
           </div>
         ))}
@@ -90,7 +110,9 @@ export function KpiCards({ data, dimensions, kpis, labels, layout = "cards" }: K
   }
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 lg:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
+    <div
+      className={`grid grid-cols-2 md:grid-cols-3 gap-4 ${columns ? LG_COLUMNS[columns] : "lg:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]"}`}
+    >
       {entries.map((e) => (
         <KpiCard
           key={e.key}
@@ -98,6 +120,11 @@ export function KpiCards({ data, dimensions, kpis, labels, layout = "cards" }: K
           label={e.label}
           value={e.value}
           accentClasses={e.accentClasses}
+          loading={e.loading}
+          loadingLabel={t("kpiComputing")}
+          onClick={e.onClick}
+          active={e.active}
+          actionLabel={e.actionLabel}
         />
       ))}
     </div>

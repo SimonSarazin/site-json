@@ -1,7 +1,8 @@
 import { T } from "@/components/ui/T";
 import { useLocalization } from "@/hooks/useLocalization";
 import MarkdownIt from "markdown-it";
-import { sanitize } from "@/lib/sanitize";
+import { sanitizeAllowingTarget } from "@/lib/sanitize";
+import { applyExternalLinkTargetRule } from "@/lib/markdownExternalLinks";
 import { cn } from "@/lib/utils";
 import type { SectionPropsMap } from "@/types/site";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
@@ -14,6 +15,7 @@ import NavLink from "@/components/layout/NavLink";
  * parc, aucune description existante ne contient de caractère markdown.
  */
 const mdParser = new MarkdownIt({ html: false, linkify: true, typographer: true, breaks: true });
+applyExternalLinkTargetRule(mdParser);
 
 export function ContentSection({ 
   id, 
@@ -94,7 +96,7 @@ export function ContentSection({
                 du thème, clair et sombre. */}
             <div
               className="prose prose-theme max-w-none text-muted-foreground mb-8 leading-relaxed"
-              dangerouslySetInnerHTML={{ __html: sanitize(mdParser.render(t(description))) }}
+              dangerouslySetInnerHTML={{ __html: sanitizeAllowingTarget(mdParser.render(t(description))) }}
               suppressHydrationWarning
             />
 

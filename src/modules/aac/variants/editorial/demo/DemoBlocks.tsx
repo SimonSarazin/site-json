@@ -11,7 +11,6 @@ import { DemoNotice } from "./DemoNotice";
 import {
   DEMO_COOPERATIONS,
   DEMO_FEEDBACK,
-  DEMO_IMPACT,
   DEMO_QUESTIONS,
   DEMO_SUGGESTIONS,
   DEMO_SUPPORTS,
@@ -21,24 +20,6 @@ import {
  * Blocs de démonstration de la fiche « editorial », alimentés par `demoContent`.
  * Chacun porte `DemoNotice` ; toutes les commandes sont désactivées, aucun lien.
  */
-
-/** Aside de « La fiche » : indicateurs d'impact. */
-export function DemoImpactBlock() {
-  const t = useT("modules/aac");
-  return (
-    <EditorialSection demo title={String(t("editorial.detail.impact"))}>
-      <DemoNotice />
-      <dl className="mt-3 space-y-3">
-        {DEMO_IMPACT.map((item) => (
-          <div key={item.label}>
-            <dt className="text-xs text-muted-foreground">{item.label}</dt>
-            <dd className="font-display text-xl">{item.value}</dd>
-          </div>
-        ))}
-      </dl>
-    </EditorialSection>
-  );
-}
 
 /** Aside de « La fiche » : le compagnon appels à projets. */
 export function DemoCallsBlock() {

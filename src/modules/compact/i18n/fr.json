@@ -4,6 +4,11 @@
     "text": "Connectez-vous pour voir la communauté, les projets et les actions.",
     "button": "Se connecter"
   },
+  "notMember": {
+    "title": "Tableau de bord réservé aux membres",
+    "text": "Votre compte n'est pas membre de cet espace : seuls ses membres voient le tableau de bord. Demandez à le rejoindre à l'un de ses administrateurs.",
+    "button": "Retour à l'accueil"
+  },
   "error": {
     "title": "Tableau de bord indisponible",
     "retry": "Réessayer"

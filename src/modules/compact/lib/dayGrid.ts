@@ -1,4 +1,5 @@
 import type { CompactDropItem, CompactSlot } from "../types";
+import { records, toNumber, toText } from "./apiResponse";
 
 /** Pas d'aimantation de la grille, comme le legacy (snapDuration 15 min). */
 export const SNAP_MIN = 15;
@@ -6,26 +7,22 @@ export const SNAP_MIN = 15;
 export const DEFAULT_START_HOUR = 6;
 export const DEFAULT_END_HOUR = 22;
 
-const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
-const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-
 /** Réponse getdayslots → créneaux exploitables (bornes valides seulement). */
 export function toSlots(raw: unknown): CompactSlot[] {
-  if (!Array.isArray(raw)) return [];
-  return (raw as Record<string, unknown>[])
+  return records(raw)
     .map((s) => ({
-      actionId: str(s.actionId),
-      taskId: str(s.taskId),
+      actionId: toText(s.actionId),
+      taskId: toText(s.taskId),
       kind: s.kind === "task" ? ("task" as const) : ("action" as const),
-      name: str(s.name) || str(s.actionName),
-      actionName: str(s.actionName),
-      projectId: str(s.projectId),
-      parentType: str(s.parentType) || "projects",
-      projectName: str(s.projectName),
-      milestoneName: str(s.milestoneName),
-      startAt: num(s.startAt),
-      endAt: num(s.endAt),
-      status: str(s.status),
+      name: toText(s.name) || toText(s.actionName),
+      actionName: toText(s.actionName),
+      projectId: toText(s.projectId),
+      parentType: toText(s.parentType) || "projects",
+      projectName: toText(s.projectName),
+      milestoneName: toText(s.milestoneName),
+      startAt: toNumber(s.startAt),
+      endAt: toNumber(s.endAt),
+      status: toText(s.status),
       isDone: !!s.isDone,
       hasTasks: !!s.hasTasks,
     }))
@@ -150,11 +147,11 @@ export function applyGesture(
 
 /**
  * Requête d'un dépôt sur la grille : action posée (`place`, dates seules) ou sous-tâche (durée du
- * créneau, cochée si le créneau est fini).
+ * créneau, `declare` : le serveur la coche si le créneau est écoulé).
  */
-export function dropRequest(item: CompactDropItem, startAt: number, endAt: number, nowSeconds: number) {
+export function dropRequest(item: CompactDropItem, startAt: number, endAt: number) {
   if (item.taskId) {
-    return { slot: { actionId: item.actionId, taskId: item.taskId }, startAt, endAt, markDone: endAt <= nowSeconds };
+    return { slot: { actionId: item.actionId, taskId: item.taskId }, startAt, endAt, declare: true };
   }
   return { slot: { actionId: item.actionId, taskId: "" }, startAt, endAt, place: true };
 }

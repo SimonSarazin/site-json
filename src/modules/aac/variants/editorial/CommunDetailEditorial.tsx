@@ -19,10 +19,12 @@ import { CommunContributorsSection } from "../../components/pageDetail/CommunCon
 import { CommunNewsSection } from "../../components/pageDetail/CommunNewsSection.tsx";
 import { CommunAgendaSection } from "../../components/pageDetail/CommunAgendaSection.tsx";
 import { CommunCofinancersTable } from "../../components/pageDetail/CommunCofinancersTable.tsx";
+import { CommunImpactList } from "../../components/pageDetail/CommunImpactList.tsx";
+import { CommunOtherDirectoriesLine } from "../../components/pageDetail/CommunOtherDirectoriesLine.tsx";
 import { CommunProse } from "../../components/pageDetail/CommunProse.tsx";
 import { GallerySection } from "../../components/pageDetail/CommunContentSections.tsx";
 import { SectionBodySkeleton } from "../../components/pageDetail/CommunSkeletons.tsx";
-import { CommunSectionNavContext, tabbedSectionNav } from "../../hooks/useCommunSectionNav";
+import { CommunSectionNavContext, revealSection, tabbedSectionNav } from "../../hooks/useCommunSectionNav";
 import type { CommunDetailViewProps } from "../../components/pageDetail/variants/registry";
 import type { CommunObjectivesVM } from "../../hooks/useCommunDetailController";
 import { EditorialSection } from "./EditorialSection";
@@ -30,7 +32,6 @@ import {
   DemoCallsBlock,
   DemoCooperationsTab,
   DemoFeedbackBlock,
-  DemoImpactBlock,
   DemoMaturationTab,
   DemoSupportsBlock,
 } from "./demo/DemoBlocks";
@@ -63,6 +64,11 @@ export default function CommunDetailEditorial({ vm }: CommunDetailViewProps) {
   const [tab, setTab] = useState<TabKey>("fiche");
   // Palier dont on ne montre que les actions (onglet « Passage à l'action »).
   const [milestoneFilter, setMilestoneFilter] = useState<string | null>(null);
+  // Filtrer sur un palier fait apparaître ses actions.
+  const selectMilestone = (itemId: string | null) => {
+    setMilestoneFilter(itemId);
+    if (itemId !== null) revealSection("actions");
+  };
   const showSection = tabbedSectionNav<TabKey>(
     setTab,
     (id) => SECTION_TAB[id] ?? (vm.prose.some((block) => block.id === id) ? "fiche" : null),
@@ -97,6 +103,7 @@ export default function CommunDetailEditorial({ vm }: CommunDetailViewProps) {
                 {String(t("detail.origin.deposedOn", undefined, { name: vm.hero.depositedOnName }))}
               </p>
             ) : null}
+            <CommunOtherDirectoriesLine names={vm.hero.alsoListedIn ?? []} className="mt-2" />
 
             {/* Même grille que le bloc financement : réactions dans la colonne Exporter / Soutenir. */}
             <div className="mt-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
@@ -210,12 +217,12 @@ export default function CommunDetailEditorial({ vm }: CommunDetailViewProps) {
                   </EditorialSection>
                 )}
               </div>
-              {vm.demoBlocks && (
-                <aside className="min-w-0 space-y-6">
-                  <DemoImpactBlock />
-                  <DemoCallsBlock />
-                </aside>
-              )}
+              <aside className="min-w-0 space-y-6">
+                <EditorialSection id="impact" title={String(t("editorial.detail.impact"))}>
+                  <CommunImpactList {...vm.impact} />
+                </EditorialSection>
+                {vm.demoBlocks && <DemoCallsBlock />}
+              </aside>
             </TabsContent>
 
             {/* Jalons à gauche, actions à droite. */}
@@ -235,16 +242,18 @@ export default function CommunDetailEditorial({ vm }: CommunDetailViewProps) {
                   <CommunMilestonesList
                     {...project.actions}
                     selectedMilestoneId={milestoneFilter}
-                    onSelectMilestone={setMilestoneFilter}
+                    onSelectMilestone={selectMilestone}
+                    showTimeline={vm.planning}
                   />
                 )}
               </ProjectPhaseSection>
+              {/* À partir de `lg`, carte collée sous l'en-tête, à défilement interne. */}
               <ProjectPhaseSection
                 objectives={objectives}
                 id="actions"
                 title={String(t("editorial.detail.actions"))}
                 intro={String(t("editorial.detail.actionsIntro"))}
-                className="min-w-0"
+                className="min-w-0 lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain"
               >
                 {(project) => (
                   <CommunActionsFeed
@@ -264,6 +273,7 @@ export default function CommunDetailEditorial({ vm }: CommunDetailViewProps) {
                     <CommunFinancingSection
                       {...funding.section}
                       layout="list"
+                      showTimeline={vm.planning}
                       renderMilestoneDiscussion={({ lineKey, name }) => (
                         <CommunMilestoneDiscussionButton answerId={vm.discussion.answerId} lineKey={lineKey} name={name} compact />
                       )}

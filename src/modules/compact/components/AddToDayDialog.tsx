@@ -1,5 +1,5 @@
 import { useState, type DragEvent } from "react";
-import { Check, GripVertical, ListPlus, Search } from "lucide-react";
+import { Check, GripVertical, ListPlus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
@@ -8,6 +8,8 @@ import { useMyOpenActions } from "../hooks/useCompactHeader";
 import { formatMinutes } from "../lib/compactHeader";
 import { DOCKED_PICKER } from "../lib/dockedDialogs";
 import type { CompactDropItem, CompactPickerAction } from "../types";
+import { CompactSelect } from "./CompactSelect";
+import { SearchField } from "./SearchField";
 
 interface AddToDayDialogProps {
   open: boolean;
@@ -37,7 +39,7 @@ export function AddToDayDialog({ open, onOpenChange, scopeIds, onDragItem }: Add
         className={cn("flex h-[85dvh] w-[min(24rem,calc(100vw-2rem))] max-w-none flex-col gap-3 sm:max-w-none", DOCKED_PICKER)}
         // La journée, à côté, reste à portée : y travailler ne ferme pas le sélecteur.
         onInteractOutside={(e) => {
-          if ((e.target as Element | null)?.closest?.(`[${DAY_DIALOG_ATTR}]`)) e.preventDefault();
+          if (e.target instanceof Element && e.target.closest(`[${DAY_DIALOG_ATTR}]`)) e.preventDefault();
         }}
       >
         <DialogHeader>
@@ -72,30 +74,15 @@ function Picker({ scopeIds, onDragItem }: Pick<AddToDayDialogProps, "scopeIds" |
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <CompactSelect
           value={projectId}
-          onChange={(e) => setProjectId(e.target.value)}
+          onChange={setProjectId}
           aria-label={t("compose.project")}
-          className="h-8 w-full min-w-0 rounded-md border bg-background px-2 text-sm"
-        >
-          <option value="">{t("compose.allProjects")}</option>
-          {projects.map(([id, name]) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <label className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-md border bg-background px-2 focus-within:outline-2 focus-within:outline-ring">
-          <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          <input
-            type="search"
-            value={term}
-            onChange={(e) => setTerm(e.target.value)}
-            placeholder={t("compose.search")}
-            aria-label={t("compose.search")}
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-          />
-        </label>
+          all={{ value: "", label: t("compose.allProjects") }}
+          options={projects.map(([id, name]) => ({ value: id, label: name }))}
+          className="w-full"
+        />
+        <SearchField value={term} onChange={setTerm} label={t("compose.search")} className="flex-1" />
         {actions.data && (
           <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
             {shown.length} / {inProject.length}

@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
 import { shiftPeriod, type CalendarView } from "../lib/calendarRange";
@@ -40,7 +41,7 @@ export function DayNav({
       >
         <ChevronLeft className="size-4" />
       </button>
-      <input
+      <Input
         type="date"
         value={toDateInput(date)}
         max={future ? undefined : toDateInput(today)}
@@ -49,7 +50,7 @@ export function DayNav({
           if (next) onChange(next);
         }}
         aria-label={t("today.pick")}
-        className="h-7 rounded-md border bg-background px-2 text-xs"
+        className="h-7 w-auto bg-background px-2 text-xs md:text-xs"
       />
       <button
         type="button"

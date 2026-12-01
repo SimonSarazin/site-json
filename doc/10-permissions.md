@@ -343,6 +343,7 @@ Plusieurs permissions sont des **fonctions** (prenant un objet milestone ou acti
 | | `canDeleteAction` | `(a) => boolean` | Supprimer une action (admin uniquement) |
 | | `canCandidateAction` | `(a) => boolean` | Se porter candidat sur une action (connecté + `todo` + pas déjà contributeur + maximum `a.max` non atteint ; les listes le lisent sur l'enveloppe, `FundingAction.max`) |
 | | `canLeaveAction` | `(a) => boolean` | Retirer sa candidature (contributeur de l'action + `todo`) |
+| | `canManageActionContributors` | `(a) => boolean` | Ajouter ou retirer d'autres contributeurs (admin OU auteur ; action `done` : admin seul) |
 | **Méta** | `isConnected` | `boolean` | Utilisateur connecté |
 | | `isAdmin` | `boolean` | Admin du projet |
 | | `isContributor` | `boolean` | Contributeur du projet |

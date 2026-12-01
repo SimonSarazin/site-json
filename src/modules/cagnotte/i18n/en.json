@@ -290,6 +290,7 @@
     },
     "actionsButtons": {
       "candidate": "Apply",
+      "leave": "Withdraw",
       "complete": "Complete",
       "edit": "Edit",
       "delete": "Delete"
@@ -368,7 +369,8 @@
         "editAction": "You must be logged in to edit an action.",
         "deleteAction": "You must be logged in to delete an action.",
         "completeAction": "You must be logged in to complete an action.",
-        "candidate": "You must be logged in to apply."
+        "candidate": "You must be logged in to apply.",
+        "leave": "You must be logged in to withdraw from an action."
       },
       "createMilestone": {
         "title": "Creation impossible",
@@ -444,6 +446,12 @@
       },
       "leaveFailed": {
         "title": "Cannot withdraw the application"
+      },
+      "contributorRemoved": {
+        "title": "Contributor removed"
+      },
+      "contributorRemoveFailed": {
+        "title": "Cannot remove the contributor"
       },
       "actionCompleted": {
         "title": "Action completed",
@@ -840,6 +848,33 @@
     "hint": "You can pay this amount at any time using the pledges button.",
     "closeButton": "Close"
   },
+  "PledgeRetract": {
+    "action": "Withdraw",
+    "inProgress": "Payment in progress",
+    "inProgressHint": "A payment is in progress or awaiting reconciliation on this pledge: it cannot be withdrawn for now.",
+    "retracted": "Pledge withdrawn",
+    "notAllowed": "Not allowed",
+    "notAllowedHint": "You cannot pay this pledge on behalf of this funder.",
+    "aria": "Withdraw the pledge of {{financer}}",
+    "confirm": {
+      "title": "Withdraw this pledge?",
+      "description": "The pledge of {{financer}} ({{amount}}) on “{{depense}}” will be withdrawn: this need will no longer be covered by it.",
+      "confirm": "Yes, withdraw",
+      "cancel": "Cancel",
+      "locked": "A payment is in progress for this pledge, until {{until}} at the latest: it cannot be withdrawn for now."
+    },
+    "toasts": {
+      "success": "Pledge withdrawn",
+      "errorTitle": "Pledge not withdrawn"
+    },
+    "errors": {
+      "hasPayment": "A payment is recorded or in progress on this pledge: it cannot be withdrawn.",
+      "notFound": "This pledge cannot be found: it may already have been withdrawn.",
+      "notAllowed": "You cannot withdraw this pledge.",
+      "login": "Log in to withdraw a pledge.",
+      "generic": "The withdrawal failed, please try again."
+    }
+  },
   "ActionFields": {
     "milestone": {
       "label": "Milestone",
@@ -996,7 +1031,8 @@
       "leave": "Withdraw",
       "listLabel": "Action contributors",
       "empty": "Nobody has applied yet.",
-      "unknown": "Contributor"
+      "unknown": "Contributor",
+      "remove": "Remove {{name}} from the action"
     },
     "readOnly": "You can view this action but not edit it.",
     "fullView": "Full details"

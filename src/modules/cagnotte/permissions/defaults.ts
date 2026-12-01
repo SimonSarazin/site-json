@@ -25,6 +25,7 @@ export const DEFAULT_CAGNOTTE_PERMISSIONS: CagnottePermissions = {
   canDeleteAction: NEVER,
   canCandidateAction: NEVER,
   canLeaveAction: NEVER,
+  canManageActionContributors: NEVER,
 
   isConnected: false,
   isAdmin: false,

@@ -131,7 +131,11 @@ export default function CreateMilestoneDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg border border-primary/20 bg-card p-0 overflow-hidden">
+      <DialogContent
+        className="sm:max-w-lg border border-primary/20 bg-card p-0 overflow-hidden"
+        // Pas de description : le formulaire se lit par ses champs.
+        aria-describedby={undefined}
+      >
         <DialogHeader className="space-y-2 px-6 pt-6 pb-4 border-b bg-muted/30">
           <DialogTitle className="text-xl font-display">{t('CreateMilestoneDialog.title')}</DialogTitle>
         </DialogHeader>

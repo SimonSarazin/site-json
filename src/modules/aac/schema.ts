@@ -153,6 +153,11 @@ export const AacDetailSchema = z.object({
   pageVariant: z.string().optional(),
   /** Contenu de démonstration de l'interface `editorial` (blocs marqués « Exemple »). Omis ⇒ masqué. */
   demoBlocks: z.boolean().optional(),
+  /**
+   * Planning des jalons : frise de période des paliers datés (interface `editorial`, « Dépenses
+   * engagées » et liste des jalons). Omis ⇒ actif ; `false` ⇒ pas de frise.
+   */
+  planning: z.boolean().optional(),
 });
 
 export const AacConfigSchema = z.object({

@@ -14,6 +14,7 @@
  */
 
 import type { Action, ActionStatus } from "@communecter/cocolight-api-client";
+import { ACTION_EDITOR_FIELDS } from "./schema";
 
 /**
  * Sous-ensemble explicite des statuts SDK (`ActionStatus` = 8 valeurs) que le form
@@ -52,25 +53,8 @@ export const ACTION_MAX_TAGS = 30;
 /** Priorités d'une action, de la plus basse à la plus haute. */
 export const ACTION_IMPORTANCES = ["low", "medium", "urgent"] as const;
 
-/**
- * Champs facultatifs de la modale d'action, choisis par l'hôte — même vocabulaire que la config
- * (`actionEditor.fields` de compact, `cagnotteModuleConfig.actionFields` de l'AAC et de la
- * cagnotte). Le titre et la récompense sont toujours affichés.
- */
-export const ACTION_EDITOR_FIELDS = [
-  "milestone",
-  "dates",
-  "status",
-  "importance",
-  "tags",
-  "contributors",
-  "max",
-  "timeSpent",
-  "subtasks",
-  "candidatures",
-  "captures",
-  "comments",
-] as const;
+// Liste dans `schema.ts` : `site-schema` (tiré par les headers) la lit sans embarquer ce fichier.
+export { ACTION_EDITOR_FIELDS };
 
 export type ActionEditorField = (typeof ACTION_EDITOR_FIELDS)[number];
 
@@ -88,7 +72,7 @@ export interface ActionDialogFeatures {
   importance?: boolean;
   /** Tags libres ; les tags d'état (`totest`, `next`, `discuter`) restent au sélecteur de statut. */
   tags?: boolean;
-  /** Assignation de contributeurs : à la création, puis réservée aux admins (`set_contributors`). */
+  /** Assignation de contributeurs : à la création, puis à l'auteur et aux admins (`set_contributors`). */
   contributors?: boolean;
   /** Nombre maximum de contributeurs. */
   max?: boolean;
@@ -385,6 +369,10 @@ export interface Pledge {
    * surfacture une promesse partiellement réglée.
    */
   remainingAmount?: number,
+  /** La ligne peut être retirée : finkey présente, aucun argent ni cofinancement (`isRetractablePledgeLine`). */
+  retractable?: boolean,
+  /** Paiement en cours (réservation d'un autre onglet, facture ouverte) : ni paiement ni retrait pour l'instant. */
+  paymentInProgress?: boolean,
 }
 
 export interface Objective {

@@ -12,6 +12,8 @@ export interface AacSeoProps {
   image?: string | null;
   /** Chemin de la page (`/aac/commun/<id>`), absolutisé sur l'URL publique du site. */
   path?: string | null;
+  /** Page à ne pas indexer (commun privé, ou refusé au lecteur). */
+  noindex?: boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ export interface AacSeoProps {
  * Enfants Helmet en TABLEAU + conditionnels `? … : null` (jamais `cond && …` :
  * `""` est un descendant rejeté) — même règle que `BlogArticleSeo`.
  */
-export function AacSeo({ title, description, image, path }: AacSeoProps) {
+export function AacSeo({ title, description, image, path, noindex = false }: AacSeoProps) {
   const { config } = useSite();
   const { currentLocale, t } = useLocalization();
 
@@ -49,6 +51,7 @@ export function AacSeo({ title, description, image, path }: AacSeoProps) {
     <Helmet htmlAttributes={{ lang: currentLocale }}>
       {[
         <title key="title">{fullTitle}</title>,
+        noindex ? <meta key="robots" name="robots" content="noindex" /> : null,
         desc ? <meta key="desc" name="description" content={desc} /> : null,
         <meta key="og-type" property="og:type" content="website" />,
         fullTitle ? <meta key="og-title" property="og:title" content={fullTitle} /> : null,

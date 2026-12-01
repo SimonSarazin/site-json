@@ -132,6 +132,7 @@ function makeVM(overrides: Partial<CommunDetailReadyVM> = {}): CommunDetailReady
     isProseLoading: false,
     gallery: { images: [{ src: "http://b/a.jpg", alt: "a.jpg" }] },
     demoBlocks: false,
+    impact: { items: [{ id: "people", value: 3 }], isLoading: false },
     actions: pack("action-bar"),
     discussion: { answerId: "a1", communTitle: "Commun", scopeEntity: null },
     overlays: { edit: null, editDiscussions: null, milestones: {} },
@@ -346,10 +347,66 @@ describe("interface « editorial » — contenu de démonstration", () => {
     expect(document.querySelector("[data-demo-notice]")).not.toBeNull();
   });
 
+  it("indicateurs d'impact réels, sans `demoBlocks` ni bandeau « Exemple »", async () => {
+    await renderVariant("editorial", makeVM());
+
+    expect(screen.getByText("editorial.detail.impactIndicators.people")).toBeTruthy();
+    const bloc = document.getElementById("impact");
+    expect(bloc).not.toBeNull();
+    expect(bloc!.querySelector("[data-demo-notice]")).toBeNull();
+  });
+
+  it("aucun indicateur : le bloc reste, avec son message", async () => {
+    await renderVariant("editorial", makeVM({ impact: { items: [], isLoading: false } }));
+
+    expect(screen.getByText("editorial.detail.impactIndicators.empty")).toBeTruthy();
+  });
+
   it("sans projet lié, `demoBlocks` coupé : l'onglet Communauté n'est pas vide", async () => {
     await renderVariant("editorial", makeVM({ objectives: { phase: "none" } }));
 
     expect(reachable(() => screen.queryByText("editorial.detail.noProjectCommunity") !== null)).toBe(true);
+  });
+});
+
+describe("interface « editorial » — filtrer sur un jalon montre ses actions", () => {
+  type MilestoneListProps = { onSelectMilestone: (itemId: string | null) => void };
+
+  /** Onglet « Passage à l'action » ouvert, haut de la section « Actions » à `top` px du haut de l'écran. */
+  async function ouvrir(top: number) {
+    await renderVariant("editorial", makeVM());
+    act(() => {
+      fireEvent.mouseDown(screen.getByRole("tab", { name: "editorial.detail.tabs.action" }), { button: 0 });
+    });
+    const actions = document.getElementById("actions")!;
+    actions.getBoundingClientRect = () => ({ top }) as DOMRect;
+    return actions;
+  }
+  const choisir = (itemId: string | null) =>
+    act(() => {
+      (received.actions as MilestoneListProps).onSelectMilestone(itemId);
+    });
+
+  it("actions hors de vue (sous les jalons) : le filtre est posé et la page y défile", async () => {
+    const actions = await ouvrir(window.innerHeight + 400);
+    choisir("it1");
+
+    expect((received["actions-feed"] as { milestoneFilter: string | null }).milestoneFilter).toBe("it1");
+    expect(scrolled).toEqual([actions]);
+  });
+
+  it("actions déjà visibles (carte collée en haut) : pas de défilement", async () => {
+    await ouvrir(96);
+    choisir("it1");
+
+    expect(scrolled).toEqual([]);
+  });
+
+  it("désélectionner un jalon ne fait pas défiler", async () => {
+    await ouvrir(window.innerHeight + 400);
+    choisir(null);
+
+    expect(scrolled).toEqual([]);
   });
 });
 

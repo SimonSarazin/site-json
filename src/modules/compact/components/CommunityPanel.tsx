@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Search, Users, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Input } from "@/components/ui/input";
 import { useT } from "@/hooks/useT";
 import { initiales } from "@/lib/initiales";
 import { getBaseUrl } from "@/lib/constant/common";
@@ -8,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { mediaUrl } from "../lib/compactActions";
 import { communityRows } from "../lib/compactCommunity";
 import type { CompactAction, CompactDashboardData } from "../types";
+import { CompactSelect } from "./CompactSelect";
 import { Panel, type PanelFold } from "./Panel";
 
 interface CommunityPanelProps {
@@ -76,16 +78,16 @@ export function CommunityPanel({ fold, className, active, community, actions, ra
       }
     >
       <div className="sticky top-0 z-10 -mx-3 flex gap-1.5 bg-card px-3 pb-2.5 pt-1.5">
-        <label className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-md border bg-background px-2 focus-within:ring-2 focus-within:ring-ring">
-          <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          <input
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && setQuery("")}
             placeholder={t("community.search")}
             aria-label={t("community.search")}
-            className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
+            className={cn("h-7 bg-background pl-7 text-[13px] md:text-[13px]", query && "pr-7")}
           />
           {query && (
             <button
@@ -93,29 +95,22 @@ export function CommunityPanel({ fold, className, active, community, actions, ra
               onClick={() => setQuery("")}
               aria-label={t("community.clearSearch")}
               title={t("community.clearSearch")}
-              className="rounded text-muted-foreground hover:text-foreground"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded text-muted-foreground hover:text-foreground"
             >
               <X className="size-3.5" />
             </button>
           )}
-        </label>
+        </div>
         {community.roles.length > 0 && (
-          <select
+          <CompactSelect
+            size="xs"
             value={role ?? ""}
-            onChange={(e) => setRole(e.target.value || null)}
+            onChange={(v) => setRole(v || null)}
             aria-label={t("community.groups")}
-            className={cn(
-              "h-7 max-w-[45%] shrink-0 truncate rounded-md border bg-background px-1.5 text-xs focus-visible:outline-2 focus-visible:outline-ring",
-              role && "border-primary text-primary",
-            )}
-          >
-            <option value="">{t("community.allRoles")}</option>
-            {community.roles.map((r) => (
-              <option key={r.name} value={r.name}>
-                {r.name} ({r.count})
-              </option>
-            ))}
-          </select>
+            all={{ value: "", label: t("community.allRoles") }}
+            options={community.roles.map((r) => ({ value: r.name, label: `${r.name} (${r.count})` }))}
+            className={cn("max-w-[45%] shrink-0", role && "border-primary text-primary")}
+          />
         )}
       </div>
 

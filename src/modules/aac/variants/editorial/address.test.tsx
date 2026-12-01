@@ -37,6 +37,7 @@ function commun(patch: Partial<CommunCard> = {}): CommunCard {
     usersCount: 0,
     interestCount: 0,
     isSelected: true,
+    isPrivate: false,
     usage: EMPTY_AAC_USAGE,
     address: {
       locality: "Saint-Denis",

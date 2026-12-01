@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowRight, Check, X, Loader2 } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CoFormAnswer } from "@/modules/coform/types";
 import type { AacResolvedConfig } from "../../types";
 import { useT } from "@/hooks/useT";
@@ -20,6 +20,7 @@ import { useReactorNames } from "@/modules/aac/hooks/useReactorNames";
 import { useShowSection } from "@/modules/aac/hooks/useCommunSectionNav";
 import { useAacPlaceSourceKeys, useAacUsageFormId } from "@/modules/aac/hooks/useAacDetailSections";
 import { AAC_QUERY_KEYS } from "@/modules/aac/constants/queryKeys";
+import { COMMUN_ANSWER_PREFIX } from "@/modules/aac/prefetch/prefetchCommun";
 import { useCoFormQuery } from "@/modules/coform/hooks/useCoFormQuery";
 import { getSharedFinderInfo } from "@/modules/coform/utils/formParser";
 import { buildFinderSearchParams } from "@/modules/coform/utils/finderFilters";
@@ -167,6 +168,7 @@ export function CommunReactionStats({
     const { me, entity } = useCocolight();
     const { openLogin } = useAuthModal();
     const { toggleReaction } = useCommunReactions();
+    const queryClient = useQueryClient();
     const answerId = answerQuery ? getEntityId(answerQuery) : undefined;
     const [reactions, setReactions] = useState(() => getCommunReactionState(answerQuery, me?.serverData?.id));
     const [pending, setPending] = useState<CommunReactionType | null>(null);
@@ -273,6 +275,9 @@ export function CommunReactionStats({
                     return next;
                 });
             }
+        } else {
+            // Relit la réponse : les indicateurs d'impact de la fiche en dépendent.
+            void queryClient.invalidateQueries({ queryKey: COMMUN_ANSWER_PREFIX(answerId) });
         }
 
         setPending(null);

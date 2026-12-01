@@ -4,6 +4,11 @@
     "text": "Sign in to see the community, projects and actions.",
     "button": "Sign in"
   },
+  "notMember": {
+    "title": "Dashboard for members only",
+    "text": "Your account is not a member of this space: only its members can see the dashboard. Ask one of its administrators to join.",
+    "button": "Back to home"
+  },
   "error": {
     "title": "Dashboard unavailable",
     "retry": "Retry"

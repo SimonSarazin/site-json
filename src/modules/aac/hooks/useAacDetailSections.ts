@@ -55,6 +55,12 @@ export function useAacDemoBlocks(): boolean {
   return siteConfig.aac?.detail?.demoBlocks === true;
 }
 
+/** Frise des paliers (`config.aac.detail.planning`), active par défaut ; `false` la coupe. */
+export function useAacPlanningEnabled(): boolean {
+  const { config: siteConfig } = useSite();
+  return siteConfig.aac?.detail?.planning !== false;
+}
+
 /** Le form d'usage dont le finder partagé filtre « J'utilise » (`config.aac.detail.usageFormId`). */
 export function useAacUsageFormId(): string | null {
   const { config: siteConfig } = useSite();

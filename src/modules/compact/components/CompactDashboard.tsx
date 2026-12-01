@@ -1,11 +1,12 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
-import { AlertCircle, LogIn } from "lucide-react";
+import { AlertCircle, LogIn, UsersRound } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { useCocolight } from "@/hooks/useCocolight";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
 import { useProjectActionPermissions } from "@/modules/cagnotte/components/editors";
@@ -14,6 +15,7 @@ import { useCompactActions, useCompactDashboard, useCompactHours, useCompactMile
 import { useCompactFold } from "../hooks/useCompactFold";
 import { useIsXl } from "../hooks/useIsXl";
 import { useCompactHeader } from "../hooks/useCompactHeader";
+import { CompactAccessError, errorMessage } from "../lib/apiResponse";
 import { DEFAULT_ACTION_EDITOR_FIELDS } from "../lib/actionEditor";
 import { closingDeclarationAt } from "@/modules/cagnotte/lib/actionClosingGuard";
 import { completeErrorCode, progressModal } from "../lib/compactActions";
@@ -30,6 +32,7 @@ import { DashboardHeader } from "./DashboardHeader";
 import { MilestonesPanel, type MilestoneEditor } from "./MilestonesPanel";
 import { NewsPanel } from "./NewsPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
+import { LoginButton } from "@/modules/auth/components/LoginButton";
 
 
 /**
@@ -81,6 +84,10 @@ const AREA_CLASS: Record<(typeof AREAS)[number], string> = {
 export function CompactDashboard({ props }: { props: CompactDashboardSectionProps }) {
   const t = useT("modules/compact");
   const { me, loading: sessionLoading } = useCocolight();
+  // `me` est toujours `null` au SSR mais déjà connu au premier rendu client d'un compte connecté :
+  // trancher connecté/déconnecté avant l'hydratation ferait diverger le HTML (invite de connexion
+  // côté serveur, squelette côté client). D'ici là, c'est le squelette, des deux côtés.
+  const hydrated = useHydrated();
   const dashboard = useCompactDashboard();
   const [focus, setFocus] = useState<CompactFocus>(NO_FOCUS);
   const [filter, setFilter] = useState<CompactActionFilter>(props.defaultActionFilter ?? "todo");
@@ -99,6 +106,7 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
   const [modal, setModal] = useState<CompactModal | null>(null);
   const editor = props.actionEditor;
   const editorEnabled = editor?.enabled === true;
+  const editorFields = editor?.fields ?? DEFAULT_ACTION_EDITOR_FIELDS;
   // Projet sélectionné qui peut porter actions et jalons (l'organisation porteuse ne le peut pas).
   const focusedProjectId =
     dashboard.data?.projects.find((p) => p.id === selectedProjectId)?.type === "projects" ? selectedProjectId : null;
@@ -108,18 +116,29 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
     if (next) setModal(next);
   };
 
-  if (!sessionLoading && !me) {
+  const accessReason = dashboard.error instanceof CompactAccessError ? dashboard.error.reason : null;
+
+  // Session expirée côté serveur : même invitation que sans session. La connexion passe par la
+  // modale globale, sur place : `/compact` reste la page affichée.
+  if ((hydrated && !sessionLoading && !me) || accessReason === "authRequired") {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <div className="max-w-md rounded-md border bg-card p-8 text-center">
-          <LogIn className="mx-auto mb-3 size-8 text-primary" />
-          <h2 className="text-lg font-semibold">{t("login.title")}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">{t("login.text")}</p>
-          <Button asChild className="mt-4">
-            <Link to="/login">{t("login.button")}</Link>
-          </Button>
-        </div>
-      </div>
+      <AccessPanel icon={<LogIn className="mx-auto mb-3 size-8 text-primary" />} title={t("login.title")} text={t("login.text")}>
+        <LoginButton label={t("login.button")} size="default" className="mt-4" />
+      </AccessPanel>
+    );
+  }
+
+  if (accessReason === "notMember") {
+    return (
+      <AccessPanel
+        icon={<UsersRound className="mx-auto mb-3 size-8 text-primary" />}
+        title={t("notMember.title")}
+        text={t("notMember.text")}
+      >
+        <Button asChild variant="outline" className="mt-4">
+          <Link to="/">{t("notMember.button")}</Link>
+        </Button>
+      </AccessPanel>
     );
   }
 
@@ -286,7 +305,7 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
                 } catch (error) {
                   const code = completeErrorCode(error);
                   toast.error(t("actions.completeFailed"), {
-                    description: code ? t(`actions.error_${code}`) : (error as Error).message,
+                    description: code ? t(`actions.error_${code}`) : errorMessage(error),
                   });
                   // Pas de temps déclaré : la vue « Avancement » s'ouvre pour le saisir.
                   if (code === "noTime" && editorEnabled) openProgress(action);
@@ -299,6 +318,8 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
                   : undefined
               }
               onOpenProgress={editorEnabled ? openProgress : undefined}
+              // La case d'une action à sous-tâches ouvre « Avancement », dont le statut « Terminé » clôt l'action.
+              completeViaProgress={editorEnabled && editorFields.includes("status")}
               footerAction={
                 editorEnabled ? (
                   <CreateActionButton projectId={focusedProjectId} milestoneId={focus.milestoneId} personId={focus.personId} />
@@ -333,7 +354,7 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
             <CompactActionDialogs
               modal={modal}
               onClose={() => setModal(null)}
-              fields={editor?.fields ?? DEFAULT_ACTION_EDITOR_FIELDS}
+              fields={editorFields}
               closingGuard={editor?.closingGuard === true}
               people={people}
             />
@@ -341,5 +362,19 @@ export function CompactDashboard({ props }: { props: CompactDashboardSectionProp
         </div>
       </CompactCurrentModalContext.Provider>
     </CompactModalContext.Provider>
+  );
+}
+
+/** Écran d'accès refusé (non connecté, non membre) : explication et seule issue utile. */
+function AccessPanel({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-1 items-center justify-center">
+      <div className="max-w-md rounded-md border bg-card p-8 text-center">
+        {icon}
+        <h2 className="text-lg font-semibold">{title}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{text}</p>
+        {children}
+      </div>
+    </div>
   );
 }

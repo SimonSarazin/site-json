@@ -77,6 +77,27 @@ describe("useActionTasks — ajout", () => {
     expect(calls[0][1]).toMatchObject({ timeSpent: 20 });
     expect(calls[0][2].setType).toContainEqual({ path: "timeSpent", type: "int" });
   });
+
+  it("première sous-tâche sur un temps saisi à la main : le temps de l'action est effacé, après l'ajout", async () => {
+    const calls = await run(actionWith({ timeSpent: 120 }), { kind: "add", label: "Maquette" });
+
+    expect(calls.map(([path, value]) => [path, value === "" ? "" : typeof value])).toEqual([
+      ["tasks", "object"],
+      ["timeSpent", ""],
+    ]);
+  });
+
+  it("première sous-tâche sans temps saisi : rien d'autre n'est écrit", async () => {
+    const calls = await run(actionWith({ timeSpent: 0, tasks: [] }), { kind: "add", label: "Maquette" });
+
+    expect(calls.map(([path]) => path)).toEqual(["tasks"]);
+  });
+
+  it("sous-tâche suivante, non cochée : le temps de l'action ne bouge pas", async () => {
+    const calls = await run(actionWith(twoTasks), { kind: "add", label: "Recette" });
+
+    expect(calls.map(([path]) => path)).toEqual(["tasks"]);
+  });
 });
 
 describe("useActionTasks — coche", () => {
@@ -96,9 +117,9 @@ describe("useActionTasks — coche", () => {
 
     expect(calls).toEqual([
       ["tasks.0.checked", false, { setType: "boolean" }],
-      ["tasks.0.checkedAt", null],
-      ["tasks.0.checkedUserId", null],
-      ["timeSpent", null],
+      ["tasks.0.checkedAt", ""],
+      ["tasks.0.checkedUserId", ""],
+      ["timeSpent", ""],
     ]);
   });
 
@@ -121,8 +142,8 @@ describe("useActionTasks — modification", () => {
 
     expect(calls).toEqual([
       ["tasks.0.task", "Maquette v2"],
-      ["tasks.0.timeSpent", null],
-      ["timeSpent", null],
+      ["tasks.0.timeSpent", ""],
+      ["timeSpent", ""],
     ]);
   });
 
@@ -139,7 +160,7 @@ describe("useActionTasks — suppression", () => {
 
     expect(calls).toEqual([
       ["tasks.0", null, { pull: "tasks" }],
-      ["timeSpent", null],
+      ["timeSpent", ""],
     ]);
   });
 

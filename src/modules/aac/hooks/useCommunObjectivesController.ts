@@ -19,7 +19,7 @@ import type {
   CagnotteResource,
   CagnotteFundableItem,
 } from "@/modules/cagnotte/types";
-import { useCandidateAction, useDeleteAction, useMarkActionDone } from "@/modules/cagnotte/actions/mutations";
+import { useCandidateAction, useDeleteAction, useLeaveAction, useMarkActionDone } from "@/modules/cagnotte/actions/mutations";
 import { useDeleteMilestone, useEditMilestone, useCloseMilestone, useRestoreMilestone } from "@/modules/cagnotte/actions/mutations";
 import { useFundingEnvelope } from "@/modules/cagnotte/hooks/useFundingEnvelope";
 import { getEntityId } from "@/modules/cagnotte/utils/dataTransform";
@@ -33,6 +33,8 @@ import { useCommunFundingHost } from "@/modules/aac/hooks/useCommunFundingHost";
 import { useCommunProjectEntity } from "@/modules/aac/hooks/useCommunProjectEntity";
 import { AAC_QUERY_KEYS } from "@/modules/aac/constants/queryKeys";
 import { useCommunRawDepensesDocument, COMMUN_RAW_DEPENSES_QUERY_KEY } from "@/modules/aac/hooks/useCommunRawDepenses";
+import { useCommunPledgeRetraction } from "@/modules/aac/hooks/useCommunPledgeRetraction";
+import { isProjectAdmin } from "@/modules/aac/lib/communContributors";
 import type { MilestoneSyncDocs } from "@/modules/cagnotte/lib/milestoneSyncContext";
 import { asRecord } from "@/modules/cagnotte/utils/dataTransform";
 
@@ -68,6 +70,7 @@ export function useCommunObjectivesController({
   const [pendingDeleteAction, setPendingDeleteAction] = useState<{ milestoneId: string; action: ProjectAction } | null>(null);
   const [loadingIds, setLoadingIds] = useState({
     candidateActionId: "",
+    leaveActionId: "",
     doneActionId: "",
     deletingActionId: "",
     deletingItemId: "",
@@ -124,6 +127,16 @@ export function useCommunObjectivesController({
   const { data: rawDepensesDocument, isLoading: isDepensesLoading } =
     useCommunRawDepensesDocument(resolvedAnswerId, depenseStepKey ?? undefined);
 
+  const pledgeRetraction = useCommunPledgeRetraction({
+    answerId: resolvedAnswerId,
+    depensesDocument: rawDepensesDocument,
+    depenseStepKey,
+    isCommunAdmin: cagnottePerms.isAdmin || isProjectAdmin(projectEntity, { checkHierarchy: true }),
+    isConnected,
+    currentUserId,
+    inProgressFallback: fundingEnvelopeData?.rawEnvelope,
+  });
+
   /**
    * Les LECTURES du contrôleur, distinctes de `loadingIds` qui suit les mutations.
    * Vrai tant que l'hôte, l'enveloppe ou le document de dépenses sont en vol : les
@@ -161,6 +174,7 @@ export function useCommunObjectivesController({
   }), [api, fundingEnvelopeData?.rawEnvelope, milestoneDocs, resolvedProjectId, resolvedAnswerId]);
 
   const candidateActionMutation = useCandidateAction(actionCtx);
+  const leaveActionMutation = useLeaveAction(actionCtx);
   const markActionDoneMutation = useMarkActionDone(actionCtx);
   const deleteActionMutation = useDeleteAction(actionCtx);
 
@@ -255,7 +269,7 @@ export function useCommunObjectivesController({
     }
   }, [api, me, profileProjectEntity, projectEntity, queryClient, resolvedProjectId]);
 
-  const openCreateActionModal = async (milestoneId: string, _milestoneTitle: string) => {
+  const openCreateActionModal = async (milestoneId: string) => {
     if (!canManageActions) return;
     if (!requireConnected("openCreateAction")) return;
     if (!requireApiAacContext("openCreateAction")) return;
@@ -280,8 +294,8 @@ export function useCommunObjectivesController({
     setIsEditMilestoneOpen(true);
   };
 
-  const handleCreateAction = (milestoneId: string, milestoneTitle: string) => {
-    openCreateActionModal(milestoneId, milestoneTitle);
+  const handleCreateAction = (milestoneId: string) => {
+    openCreateActionModal(milestoneId);
   };
 
   const handleActionCandidate = (_milestoneId: string, action: ProjectAction) => {
@@ -294,6 +308,19 @@ export function useCommunObjectivesController({
         await refetchFundingEnvelope();
       },
       onSettled: () => setLoadingIds((prev) => ({ ...prev, candidateActionId: "" })),
+    });
+  };
+
+  const handleActionLeave = (_milestoneId: string, action: ProjectAction) => {
+    if (!requireConnected("leave")) return;
+    if (!requireApiAacContext("leave")) return;
+    if (!requireProjectEntity("leaveFailed")) return;
+    setLoadingIds((prev) => ({ ...prev, leaveActionId: action.id }));
+    leaveActionMutation.mutate({ actionId: action.id }, {
+      onSuccess: async () => {
+        await refetchFundingEnvelope();
+      },
+      onSettled: () => setLoadingIds((prev) => ({ ...prev, leaveActionId: "" })),
     });
   };
 
@@ -334,7 +361,7 @@ export function useCommunObjectivesController({
     });
   };
 
-  const handleActionEdit = async (milestoneId: string, _milestoneTitle: string, action: ProjectAction) => {
+  const handleActionEdit = async (milestoneId: string, action: ProjectAction) => {
     if (!canManageActions) return;
     if (!requireConnected("editAction")) return;
     if (!requireApiAacContext("editAction")) return;
@@ -383,6 +410,8 @@ export function useCommunObjectivesController({
     isLoadingData,
     // Les dépenses telles que le document les porte, CLÉS comprises (la liste affichée les perd).
     depensesDocument: rawDepensesDocument,
+    // Retrait d'une promesse : bouton par ligne et demande en attente de confirmation.
+    pledgeRetraction,
 
     // Dialogs : etat d'ouverture
     isCreateActionOpen,
@@ -420,6 +449,7 @@ export function useCommunObjectivesController({
     // Handlers actions
     handleCreateAction,
     handleActionCandidate,
+    handleActionLeave,
     handleActionDone,
     handleActionDelete: requestDeleteAction,
     handleActionEdit,

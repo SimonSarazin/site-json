@@ -72,6 +72,11 @@ export const DimensionDefSchema = z.object({
    *  "Plus de 200m2" → "Plus de 200m²", "Switzerland" → "Suisse"). S'applique
    *  aux kinds `value` et `list`. */
   valueMap: z.record(z.string(), z.string()).optional(),
+  /** `valueMap` tirée des OPTIONS d'un filtre déroulant du site (`searchHeader.dropdownFilters[].id`) :
+   *  chaque valeur qu'interroge une option (`values`, sinon `value`) → le libellé de l'option. Une seule
+   *  liste sert le filtre de la page de recherche ET la dimension (ex. les communes d'ESS974, codes
+   *  postaux regroupés). La `valueMap` déclarée prime, valeur par valeur. Filtre introuvable : sans effet. */
+  valueMapFrom: z.object({ filter: z.string() }).optional(),
   /** Libellé localisé (prioritaire sur labelKey). */
   label: LocalizedString.optional(),
   /** Clé i18n du namespace modules/observatoire (réservé au chrome interne
@@ -91,7 +96,10 @@ export const ColorTokenSchema = z.enum([
 
 /** KPI déclaratif : une FORME de calcul appliquée à une dimension. */
 export const KpiDefSchema = z.object({
-  kind: z.enum(["count", "distinct", "percentTrue", "valueSplit", "top", "sum", "avg"]),
+  /** `reservationHours` ne lit aucune dimension : il somme les heures réservées sur les items
+   *  affichés, d'après le formulaire de la fiche (`rowAction.preview.reservations`) — lu par la
+   *  section `data-observatory` seule. */
+  kind: z.enum(["count", "distinct", "percentTrue", "valueSplit", "top", "sum", "avg", "reservationHours"]),
   /** Dimension consommée (requise sauf pour `count`). */
   dimension: z.string().optional(),
   /** `valueSplit` : valeur comptée (affiché « n / total−n »). */
@@ -101,8 +109,24 @@ export const KpiDefSchema = z.object({
   /** Nom d'icône lucide (kebab-case) — rendu via DynamicIcon. */
   icon: z.string().optional(),
   accent: ColorTokenSchema.optional(),
-  /** Unité affichée après la valeur (`sum`/`avg` — ex. "m²"). */
+  /** Unité affichée après la valeur (`sum`/`avg`/`reservationHours` — ex. "m²"). */
   unit: z.string().optional(),
+  /** `reservationHours` : heures par semaine (`weekly`, défaut) ou cumulées sur la période des
+   *  réservations (`cumulative`). */
+  period: z.enum(["weekly", "cumulative"]).optional(),
+  /**
+   * Carte CLIQUABLE : le clic pose un filtre de la barre, qui restreint la liste, les graphes et les autres KPI
+   * aux items que compte la carte ; un second clic le retire. Lu par la section `data-observatory` seule.
+   */
+  filter: z.object({
+    /** Dimension filtrée — un filtre déclaré dans `filters` : visible et retirable, comme le drill-down. Sa valeur
+     *  est celle que prennent, sur cette dimension, les items retenus. */
+    dimension: z.string(),
+    /** Dimension BOOLÉENNE qui désigne les items retenus, pour une carte qui ne compte pas un sous-ensemble (somme,
+     *  moyenne, heures réservées). Défaut : les items comptés — égaux à `value` (`valueSplit`), au premier
+     *  (`top`), vrais (`percentTrue`). */
+    where: z.string().optional(),
+  }).optional(),
 });
 export type KpiDef = z.infer<typeof KpiDefSchema>;
 
@@ -114,6 +138,12 @@ export const ChartDefSchema = z.object({
   dimensions: z.array(z.string()).optional(),
   /** `barsHorizontal` : nombre de valeurs retenues (tri décroissant). */
   top: z.number().int().positive().optional(),
+  /** Valeur portée par chaque part ou barre : le nombre d'items (défaut), ou la somme / la moyenne d'une
+   *  dimension NUMÉRIQUE pour chaque valeur de `dimension` (ex. heures clubs par commune — `aggregateBy`). */
+  value: z.object({
+    kind: z.enum(["sum", "avg"]),
+    dimension: z.string(),
+  }).optional(),
   label: LocalizedString.optional(),
   labelKey: z.string().optional(),
   /** Couleur par VALEUR de dimension (jeton de thème). */

@@ -48,6 +48,7 @@ const DROITS_ADMIN = {
   canDeleteAction: () => true,
   canMarkActionDone: () => true,
   canCandidateAction: () => false,
+  canLeaveAction: () => false,
   isConnected: true,
   isAdmin: true,
   currentUserId: "u1",
@@ -60,6 +61,7 @@ function controleur(over: Record<string, unknown> = {}): CommunObjectivesControl
     isLoadingData: false,
     loadingIds: {
       candidateActionId: "",
+      leaveActionId: "",
       doneActionId: "",
       deletingActionId: "",
       deletingItemId: "",
@@ -73,9 +75,11 @@ function controleur(over: Record<string, unknown> = {}): CommunObjectivesControl
     handleRestoreMilestone: vi.fn(),
     handleCreateAction: vi.fn(),
     handleActionCandidate: vi.fn(),
+    handleActionLeave: vi.fn(),
     handleActionDone: vi.fn(),
     handleActionDelete: vi.fn(),
     handleActionEdit: vi.fn(),
+    pledgeRetraction: { depenseInProgress: () => false },
     ...over,
   } as unknown as CommunObjectivesController;
 }
@@ -239,6 +243,7 @@ describe("CommunMilestonesList", () => {
       palier({ actions: [action(), action({ id: "a2", status: "done" })] }),
       palier({ itemId: "it2", milestoneId: "m2", name: "Lancement", status: "close", actions: [] }),
     ]);
+    fireEvent.click(screen.getByRole("button", { name: "Afficher les jalons clos (1)" }));
 
     const [ouvert, clos] = screen.getAllByRole("listitem");
     expect(within(ouvert).getByText("En cours")).toBeTruthy();
@@ -251,10 +256,29 @@ describe("CommunMilestonesList", () => {
     poserPaliers(ctrl, [palier(), palier({ itemId: "it2", milestoneId: "m2", name: "Lancement", status: "close" })]);
 
     fireEvent.click(screen.getByRole("button", { name: /Ajouter une action/ }));
-    expect(ctrl.handleCreateAction).toHaveBeenCalledWith("m1", "Prototype");
+    expect(ctrl.handleCreateAction).toHaveBeenCalledWith("m1");
 
+    fireEvent.click(screen.getByRole("button", { name: "Afficher les jalons clos (1)" }));
     fireEvent.click(screen.getByRole("button", { name: "Restaurer" }));
     expect(ctrl.handleRestoreMilestone).toHaveBeenCalledWith("it2", expect.objectContaining({ id: "m2" }));
+  });
+
+  it("les jalons clos, `close` comme `done`, sont rangés sous ceux en cours et masqués par défaut", () => {
+    poserPaliers(controleur(), [
+      palier({ itemId: "it1", milestoneId: "m1", name: "Étude", status: "done", actions: [] }),
+      palier({ itemId: "it2", milestoneId: "m2", name: "Prototype" }),
+      palier({ itemId: "it3", milestoneId: "m3", name: "Lancement", status: "close", actions: [] }),
+    ]);
+    const noms = () => screen.getAllByRole("heading", { level: 3 }).map((titre) => titre.textContent);
+
+    expect(noms()).toEqual(["Prototype"]);
+    const bascule = screen.getByRole("button", { name: "Afficher les jalons clos (2)" });
+    expect(bascule.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(bascule);
+    expect(noms()).toEqual(["Prototype", "Étude", "Lancement"]);
+    expect(bascule.getAttribute("aria-expanded")).toBe("true");
+    expect(bascule.textContent).toBe("Masquer les jalons clos (2)");
   });
 
   it("aucun palier : message vide", () => {
@@ -284,5 +308,47 @@ describe("CommunMilestonesList", () => {
   it("sans `onSelectMilestone`, le nom du palier n'est pas un bouton", () => {
     poserPaliers(controleur(), DEUX_PALIERS);
     expect(screen.queryByRole("button", { name: "Lancement" })).toBeNull();
+  });
+});
+
+describe("CommunMilestonesList — frise des paliers", () => {
+  const projet = {
+    serverData: {
+      oceco: {
+        milestones: [
+          { milestoneId: "m1", startDate: "2026-01-01", endDate: "2026-01-10" },
+          { milestoneId: "m2", startDate: "2026-01-11", endDate: "2026-01-20" },
+        ],
+      },
+    },
+  };
+  const poser = (showTimeline: boolean, items = [...DEUX_PALIERS, palier({ itemId: "it3", milestoneId: "m9", name: "Sans dates" })]) =>
+    render(
+      <LocalizationProvider>
+        <CommunMilestonesList
+          funding={{ items } as never}
+          ctrl={controleur({ projectEntity: projet })}
+          showTimeline={showTimeline}
+          onSelectMilestone={vi.fn()}
+        />
+      </LocalizationProvider>,
+    );
+
+  it("avec `showTimeline` : une frise par palier daté, en escalier, aucune sur le palier sans dates", () => {
+    poser(true);
+    const [prototype, lancement] = screen.getAllByRole("img");
+    expect(prototype.style.left).toBe("0%");
+    expect(lancement.style.left).toBe("50%");
+    expect(screen.getByText("Sans dates").closest("li")!.querySelector("[data-milestone-span-strip]")).toBeNull();
+  });
+
+  it("la frise passe au-dessus de la ligne cliquable, pour son infobulle", () => {
+    poser(true);
+    expect(screen.getAllByRole("img")[0].className).toContain("z-10");
+  });
+
+  it("sans `showTimeline` : aucune frise", () => {
+    poser(false);
+    expect(document.querySelectorAll("[data-milestone-span-strip]")).toHaveLength(0);
   });
 });

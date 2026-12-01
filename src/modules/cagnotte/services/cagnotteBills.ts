@@ -1,5 +1,5 @@
 /** Factures de la cagnotte listées par `cagnotteBills` pour l'onglet « Paiements » de « Mes promesses ». */
-import { asRecord, toArrayOrValues, toNumber, toString, type UnknownRecord } from "@/modules/cagnotte/utils/dataTransform";
+import { asRecord, toArrayOrValues, toNumber, toString, toTimestampMs, type UnknownRecord } from "@/modules/cagnotte/utils/dataTransform";
 
 export type CagnotteBillFilter = "attention" | "all";
 
@@ -8,7 +8,7 @@ export type CagnotteBillScope = "all" | "mine";
 
 export interface CagnotteBill {
   id: string;
-  /** Création, en secondes depuis l'epoch. */
+  /** Création (ms), 0 si illisible ; le SDK la livre en `Date`. */
   created: number;
   provider: string;
   amount: number;
@@ -31,7 +31,7 @@ export function readCagnotteBills(response: UnknownRecord): { bills: CagnotteBil
       const payer = asRecord(bill.payer);
       return {
         id: toString(bill.id),
-        created: toNumber(bill.created),
+        created: toTimestampMs(bill.created) ?? 0,
         provider: toString(bill.provider),
         amount: toNumber(bill.amount),
         status: toString(bill.status),

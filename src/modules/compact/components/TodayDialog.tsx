@@ -123,11 +123,10 @@ function DayView({
   const openSlot = useOpenSlotAction("day", () => onComposingChange(false));
   const removeSlot = useRemoveSlot();
   // Glisser (files, sélecteur) ou assigner sur une plage tracée, même règle : une action
-  // reçoit ses dates, une sous-tâche le temps du créneau, cochée sur une heure passée.
+  // reçoit ses dates, une sous-tâche le temps du créneau, cochée par le serveur sur une heure passée.
   const place = async (item: CompactDropItem, startAt: number, endAt: number) => {
-    const request = dropRequest(item, startAt, endAt, Math.floor(Date.now() / 1000));
-    await move.mutateAsync(request);
-    toast.success(t(request.markDone ? "grid.placedDone" : "grid.placed", undefined, { name: item.name }));
+    const { declared } = await move.mutateAsync(dropRequest(item, startAt, endAt));
+    toast.success(t(declared ? "grid.placedDone" : "grid.placed", undefined, { name: item.name }));
   };
   // Action glissée depuis une file vers la grille (sa journée seulement).
   const [incoming, setIncoming] = useState<CompactDropItem | null>(null);
@@ -371,7 +370,16 @@ function DayView({
                         )
                   }
                   incoming={incoming}
-                  onPlace={viewed ? undefined : place}
+                  onPlace={
+                    viewed
+                      ? undefined
+                      : async (item, startAt, endAt) => {
+                          // Files et sélecteur : une action reçoit ses dates, une sous-tâche le temps
+                          // du créneau, cochée par le serveur sur une heure passée.
+                          const { declared } = await move.mutateAsync(dropRequest(item, startAt, endAt));
+                          toast.success(t(declared ? "grid.placedDone" : "grid.placed", undefined, { name: item.name }));
+                        }
+                  }
                 />
               )}
             </section>
@@ -385,3 +393,6 @@ function DayView({
     </>
   );
 }
+
+// Chargée en lazy par `lazyDialogs` (`lazy()` attend un export par défaut).
+export default TodayDialog;

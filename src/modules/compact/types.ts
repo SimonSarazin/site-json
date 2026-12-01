@@ -56,6 +56,8 @@ export interface CompactAction {
   paid: number;
   paymentStatus: string | null;
   timeSpentMinutes: number;
+  /** Nombre de sous-tâches ; absent : inconnu. */
+  subtaskCount?: number;
   contributorIds: string[];
 }
 

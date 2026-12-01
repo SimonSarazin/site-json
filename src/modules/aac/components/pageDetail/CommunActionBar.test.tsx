@@ -100,6 +100,31 @@ vi.mock("@/modules/coform/components/FinderSearchModal", () => ({
   ),
 }));
 vi.mock("@/modules/profil/components/shared/EntityPreviewDrawer", () => ({ EntityPreviewDrawer: () => null }));
+// Autres annuaires : les porteurs administrés (réseau) et l'écriture sont simulés ; le dialogue a ses tests.
+let adminHosts: Array<{ id: string; name: string }> = [];
+vi.mock("../../hooks/useAacAdminHosts", () => ({ useAacAdminHosts: () => ({ hosts: adminHosts, isLoading: false }) }));
+const otherDirectoriesMutate = vi.fn();
+let otherDirectoriesPending = false;
+vi.mock("../../hooks/useSaveOtherDirectories", () => ({
+  useSaveOtherDirectories: () => ({ mutate: otherDirectoriesMutate, isPending: otherDirectoriesPending }),
+}));
+vi.mock("./CommunOtherDirectoriesDialog", () => ({
+  CommunOtherDirectoriesDialog: (props: {
+    hosts: Array<{ id: string }>;
+    onSave: (selection: Record<string, string>) => void;
+  }) => (
+    <div data-testid="other-directories-dialog" data-hosts={props.hosts.map((h) => h.id).join(",")}>
+      <button type="button" onClick={() => props.onSave({ [props.hosts[0].id]: "selected" })}>
+        publier-ailleurs
+      </button>
+    </div>
+  ),
+}));
+const visibilityMutate = vi.fn();
+let visibilityPending = false;
+vi.mock("../../hooks/useSaveCommunVisibility", () => ({
+  useSaveCommunVisibility: () => ({ mutate: visibilityMutate, isPending: visibilityPending }),
+}));
 // Le dialogue des éditeurs et celui de la suppression ont leurs propres tests.
 vi.mock("./CommunEditorsDialog", () => ({ CommunEditorsDialog: () => <div data-testid="editors-dialog" /> }));
 vi.mock("./CommunDeleteDialog", () => ({
@@ -151,6 +176,7 @@ function base(): Props {
       onLinked: vi.fn(),
     },
     deletion: { canDelete: true, communTitle: "Un commun", resource: null, isResourceLoading: false, onDeleted: vi.fn() },
+    visibility: { isPrivate: false, canManage: false },
   };
 }
 
@@ -205,6 +231,11 @@ beforeEach(() => {
   generatePending = false;
   associatePending = false;
   deletePending = false;
+  adminHosts = [];
+  otherDirectoriesMutate.mockClear();
+  otherDirectoriesPending = false;
+  visibilityMutate.mockClear();
+  visibilityPending = false;
 });
 
 describe("CommunActionBar — l'état se lit, pour tous", () => {
@@ -442,6 +473,88 @@ describe("CommunActionBar — l'annuaire", () => {
     savePending = true;
     poser("admin");
     expect(screen.getByRole("button", { name: /detail\.selection\.selectCta/ })).toBeDisabled();
+  });
+});
+
+describe("CommunActionBar — publier dans d'autres annuaires", () => {
+  const AUTRE = "5ec3b895690864db108b46b8";
+
+  it("absente sans autre porteur administré que celui de l'annuaire courant", () => {
+    adminHosts = [{ id: CONTEXTE, name: "Fédération des CAE" }];
+    poser("admin");
+    expect(entree(/detail\.otherDirectories\.cta/)).toBeNull();
+  });
+
+  it("offerte dès un autre porteur administré, même sans droit sur l'annuaire courant", () => {
+    adminHosts = [{ id: AUTRE, name: "Tiers-lieux" }];
+    poser("visiteur");
+    expect(entree(/detail\.otherDirectories\.cta/)).not.toBeNull();
+  });
+
+  it("ouvre le dialogue HORS du menu, sans l'annuaire courant, et écrit ce qu'il rend", () => {
+    adminHosts = [{ id: CONTEXTE, name: "Fédération des CAE" }, { id: AUTRE, name: "Tiers-lieux" }];
+    poser("admin");
+    fireEvent.click(entree(/detail\.otherDirectories\.cta/)!);
+    expect(screen.queryByRole("menu")).toBeNull();
+    const dialogue = screen.getByTestId("other-directories-dialog");
+    expect(dialogue).toHaveAttribute("data-hosts", AUTRE);
+    fireEvent.click(screen.getByRole("button", { name: "publier-ailleurs" }));
+    expect(otherDirectoriesMutate).toHaveBeenCalledTimes(1);
+    expect(otherDirectoriesMutate.mock.calls[0][0]).toEqual({ selection: { [AUTRE]: "selected" } });
+  });
+
+  it("« ⋯ » désactivé pendant l'enregistrement", () => {
+    adminHosts = [{ id: AUTRE, name: "Tiers-lieux" }];
+    otherDirectoriesPending = true;
+    poser("admin");
+    expect(plusDActions()).toBeDisabled();
+  });
+});
+
+describe("CommunActionBar — commun privé", () => {
+  it("pastille « Privé » pour tous ceux qui voient la fiche, visiteur compris", () => {
+    poser("visiteur", (p) => ({ ...p, visibility: { ...p.visibility, isPrivate: true } }));
+    expect(screen.getByText("directory.card.private")).toBeInTheDocument();
+  });
+
+  it("pas de pastille sur un commun public", () => {
+    poser("admin");
+    expect(screen.queryByText("directory.card.private")).toBeNull();
+  });
+
+  it("« Rendre privé » : entrée de « ⋯ », confirmée hors du menu, écrit private", () => {
+    poser("auteur", (p) => ({ ...p, visibility: { ...p.visibility, canManage: true } }));
+    fireEvent.click(entree(/detail\.visibility\.makePrivateCta/) as HTMLElement);
+    expect(visibilityMutate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /detail\.visibility\.confirmPrivate\.confirm/ }));
+    expect(visibilityMutate).toHaveBeenCalledTimes(1);
+    expect(visibilityMutate.mock.calls[0][0]).toEqual({ visibility: "private" });
+  });
+
+  it("commun privé : l'entrée devient « Rendre public » et écrit public", () => {
+    poser("admin", (p) => ({ ...p, visibility: { isPrivate: true, canManage: true } }));
+    expect(entree(/detail\.visibility\.makePrivateCta/)).toBeNull();
+    fireEvent.click(entree(/detail\.visibility\.makePublicCta/) as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: /detail\.visibility\.confirmPublic\.confirm/ }));
+    expect(visibilityMutate.mock.calls[0][0]).toEqual({ visibility: "public" });
+  });
+
+  it("n'écrit rien si l'utilisateur annule", () => {
+    poser("auteur", (p) => ({ ...p, visibility: { ...p.visibility, canManage: true } }));
+    fireEvent.click(entree(/detail\.visibility\.makePrivateCta/) as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: /detail\.visibility\.cancel/ }));
+    expect(visibilityMutate).not.toHaveBeenCalled();
+  });
+
+  it("sans le droit : ni entrée, ni écriture", () => {
+    poser("editeur", (p) => ({ ...p, visibility: { ...p.visibility, isPrivate: true } }));
+    expect(entree(/detail\.visibility\./)).toBeNull();
+  });
+
+  it("« ⋯ » désactivé pendant l'enregistrement", () => {
+    visibilityPending = true;
+    poser("auteur", (p) => ({ ...p, visibility: { ...p.visibility, canManage: true } }));
+    expect(plusDActions()).toBeDisabled();
   });
 });
 

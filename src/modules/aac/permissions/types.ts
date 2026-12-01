@@ -122,6 +122,11 @@ export interface AacPermissions {
    * Gate d'AFFICHAGE : le backend reste la source de vérité (`Authorisation::canDeleteElement`).
    */
   canDeleteCommun: (commun?: AacCommunLike | null) => boolean;
+  /**
+   * 8. Rendre un commun privé ou public (auteur OU admin). Gate d'AFFICHAGE : le serveur exige le
+   * déposant ou l'admin du porteur de l'appel de dépôt (`AacAction::commun_visibility`).
+   */
+  canManageVisibility: (commun?: AacCommunLike | null) => boolean;
 
   isConnected: boolean;
   isAdmin: boolean;

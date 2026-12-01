@@ -12,6 +12,7 @@ import {
   useDeleteMilestone,
   useRestoreMilestone,
   useCandidateAction,
+  useLeaveAction,
   useMarkActionDone,
   useDeleteAction,
 } from '@/modules/cagnotte/actions/mutations';
@@ -84,6 +85,7 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
     initialValues: import('@/modules/cagnotte/schemaForm').MilestoneEditFormData;
   } | null>(null);
   const [candidateActionId, setCandidateActionId] = useState<string>('');
+  const [leaveActionId, setLeaveActionId] = useState<string>('');
   const [doneActionId, setDoneActionId] = useState<string>('');
   const [deletingActionId, setDeletingActionId] = useState<string>('');
   const [pendingDeleteAction, setPendingDeleteAction] = useState<PendingDeleteActionContext | null>(null);
@@ -146,6 +148,7 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
   const closeMilestoneMutation = useCloseMilestone(milestoneCtx);
   const restoreMilestoneMutation = useRestoreMilestone(milestoneCtx);
   const candidateActionMutation = useCandidateAction(actionCtx);
+  const leaveActionMutation = useLeaveAction(actionCtx);
   const markActionDoneMutation = useMarkActionDone(actionCtx);
   const deleteActionMutation = useDeleteAction(actionCtx);
 
@@ -344,16 +347,18 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
     );
   };
 
-  const handleCandidateAction = (milestoneId: string, action: ProjectAction) => {
-    if (!requireConnected('candidate')) return;
-
+  /**
+   * Identifiant de l'action sur laquelle l'utilisateur courant candidate ou se retire,
+   * vide (toast affiché) quand le client API, l'utilisateur ou l'action manquent.
+   */
+  const resolveSelfActionId = (milestoneId: string, action: ProjectAction): string => {
     if (!apiClient) {
       showErrorToast(
         new Error(String(t('ActionsSection.toasts.apiClientUnavailable.descriptionContributors'))),
         'ActionsSection.toasts.apiClientUnavailable.title',
         t,
       );
-      return;
+      return '';
     }
 
     if (!currentUserId) {
@@ -362,7 +367,7 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
         'ActionsSection.toasts.userNotFound.title',
         t,
       );
-      return;
+      return '';
     }
 
     const actionId = resolveActionEntityId({
@@ -378,8 +383,16 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
         'ActionsSection.toasts.actionNotFound.title',
         t,
       );
-      return;
+      return '';
     }
+
+    return actionId;
+  };
+
+  const handleCandidateAction = (milestoneId: string, action: ProjectAction) => {
+    if (!requireConnected('candidate')) return;
+    const actionId = resolveSelfActionId(milestoneId, action);
+    if (!actionId) return;
 
     const alreadyContributor = action.contributors.some((contributor) => contributor.id === currentUserId);
     if (alreadyContributor) return;
@@ -393,6 +406,28 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
         },
         onSettled: () => {
           setCandidateActionId('');
+        },
+      },
+    );
+  };
+
+  const handleLeaveAction = (milestoneId: string, action: ProjectAction) => {
+    if (!requireConnected('leave')) return;
+    const actionId = resolveSelfActionId(milestoneId, action);
+    if (!actionId) return;
+
+    const isContributor = action.contributors.some((contributor) => contributor.id === currentUserId);
+    if (!isContributor) return;
+
+    setLeaveActionId(actionId);
+    leaveActionMutation.mutate(
+      { actionId },
+      {
+        onSuccess: () => {
+          void refetchFundingEnvelope();
+        },
+        onSettled: () => {
+          setLeaveActionId('');
         },
       },
     );
@@ -645,6 +680,7 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
           fmtDate={fmtDate}
           loadingIds={{
             candidateActionId,
+            leaveActionId,
             doneActionId,
             deletingActionId,
             deletingMilestoneId,
@@ -663,6 +699,7 @@ export default function ActionsSection({ id, props }: { id?: string; props: Acti
           onCloseMilestone={(m) => void handleCloseMilestone(m)}
           onDeleteMilestone={(m) => setPendingDeleteMilestone(m)}
           onCandidateAction={handleCandidateAction}
+          onLeaveAction={handleLeaveAction}
           onMarkActionDone={handleMarkActionDone}
           onEditAction={openEditActionModal}
           onDeleteAction={(milestoneId, action) =>

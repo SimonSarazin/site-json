@@ -23,7 +23,7 @@ import {
   type CagnotteBill,
   type CagnotteBillFilter,
 } from "@/modules/cagnotte/services/cagnotteBills";
-import { formatDate, formatNumber } from "@/modules/cagnotte/utils/format";
+import { formatNumber, formatNumericDate } from "@/modules/cagnotte/utils/format";
 
 const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   settled: "secondary",
@@ -97,7 +97,7 @@ function BillsTable({ filter }: { filter: CagnotteBillFilter }) {
           const status = billStatusKey(bill);
           return (
             <TableRow key={bill.id}>
-              <TableCell>{bill.created > 0 ? formatDate(bill.created * 1000) : "—"}</TableCell>
+              <TableCell>{bill.created > 0 ? formatNumericDate(bill.created) : "—"}</TableCell>
               {showPayer && <TableCell>{bill.payer.name || bill.payer.id || "—"}</TableCell>}
               <TableCell className="text-right">{formatNumber(bill.amount)} €</TableCell>
               <TableCell>{bill.provider === "helloasso" ? "HelloAsso" : "Stripe"}</TableCell>

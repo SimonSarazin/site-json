@@ -5,8 +5,8 @@ import type { Action } from "@communecter/cocolight-api-client";
 
 /**
  * Section « Captures » : vignettes ouvertes dans un nouvel onglet, retrait confirmé, et ajout par
- * collage dans la modale (pas dans le fil de commentaires, ni un collage déjà pris en charge),
- * dépôt ou sélection. Lecture et écritures simulées ; la préparation de l'image aussi (canvas).
+ * collage dans la modale (pas hors d'elle, ni dans le fil de commentaires, ni un collage déjà pris
+ * en charge), dépôt ou sélection. Lecture et écritures simulées ; la préparation de l'image aussi (canvas).
  */
 
 const mocks = vi.hoisted(() => ({
@@ -49,8 +49,15 @@ const { ActionCapturesSection } = await import("./ActionCapturesSection");
 const action = { id: "a1" } as unknown as Action;
 const png = () => new File(["x"], "capture.png", { type: "image/png" });
 
+/** Rendue dans une modale, comme dans l'éditeur ; `inside` : un élément de la modale hors section. */
 function renderSection(canEdit = true, onChanged?: () => void) {
-  return render(<ActionCapturesSection idPrefix="edit-action" captures={{ action, canEdit }} onChanged={onChanged} />);
+  const view = render(
+    <div role="dialog">
+      <p data-testid="inside">Libellé</p>
+      <ActionCapturesSection idPrefix="edit-action" captures={{ action, canEdit }} onChanged={onChanged} />
+    </div>,
+  );
+  return { ...view, inside: screen.getByTestId("inside") };
 }
 
 function paste(target: EventTarget, files: File[], prevented = false) {
@@ -90,24 +97,40 @@ describe("ActionCapturesSection", () => {
   });
 
   it("une image collée dans la modale est envoyée, préparée", async () => {
-    renderSection();
-    paste(document.body, [png()]);
+    const { inside } = renderSection();
+    paste(inside, [png()]);
     await waitFor(() => expect(mocks.add).toHaveBeenCalledWith({ dataUrl: "data:image/png;base64,eA==", name: "capture.png" }));
     await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith('ActionFields.captures.toasts.added {"count":1}'));
   });
 
   it("collage ignoré dans le fil de commentaires, déjà pris en charge, ou sans image", () => {
-    const { container } = renderSection();
+    const { inside } = renderSection();
     const comments = document.createElement("div");
     comments.setAttribute("data-action-comments", "");
-    container.appendChild(comments);
+    inside.parentElement!.appendChild(comments);
 
     paste(comments, [png()]);
-    paste(document.body, [png()], true);
-    paste(document.body, [new File(["x"], "note.txt", { type: "text/plain" })]);
+    paste(inside, [png()], true);
+    paste(inside, [new File(["x"], "note.txt", { type: "text/plain" })]);
 
     expect(mocks.prepare).not.toHaveBeenCalled();
     expect(mocks.add).not.toHaveBeenCalled();
+  });
+
+  it("collage hors de la modale (fenêtre voisine de l'éditeur accosté) : ignoré, laissé à sa cible", () => {
+    renderSection();
+    const neighbour = document.createElement("div");
+    neighbour.setAttribute("role", "dialog");
+    document.body.appendChild(neighbour);
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", { value: { files: [png()] } });
+
+    neighbour.dispatchEvent(event);
+    paste(document.body, [png()]);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(mocks.prepare).not.toHaveBeenCalled();
+    neighbour.remove();
   });
 
   it("fichier choisi : les formats refusés sont signalés", async () => {
@@ -129,15 +152,15 @@ describe("ActionCapturesSection", () => {
 
   it("ajout ou retrait réussi : signalé à la modale ; un échec, non", async () => {
     const onChanged = vi.fn();
-    renderSection(true, onChanged);
+    const { inside } = renderSection(true, onChanged);
 
     mocks.add.mockRejectedValueOnce(new Error("refus"));
-    paste(document.body, [png()]);
+    paste(inside, [png()]);
     await waitFor(() => expect(mocks.add).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByLabelText("ActionFields.captures.uploading")).toBeNull());
     expect(onChanged).not.toHaveBeenCalled();
 
-    paste(document.body, [png()]);
+    paste(inside, [png()]);
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
 
     mocks.remove.mockImplementation((_id: string, options: { onSuccess: () => void }) => options.onSuccess());
@@ -147,8 +170,8 @@ describe("ActionCapturesSection", () => {
   });
 
   it("sans droit : le collage n'est pas écouté", () => {
-    renderSection(false);
-    paste(document.body, [png()]);
+    const { inside } = renderSection(false);
+    paste(inside, [png()]);
     expect(mocks.prepare).not.toHaveBeenCalled();
   });
 });

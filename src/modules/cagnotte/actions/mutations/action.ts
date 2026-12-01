@@ -18,6 +18,7 @@ import { CAGNOTTE_QUERY_KEYS } from "@/modules/cagnotte/constants/queryKeys";
 import type { ActionCommentDraft } from "@/modules/cagnotte/lib/actionCommentDrafts";
 import { deleteActionById } from "@/modules/cagnotte/lib/actionMilestonePathUpdates";
 import { applyContributorChanges, type ActionUpdateFields } from "@/modules/cagnotte/lib/actionDiffCalculator";
+import { clearField } from "@/modules/cagnotte/lib/clearField";
 import { pushTask, writeMinutes, type ActionTask } from "@/modules/cagnotte/lib/actionTasks";
 import { toIsoOrNull } from "@/modules/cagnotte/utils/actionDateHelpers";
 import { asRecord, getServerData } from "@/modules/cagnotte/utils/dataTransform";
@@ -50,6 +51,11 @@ export interface ActionMutationContext {
    * autre entrée que `funding-envelope` (même rôle que sur `MilestoneMutationContext`).
    */
   extraInvalidate?: QueryKey[];
+  /**
+   * Appelé après chaque écriture tentée, réussie ou non (un échec peut être partiel) : l'hôte
+   * qui relit ses caches une fois, à la fermeture de la modale, sait qu'il y a lieu de le faire.
+   */
+  onWritten?: () => void;
   /** « compact » : `set_status` garde les dates de l'action, et une clôture se date sur l'échéance passée. */
   statusSource?: "compact";
 }
@@ -120,7 +126,11 @@ export function createActionMutation<TParams = void, TData = void>(
     return useMutationWithToast<TData, TParams>({
       mutationFn: async (params) => {
         const resolved = resolveContextOrThrow(ctx, queryClient);
-        return await config.action(resolved, params);
+        try {
+          return await config.action(resolved, params);
+        } finally {
+          ctx.onWritten?.();
+        }
       },
       namespace: "modules/cagnotte",
       successKey: config.i18n.successKey,
@@ -159,6 +169,19 @@ function assertContributorsAccepted(result: unknown): void {
 }
 
 /**
+ * `set_contributors` sur d'autres que soi : remplacer la liste ou retirer quelqu'un. Le SDK
+ * (`updateContributors`, `leaveContributor(id)`) le réserve à un admin du projet parent ; le site
+ * l'ouvre aussi à l'auteur de l'action (`canManageActionContributors`), et le backend ne contrôle
+ * pas qui écrit. On appelle donc l'endpoint du SDK, sans la garde de l'entité.
+ */
+async function setContributors(
+  api: Api,
+  data: { action: string; contributors?: string[]; contributor?: string; participate?: 0 | 1 },
+): Promise<void> {
+  assertContributorsAccepted(await api.endpointApi.costumProjectActionRequestSetContributors(data));
+}
+
+/**
  * Hook : ajoute l'utilisateur courant comme contributeur d'une action.
  *
  * Utilise l'API entity-oriented du SDK Cocolight (`action.joinContributor()`)
@@ -191,6 +214,26 @@ export const useLeaveAction = createActionMutation<CandidateActionParams>({
   i18n: {
     successKey: "ActionsSection.toasts.leaveSuccess.title",
     errorKey: "ActionsSection.toasts.leaveFailed.title",
+  },
+});
+
+export interface RemoveActionContributorParams {
+  actionId: string;
+  /** Contributeur retiré (un autre que soi : se retirer passe par `useLeaveAction`). */
+  userId: string;
+}
+
+/**
+ * Hook : retire un contributeur d'une action — l'auteur ou un admin du projet
+ * (`canManageActionContributors`), enregistré aussitôt.
+ */
+export const useRemoveActionContributor = createActionMutation<RemoveActionContributorParams>({
+  action: async (ctx, params) => {
+    await setContributors(ctx.api, { action: params.actionId, contributor: params.userId, participate: 0 });
+  },
+  i18n: {
+    successKey: "ActionsSection.toasts.contributorRemoved.title",
+    errorKey: "ActionsSection.toasts.contributorRemoveFailed.title",
   },
 });
 
@@ -284,7 +327,7 @@ export interface EditActionParams {
  *  3. On assigne les diffs sur `action.data.*` (proxy du SDK qui track les changements).
  *  4. `action.save()` envoie uniquement les champs modifiés au backend (diff fait
  *     par le SDK via `_extractChangedFields`), puis `max` vidé par `action.updateField()`.
- *  5. Contributeurs via `action.updateContributors()` (`set_contributors`), une fois le
+ *  5. Contributeurs par `set_contributors` (cf. `setContributors`), une fois le
  *     maximum enregistré : les ajouts et retraits du formulaire, appliqués à la liste relue.
  *  6. `timeSpent` et `timeSharing`, hors du schéma d'édition du SDK, passent par
  *     `action.updateField()`.
@@ -335,7 +378,7 @@ export const useEditAction = createActionMutation<EditActionParams>({
     await action.save();
 
     // Hors du schéma d'édition du SDK : écriture directe par chemin.
-    if (updates.max === null) await action.updateField("max", null);
+    if (updates.max === null) await clearField(action, "max");
 
     // Après le maximum : le backend contrôle la liste contre le maximum enregistré.
     if (updates["links.contributors"] !== undefined) {
@@ -348,8 +391,7 @@ export const useEditAction = createActionMutation<EditActionParams>({
       const unchanged = next.length === current.length && next.every((id) => current.includes(id));
       if (!unchanged) {
         // `set_contributors` remplace la liste.
-        const contributors = Object.fromEntries(next.map((id) => [id, {}]));
-        assertContributorsAccepted(await action.updateContributors({ contributors }));
+        await setContributors(ctx.api, { action: params.actionId, contributors: next });
       }
     }
 

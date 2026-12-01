@@ -1,6 +1,6 @@
 import { ReactNode, Suspense, useEffect } from "react";
 import { Link } from "react-router";
-import { AlertCircle, Home } from "lucide-react";
+import { AlertCircle, Home, Lock, LogIn } from "lucide-react";
 
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -9,6 +9,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { allEmbedded } from "@/lib/variants";
 import { useT } from "@/hooks/useT";
 import { CoFormModal } from "@/modules/coform/components/CoFormModal";
+import { useAuthModal } from "@/modules/auth";
 import { CommunActionDialogs } from "../components/pageDetail/CommunActionDialogs.tsx";
 import { CommunMilestoneDialogs } from "../components/pageDetail/CommunMilestoneDialogs.tsx";
 import { CommunFormLineDiscussions } from "../components/pageDetail/CommunFormLineDiscussions";
@@ -39,6 +40,8 @@ export default function AacCommunDetailPage() {
             return <PageShell seo={vm.seo}><ErrorCard title={String(t("page.communDetail"))} description={String(t("page.missingAnswer"))} /></PageShell>;
         case "loading":
             return <PageShell seo={vm.seo}><LoadingCard label={String(t("page.loading"))} /></PageShell>;
+        case "restricted":
+            return <PageShell seo={vm.seo}><PrivateCard isConnected={vm.isConnected} /></PageShell>;
         case "error":
             if (vm.kind === "data") return <PageShell seo={vm.seo}><ErrorCard title={String(t("page.error"))} description={String(t("page.errorMessage"))} /></PageShell>;
             if (vm.kind === "config") return <PageShell seo={vm.seo}><ErrorCard title={String(t("page.error"))} description={String(t("page.configErrorMessage"))} /></PageShell>;
@@ -99,6 +102,36 @@ function LoadingCard({ label }: { label: string }) {
                 <Spinner className="h-12 w-12 text-primary" label={label} />
             </div>
             <p className="text-sm leading-6 text-muted-foreground" aria-hidden="true">{label}</p>
+        </div>
+    );
+}
+
+/** Commun privé refusé : un anonyme est invité à se connecter, la fiche se relit avec sa session. */
+function PrivateCard({ isConnected }: { isConnected: boolean }) {
+    const t = useT("modules/aac");
+    const { openLogin } = useAuthModal();
+    return (
+        <div className="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center text-center">
+            <div className="mb-6 rounded-full bg-muted/50 p-6 ring-1 ring-border shadow-sm">
+                <Lock className="h-12 w-12 text-muted-foreground" />
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight">{String(t("page.private.title"))}</h1>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">{String(t("page.private.description"))}</p>
+            <div className="mt-6">
+                {isConnected ? (
+                    <Button asChild variant="outline" className="gap-2">
+                        <Link to="/">
+                            <Home className="h-4 w-4" />
+                            {String(t("page.backHome"))}
+                        </Link>
+                    </Button>
+                ) : (
+                    <Button className="gap-2" onClick={() => openLogin()}>
+                        <LogIn className="h-4 w-4" />
+                        {String(t("page.private.login"))}
+                    </Button>
+                )}
+            </div>
         </div>
     );
 }

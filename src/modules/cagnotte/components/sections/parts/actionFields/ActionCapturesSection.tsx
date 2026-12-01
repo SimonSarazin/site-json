@@ -38,6 +38,7 @@ export function ActionCapturesSection({
   const add = useAddActionCapture(action);
   const remove = useDeleteActionCapture(action);
   const inputRef = useRef<HTMLInputElement>(null);
+  const zoneRef = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [toRemove, setToRemove] = useState<string | null>(null);
@@ -79,8 +80,13 @@ export function ActionCapturesSection({
   };
 
   // Collage dans toute la modale, sauf dans le fil de commentaires ou un collage déjà pris en charge.
+  // Écouté sur `document` (la modale n'existe pas encore au montage de la section), mais retenu
+  // seulement si sa cible est dans la modale de la section : accostée (compact), l'éditeur laisse
+  // actives les fenêtres voisines, où une image collée n'est pas une capture de cette action.
   const onPaste = useEffectEvent((event: ClipboardEvent) => {
     if (event.defaultPrevented) return;
+    const dialog = zoneRef.current?.closest('[role="dialog"]');
+    if (!dialog || !(event.target instanceof Node) || !dialog.contains(event.target)) return;
     if (event.target instanceof Element && event.target.closest(`[${COMMENTS_ZONE_ATTRIBUTE}]`)) return;
     const files = captureFiles(event.clipboardData?.files);
     if (files.length === 0) return;
@@ -157,6 +163,7 @@ export function ActionCapturesSection({
 
       {canEdit ? (
         <div
+          ref={zoneRef}
           role="button"
           tabIndex={0}
           onClick={pick}

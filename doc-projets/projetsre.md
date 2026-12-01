@@ -12,10 +12,19 @@
 > [Fédération des CAE](federation-des-cae.md) (le seul autre site AAC, modèle de config).
 > Mémoire : `[[project-projetsre]]`. Plan approuvé : `plan-d-tail-pour-integrer-iterative-lemon.md`.
 
-Dernière mise à jour : **2026-10-21** — revue avant commit du lot 11 (onglet « Passage à l'action »
-de l'interface editorial en deux blocs, **Jalons** | **Actions**) : dialogues d'action montés par la
-page, date des actions lue en secondes, dédoublonnage partagé avec la carte de financement — non
-commité. Les lots 1 à 10 sont commités et fusionnés dans main (`ddfd7f49`, `840df9fb`, `671b6887`).
+Dernière mise à jour : **2026-11-05** — fiche : les « Indicateurs d'impact » sont réels, calculés à
+partir des liens du commun et de son projet (§ 4, § 8, § 10), commités sur `aac-dev` le 06/11. Même jour : finder
+« Référent du commun » : les membres codev sont introuvables tant que l'org n'active pas « Afficher
+les membres codev » (§ 9, § 13). Précédent :
+**2026-11-03** — sections de prose et onglet « Financement » commités et poussés
+sur `aac-dev`. Précédent : **2026-11-02** — fiche : les 7 sections de prose de la Fédération, avec les
+5 questions manquantes copiées du formulaire tiers-lieux (DEV seulement, § 6). Précédent :
+**2026-10-23** — suites de la revue de la MR `aac-dev`, commitées et poussées (§10) :
+« terminée » lu sans tenir compte de la casse du statut, date des actions dans la langue active,
+tirelire et « Mes promesses » sur le formulaire de l'annuaire. Précédent : **2026-10-21**, revue avant
+commit du lot 11 (onglet « Passage à l'action » de l'interface editorial en deux blocs, **Jalons** |
+**Actions**), commité et poussé sur `aac-dev` le 22/10. Les lots 1 à 10 sont commités et fusionnés
+dans main (`ddfd7f49`, `840df9fb`, `671b6887`).
 
 Reste le déploiement — et l'interrupteur **`aac.detail.demoBlocks`**, allumé sur projets.re, est
 **à couper avant la mise en ligne**.
@@ -60,6 +69,10 @@ footer, pages de contenu) reste piloté par la config SiteForge.
 | 20/10 | Claude | Lot 11 : stash `action` appliqué sur `aac-dev` (indexé), puis filtre des actions par jalon, interrupteur « Masquer les terminées » et dédoublonnage des actions — non commités |
 | 21/10 | Claude | Revue avant commit du lot 11 : date des actions, dialogues d'action dans la coquille de la page, dédoublonnage partagé, ancre `actions`, commentaires condensés — non commités |
 | 22/10 | Claude | Lot 11 commité et poussé sur `aac-dev` ; fusion à blanc avec `main` sans conflit, portes vertes sur le résultat |
+| 23/10 | Claude | Suites de la revue de la MR `aac-dev` : « terminée » lu sans tenir compte de la casse (compteurs, filtre, « Clôturer ») ; date des actions dans la langue active ; tirelire et « Mes promesses » sur le formulaire de l'annuaire, sans charger les projets de l'organisation — commitées et poussées (§10) |
+| 02/11 | Anatole + Claude | Fiche : les 7 sections de prose de la Fédération et des tiers-lieux (`detail.sections`) ; les 5 questions manquantes copiées du formulaire tiers-lieux dans le formulaire projets.re, base **DEV** seulement (§ 6) — config non commitée |
+| 03/11 | Claude | Sections de prose et onglet « Financement » commités et poussés sur `aac-dev` |
+| 05/11 | Anatole + Claude | « Indicateurs d'impact » réels : structures utilisatrices, personnes impliquées, bénévoles, calculés sans requête de plus ; bloc sorti de la démo — commité sur `aac-dev` le 06/11 (§ 10) |
 
 ## 2. Objectifs de la configuration
 
@@ -93,7 +106,8 @@ par le chunk d'entrée (piège mesuré, § 10 21/09).
 | Fiche : 7 onglets | fiche · action · argent · communauté · vie réels (blocs AAC ; vie = actus et agenda du projet lié, lot 9) ; maturation · coopérations en démo |
 | Carte « Financement réuni » + « Soutenir ce projet » | la **vraie** `CommunFinancingCard` en `layout="hero"` : grille de la maquette au rapport 7/12 – 5/12 de la fiche federation-des-cae, résumé « N cofinanceurs · X restant à financer » ; les réactions (absentes de la maquette) sont un composant à part, `CommunReactionStats` : à partir de `lg`, à droite du titre, dans la colonne d'Exporter / Soutenir (même bord, même largeur) ; sous la description en dessous |
 | `DossierExport` | bouton désactivé, au-dessus de « Soutenir » (emplacement `secondaryAction` de la carte) |
-| Onglet « Argent et transparence » : `Expense` · `Funder` | deux colonnes, **dépenses à gauche, cofinanceurs à droite** (inverse de la maquette, voulu) : `CommunFinancingSection` et `CommunCofinancersTable` en `layout="list"` ; le clic sur une dépense déplie ses financements reçus (financeur, date, montant, Payé / Partiel / Promesse) |
+| Aside « Indicateurs d'impact » (`impact[]`) | trois indicateurs **calculés** (`vm.impact`, `CommunImpactList`) : structures utilisatrices (`links.tls`), personnes impliquées (tout le monde, sans doublon), bénévoles (`links.contributors` ∪ contributeurs validés du projet) ; un indicateur à 0 est masqué (doc/34 §3.4) |
+| Onglet « Financement » : `Expense` · `Funder` | deux colonnes, **dépenses à gauche, cofinanceurs à droite** (inverse de la maquette, voulu) : `CommunFinancingSection` et `CommunCofinancersTable` en `layout="list"` ; le clic sur une dépense déplie ses financements reçus (financeur, date, montant, Payé / Partiel / Promesse) |
 
 ## 5. Cahier des charges (intégré)
 
@@ -116,9 +130,13 @@ Toutes les questions déclarées par la config existent sur ce formulaire, **sau
   (`tpls.forms.cplx.address`, sans libellé) ;
 - la config pointe sur elle depuis le 15/10.
 
-Comme le formulaire du 21/09, celui-ci n'a pas les questions de prose « modèle économique »,
+**02/11 — questions de prose.** Le formulaire n'avait pas les questions « modèle économique »,
 « gouvernance », « cadre juridique », « partenariats » et « modalités de contribution » que déclare la
-config de la Fédération.
+config de la Fédération. Elles sont copiées du formulaire tiers-lieux (`6438366673d20a0de1533c77`),
+**avec les mêmes ids**, dans le document d'étape `aapStep1` de projets.re (collection `inputs`,
+`formParent` = le formulaire), en positions 51 à 55 : la fin de l'étape, sans renuméroter les
+questions existantes. L'étape 1 compte désormais **31 questions**. Fait en **DEV seulement** : en
+PROD, il faut repasser le même ajout avant que les 5 sections aient leur question.
 
 | Mesure (`directoryproposal`, anonyme, 15/10) | DEV | PROD |
 |---|---|---|
@@ -144,7 +162,7 @@ sélection est l'organisation `6abb847d…`, la 1ʳᵉ entrée de `form.parent`.
 | Filtre **Stade** | `aapStep1m2ucu54mopm33osqxpd` — « Le commun est-il suffisamment mature… » (`radioNew`, 4 options) | `directory.fields.maturity` |
 | Filtre **Besoin** | — aucune question d'usages catégorisés | **masqué** (règle : filtre résolu sans option) |
 | Filtre **Commune** | `aapStep1mumh6n3r1f11d73gwbn` — question adresse (`tpls.forms.cplx.address`, **sans libellé** sur le formulaire) | `directory.fields.adresse` — la commune s'affiche aussi sur la carte, la ligne et la fiche |
-| Prose | `aapStep1lusoklfzokkn4svl1ei` « Cas d'usages » · `aapStep1m0w49vpl5jm001xwvsv` « Décrivez l'équipe ou la communauté » | `detail.sections` (`usages`, `equipe`) |
+| Prose | `aapStep1lpvinn7ld70wbk7w339` « Modèle économique » · `aapStep1lpvioouzejcnjy7ffw` « Mode de gouvernance » · `aapStep1lpvip7f9pa6et762ysa` « Choix juridiques » · `aapStep1lpvipvzp13vf2jypqgxq` « Partenariats et coopération » · `aapStep1lqb428ajrbhwdbmg6qi` « Modalités de contribution » (copiées des tiers-lieux le 02/11) · `aapStep1lusoklfzokkn4svl1ei` « Cas d'usages » · `aapStep1m0w49vpl5jm001xwvsv` « Décrivez l'équipe ou la communauté » | `detail.sections` (`modele`, `gouvernance`, `juridique`, `partenariats`, `contribution`, `usages`, `equipe`) — mêmes ids et même ordre que la Fédération |
 | Galerie | documents `aapStep1.image` | `detail.gallery` |
 | Sélection | `aapStep2.choose` | `directory.fields.choose` |
 | Financement | `depense`, `aapStep3.financer`, `aapStep3.generateproject` | rôles résolus |
@@ -184,6 +202,7 @@ le compteur de membres retombe sur `user_count` du backend (la Fédération comp
 | Clé `editorial`, pas `lagoon` | `lagoon`/`basalt` ne servent à aucun des deux écrans ; nommer par design, jamais par site |
 | Filtres en popover à choix multiple | Un `Select` à choix unique perdait la sémantique OU/ET |
 | Vraie carte de financement à la place de « Soutenir » | L'ancre `#soutenir` de la maquette visait un onglet fermé |
+| Indicateurs d'impact **calculés**, jamais déclarés (05/11) | Le backend n'a aucune notion d'indicateur ; choix de l'utilisateur : les données existantes seulement. « Bénévoles » = la communauté contributeurs (fiche ∪ projet), « Personnes impliquées » = la somme de tout, chaque personne ou structure comptée une fois ; événements, financement et cofinanceurs écartés. Le bloc n'est plus une démo : il s'affiche sans `demoBlocks` |
 | Liens de la carte par un contexte (`useShowSection`), pas par une prop | Défaut = défilement direct, donc rien à changer côté `default` ; une interface à onglets fournit sa table ancre → onglet, et tout bloc qui mène à une section en profite |
 | Mise en page `hero` de `CommunFinancingCard` plutôt qu'un bouton « Soutenir » séparé | Le bouton dépend de l'état de la carte (garde de connexion, rejeu post-login par `fundButtonRef`, hôte de la cagnotte) : le sortir dupliquait cette logique |
 | `default` embarqué, `editorial` code-splittée depuis le chunk d'entrée | Zéro changement pour les autres sites ; préchargements SSR préservés (§ 10) |
@@ -206,7 +225,11 @@ le compteur de membres retombe sur `user_count` du backend (la Fédération comp
 4. Déploiement (`deploy:create`, `deploy:env`, `deploy:dns`) — **sur accord uniquement**.
 5. **Avant la mise en ligne** :
    - couper `aac.detail.demoBlocks` (ou retirer la clé) ;
-   - sélectionner les communs à publier : sans sélection, l'annuaire public est vide (§ 6).
+   - sélectionner les communs à publier : sans sélection, l'annuaire public est vide (§ 6) ;
+   - sur l'org ProjetsRe (`6abb847deb4ce02b4c3e6b4e`), en DEV puis en PROD : Paramètres → Confidentialité →
+     « Afficher les membres codev » : **Oui** (`preferences.showMembersCodev: true`). Sans ce réglage, le
+     finder « Référent du commun » (`aapStep1m0w402djpsq3i44017`) ne trouve pas les membres de l'équipe
+     Communecter (§ 13).
 
 **Prévisualiser sans le lot 0** : config jetable = celle de federationDesCae + les trois clés
 `editorial` + le thème projets.re, servie par
@@ -300,7 +323,7 @@ qu'à fournir sa table. Le test de conformité l'impose désormais : pour chaque
 lien de la carte doit trouver son ancre au moment du défilement.
 
 **Gates (23/09)** : `typecheck` ✅ · `lint` ✅ sur les fichiers touchés · suite `src/modules/aac`
-**646 tests / 60 fichiers** ✅ · vérifié dans le navigateur (onglet « Argent et transparence »
+**646 tests / 60 fichiers** ✅ · vérifié dans le navigateur (onglet « Financement »
 ouvert, besoins financiers calés sous l'en-tête).
 
 **28/09 — réactions au-dessus d'Exporter / Soutenir.** Les trois réactions sortent de `CommunFinancingCard` dans
@@ -334,7 +357,7 @@ builds Vite client + SSR ✅ · **non vérifié dans le navigateur** : aucun com
 de communecter-dev n'a de projet avec actus ou événements (0 réponse projetsre, 2 réponses
 FédéCAE avec projet, sans actus ni événements).
 
-**29/09 — onglet « Argent et transparence » au plus près de la maquette.** Les grandes cartes de
+**29/09 — onglet « Financement » au plus près de la maquette.** Les grandes cartes de
 paliers et le tableau des cofinanceurs, empilés, deviennent les deux listes sobres de la maquette
 côte à côte (`lg:grid-cols-2`) : « Dépenses engagées » à gauche, « Cofinanceurs » à droite. Pas de
 fork : les deux blocs reçoivent une mise en page `layout="list"` (même principe que
@@ -436,6 +459,51 @@ fork : les deux blocs reçoivent une mise en page `layout="list"` (même princip
   (dossiers vides locaux sous `public/images/`) ; `lazy-entry-facades`, `aac-variants`, `i18n-files` ✅
   sur ce build.
 
+**23/10 — suites de la revue de la MR `aac-dev` (commité et poussé).**
+- Onglet « Passage à l'action » : l'adaptateur de la cagnotte recopiait le statut d'une action tel
+  que le backend le renvoie. Une action en « Done » s'affichait cochée, sans être comptée ni masquée
+  par « Masquer les terminées », et elle bloquait « Clôturer ». L'adaptateur (`normalizeRawAction`)
+  ramène désormais le statut à `todo` | `done`, pour toutes les vues.
+- Date des actions dans la langue active (`i18n.language`) ; en français, toujours « 15/11/2023 ».
+- Header : la tirelire et « Mes promesses » lisent l'enveloppe du formulaire de l'annuaire
+  (`aac.formId`), une seule lecture pour les deux ; « Mes promesses » et « Soutenir » (`CagnotteDialog`)
+  ne chargent plus les projets de l'organisation, dont l'adaptateur ne se sert pas en type `aac`.
+- Gates (local) : `config:validate` ✅ — 4 pages, 7 sections ; `typecheck` ✅ ; `lint` ✅ 0 erreur
+  (23 avertissements antérieurs) ; suite unitaire + préflights **8 611 tests / 657 fichiers** ✅
+  (1 ignoré), hors `site-assets` (dossier vide local `public/images/proceco/`). Rendu navigateur non
+  vérifié.
+
+**05/11 — « Indicateurs d'impact » réels (commité sur `aac-dev` le 06/11, non poussé).**
+- **Définition** (doc/34 §3.4) : un indicateur compte la mobilisation réelle autour du commun. Il est
+  calculé, identique pour tous, sans doublon, masqué à 0, et vérifiable quand la liste existe.
+- **Les trois indicateurs** (`lib/communImpact.ts`, `vm.impact`) :
+  - structures utilisatrices : `links.tls` ;
+  - personnes impliquées : bénévoles ∪ intéressé·es ∪ structures ∪ porteur·euses ;
+  - bénévoles : `links.contributors` ∪ contributeurs validés du projet. Avec un projet lié, le chiffre
+    ouvre l'onglet Communauté.
+- **Aucune requête nouvelle** : la réponse et le projet lié sont déjà en cache.
+- **Ce qui change à l'écran** :
+  - l'aside de « La fiche » est rendu sur toute fiche `editorial`, même sans `demoBlocks`. Sans
+    `demoBlocks`, il ne contient que les indicateurs ; open-atlas gagne ce bloc ;
+  - `DemoImpactBlock` et `DEMO_IMPACT` sont supprimés ;
+  - une réaction réussie (`CommunReactionStats`) relit la réponse, pour que l'en-tête et le bloc
+    restent d'accord. C'est une requête de plus par réaction, aussi sur l'interface `default`.
+- **Gates (05/11, local)** :
+  - `typecheck` : 10 erreurs antérieures, toutes dans `auth` (`LoginForm`, `SsoCallbackPage`), dues au
+    SDK local 1.0.202 alors que `package.json` demande ^1.0.204 ; aucune dans les fichiers touchés ;
+  - `lint` sur les fichiers touchés : 0 erreur ;
+  - suite AAC : **1 034 tests / 87 fichiers** ✅ ;
+  - préflights : **924 tests / 54 fichiers** ✅, sur un build frais (`vite build` client + SSR ;
+    `npm run build` s'arrête au `tsc` pour la même raison de SDK).
+- **Rendu navigateur** (serveur de prod, config open-atlas, visiteur anonyme) :
+  - 6 fiches lues, par exemple « Personnes impliquées 12 · Bénévoles 11 », alors que l'en-tête affiche
+    « 4 Contributeur·rices » ;
+  - structures à 0, donc masquées ; aucun bandeau « Exemple », aucune erreur de page ;
+  - le clic sur Bénévoles ouvre l'onglet Communauté ;
+  - en mobile (390 px), la page déborde à cause de deux longues URL du descriptif (colonne de gauche).
+    Le bloc n'y est pour rien, et le défaut est antérieur.
+- **Non vérifié sur projets.re** : son unique réponse n'est pas sélectionnée, donc pas de fiche publique.
+
 ## 11. Checklist d'avancement
 
 | # | Lot | État | Détail |
@@ -452,6 +520,7 @@ fork : les deux blocs reçoivent une mise en page `layout="list"` (même princip
 | 9 | Onglet « Actus et agenda » réel | 🟡 | Fil d'actualités et agenda du projet lié — commité `ddfd7f49` ; tests ✅ ; **à voir sur un commun réel** (projet avec actus et événements) et en connecté (publication) |
 | 10 | Suites de la revue de la MR `aac-dev` (15/10) | ✅ | Commités `840df9fb` + `671b6887`, fusionnés dans main (`de682f78`) — § 10 |
 | 11 | Onglet « Passage à l'action » en deux blocs | 🟡 | Stash `action` appliqué sur `aac-dev` le 20/10, conflit i18n résolu, filtre par jalon et interrupteur des terminées ; revue avant commit le 21/10, commité sur `aac-dev` le 22/10 ; tests ✅ ; **à voir sur un commun réel** (projet lié avec jalons et actions) — § 10 |
+| 12 | « Indicateurs d'impact » réels | 🟡 | `lib/communImpact.ts`, `vm.impact`, `CommunImpactList` ; démo d'impact retirée ; tests ✅ ; commité sur `aac-dev` le 06/11, non poussé ; **à voir sur un commun réel** (réactions et projet lié) — § 10 |
 
 ## 12. Dépendances SDK ↔ cocolight-api-client
 
@@ -480,6 +549,15 @@ retombent sur les identifiants (accents perdus).
   300 communs (au-delà, le compteur est un minorant — déjà le cas de `usage` et `maturité`).
 - Le `geo`/`geoPosition` de la réponse adresse est lu mais **rien ne l'affiche** : aucune carte
   n'est ajoutée à l'annuaire.
+- **Membres codev dans le finder** (mesuré le 05/11 sur communecter-dev). Le SDK envoie le contexte de
+  l'org à chaque recherche, et `SearchNew::getQueries` (citizenToolKit `models/SearchNew.php:844-857`)
+  exclut alors les porteurs du badge codev, sauf si l'org a `preferences.showMembersCodev`. Sans ce
+  réglage, 21 comptes de l'équipe sont introuvables. Le finder legacy n'envoyait pas de contexte, il les
+  trouvait. Le correctif retenu est le réglage de l'org (§ 9), avec deux limites :
+  - **effet de bord** : l'équipe apparaît aussi dans toutes les autres recherches du site ;
+  - **réglage fragile** : `Preference::updateConfidentiality` (`models/Preference.php`) réécrit tout
+    `preferences` sans recopier `showMembersCodev`. Modifier ensuite un autre réglage de confidentialité de
+    l'org l'efface sans prévenir : il faut alors le remettre à « Oui ».
 
 ## 14. Évolutions à prévoir & questions en attente
 
@@ -492,9 +570,11 @@ retombent sur les identifiants (accents perdus).
 | Domaine : `projetsre.00.re` ? (puis `coolifyApp`, `deploy:create/env/dns`) | à confirmer |
 | Logo : le logotype SVG texte provisoire convient-il ? | à confirmer |
 | Relecture des textes d'accueil et remplissage des « [à compléter] » des pages légales | commanditaire |
-| Questions de prose à ajouter au formulaire (modèle économique, gouvernance…) ? | commanditaire |
+| ~~Questions de prose à ajouter au formulaire~~ | **tranché le 02/11** — les 5 questions des tiers-lieux, mêmes ids, ajoutées en DEV (§ 6) |
+| Ajouter les 5 questions de prose au formulaire en PROD | Anatole |
+| « Afficher les membres codev » : Oui sur l'org ProjetsRe, en DEV et en PROD (§ 9, § 13) | admins ProjetsRe |
 | `getformbyid` en 500 sur ce formulaire aussi (communecter-dev) — correctif legacy à déployer | backend |
 | ~~Filtre Commune~~ | **tranché le 23/09** — livré au lot 8 (rôle `directory.fields.adresse`) |
 | ~~Actus et agenda en démo~~ | **tranché le 29/09** — livrés au lot 9 (données du projet lié) |
-| Fonctionnalités en démo (maturation, coopérations, avis, soutiens, impact, appels) : lot produit ? | commanditaire |
+| Fonctionnalités en démo (maturation, coopérations, avis, soutiens, appels) : lot produit ? — l'impact est **tranché le 05/11** (indicateurs calculés, § 8) | commanditaire |
 | Dette des 6 modules sans façade (préflight `lazy-entry-facades` ; `AgendaSection` réparé au lot 9) | à planifier hors projet |

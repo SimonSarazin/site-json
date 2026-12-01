@@ -58,7 +58,7 @@ src/modules/cagnotte/
 ├── actions/mutations/
 │   ├── milestone.ts                    # Factory createMilestoneMutation + 5 mutations (Create/Edit/Close/Restore/Delete)
 │   ├── action.ts                       # Factory createActionMutation<TParams, TData> + 6 mutations (incl. useCreateAction, useLeaveAction)
-│   ├── action.test.tsx                 # Ordre des écritures (useEditAction), création sans jalon, extraInvalidate
+│   ├── action.test.tsx                 # Ordre des écritures (useEditAction), création sans jalon, extraInvalidate, onWritten
 │   └── index.ts
 │
 ├── components/
@@ -87,6 +87,7 @@ src/modules/cagnotte/
 │   │   ├── CagnotteSuccessScreen.tsx
 │   │   ├── PaymentMethodPicker.tsx     # Choix du moyen parmi ceux de l'entité
 │   │   ├── CagnottePaymentsPanel.tsx   # Onglet « Paiements » : à rapprocher, historique, reprise
+│   │   ├── RetractPledgeDialog.tsx     # Confirmation du retrait d'une promesse (fiche commun, « Mes promesses »)
 │   │   ├── HelloAssoWaitingScreen.tsx  # Attente du checkout HelloAsso
 │   │   ├── HelloAssoInfo.tsx           # Rappel du déroulé HelloAsso
 │   │   └── PaymentRecordingScreen.tsx  # Paiement sans issue confirmée : reprise de l'enregistrement ou rejeu du débit
@@ -125,6 +126,7 @@ src/modules/cagnotte/
 │
 ├── hooks/
 │   ├── useFundingEnvelope.ts           # Query React Query principale (envelope normalisée) + exports normalizeFundingEnvelope, extractFormIdFromEnvelope, mergeEnvelopePayloads
+│   ├── useSiteEnvelopeForm.ts          # Formulaire de l'enveloppe du site : `config.aac.formId` en type aac, sinon aucun
 │   ├── useCagnottePermissions.ts       # Wrapper typé sur usePermissions
 │   ├── useCagnotteContext.ts           # Accès au CagnotteProvider (safe + strict)
 │   ├── useActionGuards.ts              # requireConnected + requireApiContext
@@ -143,6 +145,10 @@ src/modules/cagnotte/
 │   ├── useCagnotteBills.ts             # Query : factures de la cagnotte (`cagnotteBills`), toutes ou les siennes
 │   ├── usePaymentChoice.ts             # Moyen de paiement retenu (choix ou moyen unique)
 │   ├── useSaveCagnotteContribution.ts  # Promesse (`answer.addFinancer`)
+│   ├── useRetractPledge.ts             # Retrait d'une promesse (`answer.deleteFinancer`)
+│   ├── usePledgeSelectionHold.ts       # Réservation des promesses cochées (`pledgeSelection`), au nom de l'onglet
+│   ├── usePledgesInProgress.ts         # Query : paiements en cours de réponses (`pledgesInProgress`), relus toutes les 60 s page visible
+│   ├── usePledgeRetractionEnabled.ts   # Clé `cagnotteModuleConfig.pledgeRetraction`
 │   └── useUserAdminOrganizations.ts    # Query : orgs admin du user (filtre MongoDB)
 │
 ├── lib/
@@ -165,6 +171,10 @@ src/modules/cagnotte/
 ├── pages/
 │   └── FinancingPages.tsx              # @deprecated PLACEHOLDER vide
 │
+├── planning/                           # Frise de période des paliers, montée par la fiche AAC (doc/34, « Frise des paliers »)
+│   ├── lib/planningText.ts             # formatSpan : libellé d'une période (« 2 nov. → 20 nov. 2026 »)
+│   └── components/MilestoneSpanStrip.tsx # Frise d'un palier : sa période sur l'échelle commune, dates en infobulle
+│
 ├── permissions/
 │   ├── calculators/cagnotte.ts         # 14 permissions calculées (calculateCagnottePermissions)
 │   ├── defaults.ts                     # DEFAULT_CAGNOTTE_PERMISSIONS
@@ -174,7 +184,7 @@ src/modules/cagnotte/
 │
 ├── prefetch/
 │   ├── prefetchFundingEnvelope.ts      # Helper SSR (exporté, voir §SSR)
-│   └── index.ts                        # prefetchFundingEnvelope + hasCagnotteSection + CAGNOTTE_SECTION_TYPES
+│   └── index.ts                        # prefetchFundingEnvelope ; ré-exporte hasCagnotteSection + CAGNOTTE_SECTION_TYPES (lib/cagnotteSections.ts)
 │
 ├── services/
 │   ├── fundingEnvelopeResponse.ts      # Réponse d'une action de paiement, erreur serveur levée, issue inconnue
@@ -186,15 +196,21 @@ src/modules/cagnotte/
 │
 └── utils/
     ├── coerce.ts                       # SOCLE sans dépendance : asRecord, toNumber, toString, toId, toArrayOrValues (ré-exportés par dataTransform)
-    ├── commande.ts                     # Lignes de commande : cibleDepense, montantARegler, promessesReglables, totalARegler, ligneReglement
+    ├── commande.ts                     # Lignes de commande : cibleDepense, cleDepense, montantARegler, promessesReglables, totalARegler, ligneReglement
     ├── commande.test.ts                # Tests unitaires commande
     ├── dataTransform.ts                # getServerData, getEntityId, toArray, toSafeInt, normalizeIdOrNull, getNonEmptyRecord, readEntityPreferences, normalizeEntityType (+ ré-exports de coerce)
     ├── dataTransform.test.ts           # Tests unitaires de tous les helpers dataTransform
     ├── financerPayment.ts              # readFinancerPaymentState, unpaidAmountOf, dueAmountOf, toDisplayPaymentStatus — LA lecture du bloc `payment`
     ├── financerPayment.test.ts         # Tests unitaires financerPayment
+    ├── pledgeRetraction.ts             # isRetractablePledgeLine, isOwnPledgeLine, findPledgeLine, readPledgesInProgress, readPledgesLockedForSelection, readDepensesInProgress, hasPaymentInProgress, retractErrorKind — retrait d'une promesse, paiements en cours
+    ├── pledgeRetraction.test.ts        # Tests unitaires pledgeRetraction
+    ├── pledgeChanges.ts                # notifyPledgeChange, onPledgeChange — un onglet prévient les autres d'un changement (`BroadcastChannel`)
+    ├── pledgeChanges.test.ts           # Tests unitaires pledgeChanges
+    ├── pledgeHolder.ts                 # getPledgeHolder — identifiant de l'onglet qui réserve (`sessionStorage`, onglet dupliqué détecté par `BroadcastChannel`)
+    ├── pledgeHolder.test.ts            # Tests unitaires pledgeHolder
     ├── depenseKey.ts                   # resolveDepenseKey — la CLÉ d'une dépense, ≠ sa position
     ├── depenseKey.test.ts              # Tests unitaires depenseKey
-    ├── format.ts                       # formatCurrency (Intl.NumberFormat), formatNumber, roundToCents, formatDate, initials
+    ├── format.ts                       # formatCurrency (Intl.NumberFormat), formatNumber, roundToCents, formatDate, formatTime, initials
     ├── format.test.ts                  # Tests unitaires format
     ├── paymentMethods.ts               # availablePaymentChoices — moyens proposés au contributeur
     ├── actionDateHelpers.ts            # parseActionDate, toIsoOrNull, timestampToIso (ISO 8601 du mode date + heure)
@@ -386,8 +402,9 @@ export function getServerData(value: unknown): UnknownRecord {
 | `readEntityPreferences(entity, source)` | Lit `entity.data.preferences` ou `entity.serverData.preferences` |
 
 > **`normalizeActionStatus` n'est plus une fonction privée de `useFundingEnvelope`.** Elle vit ici,
-> exportée, à côté de `resolveActionAuthorId`, et sert **les deux** lectures : l'enveloppe **et** la
-> fiche commun du module AAC (`normalizeActionForEdit`). Un statut lu différemment selon l'écran
+> exportée, à côté de `resolveActionAuthorId`, et sert **trois** lectures : l'enveloppe, l'adaptateur
+> (`normalizeRawAction`, d'où viennent les actions de la fiche AAC, de `CagnotteDialog` et de
+> `MilestoneListField`) **et** la fiche commun du module AAC (`normalizeActionForEdit`). Un statut lu différemment selon l'écran
 > donnerait des droits différents sur la même action — les gardes de permission testent des égalités
 > strictes (`status === "done"`, `status !== "todo"`).
 
@@ -423,7 +440,7 @@ Exports principaux consommés hors du module :
 | Helpers lib (`editMilestoneWithSync`, `appendProjectMilestone`, `getApiErrorMessage`, …) | Fonctions | Composants qui veulent appeler directement (rare) |
 | Types : `FundingMilestone`, `FundingAction`, `FundingProject`, `CagnottePermissions`, `MilestoneSyncContext`, … | Types | DTO publics |
 | `CAGNOTTE_QUERY_KEYS` | Constants | Invalidations cross-modules |
-| `prefetchFundingEnvelope`, `hasCagnotteSection`, `CAGNOTTE_SECTION_TYPES` | Helpers SSR | Loader / entry-server (cf. §SSR) |
+| `prefetchFundingEnvelope`, `hasCagnotteSection`, `CAGNOTTE_SECTION_TYPES` | Helpers SSR | Loader / entry-server (cf. §SSR) ; `hasCagnotteSection` : onglets du profil (`isTabAvailable`) |
 | `calculateCagnottePermissions`, `DEFAULT_CAGNOTTE_PERMISSIONS` | Fonctions | Système de permissions central |
 
 Les modales autonomes d'action et de jalon ont leur propre point d'entrée, **`components/editors/index.ts`** :
@@ -449,6 +466,7 @@ Les **sections JSON** (`ActionsSection`, `FinanceSection`, etc.) ne sont **pas**
 | `useOrganizationProjectsWithAnswers(entityId?)` | `() => UseQueryResult<{ projects, answers }>` | Liste projets de l'org + réponses CoForm — utilisé par `PaymentConfigPage` et `CagnotteDialog` |
 | `useProjectModalCagnotte(entityId, projectModalId)` | `() => UseQueryResult<ProjectModalCagnotteData>` | Stats financières du projet "principal" sélectionné (header) |
 | `useUserAdminOrganizations(currentUser, params?)` | `() => UseQueryResult<AdminOrganization[]>` | Orgs où l'user est admin (filtre serveur strict) |
+| `usePledgesInProgress(answerIds, { enabled?, subscribeOnly? })` | `() => PledgesInProgressData \| undefined` | Paiements en cours de ces réponses (`pledgesInProgress`), clé `pledgeRetraction` ; `undefined` sans réponse ou relecture coupée (repli sur l'enveloppe) ; cf. [Permissions](#permissions) |
 
 `useFundingEnvelope.ts` exporte également trois fonctions utilitaires consommées par `prefetchFundingEnvelope` :
 - `normalizeFundingEnvelope(rawEnvelope, _contextEntityId?, _contextType?, forcedProjectId?, forcedProfileSlug?)` — normalisation pure, appelable côté SSR
@@ -459,15 +477,16 @@ Les **sections JSON** (`ActionsSection`, `FinanceSection`, etc.) ne sont **pas**
 
 | Hook | Rôle |
 |---|---|
-| `useSaveCagnotteContribution()` | Enregistre une **promesse** : un `answer.addFinancer` par dépense allouée (`/co2/aap/coremuoperation/`, `finkey` générée par le serveur), sans versement. Les versements payés ne passent jamais par ce hook (cf. [Services de paiement](#services-de-paiement)). Les helpers purs de commande vivent dans `utils/commande.ts` : `cibleDepense`, `montantARegler` (solde au centime : `computePledgesFromResources` le calcule avec `dueAmountOf`, hors versements en attente de validation, déjà faits), `promessesReglables`, `totalARegler` (total à régler, affiché par le bouton d'en-tête, le toast et la liste des promesses comme par la page de règlement), `ligneReglement` |
+| `useSaveCagnotteContribution()` | Enregistre une **promesse** : un `answer.addFinancer` par dépense allouée (`/co2/aap/coremuoperation/`, `finkey` générée par le serveur), sans versement. Les versements payés ne passent jamais par ce hook (cf. [Services de paiement](#services-de-paiement)). Les helpers purs de commande vivent dans `utils/commande.ts` : `cibleDepense`, `montantARegler` (solde au centime : `computePledgesFromResources` le calcule avec `dueAmountOf`, hors versements en attente de validation, déjà faits), `promessesReglables`, `totalARegler` (total à régler, affiché par le bouton d'en-tête, le toast et la liste des promesses comme par la page de règlement), `ligneReglement`, `cleDepense` (clé de la dépense d'une promesse, à défaut sa position) |
+| `useRetractPledge({ extraInvalidate, onRetracted })` | `retract({ answerId, depenseKey, financerId, finkey })` retire une **promesse** par `answer.deleteFinancer` (`/co2/aap/coremuoperation/`), ligne visée par sa `finkey` et la clé de sa dépense, jamais par `finIndex`. Un second retrait de la même `finkey` en vol est ignoré. Les caches du financement (enveloppe, projets de l'organisation, projet par défaut, dépenses brutes du commun) et ceux de l'hôte (`extraInvalidate`) sont relus après chaque tentative, refus compris. Refus traduits par statut (`retractErrorKind`) : 409 versement enregistré ou en cours, 404 promesse introuvable, 403 droits, session expirée |
 | `useResourceModalPreference(entity)` | Persiste le `projectModalId` côté DB via `entity.updateField("preferences", merged)` + appel non-bloquant `entity.get()` pour resynchroniser. Retourne `{ save(projectId): Promise<boolean>, isSaving }` |
 
 ### Paiement
 
 | Hook | Rôle |
 |---|---|
-| `useFundingEnvelopeAction()` | Rend `submit(action, payload)` : envoie une action de paiement `fundingEnvelope` (`stripePay`, `helloassoPay`, `helloassoStatus`, `cagnotteSettle`) depuis l'entité du site et rend la réponse, ou lève l'erreur serveur avec son statut HTTP (`readFundingEnvelopeResponse`, `readFundingEnvelopeError`). Le SDK impose le contexte de cette entité (cf. [Piège 2bis](#2bis-lenveloppe-est-scopée-à-lentité-appelante--pas-au-corps-de-la-requête)) : c'est son compte qui encaisse ; le payload n'en porte aucun |
-| `useHelloAssoCheckout({ submit, onSettled })` | `start(amount, order, snapshot)` ouvre la popup pendant le clic, crée le checkout avec la commande, puis interroge `helloassoStatus` (toutes les 5 s, au retour sur la page et au message de la popup) jusqu'à l'enregistrement serveur. Phases `idle → opening → waiting → checking` ; tout arrêt (« Annuler », échec signalé par la popup, attente max 20 min) passe par une dernière vérification (`checking`), bornée à 150 s et qu'on peut cesser d'attendre (« Ne plus attendre ») : l'arrêt affiche alors la référence du checkout, le serveur enregistrera le paiement s'il a eu lieu. Une vérification sans réponse en 15 s compte comme une erreur sans bloquer les suivantes. Un `start` pendant un suivi est ignoré |
+| `useFundingEnvelopeAction()` | Rend `submit(action, payload)` : envoie une action de paiement `fundingEnvelope` (`FundingEnvelopeAction` : `stripePay`, `helloassoPay`, `helloassoStatus`, `cagnotteSettle`, `cagnotteBills`, `cagnotteCancel`, `pledgeSelection`, `pledgeStatus`, `pledgesInProgress`) depuis l'entité du site et rend la réponse, ou lève l'erreur serveur avec son statut HTTP (`readFundingEnvelopeResponse`, `readFundingEnvelopeError`). Le SDK impose le contexte de cette entité (cf. [Piège 2bis](#2bis-lenveloppe-est-scopée-à-lentité-appelante--pas-au-corps-de-la-requête)) : c'est son compte qui encaisse ; le payload n'en porte aucun |
+| `useHelloAssoCheckout({ submit, onSettled })` | `start(amount, order, snapshot)` ouvre la popup pendant le clic, crée le checkout avec la commande, puis interroge `helloassoStatus` jusqu'à l'enregistrement serveur : toutes les 5 s pendant 2 min, puis toutes les 15 s, aucun minuteur page masquée (`useDocumentHidden`) ; le retour sur la page et le message de la popup vérifient aussitôt. Phases `idle → opening → waiting → checking` ; tout arrêt (« Annuler », échec signalé par la popup, attente max 20 min) passe par une dernière vérification (`checking`), bornée à 150 s et qu'on peut cesser d'attendre (« Ne plus attendre ») : l'arrêt affiche alors la référence du checkout, le serveur enregistrera le paiement s'il a eu lieu. Une vérification sans réponse en 15 s compte comme une erreur sans bloquer les suivantes. Un `start` pendant un suivi est ignoré |
 | `usePaymentSettlement({ submit, onRecorded })` | `settled(résultat, snapshot)` : succès (`onRecorded`) si le serveur a enregistré, échec sinon ; `retry()` rejoue `cagnotteSettle` sur la même facture, jamais un nouveau paiement ; un enregistrement déjà en cours est signalé (`inProgress`), la référence du paiement conservée |
 | `useStripeCharge({ submit, stripe, storageKey, onSettled })` | `charge(payload, snapshot)` envoie `stripePay` avec une clé de tentative (`key`, 32 caractères hexadécimaux) ; sans réponse ou sur un 5xx, phase `unconfirmed` : plus de formulaire, `verify()` rejoue la même requête à l'identique et le serveur ne débite pas deux fois sous la même clé. Une authentification forte (`requires_action`) est menée par `stripe.handleNextAction` (`stripe` = le Stripe.js de l'entité), puis la même requête règle le paiement ; un refus d'authentification est un refus, une erreur de Stripe.js une issue inconnue. Un refus (4xx, ou erreur rendue par le serveur) rend la main ; la tentative suivante a une nouvelle clé. Débit confirmé : `onSettled(résultat, snapshot)`. Avec `storageKey` (par utilisateur et par ressource), une tentative sans issue connue est gardée dans `localStorage` 24 h (fenêtre d'idempotence Stripe) et revient en « non confirmé » à la réouverture |
 | `useCagnotteBills(filter)` | Factures de la cagnotte de l'entité du site (`cagnotteBills`, `filter` `attention` ou `all`) et leur portée (`scope`) : toutes pour un admin de l'entité, celles de l'utilisateur sinon ; onglet « Paiements » de `PromessesDialog`. Clé par utilisateur |
@@ -547,7 +566,7 @@ Avantages :
 
 **Action** (7) — API **entity-oriented** du SDK (depuis SDK 1.0.130) :
 - `useCreateAction` — via `project.action({ ... })` + `action.save()`. La méthode `project.action()` crée un draft `Action` lié au projet parent. Les contributeurs sont passés via `mentions` (liste de `username`s — le backend résout username → userId). `action.id` est peuplé automatiquement après `save()` depuis `content.id` de la réponse serveur. Retourne `{ actionId: string }`. Le jalon est **facultatif** : `milestone` n'est envoyé que si `milestoneId` est non vide. Accepte aussi `importance`, `max`, `timeSpent` ; `timeSharing`, absent du schéma de création, est écrit après `save()` par `updateField`.
-- `useEditAction` — charge l'entité via `project.action({ id })`, puis : (1) `action.updateStatus()` si le statut change (tous les statuts ; le schéma d'édition du SDK ne connaît que `todo`/`done`) ; (2) assigne les diffs sur `action.data.*` (nom, crédits, tags, dates, `milestone` — `null` détache —, `importance`, `max`) ; (3) `action.save()`, puis `max` vidé (`$unset`) ; (4) contributeurs par `set_contributors`, une fois le maximum enregistré (le backend contrôle la liste contre lui) ; (5) `writeMinutes` pour `timeSpent` (entier typé, effacé à 0 : typé, un 0 serait stocké `"0"`) et `updateField` pour `timeSharing`. Les dates (ISO du mode date + heure) passent par `toIsoOrNull`.
+- `useEditAction` — charge l'entité via `project.action({ id })`, puis : (1) `action.updateStatus()` si le statut change (tous les statuts ; le schéma d'édition du SDK ne connaît que `todo`/`done`) ; (2) assigne les diffs sur `action.data.*` (nom, crédits, tags, dates, `milestone` — `null` détache —, `importance`, `max`) ; (3) `action.save()`, puis `max` vidé (`$unset`) ; (4) contributeurs par `set_contributors`, une fois le maximum enregistré (le backend contrôle la liste contre lui) ; (5) `writeMinutes` pour `timeSpent` (entier typé, effacé à 0 : typé, un 0 serait stocké `"0"`) et `updateField` pour `timeSharing`. Les dates (ISO du mode date + heure) passent par `toIsoOrNull`. Tout effacement par chemin passe par `clearField` (`lib/clearField.ts`), qui envoie une valeur vide : le SDK retire les `null` avant de valider la requête et refuse alors `updateField(path, null)` (« Request validation failed ») ; le backend efface le champ sur une valeur vide.
 - `useMarkActionDone` — charge l'entité via `project.action({ id })`, appelle `action.updateStatus("done")` (endpoint `set_status` dédié — peuple l'historique des transitions + auto-injecte `endDate` côté backend)
 - `useDeleteAction` — charge l'entité via `project.action({ id })`, appelle `action.delete("delete action via cagnotte")` (guard `isAuthorOrAdmin({ checkHierarchy: true })`)
 - `useCandidateAction` — charge l'entité via `project.action({ id })`, appelle `action.joinContributor()` (le userId courant est résolu côté serveur)
@@ -560,12 +579,14 @@ Avantages :
 
 ```ts
 MilestoneMutationContext = { api: Api | null, rawEnvelope: unknown, projectId: string, answerId: string, docs?, extraInvalidate?, projectOnly? }
-ActionMutationContext    = { api: Api | null, project: Project | null, projectId: string, extraInvalidate? }
+ActionMutationContext    = { api: Api | null, project: Project | null, projectId: string, extraInvalidate?, onWritten?, statusSource? }
 ```
 
 `extraInvalidate` : clés que l'hôte fait invalider EN PLUS de `funding-envelope` (caches qui relisent
 actions ou paliers par une autre entrée, ex. `["compact"]`). Déclarées sur le contexte et non dans le
 `onSuccess` de `mutate()`, que React Query saute quand l'observateur n'a plus d'abonné.
+`onWritten` (actions) : appelé après chaque écriture tentée, réussie ou non (un échec peut être
+partiel) ; c'est par lui que `ActionEditorDialog` sait s'il doit relire `closeInvalidate`.
 
 `ActionMutationContext.project` est l'entité `Project` du SDK Cocolight (depuis 1.0.130), nécessaire pour accéder à `project.action()`. Récupéré et injecté par `ActionsSection` qui charge le projet courant. `ActionMutationContext.api` est passé en plus de `project` car `ResolvedActionContext` expose un `queryClient` pour les mutations composites.
 
@@ -641,12 +662,16 @@ interface MilestoneEditDialogProps {
 - `CreateMilestoneDialog` (`components/sections/`)
 - `MilestoneEditDialog` (`parts/`)
 - `ActionCreateDialog` (`parts/`) — utilise `useCreateAction`, renvoie `{ actionId, status }` (statut ramené à `todo` / `done`) en callback `onSuccess` pour orchestrer le scroll target côté parent
-- `ActionEditDialog` (`parts/`) — calcule le diff via `calculateActionDiff` avant la mutation ; si delta vide (`Object.keys(diff).length === 0`), affiche toast `"noModification"` et ferme sans appel API ; « Action modifiée » si une sous-tâche ou une capture a été enregistrée entre-temps
+- `ActionEditDialog` (`parts/`) — calcule le diff via `calculateActionDiff` avant la mutation ; si delta vide (`Object.keys(diff).length === 0`), affiche toast `"noModification"` et ferme sans appel API ; « Action modifiée » si une sous-tâche ou une capture a été enregistrée entre-temps. Modale ouverte, l'action relue (`liveAction` : créneau étiré ou déplacé, « Terminer », coche) remplace statut, tags, dates et temps dans les champs que l'utilisateur n'a pas modifiés, et devient la base du diff ; un champ modifié garde la saisie
 
 **Une seule modale d'action** pour l'AAC, les sections cagnotte et compact. Seule la **liste des
 champs** (`features?: ActionDialogFeatures`, construite par `featuresFromFields`, `types.ts`) change
 d'un hôte à l'autre. Le titre et la récompense sont toujours affichés. Sans `features` : les champs de
 l'ancienne modale, `DEFAULT_ACTION_FIELDS` (`contributors`, `tags`, `dates`, `status`).
+Les sites sans `actionFields` (sections cagnotte, fiches AAC) gardent donc ces champs, avec deux
+écarts par rapport à l'ancienne modale : `status` propose les six statuts visibles, et non plus
+« À faire » / « Terminé » seulement ; en édition, la liste des contributeurs n'est plus modifiable
+par un simple contributeur, seulement par l'auteur ou un admin du projet.
 
 | Champ | Rendu | Écriture |
 |---|---|---|
@@ -655,11 +680,11 @@ l'ancienne modale, `DEFAULT_ACTION_FIELDS` (`contributors`, `tags`, `dates`, `st
 | `status` | `ActionStatusSelect` : les six statuts visibles | `set_status` |
 | `importance` | `ActionImportanceSelect` : aucune / basse / moyenne / urgente | `importance` |
 | `tags` | `TagsInput` (30 au plus, comme le legacy ; figé en lecture seule) ; avec le tag `off`, l'avis « Masque l'action des relevés, des files et de la grille horaire. » | `tags` |
-| `contributors` | `SelectMember` : assignation (création ; en édition, admin du projet seulement) | `mentions` à la création ; ensuite `set_contributors` avec les seuls ajouts et retraits du formulaire, appliqués à la liste relue (une candidature arrivée entre-temps reste) ; un refus (maximum) est une erreur |
+| `contributors` | `SelectMember` : assignation (création ; en édition, auteur de l'action ou admin du projet) | `mentions` à la création ; ensuite `set_contributors` avec les seuls ajouts et retraits du formulaire, appliqués à la liste relue (une candidature arrivée entre-temps reste) ; un refus (maximum) est une erreur |
 | `max` | champ entier dans l'en-tête de la section des personnes, vide = sans limite (`maxReadOnly`) | `max`, ou `$unset` |
 | `timeSpent` | `ActionTimeSpentFields` : minutes (lecture seule si `timeSpentFromSubtasks`, qui affiche alors `subtasksMinutes`) + « Chacun a passé ce temps », affiché seulement sans sous-tâche et avec au moins deux contributeurs (la valeur enregistrée reste). Sans sous-tâche, un temps vide prend la durée des dates (`minutesBetween`), recalculée tant qu'elle n'a pas été retouchée, et à la clôture si le temps est encore vide | `timeSpent` (int), `timeSharing` |
-| `subtasks` | `ActionSubtasksList` : progression, cocher, ajouter, renommer, minutes, supprimer ; Entrée enchaîne libellé → minutes → ajout, comme le legacy. En édition (`ActionSubtasksBlock`), chaque geste est enregistré aussitôt, et une action terminée n'accepte plus d'ajout (« Impossible d'ajouter des sous-tâches sur une action terminée. ») ; sans droit de modifier, « Participer » (`canJoin` : `canCandidateAction`) rejoint l'action, qui, relue, donne le droit. En création, la liste reste locale et part après la création | `tasks[]` par chemin (voir ci-dessous) |
-| `candidatures` | `ActionCandidaturesBlock` (en édition) : noms, « Candidater · n crédits » / « Se retirer » ; compte `n/max` et badge Ouvert / Complet / Fermé (`CandidatureBadge`) dans l'en-tête | `set_contributors` (`joinContributor` / `leaveContributor`) |
+| `subtasks` | `ActionSubtasksList` : progression, cocher, ajouter, renommer, minutes, supprimer ; Entrée enchaîne libellé → minutes → ajout, comme le legacy. Les minutes d'une nouvelle sous-tâche sont préremplies à 15 (`DEFAULT_SUBTASK_MINUTES`) ; vidées, elles valent zéro. En édition (`ActionSubtasksBlock`), chaque geste est enregistré aussitôt, et une action terminée n'accepte plus d'ajout (« Impossible d'ajouter des sous-tâches sur une action terminée. ») ; sans droit de modifier, « Participer » (`canJoin` : `canCandidateAction`) rejoint l'action, qui, relue, donne le droit. En création, la liste reste locale et part après la création | `tasks[]` par chemin (voir ci-dessous) |
+| `candidatures` | `ActionCandidaturesBlock` (en édition) : noms, « Candidater · n crédits » / « Se retirer » ; pour l'auteur ou l'admin (`canManageActionContributors`), un × sur chaque autre contributeur le retire aussitôt (et du sélecteur `contributors`) ; compte `n/max` et badge Ouvert / Complet / Fermé (`CandidatureBadge`) dans l'en-tête | `set_contributors` (`joinContributor` / `leaveContributor` pour soi ; `contributor` + `participate: 0` pour un autre, `useRemoveActionContributor`) |
 | `captures` | `ActionCapturesSection` (en édition) : vignettes, collage (Ctrl+V) dans la modale, dépôt, sélection, retrait confirmé ; à la création, une ligne d'aide | `add_image_media` / `media` / `delete_media` (costum), par `action.addCaptures` / `getCaptures` / `deleteCapture` du SDK |
 | `comments` | `ActionCommentsSection` (en édition) : le fil de l'action du module comment (`CommentThread`), chargé en différé. À la création, `ActionCommentDraftsSection` : le composer du fil range chaque message (texte, mentions, images téléversées sous l'auteur) dans une liste « à publier », chaque brouillon se retire ; un texte tapé mais pas ajouté bloque la création | `/co2/comment/*` (module comment, doc/38). À la création, après `save()` et les sous-tâches, un par un dans l'ordre (`action.comment(buildCommentPayload(…)).save()`) ; un refus arrête les suivants sans annuler la création : avertissement, et les restants, fusionnés (`mergeDrafts`), sont garés sous `REFUSED_DRAFT` pour le fil de l'action |
 
@@ -689,7 +714,11 @@ projet), comme le backend, qui les contrôle depuis le 26/10 (`actionForMediaWri
 lu dans le contenu, 10 Mo au plus). La lecture (`media`) est réservée aux personnes de l'action et à
 qui voit son parent (public, ou élément privé visible : `canSeeActionMedia`) ; sinon, listes vides.
 Un collage déjà pris par l'éditeur du fil (`defaultPrevented`)
-ou fait dans sa zone (`[data-action-comments]`) n'est pas une capture.
+ou fait dans sa zone (`[data-action-comments]`) n'est pas une capture. Un collage hors de la modale
+non plus : l'écouteur est posé sur `document`, mais seule une cible dans la modale de la section
+(`[role="dialog"]`) est retenue. Accosté dans compact, l'éditeur laisse actives les fenêtres
+voisines (journée, calendrier, « À payer ») : une image collée là reste à sa cible, sans être
+envoyée sur l'action ouverte.
 
 **Commentaires** (`comments`, opt-in). La section monte `CommentThread` sur l'entité `Action`
 déjà chargée par la modale (`entity`), avec le projet pour la recherche des mentions (`scopeEntity` :
@@ -766,7 +795,12 @@ task, createdAt, userId, checked, timeSpent, checkedAt, checkedUserId}`, écrit 
 (jamais `/co2/action/editaction`, sans contrôle d'accès). Chaque opération relit l'action et situe la
 sous-tâche par son `taskId` (chemin `tasks.<i>`, suppression par `pull`). Une coche ou des minutes
 modifiées réalignent `timeSpent` sur la somme des sous-tâches cochées (comme le legacy) ; retirer une
-sous-tâche non cochée garde le temps. Une coche déjà posée (relue) n'est pas réécrite : la première fait
+sous-tâche non cochée garde le temps. La **première** sous-tâche ajoutée en édition efface un temps
+saisi à la main, comme à la création : la modale passe alors le temps en lecture seule sur la somme des
+cochées (0), et le serveur ne doit pas garder l'ancien temps, que compact/done, les heures et « À
+tester » compteraient encore — le backend ne lit `timeSpent` qu'en l'absence de sous-tâche cochée. Il
+n'est pas converti en sous-tâche cochée : le temps de l'action se partage entre ses contributeurs
+(`timeSharing`), celui d'une sous-tâche irait à qui l'ajoute (`checkedUserId`). Une coche déjà posée (relue) n'est pas réécrite : la première fait
 foi, son auteur et sa date restent. Cocher écrit `checkedAt` et `checkedUserId`, puis `checked: true` en
 dernier ; décocher écrit `checked: false` en premier : un échec en route laisse une sous-tâche non
 cochée, jamais cochée sans date. `tasks` stocké en objet (ancien format) : bloc en lecture seule.
@@ -816,7 +850,7 @@ saisie `data-inline-edit` l'annule sans fermer la modale.
 `components/editors/` — des modales qu'un hôte ouvre avec des **identifiants**, sans câblage :
 
 ```tsx
-<ActionEditorDialog open onOpenChange projectId actionId? defaultMilestoneId? defaultContributors? features? extraInvalidate? people? onCreated? onDeleted? closingGuard? completeAction? statusSource? initialView? />
+<ActionEditorDialog open onOpenChange projectId actionId? defaultMilestoneId? defaultContributors? features? extraInvalidate? closeInvalidate? people? onCreated? onDeleted? closingGuard? completeAction? statusSource? initialView? />
 <MilestoneEditorDialog open onOpenChange projectId milestoneId? extraInvalidate? onSaved? />
 ```
 
@@ -831,9 +865,16 @@ saisie `data-inline-edit` l'annule sans fermer la modale.
   Les droits, eux, se calculent sur l'action courante.
 - **Droits** : lecture seule si `!canEditAction` ; « Supprimer » si `canDeleteAction` ; récompense et
   maximum modifiables par l'admin (`canEditActionCredits`, `canEditActionMax`) ; sélecteur de
-  contributeurs réservé à l'admin en édition (`set_contributors` remplace la liste) ; sous-tâches
-  modifiables avec `canEditAction` ; candidatures : `canCandidateAction` / `canLeaveAction` ; jalon :
-  `canCreateMilestone` / `canEditMilestone`.
+  contributeurs et retrait d'un autre contributeur, en édition, à l'auteur et à l'admin
+  (`canManageActionContributors`), pas à un simple contributeur (`set_contributors` remplace la
+  liste, et le backend ne contrôle aucun droit) ; sous-tâches modifiables avec `canEditAction` ;
+  candidatures : `canCandidateAction` / `canLeaveAction` ; jalon : `canCreateMilestone` /
+  `canEditMilestone`.
+- **`set_contributors` pour un autre que soi passe par l'endpoint du SDK**
+  (`api.endpointApi.costumProjectActionRequestSetContributors`, `setContributors` dans
+  `mutations/action.ts`), pas par l'entité : `Action.updateContributors()` et
+  `leaveContributor(id)` exigent un admin du projet parent et refuseraient l'auteur. Le contrôle
+  « auteur ou admin » est donc celui du site (`canManageActionContributors`).
 - **Blocs vivants** : en édition, `subtasks` et `candidatures` (props `subtasks` / `candidatures` de
   `ActionEditDialog`) se rendent sur l'action relue après chaque écriture (`ACTION_ENTITY_PREFIX`).
   À la création, les sous-tâches forment une liste locale ; les candidatures n'existent qu'en édition.
@@ -842,7 +883,11 @@ saisie `data-inline-edit` l'annule sans fermer la modale.
   backend) ; sous-tâches saisies ajoutées après la création, avec `perms.currentUserId` pour auteur ;
   `onCreated({actionId, status})`, puis la modale se ferme.
 - **Invalidations** : `extraInvalidate` de l'hôte + l'action (`ACTION_ENTITY_PREFIX`) ; pour un jalon,
-  + l'entité projet (`PROJECT_ENTITY_PREFIX`) et les dépenses de la réponse liée.
+  + l'entité projet (`PROJECT_ENTITY_PREFIX`) et les dépenses de la réponse liée. `closeInvalidate`
+  (action) : caches de l'hôte relus **une fois**, quand la modale se ferme (enregistrer, supprimer et
+  créer ferment aussi) ou passe à une autre action, et seulement si elle a écrit (`onWritten`). Pour
+  un hôte coûteux à relire : compact y passe `["compact"]`, une dizaine de requêtes, qu'une coche,
+  une candidature ou une ligne relisaient sinon à chaque clic.
 - **Hôtes** et liste des champs :
 
   | Hôte | Composant | Champs |
@@ -894,7 +939,7 @@ lazy** — `src/components/layout/header/CagnotteHeaderButtons.tsx`, qui exporte
 Comportement du bouton lui-même :
 
 - Lit `entity.serverData.preferences.projectModalId` via `useReactiveProperty` (réactif aux mutations live)
-- Consomme `useFundingEnvelope(projectModalId)` — partage le cache React Query avec `CagnotteDialog` (0 fetch supplémentaire à l'ouverture)
+- Consomme `useFundingEnvelope(projectModalId)` — partage le cache React Query avec `CagnotteDialog` (0 fetch supplémentaire à l'ouverture). En type `aac`, l'enveloppe et la modale (`openContext.envelopeForm`) lisent le formulaire de l'annuaire (`useSiteEnvelopeForm`), comme `PledgeHeaderButton` : les deux boutons partagent une seule lecture
 - Affiche le montant `targetProject.totalFinancement` en temps réel (PiggyBank icon + montant en €)
 - Masqué si `me?.id` est nul (feature member-only, évite d'afficher "0 €" pour les anonymes)
 - Ouvre `<CagnotteDialog>` au clic avec `defaultResourceId` pré-sélectionné
@@ -911,6 +956,42 @@ Comportement du bouton lui-même :
   les siens (`scope: "mine"`, sans colonne Payeur).
 
 La modale s'ouvre sur les paiements quand il n'y a rien à régler.
+
+Avec `cagnotteModuleConfig.pledgeRetraction: true`, une promesse **sans aucun versement** porte un
+bouton « Retirer » (`Pledge.retractable`, posé par `computePledgesFromResources` avec
+`isRetractablePledgeLine`). La confirmation (`RetractPledgeDialog`) vise la ligne par sa `finkey` et la
+clé de sa dépense (`cleDepense` : `depenseKey`, à défaut la position `depenseIndex`, qui vaut clé dans l'enveloppe). Une
+promesse retirée quitte la liste et la sélection aussitôt ; `onRetracted` laisse l'hôte relire ses
+propres données (`CagnotteDialog` y branche son `onRefresh`).
+
+**Réservation dès la sélection** (même clé). Cocher une promesse la réserve côté serveur
+(`usePledgeSelectionHold` → action `pledgeSelection`), au nom de l'onglet (`getPledgeHolder`). Partout
+ailleurs — autres onglets, autres comptes, fiche commun —, elle s'affiche « Paiement en cours », et son
+retrait est refusé à tous, payeur compris. Dans la modale qui l'a cochée, la ligne reste cochée, sans
+« Retirer » ; avant d'ouvrir une confirmation de retrait, la modale envoie la sélection en attente
+(`flush`), pour qu'une décoche récente soit levée côté serveur.
+
+La sélection complète de l'onglet part à chaque changement (300 ms), même si la page est masquée juste
+après, et se vide à la fermeture. Rien ne part tant qu'elle reste celle déjà envoyée : ouvrir et fermer la
+modale sans rien cocher n'envoie rien. Les envois de l'onglet partent l'un après l'autre : une levée ne
+peut pas être doublée par une sélection encore en vol. Elle est renouvelée toutes les 5 min tant que la modale est ouverte et la
+page visible ; masquée, plus aucun minuteur, et la sélection repart une fois au retour. Une réservation non
+renouvelée expire au bout de 15 min ; Mongo la purge une heure plus tard (index TTL sur `purgeAt`).
+Un onglet ne lève que ses propres réservations : un second onglet du même compte ne touche pas à la
+sélection du premier, et une promesse déjà réservée par un autre onglet lui est refusée. Une promesse
+refusée (`heldByOther`, `paymentInProgress`, `retracted`, `notAllowed` ; une raison inconnue compte comme
+`paymentInProgress`) est décochée, sa case désactivée, avec la pastille « Paiement en cours », « Promesse retirée »
+ou « Non autorisée ».
+
+Une promesse déjà en paiement arrive désactivée et sort du « tout cocher ». L'hôte la lit dans
+l'enveloppe (`Pledge.paymentInProgress`, par `readPledgesLockedForSelection`), puis la modale relit les
+paiements en cours tant qu'elle est ouverte (`usePledgesInProgress`). Chaque changement de sélection les fait
+relire dans l'onglet, et prévient les autres onglets du navigateur (`notifyPledgeChange`).
+
+Les promesses viennent de l'enveloppe de l'entité du site. En type `aac`, `getFormData` y lit le
+formulaire de l'annuaire (`useSiteEnvelopeForm` : `config.aac.formId`), pas le premier de l'hôte. Les
+projets de l'organisation (`useOrganizationProjectsWithAnswers`) ne sont chargés qu'en type `standard`
+(`selectorType: "project"`), le seul où l'adaptateur s'en sert ; `CagnotteDialog` suit la même règle.
 
 ### `CagnotteDialog` — parts supplémentaires
 
@@ -948,6 +1029,15 @@ Le module enregistre un namespace `cagnotte` via `register.ts` (side-effect). 14
 | `canDeleteAction(a)` | si `a.status === "done"` : admin uniquement ; sinon : admin OU **auteur** (`a.authorId`) — les contributeurs assignés, non (supprimer est plus fort que corriger ; aligné sur le garde backend `Action.delete()`, `isAuthorOrAdmin`) |
 | `canCandidateAction(a)` | `currentUserId` non vide + `a.status === "todo"` + pas déjà contributeur + `a.max` absent ou non atteint (`contributorIds.length < max`) |
 | `canLeaveAction(a)` | contributeur de l'action + `a.status === "todo"` |
+| `canManageActionContributors(a)` | ajouter ou retirer d'autres contributeurs : si `a.status === "done"` : admin uniquement ; sinon admin OU **auteur** — pas un contributeur assigné, qui se retire lui-même (`canLeaveAction`) |
+
+**Candidater et se retirer depuis les listes.** Les cartes d'action (`MilestoneCard` côté cagnotte,
+`ActionRowButtons` côté fiche AAC) affichent « Candidater » (`canCandidateAction`) et « Se retirer »
+(`canLeaveAction`) ; les deux passent par `set_contributors` (`joinContributor` / `leaveContributor`),
+qui refuse sans erreur HTTP un maximum dépassé ou un minimum non atteint (toast d'échec). Sur les sites
+sans `actionFields`, la modale n'a pas le bloc `candidatures` et son sélecteur de contributeurs est
+réservé à l'auteur et aux admins : le bouton de la carte est le seul moyen, pour un simple contributeur,
+de quitter une action.
 
 Métadonnées exposées : `isConnected`, `isAdmin`, `isContributor`, `currentUserId`.
 
@@ -967,6 +1057,74 @@ vérifiée **au clic**, par `requireProjectEntity` (cf. [Context/Permissions/Gua
 des trois droits est acquis — `canEditMilestone`, `canDeleteMilestone` ou `canRestoreMilestone` — et
 passent `canRestore = canRestoreMilestone(status)`. Conséquence directe de la table ci-dessus :
 un palier **clos ET financé** n'est ni éditable ni supprimable, mais reste **restaurable**.
+
+**Retrait d'une promesse** (hors calculateur, clé `cagnotteModuleConfig.pledgeRetraction`). Le serveur
+(`Aap::deleteFinancerEngagement`) fait foi :
+- **qui** : le financeur (lui-même, admin de l'organisation financeuse, super-admin), le porteur du
+  commun (auteur de la réponse) ou un admin du projet lié ou de son organisation parente ;
+- **quoi** : une ligne qui ne porte aucun argent — ni versement (même partiel ou en attente de
+  validation), ni marqueur legacy (`fundingType: prepaid`, `status` autre que `pending`,
+  `payment_method`, `method`, `transactionId`, `bill`, `ref`) —, qui n'est pas doublée par un
+  cofinancement (`iscofinancementftl`, `tlid`), et sans paiement en cours, celui du demandeur compris
+  (`CagnottePayment::pledgeLock`) : réservation active, ou facture ouverte (en attente, en règlement
+  ou à rapprocher ; le serveur règle d'abord celles qui peuvent l'être). Le payeur décoche sa promesse
+  avant de la retirer ;
+- **comment** : par sa `finkey` et son financeur, sans repli sur une autre ligne.
+
+`isRetractablePledgeLine` reprend la règle sur les données pour n'afficher le bouton que là où le
+serveur l'accepterait.
+
+**Paiement en cours.** `getFormData` annonce EXACTEMENT ce qui bloque un retrait :
+`paymentsInProgress: { <answerId>: { pledges: [{ finkey, kind: hold|bill, mine, until }], depenses } }`
+(`CagnottePayment::paymentsInProgress`). Les réservations actives et les factures ouvertes y figurent,
+sauf une facture HelloAsso vérifiée sans paiement après l'expiration de son lien (15 min) : elle ne
+bloque plus, mais garde sa fenêtre de règlement. Avant la lecture, au plus 2 factures en attente
+périmées sont vérifiées chez le prestataire (HelloAsso dès 15 min, Stripe dès 1 h) : une facture
+abandonnée cesse de bloquer. `mine` vaut pour une facture de l'utilisateur, et pour une réservation de
+l'utilisateur et de cet onglet (`params.holder`). `readPledgesInProgress` lit l'annonce : toute
+réservation et toute facture comptent. `readPledgesLockedForSelection`, pour la liste de « Mes
+promesses », écarte seulement les réservations de cet onglet, qui sont sa propre sélection.
+
+L'action légère `pledgesInProgress` rend la même annonce pour des réponses données. La fiche commun et
+« Mes promesses » la relisent (`usePledgesInProgress`), avec repli sur l'enveloppe tant qu'elle n'a pas
+répondu, ou quand la relecture est coupée :
+- toutes les 60 s tant que la page est visible ; page masquée, aucun minuteur ;
+- au retour sur l'onglet, si la dernière lecture date de plus de 10 s ;
+- aussitôt qu'un autre onglet du navigateur signale un changement (`onPledgeChange`, `BroadcastChannel`) :
+  réservation prise ou levée, promesse retirée. Un onglet masqué marque seulement sa donnée périmée, et la
+  relit au retour.
+
+Pas de nouvelle tentative après un échec : la lecture suivante a lieu 5 min plus tard. La fiche ne relit
+que pour qui peut voir le signal : admin du commun, ou financeur d'une promesse retirable. L'action vérifie,
+comme `getFormData`, au plus 2 factures périmées ; une même facture n'est revérifiée qu'après 2 min.
+
+À l'ouverture de la confirmation, `RetractPledgeDialog` relit l'état de la promesse (`pledgeStatus`) :
+si elle est réservée ou facturée, même par le demandeur, il avertit (« jusqu'à HH:MM », sans heure si l'échéance
+est passée : facture à rapprocher) et désactive la confirmation. Un 3-D Secure Stripe abandonné annule l'intention
+(`cagnotteCancel`, appelé par `useStripeCharge`) : la promesse est libérée tout de suite. Le serveur
+garde le dernier mot (409).
+
+`depenses` liste les dépenses visées par une **contribution** en cours, par leur jalon, à défaut par la
+clé de la dépense (`readDepensesInProgress`). Une contribution n'a pas de ligne avant son
+enregistrement : sa dépense ne doit pas disparaître entre-temps. Un palier visé ne se supprime pas, et
+un commun avec un paiement en cours non plus (`hasPaymentInProgress`, `doc/34` §3.3 et §6).
+
+**Écrans legacy et écrivains PHP.** Les écrans du module survey écrivent `financer` par la route
+générique (`/co2/element/updatepathvalue`). Sur une réponse, `Element::updatePathValue` simule d'abord
+l'écriture (`Aap::guardAnswerWrite`). Elle est refusée (`{result: false, msg}`) si elle :
+- modifie ou efface une ligne qui porte de l'argent ou un paiement en cours (son `status` reste
+  modifiable) ;
+- supprime une dépense qui porte une telle ligne, ou que vise une contribution en cours ;
+- rétablit une promesse retirée (`retractedFinkeys`, posé par le retrait).
+
+Acceptée, elle s'écrit sous les révisions lues (`financerRev`) : un versement enregistré entre la
+lecture et l'écriture la fait refuser (« Données modifiées entre-temps : rechargez la page »). Les
+opérations PHP qui réécrivent des dépenses (`doublonnement`, `changefintype`, `deletefingroup`, et dans
+`FundingAction` `delete`, `camp_bank_payment`, `camp_double`) passent par `Aap::updateFinancers` :
+relecture, mêmes contrôles, écriture en CAS, lignes protégées conservées (`kept`).
+`generateproposition` et `createMilestoneDepense` (costum) ajoutent les dépenses de jalon une à une,
+sans réécrire le tableau. Les droits que ces écrans affichent (`canPay`, `canValidate`, `canDelete`)
+viennent d'`Aap::financerLineFlags`, partagé avec le tableau de bord compact.
 
 **Note sur `canContribute`** : `canContribute` requiert que `me` soit connecté (`isConnected`). Si l'utilisateur n'est pas connecté ou si `entity` est absent, le calculateur fait un early-return vers `DEFAULT_CAGNOTTE_PERMISSIONS` (`canContribute: false`). La condition complète est : connecté + `projectId` non vide + `hasActiveMilestones === true`.
 
@@ -996,6 +1154,13 @@ propre engagement (référence `<facture>:<ligne>`). Le versement, vérifié che
 **validé** (`validatedBy` = `stripe` ou `helloasso`) : il n'attend pas la validation du porteur. La
 référence du paiement est gardée sur la facture dès sa vérification : une reprise n'interroge plus
 le prestataire.
+
+**Une seule facture ouverte par promesse.** Une promesse déjà en paiement n'est pas facturée une
+seconde fois : refus « Un paiement est déjà en cours pour cette promesse, jusqu'à HH:MM ». Exception :
+la même commande HelloAsso du même payeur, au lien encore valide (15 min), rouvre le même checkout
+(`helloassoRedirectUrl` gardé sur la facture). Deux créations simultanées se départagent après insertion,
+et la plus récente est annulée avant tout débit. Un versement **manuel** (`payFinancerEngagement` sans
+vérification de prestataire) est refusé pendant un paiement en ligne et au-delà du reste dû.
 
 Payer exige d'être connecté et une commande (`stripePay`, `helloassoPay`) : refus « Connectez-vous
 pour payer » ou « Commande manquante ». Une promesse déjà réglée, ou un montant supérieur à son reste
@@ -1033,9 +1198,13 @@ donc être le montant affiché (`roundToCents`, `montantARegler`). Un montant nu
 |---|---|---|
 | `stripePay` | `payment_method_id`, `amount`, `email`, `order`, `key` | `intent_id`, `bill`, `recorded`, `recordError` : débit puis enregistrement dans la même requête. Authentification forte demandée : `requires_action`, `client_secret`, `bill` (le front la mène avec Stripe.js puis rejoue). Rejouée avec la même `key` : même facture, même clé d'idempotence Stripe — refus rendu tel quel (400), débit déjà fait réglé sans nouveau débit (réponse de `cagnotteSettle` + `bill`) |
 | `helloassoPay` | `amount`, `order` | `content: { id, redirectUrl }`, `bill` |
-| `helloassoStatus` | `checkoutIntentId` | `paid`, `recorded`, `inProgress`, `orderId`, `recordError` : règle la facture dès que HelloAsso a joint une commande au checkout ; checkout sans facture → « Paiement introuvable » |
+| `helloassoStatus` | `checkoutIntentId` | `paid`, `recorded`, `inProgress`, `orderId`, `recordError` : règle la facture dès que HelloAsso a joint une commande au checkout, en interrogeant HelloAsso au plus une fois toutes les 4 s par facture (`settleThrottled`) ; checkout sans facture → « Paiement introuvable » |
 | `cagnotteSettle` | `bill` | comme `helloassoStatus` ; reprise après un enregistrement en échec (« Réessayer ») |
 | `cagnotteBills` | `filter` (`attention` \| `all`) | `bills` : factures de la cagnotte, plus récentes d'abord ; `scope` : `all` (admin de l'entité, toute la cagnotte) ou `mine` (factures de l'utilisateur). Non connecté → refus |
+| `cagnotteCancel` | `bill` | Abandon d'un 3-D Secure par son payeur : intention Stripe encore en attente annulée, facture `cancelled` (`cancelled: true`) ; intention déjà débitée → réglée (réponse de `cagnotteSettle`) |
+| `pledgeSelection` | `selection: [{ answerId, depenseKey, financerId, finkey }]`, `holder` | Sélection COMPLÈTE de l'onglet `holder` : chaque promesse réservée 15 min (ou renouvelée), les autres réservations de l'onglet dans le contexte levées ; une promesse réservée par un autre onglet, même du même compte, est refusée ; `held: [finkey]`, `refused: [{ finkey, reason: heldByOther \| paymentInProgress \| retracted \| notAllowed }]`. Non connecté → refus |
+| `pledgesInProgress` | `answerIds` (100 au plus), `holder` | `paymentsInProgress` de ces réponses, de même forme que `getFormData` (`mine` d'une réservation : celle de cet onglet). Non connecté → refus |
+| `pledgeStatus` | `answerId`, `depenseKey`, `financerId`, `finkey` | `lock` (`null` \| `hold` \| `bill`), `mine`, `until` : état frais pour la confirmation de retrait. Non connecté → refus |
 
 `inProgress` : un autre appel règle la facture (verrou abandonné au bout de 120 s). Un prestataire
 injoignable rend `success: 0`.
@@ -1061,7 +1230,7 @@ PaymentConfigPage (contributeur + moyen)       PledgePaymentPage (moyen)
   │               rejoue la même requête, sans double débit
   │
   └─ HelloAsso → useHelloAssoCheckout.start() : popup + helloassoPay { order }
-               └─ helloassoStatus toutes les 5 s, au retour sur la page, au message de la popup
+               └─ helloassoStatus toutes les 5 s (2 min) puis 15 s, page visible ; au retour sur la page ; au message de la popup
                   └─ payé : le serveur enregistre → usePaymentSettlement.settled()
   ↓
 Enregistré → succès (onPaymentSuccess, confettis, invalidation FUNDING_ENVELOPE_PREFIX)
@@ -1101,8 +1270,16 @@ n'écrit plus rien.
 - **Factures bloquées** : après 5 échecs d'enregistrement ou 24 h, `settleDue` ne les reprend plus ;
   elles restent dans « À rapprocher » (onglet « Paiements » de « Mes promesses »), avec leur erreur.
 - **Écritures concurrentes** : les écritures de `depense.<k>.financer` passent par une révision
-  (`financerRev`) dans `Aap` ; les écritures faites ailleurs (éditeur de formulaire, actions de
-  validation dédiées) ne la portent pas.
+  (`financerRev`), dans `Aap` comme par la route générique ; celles qui n'empruntent ni l'un ni l'autre
+  ne la portent pas.
+- **Retrait d'une promesse** : une facture ou une réservation créée pendant un retrait vise à coup sûr une
+  ligne encore là, ou est annulée avant tout débit (`CagnottePayment::create` et `setSelection` marquent
+  la dépense). Une page legacy périmée qui réécrit toute une liste `financer` peut encore effacer une
+  promesse **sans argent** ajoutée entre-temps : seules les lignes protégées sont garanties.
+- **Réservations et onglets** : un onglet dupliqué reçoit l'identifiant de l'original (copie du
+  `sessionStorage`) ; il l'annonce sur un `BroadcastChannel` et en change dès qu'un onglet ouvert le
+  porte (navigateur sans `BroadcastChannel` : les deux onglets le partagent). Un onglet fermé sans
+  fermer la modale laisse sa réservation jusqu'à son expiration (15 min au plus).
 - **Paiement non confirmé puis navigateur changé** : la tentative est gardée dans le `localStorage`
   du navigateur ; depuis un autre navigateur, un nouveau paiement repart avec une nouvelle clé.
 
@@ -1124,6 +1301,9 @@ n'écrit plus rien.
 | `COMMUN_RAW_DEPENSES_PREFIX(answerId)` | `["aac-milestone-list-depenses", answerId]` (l'étape, 3ᵉ segment, est couverte par le préfixe) |
 | `CAGNOTTE_BILLS(entityId, userId, filter)` | `["cagnotte-bills", entityId, userId, filter]` (la liste dépend de l'utilisateur) |
 | `CAGNOTTE_BILLS_PREFIX()` | `["cagnotte-bills"]` (invalidé après une reprise) |
+| `PLEDGE_STATUS(answerId, finkey)` | `["cagnotte-pledge-status", answerId, finkey]` (relu à chaque ouverture de `RetractPledgeDialog`) |
+| `PLEDGES_IN_PROGRESS(answerIds, userId)` | `["cagnotte-pledges-in-progress", userId, answerIds.join(",")]` |
+| `PLEDGES_IN_PROGRESS_PREFIX()` | `["cagnotte-pledges-in-progress"]` (invalidé par `usePledgeSelectionHold` et `useRetractPledge`) |
 | `PROJECT_ENTITY(projectId, userId)` | `["cagnotte-project-entity", projectId, userId]` — `useProjectEntity` |
 | `PROJECT_ENTITY_PREFIX(projectId)` | `["cagnotte-project-entity", projectId]` |
 | `ACTION_ENTITY(actionId, userId)` | `["cagnotte-action-entity", actionId, userId]` — `useActionEntity` |
@@ -1162,11 +1342,11 @@ await prefetchFundingEnvelope(queryClient, {
 
 La queryKey générée par le prefetch match celle de `useFundingEnvelope` (incluant `me?.id ?? null`), donc le cache est correctement consommé à l'hydratation. Échec silencieux si l'entité n'expose pas `fundingEnvelope()` → le client fera le fetch normalement.
 
-**`prefetch/index.ts`** exporte également :
+**`prefetch/index.ts`** ré-exporte aussi, depuis `lib/cagnotteSections.ts` (fichier feuille, sans dépendance) :
 - `CAGNOTTE_SECTION_TYPES` — `Set<string>` des 4 types de sections (`"actions"`, `"finance"`, `"actions-summary"`, `"finance-summary"`)
-- `hasCagnotteSection(sections)` — walk récursif sur une liste de sections JSON (inclut les `leftSections`/`rightSections` de `profile-tab-layout`) pour détecter la présence d'une section cagnotte
+- `hasCagnotteSection(sections)` — walk récursif sur une liste de sections JSON (inclut les `leftSections`/`rightSections` de `profile-tab-layout` et les `props.leftSections`/`props.rightSections` de `cagnotte-layout`) pour détecter la présence d'une section cagnotte
 
-**Statut au repo** : exporté mais pas branché côté loader / entry-server (cf. [Décisions design en attente](#décisions-design-en-attente)).
+**Statut au repo** : `prefetchFundingEnvelope` est exporté mais pas branché côté loader / entry-server (cf. [Décisions design en attente](#décisions-design-en-attente)). `hasCagnotteSection` sert aux onglets du profil : sur un projet sans réponse liée, un onglet qui en porte une est retiré (`isTabAvailable`, doc/08).
 
 ---
 
@@ -1191,6 +1371,7 @@ Sections dans `i18n/fr.json` et `i18n/en.json` :
 - `CagnotteDialog.*` — dialog principale (labels, toasts, success screen, celebration)
 - `PaymentConfigPage.*` — pages de paiement (moyens, Stripe, HelloAsso, promesse, attente `waiting.*`, reprise `recordingFailed.*`, toasts, erreurs, `helloAssoConfigErrors.*`)
 - `StripePaymentForm.*` — formulaire Stripe Elements (erreurs, `stripeErrors`, actions, toasts)
+- `PledgeRetract.*` — retrait d'une promesse (bouton, « Paiement en cours », « Non autorisée », confirmation, toasts, erreurs par statut)
 - `common.*` — labels partagés (loading, addMilestone, progress, supportProject)
 - `a11y.*` — labels accessibilité (back)
 
@@ -1358,7 +1539,8 @@ Le module suppose que le CoForm cible contient `answers.aapStep1.depense[]`. Pou
 
 ## Exemple de configuration JSON
 
-Page profil projet avec onglets cagnotte (Finance + Actions) :
+Page profil projet avec onglets cagnotte (Finance + Actions). Sur le profil d'un projet sans réponse
+liée (`serverData.answer` vide), ces onglets sont retirés d'office (`isTabAvailable`, doc/08) :
 
 ```json
 {
@@ -1378,6 +1560,20 @@ Page profil projet avec onglets cagnotte (Finance + Actions) :
   ]
 }
 ```
+
+Clés du module, à la racine de la config du site :
+
+```json
+{
+  "cagnotteModuleConfig": {
+    "defaultType": "aac",
+    "pledgeRetraction": true
+  }
+}
+```
+
+`defaultType` : `standard` (défaut) ou `aac`. `pledgeRetraction` : bouton « Retirer » d'une promesse
+sans versement, sur la fiche commun et dans « Mes promesses » (désactivé par défaut).
 
 Section autonome dans la sidebar d'une autre page :
 ```json

@@ -1,11 +1,14 @@
 import MarkdownIt from "markdown-it";
-import { sanitize, sanitizeProse } from "@/lib/sanitize";
+import { sanitizeAllowingTarget, sanitizeProseAllowingTarget } from "@/lib/sanitize";
+import { applyExternalLinkTargetRule } from "@/lib/markdownExternalLinks";
 
 /**
  * Parseur markdown partagé. `html: true` autorise le HTML inline — d'où
  * l'obligation absolue de passer la sortie dans un `sanitize*()` avant injection.
  */
 const markdownParser = new MarkdownIt({ html: true, linkify: true });
+// Même règle « lien externe → nouvel onglet » que ContentSection/MarkdownSection/renderMarkdown.
+applyExternalLinkTargetRule(markdownParser);
 
 /**
  * D'où vient le texte — la seule question qui décide du profil DOMPurify.
@@ -95,7 +98,7 @@ export function ProseContent({
 }: ProseContentProps) {
   const isHtml = !forceMarkdown && HTML_TAG_RE.test(text);
   const rawHtml = isHtml ? text : markdownParser.render(text);
-  const cleanHtml = source === "formDefinition" ? sanitize(rawHtml) : sanitizeProse(rawHtml);
+  const cleanHtml = source === "formDefinition" ? sanitizeAllowingTarget(rawHtml) : sanitizeProseAllowingTarget(rawHtml);
   return (
     <div
       className={className}

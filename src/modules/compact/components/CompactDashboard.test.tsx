@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import type { CompactAction, CompactDashboardData, CompactMilestone, CompactProject } from "../types";
 import type { CompactDashboardSectionProps } from "../schema";
 
@@ -15,11 +16,15 @@ const mocks = vi.hoisted(() => ({
   milestoneEditor: vi.fn(),
   access: {} as Record<string, unknown>,
   data: null as unknown,
+  dashboardError: null as Error | null,
   milestones: [] as unknown[],
   completeAction: vi.fn(),
+  openLogin: vi.fn(),
 }));
 
 vi.mock("@/hooks/useT", () => ({ useT: () => (key: string) => key }));
+vi.mock("@/hooks/useLoadNamespace", () => ({ useLoadNamespace: () => undefined }));
+vi.mock("@/modules/auth/hooks/useAuthModal", () => ({ useAuthModal: () => ({ openLogin: mocks.openLogin }) }));
 vi.mock("@/hooks/useLocalization", () => ({ useLocalization: () => ({ currentLocale: "fr" }) }));
 vi.mock("@/hooks/useCocolight", () => ({ useCocolight: () => ({ me: { id: "u1" }, loading: false }) }));
 vi.mock("./DashboardHeader", () => ({ DashboardHeader: () => null }));
@@ -36,8 +41,8 @@ vi.mock("../hooks/useIsXl", () => ({ useIsXl: () => false }));
 vi.mock("../hooks/useCompactHeader", () => ({ useCompactHeader: () => ({}) }));
 vi.mock("../hooks/useCompactDashboard", () => ({
   CompactWriteError: class extends Error {},
-  useCompactDashboard: () => ({ data: mocks.data, error: null }),
-  useCompactActions: () => ({ data: (mocks.data as CompactDashboardData).actions, isPending: false }),
+  useCompactDashboard: () => ({ data: mocks.data, error: mocks.dashboardError, refetch: vi.fn() }),
+  useCompactActions: () => ({ data: (mocks.data as CompactDashboardData | undefined)?.actions, isPending: false }),
   useCompactMilestones: () => ({ data: mocks.milestones, isPending: false, error: null }),
   useCompactHours: () => ({ data: undefined, isPending: false, error: null }),
   useCompactNews: () => ({ data: undefined, isPending: false, error: null }),
@@ -155,6 +160,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.access = {};
   mocks.milestones = [];
+  mocks.dashboardError = null;
   mocks.data = {
     context: { id: "org", type: "organizations", name: "Org", slug: "org" },
     me: { id: "u1", credits: 0 },
@@ -189,16 +195,16 @@ describe("CompactDashboard — actionEditor actif", () => {
         projectId: "p1",
         actionId: "a1",
         features: { milestone: true, dates: true, status: true },
-        extraInvalidate: [["compact"]],
+        closeInvalidate: [["compact"]],
         people: { u1: { name: "Tibor", image: undefined } },
       }),
     );
   });
 
-  it("« Terminer » refusé faute de temps déclaré : la vue « Avancement » s'ouvre", async () => {
+  it("sans le champ status, « Terminer » refusé faute de temps déclaré : la vue « Avancement » s'ouvre", async () => {
     mocks.completeAction.mockRejectedValue(Object.assign(new Error("No time declared"), { code: "noTime" }));
     (mocks.data as CompactDashboardData).actions = [action({ timeSpentMinutes: 20 })];
-    renderDashboard({ actionEditor: { ...EDITOR.actionEditor, closingGuard: true } });
+    renderDashboard({ actionEditor: { enabled: true, fields: ["dates", "timeSpent"], closingGuard: true } });
 
     fireEvent.click(screen.getByRole("button", { name: "actions.completeOne" }));
     fireEvent.click(screen.getByRole("button", { name: "actions.complete" }));
@@ -216,7 +222,7 @@ describe("CompactDashboard — actionEditor actif", () => {
     (mocks.data as CompactDashboardData).actions = [
       action({ timeSpentMinutes: 20, endDate: new Date(yesterday * 1000).toISOString() }),
     ];
-    renderDashboard(EDITOR);
+    renderDashboard();
 
     fireEvent.click(screen.getByRole("button", { name: "actions.completeOne" }));
     fireEvent.click(screen.getByRole("button", { name: "actions.complete" }));
@@ -224,14 +230,45 @@ describe("CompactDashboard — actionEditor actif", () => {
     await waitFor(() => expect(mocks.completeAction).toHaveBeenCalledWith({ actionId: "a1", at: yesterday }));
   });
 
-  it("case d'une action sans temps : la vue « Avancement » s'ouvre, sans appel au serveur", () => {
+  it.each([
+    { minutes: 0, subtasks: 0 },
+    { minutes: 20, subtasks: 2 },
+    { minutes: 20, subtasks: undefined },
+  ])("case d'une action de projet ($minutes min, $subtasks sous-tâches) : la vue « Avancement », sans confirmation ni appel", ({ minutes, subtasks }) => {
+    (mocks.data as CompactDashboardData).actions = [action({ timeSpentMinutes: minutes, subtaskCount: subtasks })];
     renderDashboard(EDITOR);
 
-    fireEvent.click(screen.getAllByRole("button", { name: "actions.completeOne" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "actions.completeOne" }));
 
     expect(mocks.completeAction).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "actions.complete" })).toBeNull();
     expect(mocks.actionEditor).toHaveBeenLastCalledWith(expect.objectContaining({ actionId: "a1", initialView: "progress" }));
+  });
+
+  it("case d'une action de projet sans sous-tâches, avec du temps : la confirmation puis la clôture", async () => {
+    mocks.completeAction.mockResolvedValue({ credits: {}, myShare: 0 });
+    (mocks.data as CompactDashboardData).actions = [action({ timeSpentMinutes: 20, subtaskCount: 0 })];
+    renderDashboard(EDITOR);
+
+    fireEvent.click(screen.getByRole("button", { name: "actions.completeOne" }));
+    expect(screen.getByText("actions.confirmWithCredits")).toBeTruthy();
+    expect(mocks.actionEditor).not.toHaveBeenCalledWith(expect.objectContaining({ initialView: "progress" }));
+    fireEvent.click(screen.getByRole("button", { name: "actions.complete" }));
+
+    await waitFor(() => expect(mocks.completeAction).toHaveBeenCalledWith(expect.objectContaining({ actionId: "a1" })));
+  });
+
+  it("case d'une action d'organisation : la confirmation, qui annonce la répartition des crédits", () => {
+    (mocks.data as CompactDashboardData).actions = [
+      action({ id: "a-org", name: "Action d'organisation", parentId: "org", parentType: "organizations", timeSpentMinutes: 20 }),
+    ];
+    renderDashboard(EDITOR);
+
+    fireEvent.click(screen.getByRole("button", { name: "actions.completeOne" }));
+
+    expect(screen.getByText("actions.confirmWithCredits")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "actions.complete" })).toBeTruthy();
+    expect(mocks.actionEditor).not.toHaveBeenCalledWith(expect.objectContaining({ initialView: "progress" }));
   });
 
   it("le temps d'une ligne ouvre sa vue « Avancement » ; pas pour une action d'organisation", () => {
@@ -351,5 +388,47 @@ describe("Panneau Jalons — édition et création", () => {
 
     expect(screen.queryByRole("button", { name: "milestones.edit" })).toBeNull();
     expect(screen.queryByRole("button", { name: "milestones.add" })).toBeNull();
+  });
+});
+
+describe("CompactDashboard — refus du backend", () => {
+  // Les écrans d'accès portent un lien : il leur faut un routeur.
+  const renderRouted = () =>
+    render(
+      <MemoryRouter>
+        <CompactDashboard props={{ defaultActionFilter: "all" }} />
+      </MemoryRouter>,
+    );
+
+  it("non membre : l'écran réservé aux membres, sans « Réessayer »", async () => {
+    const { CompactAccessError } = await import("../lib/apiResponse");
+    mocks.data = undefined;
+    mocks.dashboardError = new CompactAccessError("You are not a member of this element.", "notMember");
+    renderRouted();
+
+    expect(screen.getByText("notMember.title")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "notMember.button" }).getAttribute("href")).toBe("/");
+    expect(screen.queryByText("error.retry")).toBeNull();
+  });
+
+  it("session expirée côté serveur : l'invitation à se connecter", async () => {
+    const { CompactAccessError } = await import("../lib/apiResponse");
+    mocks.data = undefined;
+    mocks.dashboardError = new CompactAccessError("Authentication required.", "authRequired");
+    renderRouted();
+
+    fireEvent.click(screen.getByRole("button", { name: "login.button" }));
+    expect(mocks.openLogin).toHaveBeenCalled();
+    expect(screen.queryByRole("link", { name: "login.button" })).toBeNull();
+  });
+
+  it("autre refus : le message du backend et « Réessayer »", () => {
+    mocks.data = undefined;
+    mocks.dashboardError = new Error("Invalid contextId.");
+    renderDashboard();
+
+    expect(screen.getByText("error.title")).toBeTruthy();
+    expect(screen.getByText("Invalid contextId.")).toBeTruthy();
+    expect(screen.getByText("error.retry")).toBeTruthy();
   });
 });

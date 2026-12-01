@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import type { ReactElement, ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { EntityTypes, User } from "@communecter/cocolight-api-client";
 import { calculateCagnottePermissions } from "@/modules/cagnotte/permissions/calculators/cagnotte";
 
@@ -80,8 +82,15 @@ function setAccess(roles: { admin?: boolean; member?: boolean } = {}) {
 
 const lastEditProps = () => mocks.editProps.mock.lastCall?.[0];
 
+let queryClient: QueryClient;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+);
+const render = (ui: ReactElement) => rtlRender(ui, { wrapper });
+
 beforeEach(() => {
   vi.clearAllMocks();
+  queryClient = new QueryClient();
   mocks.actions = {};
   setAccess();
 });
@@ -195,6 +204,44 @@ describe("ActionEditorDialog — édition", () => {
   });
 });
 
+describe("ActionEditorDialog — caches de l'hôte relus à la fermeture", () => {
+  const host = [["compact"]];
+
+  it("les gestes ne relisent que l'action ; l'hôte, une fois, à la fermeture", () => {
+    mocks.actions.a1 = { id: "a1", serverData: { name: "Libre", creator: "u1" } };
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const { rerender } = render(
+      <ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" closeInvalidate={host} />,
+    );
+    const ctx = lastEditProps().actionCtx;
+    expect(ctx.extraInvalidate).toEqual([["cagnotte-action-entity", "a1"]]);
+
+    ctx.onWritten();
+    ctx.onWritten();
+    expect(invalidate).not.toHaveBeenCalled();
+
+    rerender(<ActionEditorDialog open={false} onOpenChange={vi.fn()} projectId="p1" actionId="a1" closeInvalidate={host} />);
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["compact"] });
+  });
+
+  it("rien d'écrit : rien de relu ; une autre action ouverte à la place relit pour la précédente", () => {
+    mocks.actions.a1 = { id: "a1", serverData: { name: "Libre", creator: "u1" } };
+    mocks.actions.a2 = { id: "a2", serverData: { name: "Autre", creator: "u1" } };
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const { rerender } = render(
+      <ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" closeInvalidate={host} />,
+    );
+
+    rerender(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a2" closeInvalidate={host} />);
+    expect(invalidate).not.toHaveBeenCalled();
+
+    lastEditProps().actionCtx.onWritten();
+    rerender(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" closeInvalidate={host} />);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["compact"] });
+  });
+});
+
 describe("ActionEditorDialog — sous-tâches et candidatures", () => {
   const tasks = [
     { taskId: "t1", task: "Maquette", checked: true, timeSpent: 30 },
@@ -247,6 +294,8 @@ describe("ActionEditorDialog — sous-tâches et candidatures", () => {
       people: { u2: { name: "Tibor" } },
       canCandidate: true,
       canLeave: false,
+      canRemoveOthers: false,
+      currentUserId: "u1",
     });
   });
 
@@ -271,14 +320,46 @@ describe("ActionEditorDialog — sous-tâches et candidatures", () => {
     expect(lastEditProps().features).toEqual(defaults);
   });
 
-  it("assignation des contributeurs : réservée aux admins en édition", () => {
+  it("assignation des contributeurs en édition : l'auteur ou un admin, pas un simple contributeur", () => {
+    const open = () =>
+      render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ contributors: true }} />);
+
     mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u1" } };
-    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ contributors: true }} />);
+    open();
+    expect(lastEditProps().features.contributors).toBe(true);
+
+    mocks.actions.a1 = {
+      id: "a1",
+      serverData: { name: "X", status: "todo", creator: "u2", links: { contributors: { u1: { type: "citoyens" } } } },
+    };
+    open();
+    expect(lastEditProps().readOnly).toBe(false);
     expect(lastEditProps().features.contributors).toBe(false);
 
     setAccess({ admin: true });
-    render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ contributors: true }} />);
+    open();
     expect(lastEditProps().features.contributors).toBe(true);
+  });
+
+  it("candidatures : chacun candidate ou se retire ; seuls l'auteur et l'admin retirent les autres", () => {
+    const candidatures = () => lastEditProps().candidatures;
+    const open = () =>
+      render(<ActionEditorDialog open onOpenChange={vi.fn()} projectId="p1" actionId="a1" features={{ candidatures: true }} />);
+
+    // Membre qui n'y contribue pas.
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u2", links: { contributors: { u2: {} } } } };
+    open();
+    expect(candidatures()).toMatchObject({ canCandidate: true, canLeave: false, canRemoveOthers: false, currentUserId: "u1" });
+
+    // Contributeur assigné, pas auteur.
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u2", links: { contributors: { u1: {}, u2: {} } } } };
+    open();
+    expect(candidatures()).toMatchObject({ canCandidate: false, canLeave: true, canRemoveOthers: false });
+
+    // Auteur.
+    mocks.actions.a1 = { id: "a1", serverData: { name: "X", status: "todo", creator: "u1", links: { contributors: { u2: {} } } } };
+    open();
+    expect(candidatures().canRemoveOthers).toBe(true);
   });
 });
 

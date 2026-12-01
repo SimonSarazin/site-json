@@ -87,6 +87,11 @@ export const AAC_QUERY_KEYS = {
   ) => ["aac-facets", formId, campaignId, userId] as const,
   FACETS_PREFIX: () => ["aac-facets"] as const,
 
+  // Porteurs d'appel que l'utilisateur administre (AAC_ADMIN_HOSTS) : les annuaires où il peut publier
+  // un commun d'un autre appel. User-scopé.
+  // Producteur : useAacAdminHosts
+  ADMIN_HOSTS: (userId: string | null) => ["aac-admin-hosts", userId] as const,
+
   // Un commun (Answer). PUBLIC.
   // Producteur : (à venir) useAacCommun
   COMMUN: (answerId: string | null) => ["aac-commun", answerId] as const,

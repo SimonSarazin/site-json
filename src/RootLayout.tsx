@@ -25,6 +25,8 @@ const FloatingQRCode = lazy(() => import("@/components/layout/FloatingQRCode"));
 const FloatingActionButton = lazy(() => import("@/components/layout/FloatingActionButton"));
 const DiscourseGlobalModal = lazy(() => import("@/modules/interop/components/DiscourseGlobalModal"));
 const PendingInvitationModal = lazy(() => import("@/modules/profil/components/PendingInvitationModal"));
+// Bandeau de consentement global (`config.consent`) : même composant que la section `cookieConsent`.
+const CookieConsentBanner = lazy(() => import("@/components/sections/CookieConsentSection"));
 
 const AdminPanel = import.meta.env.DEV
   ? lazy(() => import("@/components/admin/AdminPanel"))
@@ -47,10 +49,17 @@ function SiteShell() {
         <GoogleFontsLoader />
         <RealtimeBridge />
 
-        <CommandPaletteProvider>
+        {/* La connexion enveloppe la palette : les fiches qu'elle affiche (équipement et ses
+            réservations…) appellent `useAuthModal`, qui exige ce provider au-dessus d'elles. */}
         <AuthModalProvider>
+        <CommandPaletteProvider>
         <Outlet />
         <IntegrationsLoader />
+        {config.consent && (
+          <Suspense fallback={null}>
+            <CookieConsentBanner id="site-consent" props={config.consent} />
+          </Suspense>
+        )}
         <Toaster />
         <DiscourseGlobalModal />
         <PendingInvitationModal />
@@ -82,8 +91,8 @@ function SiteShell() {
             condition={config.floatingActionButton.condition}
           />
         )}
-        </AuthModalProvider>
         </CommandPaletteProvider>
+        </AuthModalProvider>
       </I18nBridge>
     </LocalizationProvider>
   );
