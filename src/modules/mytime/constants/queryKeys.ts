@@ -37,8 +37,15 @@ export const MYTIME_QUERY_KEYS = {
   // Producteur : useMyProjectHours
   HOURS: (userId: string) => ["mytime", "hours", userId] as const,
 
-  // Toutes les données MyTime : une écriture sur une action peut changer chacune d'elles.
-  // Consommateurs invalidants : useCompleteMyAction, useSetMySlot, useActionWrites (TrackScreen).
+  // Préfixes par famille : une retouche d'action (durée, sous-tâche, suppression) ne change
+  // que les actions, le temps déclaré et les créneaux, pas les organisations ni les jalons.
+  // Consommateur invalidant : useActionWrites (TrackScreen).
+  ACTIONS_PREFIX: () => ["mytime", "actions"] as const,
+  PERIOD_PREFIX: () => ["mytime", "period"] as const,
+  SLOTS_PREFIX: () => ["mytime", "slots"] as const,
+
+  // Toutes les données MyTime : terminer une action ou poser un créneau peut changer chacune d'elles.
+  // Consommateurs invalidants : useCompleteMyAction, useSetMySlot, NewActionForm (TrackScreen).
   // Observé aussi par la barre de chargement de l'en-tête (MyTimeApp `TopBar`).
   PREFIX: () => ["mytime"] as const,
 } as const;

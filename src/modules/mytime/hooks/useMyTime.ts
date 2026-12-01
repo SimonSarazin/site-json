@@ -6,7 +6,8 @@
  * Les messages des erreurs levées ici sont pour le débogage : l'interface affiche
  * son propre texte traduit (`error.title`).
  */
-import { useQuery } from "@tanstack/react-query";
+import { useCallback } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useMutationWithToast } from "@/hooks/useMutationWithToast";
 import { useT } from "@/hooks/useT";
@@ -85,6 +86,27 @@ export function useMyActions(filter: "all" | "next" = "all") {
     enabled: ready,
     staleTime: 30_000,
   });
+}
+
+/**
+ * Retouche la liste des actions dès le geste (`lib/optimistic.ts`), avant que l'écriture
+ * aboutisse : la carte change sur place au lieu d'attendre la relecture. Renvoie de quoi
+ * annuler si l'écriture échoue : relire la liste, plutôt que restaurer une copie qu'une
+ * autre retouche aurait rendue périmée.
+ */
+export function useRetouchActions() {
+  const queryClient = useQueryClient();
+  const { userId } = useSession();
+  return useCallback(
+    (change: (actions: MyTimeAction[]) => MyTimeAction[]) => {
+      const queryKey = MYTIME_QUERY_KEYS.ACTIONS(userId, "all");
+      // Une relecture déjà en vol rapporterait l'ancien état par-dessus la retouche.
+      void queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<MyTimeAction[]>(queryKey, (actions) => (actions ? change(actions) : actions));
+      return () => void queryClient.invalidateQueries({ queryKey });
+    },
+    [queryClient, userId],
+  );
 }
 
 /** Temps déclaré sur les `days` derniers jours (1 = aujourd'hui). */

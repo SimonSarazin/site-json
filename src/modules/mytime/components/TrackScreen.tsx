@@ -4,7 +4,7 @@
  * les actions terminées aujourd'hui.
  */
 import { Suspense, useMemo, useState, type ReactNode } from "react";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, CalendarClock, Check, ChevronRight, Clock, Plus, Trash2 } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, CalendarClock, Check, ChevronRight, CircleAlert, Clock, Plus, Trash2 } from "lucide-react";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useLocalization } from "@/hooks/useLocalization";
@@ -19,10 +19,12 @@ import { slotKey } from "@/modules/compact/lib/dayGrid";
 import type { CompactSlot } from "@/modules/compact/types";
 import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { MYTIME_QUERY_KEYS } from "../constants/queryKeys";
-import { useCompleteMyAction, useMyActions, useMyPeriod, useMySlots } from "../hooks/useMyTime";
+import { useCompleteMyAction, useMyActions, useMyPeriod, useMySlots, useRetouchActions } from "../hooks/useMyTime";
 import { sortByAdded, type AddedOrder } from "../lib/addedOrder";
 import { str } from "../lib/coerce";
+import { completionBlocker } from "../lib/completion";
 import { formatDuration, greetingKey } from "../lib/format";
+import { withActionMinutes, withoutAction, withoutTask, withTask } from "../lib/optimistic";
 import { periodBounds } from "../lib/period";
 import { latestPlacements, placementLabel } from "../lib/slots";
 import { inScope, inSelection } from "../lib/selection";
@@ -189,7 +191,9 @@ function useActionWrites(action: MyTimeAction) {
   const { api } = useCocolight();
   const isProject = action.parentType === "projects";
   const entity = useProjectEntity(isProject ? action.parentId : null);
-  const ctx = { api, projectId: action.parentId, project: entity.data ?? null, extraInvalidate: [MYTIME_QUERY_KEYS.PREFIX()], statusSource: "compact" as const };
+  // Seulement ce qu'une retouche change : relire tout MyTime faisait recharger tout l'écran.
+  const extraInvalidate = [MYTIME_QUERY_KEYS.ACTIONS_PREFIX(), MYTIME_QUERY_KEYS.PERIOD_PREFIX(), MYTIME_QUERY_KEYS.SLOTS_PREFIX()];
+  const ctx = { api, projectId: action.parentId, project: entity.data ?? null, extraInvalidate, statusSource: "compact" as const };
   return { ready: isProject && !!entity.data, edit: useEditAction(ctx), remove: useDeleteAction(ctx), tasks: useActionTasks(ctx) };
 }
 
@@ -203,15 +207,31 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
   // Suppression en attente de confirmation (l'action ou l'une de ses sous-actions).
   const [confirm, setConfirm] = useState<{ title: string; run: () => void } | null>(null);
   const writes = useActionWrites(action);
+  const retouch = useRetouchActions();
   const complete = useCompleteMyAction(org?.id ?? null, orgs.map((o) => o.id));
   const userId = me?.id ?? "";
   // Avec des sous-actions, le temps de l'action est la somme des cochées : il se règle sur elles.
   const ownsDuration = action.tasks.length === 0;
 
-  const finish = () => complete.mutate({ action });
+  // Le message reste tant que le blocage dure, et s'efface seul dès qu'il est levé
+  // (sous-tâches cochées, temps saisi) : il se recalcule sur l'action à chaque rendu.
+  const [triedToFinish, setTriedToFinish] = useState(false);
+  const blocker = triedToFinish ? completionBlocker(action) : null;
+  const uncheckedCount = action.tasks.filter((task) => !task.checked).length;
+
+  const finish = () => {
+    const reason = completionBlocker(action);
+    setTriedToFinish(true);
+    if (!reason) {
+      complete.mutate({ action });
+      return;
+    }
+    // Les sous-tâches en cause sont dans la carte repliée : on la déplie.
+    if (reason !== "noTime") setOpen(true);
+  };
 
   return (
-    <div className="mt-glass overflow-hidden rounded-2xl">
+    <div className={cn("mt-glass overflow-hidden rounded-2xl", blocker && "ring-1 ring-destructive/70")}>
       <div className="flex items-center gap-2 p-3">
         <button
           type="button"
@@ -230,7 +250,13 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
           <p className="truncate font-medium">{action.name}</p>
           <div className="truncate text-xs text-muted-foreground">
             {ownsDuration && writes.ready ? (
-              <DurationEdit minutes={action.minutes} onCommit={(minutes) => writes.edit.mutate({ actionId: action.actionId, name: action.name, updates: { timeSpent: minutes } })} />
+              <DurationEdit
+                minutes={action.minutes}
+                onCommit={(minutes) => {
+                  const undo = retouch((list) => withActionMinutes(list, action.actionId, minutes));
+                  writes.edit.mutate({ actionId: action.actionId, name: action.name, updates: { timeSpent: minutes } }, { onError: undo });
+                }}
+              />
             ) : (
               <span title={ownsDuration ? undefined : t("track.durationFromTasks")}>
                 <DurationEdit minutes={action.minutes} />
@@ -253,7 +279,10 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
             onClick={() =>
               setConfirm({
                 title: t("track.deleteConfirm", undefined, { name: action.name }),
-                run: () => writes.remove.mutate({ actionId: action.actionId, name: action.name }),
+                run: () => {
+                  const undo = retouch((list) => withoutAction(list, action.actionId));
+                  writes.remove.mutate({ actionId: action.actionId, name: action.name }, { onError: undo });
+                },
               })
             }
             aria-label={t("track.delete")}
@@ -264,6 +293,12 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
           </button>
         )}
       </div>
+      {blocker && (
+        <p role="alert" className="flex items-start gap-2 border-t border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <CircleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
+          <span>{t(`track.blocked.${blocker}`, undefined, { count: uncheckedCount })}</span>
+        </p>
+      )}
       {open && (
         <div className="space-y-2 border-t bg-[color-mix(in_oklab,var(--mt-surface)_40%,transparent)] px-3 py-2">
           {action.tasks.map((task) => (
@@ -271,6 +306,7 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
               key={task.taskId}
               task={task}
               editable={writes.ready}
+              flagged={blocker === "uncheckedTasks" && !task.checked}
               slot={
                 <SlotButton
                   small
@@ -278,12 +314,21 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
                   placement={placements.get(slotKey({ actionId: action.actionId, taskId: task.taskId })) ?? null}
                 />
               }
-              onToggle={() => writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "toggle", taskId: task.taskId, checked: !task.checked } })}
-              onMinutes={(minutes) => writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "edit", taskId: task.taskId, minutes } })}
+              onToggle={() => {
+                const undo = retouch((list) => withTask(list, action.actionId, task.taskId, { checked: !task.checked }));
+                writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "toggle", taskId: task.taskId, checked: !task.checked } }, { onError: undo });
+              }}
+              onMinutes={(minutes) => {
+                const undo = retouch((list) => withTask(list, action.actionId, task.taskId, { minutes }));
+                writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "edit", taskId: task.taskId, minutes } }, { onError: undo });
+              }}
               onRemove={() =>
                 setConfirm({
                   title: t("track.deleteTaskConfirm", undefined, { name: task.name }),
-                  run: () => writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "remove", taskId: task.taskId } }),
+                  run: () => {
+                    const undo = retouch((list) => withoutTask(list, action.actionId, task.taskId));
+                    writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "remove", taskId: task.taskId } }, { onError: undo });
+                  },
                 })
               }
             />
@@ -328,6 +373,7 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
 function SubtaskRow({
   task,
   editable,
+  flagged,
   slot,
   onToggle,
   onMinutes,
@@ -335,6 +381,8 @@ function SubtaskRow({
 }: {
   task: MyTimeTask;
   editable: boolean;
+  /** Non cochée alors qu'on a voulu terminer l'action : signalée en rouge. */
+  flagged: boolean;
   /** Bouton d'horaire de la sous-tâche. */
   slot: ReactNode;
   onToggle: () => void;
@@ -353,6 +401,7 @@ function SubtaskRow({
         className={cn(
           "grid size-6 shrink-0 place-items-center rounded-md border transition-colors disabled:opacity-60",
           task.checked ? "mt-gradient mt-glow border-primary" : "text-muted-foreground hover:border-primary hover:text-primary",
+          flagged && "border-destructive ring-2 ring-destructive/40",
         )}
       >
         {task.checked && <Check className="size-3" strokeWidth={3} />}

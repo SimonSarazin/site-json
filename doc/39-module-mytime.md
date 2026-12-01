@@ -67,7 +67,17 @@ l'organisation depuis laquelle il a été posé.
 
 - La liste « À faire » est triée par **date d'ajout** (plus récentes d'abord, bouton pour inverser).
   La date est lue dans l'ObjectId de l'action (`lib/addedOrder.ts`) : l'endpoint ne la renvoie pas.
+  À la même seconde, l'identifiant entier départage : une action modifiée ne change pas de place.
 - Les cartes s'ouvrent **repliées** ; le chevron déplie les sous-actions.
+- La durée se tape librement (« 1h30 », « 1h30min », « 1,5h », « 90 », « 1:30 »,
+  `parseDuration` de `lib/format.ts`) et s'enregistre toujours en minutes.
+- Durée, sous-tâche cochée ou supprimée, action supprimée : la carte change **sur place** dès le
+  geste (`useRetouchActions` + `lib/optimistic.ts`), puis seules les actions, le temps déclaré et
+  les créneaux sont relus. Si l'écriture échoue, la liste est relue.
+- Avant d'appeler le serveur, « Terminer » vérifie l'action (`lib/completion.ts`) : une
+  sous-tâche non cochée, ou aucun temps déclaré, l'arrête avec un message dans la carte, qui
+  se déplie et entoure de rouge les sous-tâches en cause. Le backend, lui, ne refuse que
+  l'absence de temps.
 - « Terminer » passe par `compact/done`, qui exige un contexte compact : l'action d'organisation
   y va directement, sinon l'organisation choisie, sinon celle de l'utilisateur qui porte le projet
   (`directContext` / `contextFromParents`, `lib/selection.ts`).

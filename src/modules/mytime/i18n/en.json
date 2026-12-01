@@ -61,6 +61,11 @@
     "evening": "Good evening"
   },
   "track": {
+    "blocked": {
+      "uncheckedTasks": "Unchecked subtasks: {{count}}. Check or delete them to finish the action.",
+      "noTime": "No time declared: tap the duration (0m) to enter it, then finish.",
+      "noTaskTime": "The checked subtasks have no time: enter their duration to finish."
+    },
     "today": "Today",
     "todo": "To do",
     "newAction": "New action…",
@@ -78,9 +83,9 @@
     "deleteConfirm": "Delete the action “{{name}}”?",
     "deleteTaskConfirm": "Delete the sub-action “{{name}}”?",
     "editDuration": "Edit duration",
-    "durationPlaceholder": "1h30, 90m, 45…",
+    "durationPlaceholder": "1h30, 1h30min, 90…",
     "durationFromTasks": "Sum of checked sub-actions",
-    "invalidDuration": "Unreadable duration: try “1h30”, “90m” or “45”.",
+    "invalidDuration": "Unreadable duration: try “1h30”, “1h30min”, “1.5h” or “90”.",
     "completed": "Action done",
     "emptyNoProject": "No open action on the organization outside projects — pick a project at the top to see its own.",
     "emptyAll": "No open action you contribute to. Pick an organization, then a project at the top to add one.",

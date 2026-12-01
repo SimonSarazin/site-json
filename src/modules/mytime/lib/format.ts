@@ -12,16 +12,27 @@ export function formatDuration(minutes: number): string {
 }
 
 /**
- * Saisie libre → minutes : « 1h30 », « 1h », « 90m », « 1:30 », « 45 » (minutes).
+ * Saisie libre → minutes, l'unité stockée : « 1h30 », « 1h30min », « 1 h 30 mn », « 1h »,
+ * « 1,5h », « 90m », « 90 minutes », « 1:30 », « 45 » (minutes).
  * `null` si la saisie ne se lit pas ; une saisie vide vaut 0.
  */
 export function parseDuration(input: string): number | null {
-  const value = input.trim().toLowerCase().replace(/\s+/g, "");
+  const value = input
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .replace(",", ".")
+    // Les longues formes d'abord : « min » contient « m », « heures » contient « h ».
+    .replace(/(minutes?|mins?|mn)/g, "m")
+    .replace(/(heures?|hours?|hrs?)/g, "h");
   if (!value) return 0;
   const clock = /^(\d+):(\d{1,2})$/.exec(value);
   if (clock) return Number(clock[1]) * 60 + Number(clock[2]);
   if (/^\d+$/.test(value)) return Number(value);
-  const parts = /^(?:(\d+)h)?(?:(\d+)(?:m|min)?)?$/.exec(value);
+  // « 1.5h » : heures décimales, sans minutes derrière.
+  const decimal = /^(\d+\.\d+)h$/.exec(value);
+  if (decimal) return Math.round(Number(decimal[1]) * 60);
+  const parts = /^(?:(\d+)h)?(?:(\d+)m?)?$/.exec(value);
   if (parts && (parts[1] !== undefined || parts[2] !== undefined)) {
     // « 1h30 » : les chiffres après « h » sont des minutes, avec ou sans « m ».
     return Number(parts[1] ?? 0) * 60 + Number(parts[2] ?? 0);

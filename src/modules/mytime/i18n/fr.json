@@ -61,6 +61,11 @@
     "evening": "Bonsoir"
   },
   "track": {
+    "blocked": {
+      "uncheckedTasks": "Sous-tâches non cochées : {{count}}. Coche-les ou supprime-les pour terminer l'action.",
+      "noTime": "Aucun temps déclaré : touche la durée (0m) pour la saisir, puis termine.",
+      "noTaskTime": "Les sous-tâches cochées n'ont pas de temps : saisis leur durée pour terminer."
+    },
     "today": "Aujourd'hui",
     "todo": "À faire",
     "newAction": "Nouvelle action…",
@@ -78,9 +83,9 @@
     "deleteConfirm": "Supprimer l'action « {{name}} » ?",
     "deleteTaskConfirm": "Supprimer la sous-action « {{name}} » ?",
     "editDuration": "Modifier la durée",
-    "durationPlaceholder": "1h30, 90m, 45…",
+    "durationPlaceholder": "1h30, 1h30min, 90…",
     "durationFromTasks": "Somme des sous-actions cochées",
-    "invalidDuration": "Durée illisible : essaie « 1h30 », « 90m » ou « 45 ».",
+    "invalidDuration": "Durée illisible : essaie « 1h30 », « 1h30min », « 1,5h » ou « 90 ».",
     "completed": "Action terminée",
     "emptyNoProject": "Aucune action en cours sur l'organisation hors projet — choisis un projet en haut pour voir les siennes.",
     "emptyAll": "Aucune action ouverte où tu contribues. Choisis une organisation puis un projet en haut pour en ajouter une.",

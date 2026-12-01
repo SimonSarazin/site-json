@@ -19,6 +19,16 @@ describe("sortByAdded", () => {
     expect(sortByAdded(actions, "oldest").map((a) => addedAt(a.actionId))).toEqual([100, 200, 300]);
   });
 
+  it("départage deux actions de la même seconde par leur identifiant, quel que soit l'ordre reçu", () => {
+    const first = (100).toString(16).padStart(8, "0") + "a".repeat(10) + "000001";
+    const second = (100).toString(16).padStart(8, "0") + "a".repeat(10) + "000002";
+    const same = [{ actionId: first }, { actionId: second }];
+    const swapped = [{ actionId: second }, { actionId: first }];
+    expect(sortByAdded(same, "newest").map((a) => a.actionId)).toEqual([second, first]);
+    expect(sortByAdded(swapped, "newest").map((a) => a.actionId)).toEqual([second, first]);
+    expect(sortByAdded(swapped, "oldest").map((a) => a.actionId)).toEqual([first, second]);
+  });
+
   it("ne touche pas la liste reçue", () => {
     sortByAdded(actions, "oldest");
     expect(addedAt(actions[0].actionId)).toBe(200);

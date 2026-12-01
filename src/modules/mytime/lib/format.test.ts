@@ -29,6 +29,16 @@ describe("parseDuration", () => {
     ["90min", 90],
     ["45", 45],
     ["1:30", 90],
+    ["1h30min", 90],
+    ["1h30mn", 90],
+    ["1 h 30 min", 90],
+    ["1H30", 90],
+    ["1 heure 30", 90],
+    ["2 heures", 120],
+    ["1,5h", 90],
+    ["1.25h", 75],
+    ["90 minutes", 90],
+    ["45 mn", 45],
     ["", 0],
   ])("« %s » → %i min", (input, minutes) => {
     expect(parseDuration(input)).toBe(minutes);
@@ -37,6 +47,9 @@ describe("parseDuration", () => {
   it("refuse une saisie illisible", () => {
     expect(parseDuration("abc")).toBeNull();
     expect(parseDuration("h")).toBeNull();
+    // Décimal sans unité : heures ou minutes ? On ne devine pas.
+    expect(parseDuration("1.5")).toBeNull();
+    expect(parseDuration("1.5h30")).toBeNull();
   });
 });
 
