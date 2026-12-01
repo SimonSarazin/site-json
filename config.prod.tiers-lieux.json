@@ -39,7 +39,7 @@
     "nav": [
       {
         "label": {
-          "fr": "Les services",
+          "fr": "Services",
           "en": "Services"
         },
         "icon": "building-2",
@@ -112,7 +112,7 @@
       },
       {
         "label": {
-          "fr": "Les lieux",
+          "fr": "Lieux",
           "en": "Places"
         },
         "icon": "map",
