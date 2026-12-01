@@ -111,10 +111,10 @@ Le bouton de la tâche affiche ensuite son dernier horaire (« lun 23 · 14:30 �
 | `useProjectMilestones` | `compactMilestones` | `MILESTONES(userId, contextId, projectId)` |
 | `useMyProjectHours` | `getDoneHoursByUser` | `HOURS(userId)` |
 | `useMySlots` | `getDaySlots` | `SLOTS(userId, from, to)` |
-| `useCompleteMyAction` | `compactDone` | invalide `PREFIX()` + préfixe compact |
-| `useSetMySlot` | `compactSlot` | invalide `PREFIX()` + préfixe compact |
+| `useCompleteMyAction` | `compactDone` | invalide `ALL_PREFIX()` + `COMPACT_QUERY_KEYS.ALL_PREFIX()` |
+| `useSetMySlot` | `compactSlot` | invalide `ALL_PREFIX()` + `COMPACT_QUERY_KEYS.ALL_PREFIX()` |
 
-Toutes les clés portent `userId`. Les écritures propres à MyTime passent par
+Toutes les clés portent `viewerId`, comme celles de compact. Les écritures propres à MyTime passent par
 `useMutationWithToast`. Les réponses du backend sont lues avec des gardes de type
 (`lib/coerce.ts`), jamais par `as`.
 

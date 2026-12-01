@@ -148,7 +148,7 @@ function NewActionForm() {
   const { project, projectsLoading, milestone } = useMyTimeContext();
   const isProject = project?.type === "projects";
   const entity = useProjectEntity(isProject ? project.id : null);
-  const create = useCreateAction({ api, projectId: project?.id ?? "", project: entity.data ?? null, extraInvalidate: [MYTIME_QUERY_KEYS.PREFIX()] });
+  const create = useCreateAction({ api, projectId: project?.id ?? "", project: entity.data ?? null, extraInvalidate: [MYTIME_QUERY_KEYS.ALL_PREFIX()] });
   const [name, setName] = useState("");
   const username = str(getServerData(me).username);
   const disabled = !isProject || !entity.data || create.isPending;

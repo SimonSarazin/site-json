@@ -1,60 +1,48 @@
 /**
- * Query keys du module MyTime (convention en 6 règles : en-tête de `src/lib/queryKeys.ts`).
+ * Query keys du module MyTime — centralisées (single source of truth).
  *
- * Toutes portent `userId` : MyTime ne lit que les données de l'utilisateur connecté, et même
- * le tableau de bord compact lui est propre (`me.credits`, réservé aux membres). Sans cette
- * dimension, un changement de compte dans la session resservirait le cache du précédent.
+ * Convention (cf. `src/lib/queryKeys.ts`, et `COMPACT_QUERY_KEYS` dont MyTime partage les
+ * endpoints) : chaque clé porte `viewerId`, l'utilisateur connecté. MyTime ne lit que ses
+ * données, et même le tableau de bord compact lui est propre (`me.credits`, réservé aux
+ * membres) : sans cette dimension, un changement de compte dans l'onglet resservirait un
+ * instant le cache du précédent.
+ *
+ * Préfixes d'invalidation :
+ * - `ALL_PREFIX` (tout le module) : terminer une action, poser un créneau ou créer une action
+ *   peut changer chacune des données ;
+ * - `ACTIONS_PREFIX`, `PERIOD_PREFIX`, `SLOTS_PREFIX` : une retouche d'action (durée,
+ *   sous-tâche, suppression) ne change que celles-là, pas les organisations ni les jalons.
  */
-import { COMPACT_QUERY_KEYS } from "@/modules/compact/hooks/useCompactDashboard";
-
 export const MYTIME_QUERY_KEYS = {
-  // Organisations dont l'utilisateur est membre.
-  // Producteur : useMyOrganizations
-  ORGANIZATIONS: (userId: string) => ["mytime", "orgs", userId] as const,
+  /**
+   * Tout le module.
+   *
+   * Consommateurs invalidants : `useCompleteMyAction`, `useSetMySlot`, `NewActionForm`
+   *   (TrackScreen). Observé aussi par la barre de chargement de l'en-tête (`TopBar`).
+   */
+  ALL_PREFIX: () => ["mytime"] as const,
 
-  // Tableau de bord compact d'une organisation (ses projets, sa communauté).
-  // Producteur : useOrgDashboard
-  DASHBOARD: (userId: string, orgId: string | null) => ["mytime", "dashboard", userId, orgId] as const,
+  /** Producteur : `useMyOrganizations` (organisations dont l'utilisateur est membre). */
+  ORGANIZATIONS: (viewerId: string) => ["mytime", "orgs", viewerId] as const,
+  /** Producteur : `useOrgDashboard` (projets et communauté d'une organisation). */
+  DASHBOARD: (viewerId: string, orgId: string | null) => ["mytime", "dashboard", viewerId, orgId] as const,
+  /** Producteur : `useMyActions` (actions ouvertes : toutes, ou la file « Next »). */
+  ACTIONS: (viewerId: string, filter: "all" | "next") => ["mytime", "actions", viewerId, filter] as const,
+  /** Producteur : `useMyPeriod` (temps déclaré entre deux bornes, en secondes). */
+  PERIOD: (viewerId: string, from: number, to: number) => ["mytime", "period", viewerId, from, to] as const,
+  /** Producteur : `useProjectMilestones` (jalons non clos, lus dans un contexte compact). */
+  MILESTONES: (viewerId: string, contextId: string, projectId: string | null) => ["mytime", "milestones", viewerId, contextId, projectId] as const,
+  /** Producteur : `useMySlots` (créneaux posés entre deux bornes, en secondes). */
+  SLOTS: (viewerId: string, from: number, to: number) => ["mytime", "slots", viewerId, from, to] as const,
+  /** Producteur : `useMyProjectHours` (heures validées, par projet). */
+  HOURS: (viewerId: string) => ["mytime", "hours", viewerId] as const,
 
-  // Actions ouvertes de l'utilisateur, toutes (`all`) ou sa file « Next » (`next`).
-  // Producteur : useMyActions
-  ACTIONS: (userId: string, filter: "all" | "next") => ["mytime", "actions", userId, filter] as const,
-
-  // Temps déclaré entre deux bornes (secondes) : le jour, 7 ou 30 jours.
-  // Producteur : useMyPeriod
-  PERIOD: (userId: string, from: number, to: number) => ["mytime", "period", userId, from, to] as const,
-
-  // Jalons non clos d'un projet, lus dans un contexte compact (organisation ou projet).
-  // Producteur : useProjectMilestones
-  MILESTONES: (userId: string, contextId: string, projectId: string | null) => ["mytime", "milestones", userId, contextId, projectId] as const,
-
-  // Créneaux posés par l'utilisateur entre deux bornes (secondes) : horaire des tâches,
-  // points du calendrier et journée du panneau d'horaire.
-  // Producteur : useMySlots
-  SLOTS: (userId: string, from: number, to: number) => ["mytime", "slots", userId, from, to] as const,
-
-  // Heures validées de l'utilisateur, par projet.
-  // Producteur : useMyProjectHours
-  HOURS: (userId: string) => ["mytime", "hours", userId] as const,
-
-  // Préfixes par famille : une retouche d'action (durée, sous-tâche, suppression) ne change
-  // que les actions, le temps déclaré et les créneaux, pas les organisations ni les jalons.
-  // Consommateur invalidant : useActionWrites (TrackScreen).
+  /** Consommateur invalidant : `useActionWrites` (TrackScreen). */
   ACTIONS_PREFIX: () => ["mytime", "actions"] as const,
+  /** Consommateur invalidant : `useActionWrites` (TrackScreen). */
   PERIOD_PREFIX: () => ["mytime", "period"] as const,
+  /** Consommateur invalidant : `useActionWrites` (TrackScreen). */
   SLOTS_PREFIX: () => ["mytime", "slots"] as const,
-
-  // Toutes les données MyTime : terminer une action ou poser un créneau peut changer chacune d'elles.
-  // Consommateurs invalidants : useCompleteMyAction, useSetMySlot, NewActionForm (TrackScreen).
-  // Observé aussi par la barre de chargement de l'en-tête (MyTimeApp `TopBar`).
-  PREFIX: () => ["mytime"] as const,
 } as const;
 
 export type MyTimeQueryKeyType = ReturnType<(typeof MYTIME_QUERY_KEYS)[keyof typeof MYTIME_QUERY_KEYS]>;
-
-/**
- * Préfixe des données de compact, qui partage ses endpoints avec MyTime : terminer une action
- * ici doit rafraîchir le tableau de bord compact ouvert dans un autre onglet. compact n'exporte
- * pas encore de `*_PREFIX()` ; on le dérive de sa clé plutôt que de réécrire `"compact"` en dur.
- */
-export const COMPACT_PREFIX = () => COMPACT_QUERY_KEYS.DASHBOARD(null).slice(0, 1);

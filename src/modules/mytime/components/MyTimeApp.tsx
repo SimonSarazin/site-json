@@ -152,7 +152,7 @@ function TopBar() {
   const { navigate } = useMyTimeContext();
   // Toute requête MyTime en vol (premier chargement, changement de contexte, rafraîchissement
   // après une écriture) : une fine barre sous l'en-tête, visible quel que soit l'écran.
-  const fetching = useIsFetching({ queryKey: MYTIME_QUERY_KEYS.PREFIX() }) > 0;
+  const fetching = useIsFetching({ queryKey: MYTIME_QUERY_KEYS.ALL_PREFIX() }) > 0;
   return (
     <header
       aria-busy={fetching || undefined}

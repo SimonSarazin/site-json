@@ -82,7 +82,10 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
 
   useEffect(() => {
     dialog.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // Type DOM : `KeyboardEvent` importé de React (pour la poignée) masque celui de `window`.
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);

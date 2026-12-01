@@ -16,7 +16,8 @@ import { CompactWriteError } from "@/modules/compact/hooks/useCompactDashboard";
 import { toDay } from "@/modules/compact/lib/compactDay";
 import { toSlots } from "@/modules/compact/lib/dayGrid";
 import { toHoursRows } from "@/modules/compact/lib/compactHours";
-import { COMPACT_PREFIX, MYTIME_QUERY_KEYS } from "../constants/queryKeys";
+import { COMPACT_QUERY_KEYS } from "@/modules/compact/constants/queryKeys";
+import { MYTIME_QUERY_KEYS } from "../constants/queryKeys";
 import { isCompactDashboard, isOkResponse, num, okOrThrow, record, rows, str, type UnknownRecord } from "../lib/coerce";
 import { periodBounds } from "../lib/period";
 import { contextFromParents, directContext, toOrg, type CompactContext } from "../lib/selection";
@@ -219,7 +220,7 @@ export function useCompleteMyAction(selectedOrgId: string | null, orgIds: readon
     successKey: "track.completed",
     errorKey: "errors.generic",
     namespace: "modules/mytime",
-    invalidateQueries: [MYTIME_QUERY_KEYS.PREFIX(), COMPACT_PREFIX()],
+    invalidateQueries: [MYTIME_QUERY_KEYS.ALL_PREFIX(), COMPACT_QUERY_KEYS.ALL_PREFIX()],
   });
 }
 
@@ -243,6 +244,6 @@ export function useSetMySlot(selectedOrgId: string | null, orgIds: readonly stri
     errorKey: "slot.saveFailed",
     namespace: "modules/mytime",
     // La grille « Ma journée » de compact lit les mêmes créneaux.
-    invalidateQueries: [MYTIME_QUERY_KEYS.PREFIX(), COMPACT_PREFIX()],
+    invalidateQueries: [MYTIME_QUERY_KEYS.ALL_PREFIX(), COMPACT_QUERY_KEYS.ALL_PREFIX()],
   });
 }
