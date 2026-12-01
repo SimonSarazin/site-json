@@ -1942,6 +1942,7 @@
       }
     }
   },
+  "kanban": {},
   "auth": {
     "menu": {
       "kanban": true
