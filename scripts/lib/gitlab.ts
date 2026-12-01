@@ -168,6 +168,10 @@ export const mergeRequest = (pid: number, iid: number): Promise<MergeRequest> =>
 export const mesMergeRequests = (pid: number, meId: number): Promise<MergeRequest[]> =>
   api<MergeRequest[]>("GET", `projects/${pid}/merge_requests?state=opened&reviewer_id=${meId}&per_page=50&order_by=updated_at`);
 
+/** Toutes les MR ouvertes du projet, relecteur assigné ou non (`list --all`). */
+export const mergeRequestsOuvertes = (pid: number): Promise<MergeRequest[]> =>
+  api<MergeRequest[]>("GET", `projects/${pid}/merge_requests?state=opened&per_page=50&order_by=updated_at`);
+
 export const notes = (pid: number, iid: number): Promise<Note[]> =>
   api<Note[]>("GET", `projects/${pid}/merge_requests/${iid}/notes?per_page=100&sort=desc&order_by=created_at`);
 
