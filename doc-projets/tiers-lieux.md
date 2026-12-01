@@ -224,6 +224,15 @@ npx tsx scripts/config-probe.ts config.prod.tiers-lieux.json
 
 ## 9. Impacts des modifications
 
+### 01/12 — menu : « Les services » devient « Services », « Les lieux » devient « Lieux » (MR 132)
+
+Les deux premières entrées du mega-menu perdent leur article pour gagner de la place dans la barre
+(`header.nav`, `label.fr` ; `en` inchangé). Les entrées de ce journal antérieures à cette date les
+nomment sous leur ancien libellé. Le header de tiers-lieux étant l'archétype `header-mega-menu` de
+l'assistant config, son snapshot `.claude/skills/config-assistant/examples/header-mega-menu.json` est
+régénéré avec (`npm run config:example -- header-mega-menu --write`) : sans lui, le préflight
+`archetypes.test.ts` est rouge.
+
 ### 17/11bis — suites de la revue de la MR 125
 
 **Hero en débord (accueil, `/reservation`).** La règle qui pose la section suivante au-dessus de
