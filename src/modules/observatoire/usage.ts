@@ -82,8 +82,9 @@ export function audienceOf(r: Reservation, orgTypes: ReadonlyMap<string, string>
   return "unknown";
 }
 
-/** Un créneau en cours ou à venir à `today`, de durée positive — la règle des heures (`hoursOf`). */
-function activeSlots(r: Reservation, today: string) {
+/** Un créneau en cours ou à venir à `today`, de durée positive — la règle des heures (`hoursOf`). Exportée pour
+ *  les filtres de l'annuaire (`search/lib/reservationFilters.ts`), qui suivent la même règle. */
+export function activeSlots(r: Reservation, today: string) {
   return r.slots.filter((s) => s.endMinutes > s.startMinutes && periodsOverlap({ periodStart: today }, slotPeriod(s, r)));
 }
 

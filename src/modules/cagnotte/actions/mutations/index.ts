@@ -24,10 +24,13 @@ export type {
 export {
   createActionMutation,
   useCandidateAction,
+  useLeaveAction,
+  useRemoveActionContributor,
   useMarkActionDone,
   useDeleteAction,
   useEditAction,
   useCreateAction,
+  createProjectAction,
   ActionContextError,
 } from "./action";
 export type {
@@ -35,9 +38,16 @@ export type {
   ActionMutationConfig,
   ResolvedActionContext,
   CandidateActionParams,
+  RemoveActionContributorParams,
   MarkActionDoneParams,
   DeleteActionParams,
   EditActionParams,
   CreateActionParams,
   CreateActionResult,
+  HostCompleteAction,
 } from "./action";
+
+export { useActionTasks } from "./actionTasks";
+export type { ActionTaskOperation, ActionTaskParams } from "./actionTasks";
+
+export { useAddActionCapture, useDeleteActionCapture } from "./actionCaptures";

@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   actionCreateFormSchema,
+  actionCreateOptionalMilestoneFormSchema,
+  actionEditFormSchema,
   contributionFormSchema,
 } from "./schemaForm";
 
@@ -83,5 +85,53 @@ describe("contributionFormSchema — allocations.milestoneId", () => {
       allocations: [{ milestoneId: CLIENT_MILESTONE_ID, amount: 100 }],
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("schémas d'action — fiche enrichie", () => {
+  const editBase = { ...baseAction, id: "act-1" };
+
+  it("accepte les six statuts visibles", () => {
+    for (const status of ["todo", "totest", "tracking", "next", "discuter", "done"]) {
+      expect(actionEditFormSchema.safeParse({ ...editBase, status }).success).toBe(true);
+    }
+    expect(actionEditFormSchema.safeParse({ ...editBase, status: "closed" }).success).toBe(false);
+  });
+
+  it("refuse des crédits décimaux", () => {
+    const result = actionEditFormSchema.safeParse({ ...editBase, credits: 1.5 });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe("validation.amount.integer");
+  });
+
+  it("accepte des dates ISO (mode date + heure) et vérifie l'ordre", () => {
+    const ok = actionEditFormSchema.safeParse({
+      ...editBase,
+      startDate: "2026-09-17T16:30:00.000Z",
+      endDate: "2026-09-17T18:00:00.000Z",
+    });
+    expect(ok.success).toBe(true);
+
+    const reversed = actionEditFormSchema.safeParse({
+      ...editBase,
+      startDate: "2026-09-17T18:00:00.000Z",
+      endDate: "2026-09-17T16:30:00.000Z",
+    });
+    expect(reversed.error?.issues[0]?.message).toBe("validation.action.dateRange");
+  });
+
+  it("refuse une date illisible", () => {
+    expect(actionEditFormSchema.safeParse({ ...editBase, startDate: "17-09-2026" }).success).toBe(false);
+  });
+
+  it("max : entier ≥ 1, ou null pour sans limite", () => {
+    expect(actionEditFormSchema.safeParse({ ...editBase, max: null }).success).toBe(true);
+    expect(actionEditFormSchema.safeParse({ ...editBase, max: 3 }).success).toBe(true);
+    expect(actionEditFormSchema.safeParse({ ...editBase, max: 0 }).success).toBe(false);
+  });
+
+  it("création à jalon facultatif : accepte une action sans jalon", () => {
+    expect(actionCreateOptionalMilestoneFormSchema.safeParse({ ...baseAction, milestoneId: "" }).success).toBe(true);
+    expect(actionCreateFormSchema.safeParse({ ...baseAction, milestoneId: "" }).success).toBe(false);
   });
 });

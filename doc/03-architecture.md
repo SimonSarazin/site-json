@@ -937,8 +937,8 @@ ErrorBoundary (fallback générique)
               I18nBridge            (sync i18next avec locale courante)
                 SiteTheme           (applique les variables CSS de thème)
                 GoogleFontsLoader   (injecte les fonts Google en <link>)
-                CommandPaletteProvider
-                  AuthModalProvider   (contexte modal auth global — module auth)
+                AuthModalProvider   (contexte modal auth global — module auth)
+                  CommandPaletteProvider (rend aussi la palette, à côté des enfants)
                     <Outlet />          (routes enfants = pages)
                     IntegrationsLoader  (GA4, Intercom, scripts custom)
                     Toaster             (sonner)
@@ -946,13 +946,13 @@ ErrorBoundary (fallback générique)
                     AdminPanel          (lazy, DEV uniquement)
                     FloatingQRCode      (lazy, conditionnel config.floatingQRCode.enabled)
                     FloatingActionButton (lazy, conditionnel config.floatingActionButton.enabled)
-                  </AuthModalProvider>
-                </CommandPaletteProvider>
+                  </CommandPaletteProvider>
+                </AuthModalProvider>
 ```
 
 **Composants optionnels** : `FloatingQRCode`, `FloatingActionButton`, `DiscourseGlobalModal` et `AdminPanel` sont tous chargés via `lazy()` de vite-preload. `AdminPanel` est défini à `null` en production (`import.meta.env.DEV ? lazy(...) : null`), donc exclu du bundle prod.
 
-**`AuthModalProvider`** (`src/modules/auth/context/AuthModalProvider.tsx`) — centralise le déclenchement du modal d'authentification. Enveloppé par `CommandPaletteProvider` et enveloppe lui-même l'`<Outlet />` et tous les composants globaux, ce qui permet à n'importe quel composant de l'arbre (y compris les headers) d'ouvrir le modal sans gérer d'état local. Voir [doc/23-module-auth.md](23-module-auth.md) pour les détails.
+**`AuthModalProvider`** (`src/modules/auth/context/AuthModalProvider.tsx`) — centralise le déclenchement du modal d'authentification. Il enveloppe `CommandPaletteProvider`, l'`<Outlet />` et tous les composants globaux, ce qui permet à n'importe quel composant de l'arbre (y compris les headers, et les fiches que la palette affiche) d'ouvrir le modal sans gérer d'état local. Sous la palette, une fiche qui appelle `useAuthModal` lèverait son erreur. Voir [doc/23-module-auth.md](23-module-auth.md) pour les détails.
 
 ---
 

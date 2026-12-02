@@ -24,6 +24,26 @@ export const CagnotteBaseSectionPropsSchema = z.object({
   maxItems: z.number().optional().default(10),
 });
 
+/**
+ * Champs facultatifs de la modale d'action, choisis par l'hôte — même vocabulaire que la config
+ * (`actionEditor.fields` de compact, `cagnotteModuleConfig.actionFields` de l'AAC et de la
+ * cagnotte). Le titre et la récompense sont toujours affichés.
+ */
+export const ACTION_EDITOR_FIELDS = [
+  "milestone",
+  "dates",
+  "status",
+  "importance",
+  "tags",
+  "contributors",
+  "max",
+  "timeSpent",
+  "subtasks",
+  "candidatures",
+  "captures",
+  "comments",
+] as const;
+
 //──────────────── Actions Section (Milestones/Tasks)
 export const ActionsSectionSchema = z.object({
   type: z.literal("actions"),

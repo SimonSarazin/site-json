@@ -11,6 +11,7 @@ import {
 import { errorMessage, isMaybeWritten, makeOptimisticNode, settleOptimistic } from "../lib/optimistic";
 import { toMentionPayload } from "../lib/linkifyMentions";
 import { toMediaImgPayload } from "../lib/commentImages";
+import { buildCommentPayload } from "../lib/commentPayload";
 import type { CommentAuthor, CommentImage, CommentMention, CommentNode, CommentTarget } from "../types";
 import type { CommentThreadData } from "./useCommentsQuery";
 
@@ -102,29 +103,6 @@ export interface WriteVariables {
   readonly imageDocIds?: readonly string[];
   /** Les mêmes images, sous forme d'aperçus locaux, pour l'affichage pendant l'envoi. */
   readonly imagePreviews?: readonly CommentImage[];
-}
-
-/**
- * Construit la charge utile d'écriture.
- * `mentions` n'est posé que s'il y en a : le schéma refuse un tableau vide aussi mal qu'une
- * forme incomplète, et un champ absent vaut mieux qu'un champ vide.
- *
- * `markdownActive` est TOUJOURS vrai : le composer n'écrit que du markdown. Le legacy ne met un
- * message en forme que si ce drapeau est posé (`comments.js`), et `Comment::insert` le met à faux
- * quand la requête l'omet — nos messages s'y lisaient bruts, image du texte comprise (revue du
- * 16/10).
- */
-function buildPayload(
-  { text, mentions, imageDocIds }: WriteVariables,
-  path: string | null,
-): Record<string, unknown> {
-  const payload: Record<string, unknown> = { text, markdownActive: true };
-  if (path) payload.path = path;
-  const list = toMentionPayload(mentions ?? []);
-  if (list.length > 0) payload.mentions = list;
-  const media = toMediaImgPayload(imageDocIds ?? []);
-  if (media) payload.mediaImg = media;
-  return payload;
 }
 
 export function useCommentMutations({
@@ -335,7 +313,7 @@ export function useCommentMutations({
       }
       const draft = await (entity as unknown as {
         comment: (data: Record<string, unknown>) => Promise<Comment>;
-      }).comment(buildPayload(variables, target?.path ?? null));
+      }).comment(buildCommentPayload(variables, target?.path ?? null));
       await draft.save();
       return draft;
     },
@@ -379,7 +357,7 @@ export function useCommentMutations({
       // et elle ouvrait un fil fantôme sans `path` dans le panneau (revue du 16/10).
       const draft = await (parent as unknown as {
         comment: (data: Record<string, unknown>) => Promise<Comment>;
-      }).comment(buildPayload(variables, target?.path ?? null));
+      }).comment(buildCommentPayload(variables, target?.path ?? null));
       await draft.save();
       return draft;
     },
@@ -433,7 +411,7 @@ export function useCommentMutations({
       const media = toMediaImgPayload(imageDocIds ?? []);
       if (media) (instance.data as Record<string, unknown>).mediaImg = media;
       // `Comment::update` remet `markdownActive` à faux quand la requête l'omet : une correction
-      // faite ici éteignait la mise en forme du message dans le legacy (cf. `buildPayload`).
+      // faite ici éteignait la mise en forme du message dans le legacy (cf. `buildCommentPayload`).
       (instance.data as Record<string, unknown>).markdownActive = true;
       await instance.save();
       return instance;

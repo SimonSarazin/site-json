@@ -49,8 +49,10 @@ function SiteShell() {
         <GoogleFontsLoader />
         <RealtimeBridge />
 
-        <CommandPaletteProvider>
+        {/* La connexion enveloppe la palette : les fiches qu'elle affiche (équipement et ses
+            réservations…) appellent `useAuthModal`, qui exige ce provider au-dessus d'elles. */}
         <AuthModalProvider>
+        <CommandPaletteProvider>
         <Outlet />
         <IntegrationsLoader />
         {config.consent && (
@@ -89,8 +91,8 @@ function SiteShell() {
             condition={config.floatingActionButton.condition}
           />
         )}
-        </AuthModalProvider>
         </CommandPaletteProvider>
+        </AuthModalProvider>
       </I18nBridge>
     </LocalizationProvider>
   );

@@ -12,7 +12,7 @@
 > Mémoire : `[[project-ess974]]` · Plan : `.claude/plans/plan-ess974-equipements-sportifs-scolaires.md`
 > · Demande backend : [`demande-backend-ess974.md`](../../demande-backend-ess974.md).
 
-Dernière mise à jour : **2026-11-17** (tags retirés des cartes de l'annuaire, `card.showTags` — §9 ; relecture avant commit du lot du 12/11 au regard des règles de Thomas, gates rejouées avec un build : liste triée qui se figeait sur un grand écran, échec du chargement complet affiché « aucun résultat », description de l'assistant rétablie, chiffre des KPI cliquables annoncé aux lecteurs d'écran, calculs refaits pour rien supprimés, historique des créneaux sans `lazy()` inopérant ; lot commité, non poussé — §9) ; 12/11 : ajustements Équipements, Observatoire et Annuaire, gestion des créneaux reprise sur Saint-Paul : bande des équipements avec créneaux et tri par taux d'occupation, KPI cliquables, bouton « Fiche » de l'usager depuis l'Observatoire, heures sur les cartes de l'annuaire, non commités — §9) ; 09/11 : note de Thomas sur la MR 120 : plafond du dump relevé à sa demande, mesure d'usage protégée — identifiants des usagers, type des fiches, graphes et export pendant le calcul ou en échec —, règle des types tenue une fois, heures disponibles et taux sur les seuls équipements qui ont un planning — §9 ; 30/10 : seconde note de Thomas sur la MR 114 : avec `adminOnly: false`, le bouton d'ajout de la fiche association s'affiche aussi hors connexion et ouvre la connexion, comme sur la fiche équipement — §9 ; production : mise à jour Data ES appliquée — 703 équipements, 128 structurants —, plannings de Petite-Île importés, questionnaire copié avec son identifiant, réglages du formulaire des créneaux posés ; lots CDC-1 à CDC-5 committés et poussés, à proposer dans une nouvelle MR, la MR 114 étant fusionnée depuis le 29/10 — §9 ; revue avant commit des lots CDC-1 à CDC-5, 11 corrections : KPI des structurants juste en anglais, couleurs du statut dans les deux langues, exports après le calcul, mesure d'usage « — » en cas d'échec, filtre de statut indépendant de l'ordre des filtres, doublons retirés, docs et Méthodologie précisées — §9 ; 28/10 : CDC de la DRAJES : lots CDC-1 à CDC-5 livrés et vérifiés au navigateur après l'import de Petite-Île, committés le 30/10 — §9 ; CDC de la DRAJES v1.0 reporté : chantier et synthèse au §1, lots CDC-1 à CDC-5 en checklist §10, questions au §13, plan en attente du go ; review de la MR 114, lot D : nettoyage — une seule notion de date, heures affichées en « h », sablier et garde d'erreur alignés, mentions « non committé » remplacées par les commits ; 27/10, lot C : l'annuaire des associations ne relit plus toutes les réservations à chaque page servie, et les contrôles de créneaux ne se recalculent plus à chaque rendu ; lot B : la fiche équipement des sites d'équipements devient une option, `equipmentDetails`, et sport-santé retrouve la sienne ; un club créé depuis le formulaire de réservation porterait l'étiquette ; semaine type et `periods` annoncés sur les deux sites en ligne ; lot A : la garde de « Modifier l'horaire » compare aussi la période, les contrôles lisent toutes les réservations d'un équipement, le bouton d'ajout de la fiche association est masqué hors connexion — remplacé le 30/10) ; 26/10 : filtre Commune de l'observatoire corrigé : les 5 communes à deux codes postaux se sélectionnent de nouveau, libellés sans virgule ; fusion de `main` dans `ess974`, conflits réglés des deux côtés, lots 8 à 11 revérifiés sur le code fusionné ; lot 11 — ajout d'associations par les admins depuis l'annuaire, avec la clé ESS974, et modification de celles qu'ils ont ajoutées, relu pour la conformité aux règles de Thomas ; ajustements du lot 8 — contrôle en direct des créneaux occupés, à l'ajout et à la modification d'horaire ; bouton d'ajout par association sur la fiche équipement ; fiche association avec les réservations à gauche ; indicateurs agrandis, survol lisible) ; lots 8 et 9 du 23/10 ; mise à jour des données depuis dataES préparée, appliquée en production le 30/10 (§9).
+Dernière mise à jour : **2026-11-24** (filtres de l'annuaire : commune, activité, équipement, jour de pratique, créneaux — demande de Tib ; le 24/11, activité sans casse ni accents, décision de Peterson ; non commités, §9) ; 17/11 : tags retirés des cartes de l'annuaire, `card.showTags` — §9 ; relecture avant commit du lot du 12/11 au regard des règles de Thomas, gates rejouées avec un build : liste triée qui se figeait sur un grand écran, échec du chargement complet affiché « aucun résultat », description de l'assistant rétablie, chiffre des KPI cliquables annoncé aux lecteurs d'écran, calculs refaits pour rien supprimés, historique des créneaux sans `lazy()` inopérant ; lot commité, non poussé — §9) ; 12/11 : ajustements Équipements, Observatoire et Annuaire, gestion des créneaux reprise sur Saint-Paul : bande des équipements avec créneaux et tri par taux d'occupation, KPI cliquables, bouton « Fiche » de l'usager depuis l'Observatoire, heures sur les cartes de l'annuaire, non commités — §9) ; 09/11 : note de Thomas sur la MR 120 : plafond du dump relevé à sa demande, mesure d'usage protégée — identifiants des usagers, type des fiches, graphes et export pendant le calcul ou en échec —, règle des types tenue une fois, heures disponibles et taux sur les seuls équipements qui ont un planning — §9 ; 30/10 : seconde note de Thomas sur la MR 114 : avec `adminOnly: false`, le bouton d'ajout de la fiche association s'affiche aussi hors connexion et ouvre la connexion, comme sur la fiche équipement — §9 ; production : mise à jour Data ES appliquée — 703 équipements, 128 structurants —, plannings de Petite-Île importés, questionnaire copié avec son identifiant, réglages du formulaire des créneaux posés ; lots CDC-1 à CDC-5 committés et poussés, à proposer dans une nouvelle MR, la MR 114 étant fusionnée depuis le 29/10 — §9 ; revue avant commit des lots CDC-1 à CDC-5, 11 corrections : KPI des structurants juste en anglais, couleurs du statut dans les deux langues, exports après le calcul, mesure d'usage « — » en cas d'échec, filtre de statut indépendant de l'ordre des filtres, doublons retirés, docs et Méthodologie précisées — §9 ; 28/10 : CDC de la DRAJES : lots CDC-1 à CDC-5 livrés et vérifiés au navigateur après l'import de Petite-Île, committés le 30/10 — §9 ; CDC de la DRAJES v1.0 reporté : chantier et synthèse au §1, lots CDC-1 à CDC-5 en checklist §10, questions au §13, plan en attente du go ; review de la MR 114, lot D : nettoyage — une seule notion de date, heures affichées en « h », sablier et garde d'erreur alignés, mentions « non committé » remplacées par les commits ; 27/10, lot C : l'annuaire des associations ne relit plus toutes les réservations à chaque page servie, et les contrôles de créneaux ne se recalculent plus à chaque rendu ; lot B : la fiche équipement des sites d'équipements devient une option, `equipmentDetails`, et sport-santé retrouve la sienne ; un club créé depuis le formulaire de réservation porterait l'étiquette ; semaine type et `periods` annoncés sur les deux sites en ligne ; lot A : la garde de « Modifier l'horaire » compare aussi la période, les contrôles lisent toutes les réservations d'un équipement, le bouton d'ajout de la fiche association est masqué hors connexion — remplacé le 30/10) ; 26/10 : filtre Commune de l'observatoire corrigé : les 5 communes à deux codes postaux se sélectionnent de nouveau, libellés sans virgule ; fusion de `main` dans `ess974`, conflits réglés des deux côtés, lots 8 à 11 revérifiés sur le code fusionné ; lot 11 — ajout d'associations par les admins depuis l'annuaire, avec la clé ESS974, et modification de celles qu'ils ont ajoutées, relu pour la conformité aux règles de Thomas ; ajustements du lot 8 — contrôle en direct des créneaux occupés, à l'ajout et à la modification d'horaire ; bouton d'ajout par association sur la fiche équipement ; fiche association avec les réservations à gauche ; indicateurs agrandis, survol lisible) ; lots 8 et 9 du 23/10 ; mise à jour des données depuis dataES préparée, appliquée en production le 30/10 (§9).
 
 ---
 
@@ -60,6 +60,7 @@ scoping automatique — là où Saint-Paul devait filtrer explicitement (cf. §7
 | 09/11 | Claude | Note de Thomas sur la MR 120 : plafond du dump, mesure d'usage, heures disponibles et taux sur les équipements qui ont un planning (`b85266ae`, `7c4b22af`, `3779db5a`, §9) |
 | 11-12/11 | Claude | Ajustements demandés par Peterson : bande et tri des équipements, KPI cliquables, bouton « Fiche » depuis l'Observatoire, heures sur les cartes de l'annuaire ; mêmes fonctions sur Saint-Paul. Non commités (§9) |
 | 17/11 | Claude | Relecture avant commit du lot du 12/11, à la demande de Peterson (règles de Thomas, fonctionnement, optimalité) : correctifs intégrés, dont un hors lot (historique des créneaux, CDC-3) ; lot commité sur `ess974` en 4 commits, non poussé (§9) |
+| 23-24/11 | Claude | Filtres de l'annuaire demandés par Tib (activité, commune) et trois de plus (équipement, jour de pratique, créneaux), sur ESS974 et Saint-Paul ; plan `.claude/plans/plan-ess974-saint-paul-filtres-annuaire.md` ; fiche ouverte depuis la palette corrigée ; commités le 24/11 sur `ess974`, non poussés (§9) |
 
 ### Cahier des charges de la DRAJES (v1.0, octobre 2026)
 
@@ -271,6 +272,63 @@ Aucun fichier de `src/` n'a été touché : le lot 1 est **100 % config**.
 
 ## 9. Impacts des modifications
 
+### Correctif de la palette (2026-11-24)
+
+Ouvrir un équipement depuis la palette (Ctrl+K) faisait planter sa fiche, ici comme sur Saint-Paul : la palette était
+rendue hors du provider de connexion. Le correctif est commun aux deux sites, commité le 24/11 sur `ess974` (non poussé) :
+- ordre des providers dans `RootLayout` ;
+- garde de la carte de la fiche (`ProfileMapLeaflet`).
+
+Détail et validation : [saint-paul-sport.md §9](saint-paul-sport.md).
+
+### Filtres de l'annuaire (2026-11-24)
+
+**Contexte** : Tib (23/11) demande des filtres sur la page Annuaire, « par activité et commune par ex » ; Peterson y
+ajoute deux ou trois filtres de plus, sur ESS974 et Saint-Paul. Plan validé :
+`.claude/plans/plan-ess974-saint-paul-filtres-annuaire.md`. Saint-Paul : §9 de [saint-paul-sport.md](saint-paul-sport.md).
+
+**Ce qui change** : cinq filtres dans le bandeau de `/annuaire`, avec compteur et réinitialisation :
+- **Commune** : la commune de l'association (`address.localityId`, renseignée sur toutes les fiches), 24 communes en
+  options. Le filtre « Communes » de la page Équipements (`optionsFrom.shapes`) n'est pas repris : le préflight
+  `options-from-shapes` exige la couche des communes sur la même page. Le « Code postal » d'ESS974 non plus : son
+  option Saint-Paul ne couvre que 97411 et 97434, alors que 21 des 26 associations sont en 97460 ;
+- **Activité**, **Équipement**, **Jour de pratique**, **Créneaux** (avec ou sans créneau en cours ou à venir) : tirés
+  des réservations, nouvelle option `searchHeader.reservationFilters` du moteur. Une association ne porte ni activité
+  ni jour en base. Mêmes règles que la bande, le tri et les heures : créneaux en cours ou à venir, équipements du
+  périmètre de la fiche (`poiFilters`). Les options sont lues dans les données. Les équipements sont libellés avec leur
+  établissement (« Gymnase · Complexe sportif du lycée Evariste de Parny ») : deux s'appellent « Gymnase ».
+
+**Décisions de Peterson (24/11)** : l'activité ignore la casse et les accents — une option par activité, libellée de
+sa graphie la plus fréquente (`normalizeFilterValue`, la règle d'égalité des listes dynamiques), et l'URL porte sa clé
+(`?activite=danse` ; `?activite=DANSE` coche la même option). Les activités d'ESS974 n'ont aucun doublon de casse : rien
+ne change à l'écran, sauf l'URL. Saint-Paul ne compte plus que les équipements de son costum, dans ses filtres comme
+dans ses fiches et les heures de ses cartes, et son annuaire reprend le périmètre calculé de celui d'ESS974 (§9 de
+[saint-paul-sport.md](saint-paul-sport.md)).
+
+**Relecture** (mêmes critères que `mr-review`, revue au niveau `high`) — corrigé : « avec » et « sans » cochés
+ensemble, ou une valeur inconnue dans l'URL, laissaient un sablier sans fin ; une activité saisie avec une virgule
+aurait été coupée par l'URL (la virgule sépare désormais aussi les activités) ; deux filtres au même `id` sont refusés
+par `config:validate` ; indentation de la config de Saint-Paul. Gardé : « aujourd'hui » fixé au montage de la page,
+comme les autres hooks des créneaux.
+
+**Validation** :
+- navigateur (23/11, base locale, visiteur, aucune écriture, aucune erreur de page), nombres recoupés en base :
+  - sans filtre 26 ; Créneaux « avec » 24, « sans » 2 ; Danse 6, Karaté 2, Danse ou Karaté 8 ; mercredi 12 ;
+  - Commune : Petite-Île 3, Saint-Paul 23, Le Port « Aucun résultat » ; Saint-Paul et « avec » 21 ;
+  - à la souris : Activité → Danse (6, URL `?activite=DANSE`), options Équipement libellées, Réinitialiser (26) ;
+    heures sur les 24 cartes ;
+- gates (24/11) : lint ✅ 0 erreur (23 avertissements préexistants) ; typecheck ✅ ; tests ✅ 1 257 dans 116 fichiers (modules recherche et observatoire), dont les 3 nouveaux (`reservationFilters`, `useReservationFilters`, `useResourceLabelsQuery`) et ceux de `usage` et `useResourcesInPerimeterQuery`, complétés ; contre-épreuve du sablier sans fin ; build ✅ ; préflight 925/927 (`environment` et `bundle-size`, préexistants, §12) ;
+  `config:validate` ✅, `audit:config` ✅ 0 constat, `config:render` ✅ 11/11 pages, 17/17 sections ;
+- navigateur (24/11, après les décisions) : sans filtre 26 ; Danse 6, par `?activite=danse` comme par l'ancien
+  `?activite=DANSE` ; Karaté 2 ; « avec » 24, « sans » 2 ; mercredi 12 ; Petite-Île 3 ; à la souris, Activité → DANSE
+  donne `?activite=danse` et 6 associations, Réinitialiser 26, heures sur les 24 cartes ;
+- gates (24/11, après les décisions) : lint ✅ 0 erreur (23 avertissements préexistants, aucun dans le lot) ;
+  typecheck ✅ ; tests ✅ 1 260 dans 116 fichiers ; contre-épreuve de la casse des activités ; build ✅ (bundle
+  principal 2 191 166 octets, inchangé) ; préflight 925/927 (mêmes échecs préexistants) ; `config:validate`,
+  `audit:config` (0 constat) et `config:render` (11/11 et 12/12 pages) ✅ sur les deux configs.
+
+**Commité** le 24/11 sur `ess974`, non poussé ; MR vers `main` à ouvrir par Peterson.
+
 ### Tags retirés des cartes de l'annuaire (2026-11-17)
 
 **Contexte** : demande de Peterson du 17/11, limitée à ce point. Les cartes des usagers de `/annuaire` affichaient
@@ -400,7 +458,8 @@ le périmètre de l'annuaire (base locale du 17/11 : 202 réponses sur 204 n'en 
     288 h cumulées).
 
 **Commité** le 17/11 sur `ess974`, avec l'accord de Peterson, en 4 commits : historique des créneaux (hors lot),
-moteur, config d'ESS974, config de Saint-Paul. Non poussé ; MR vers `main` à ouvrir par Peterson.
+moteur, config d'ESS974, config de Saint-Paul. Non poussé ; MR vers `main` à ouvrir par Peterson. → Poussé avec le
+commit des tags, puis fusionné dans `main` par Thomas le 17/11 (MR !127).
 
 ### Note de Thomas sur la MR 120 (2026-11-09)
 
@@ -1527,7 +1586,7 @@ repassent au vert.
 | 3 | Rendu SSR | ✅ | 9/9 pages en 200 (16/10) |
 | 4 | Périmètres de données | ✅ | **3/3 à 708 résultats** (annuaire, observatoire, data) sur la base locale ; en production, 703 équipements depuis la mise à jour Data ES du 30/10 (§9) |
 | 5 | Filtres alignés sur la donnée | ✅ | 0 valeur orpheline, 0 type réel sans option, 0 virgule |
-| 6 | Préflight | 🟡 | 925/927 (17/11, build frais, après la relecture du lot) : restent `environment` (`.env` du poste) et `bundle-size` (bundle principal 3,61 Mo pour 2 Mo, préexistant, signalé à Thomas) ; `lazy-entry-facades` corrigé (§9, §12). Avant : 923/927 (12/11, après les ajustements Équipements / Observatoire / Annuaire) : ne restent que les 4 échecs d'environnement local (§12). Avant : 899/903 (09/11, après les corrections de la MR 120) : ne restent que les 4 échecs d'environnement local (§12) ; plafond de `prop-descriptions` relevé à 80 000 à la demande de Thomas. Avant : 898/903 (28/10, après les lots CDC) : les 4 échecs d'environnement et le plafond de `prop-descriptions`, laissé à Thomas (§12). Avant : 898/903 (28/10, après le lot D de la review de la MR 114) : ne restent que les 4 échecs d'environnement (§12) ; référence `effective-config` d'ESS974 et exemple `data-observatory` de l'assistant resynchronisés avec l'accord de Peterson (§9 lot B) ; inventaire des stamps complété (§9 lot 11) |
+| 6 | Préflight | 🟡 | 925/927 (17/11, build frais, après la relecture du lot) : restent `environment` (`.env` du poste) et `bundle-size` (bundle principal 3,61 Mo pour 2 Mo, préexistant, signalé à Thomas ; 2,07 Mo depuis `f78f8a72`, mesuré le 24/11, §12) ; `lazy-entry-facades` corrigé (§9, §12). Avant : 923/927 (12/11, après les ajustements Équipements / Observatoire / Annuaire) : ne restent que les 4 échecs d'environnement local (§12). Avant : 899/903 (09/11, après les corrections de la MR 120) : ne restent que les 4 échecs d'environnement local (§12) ; plafond de `prop-descriptions` relevé à 80 000 à la demande de Thomas. Avant : 898/903 (28/10, après les lots CDC) : les 4 échecs d'environnement et le plafond de `prop-descriptions`, laissé à Thomas (§12). Avant : 898/903 (28/10, après le lot D de la review de la MR 114) : ne restent que les 4 échecs d'environnement (§12) ; référence `effective-config` d'ESS974 et exemple `data-observatory` de l'assistant resynchronisés avec l'accord de Peterson (§9 lot B) ; inventaire des stamps complété (§9 lot 11) |
 | 7 | Aperçu navigateur | 🟡 | 17/11 : liste triée sur un grand écran, KPI cliquables (nom accessible, filtre posé puis retiré), heures de l'annuaire, après la relecture (§9). 12/11 : bande et tri des équipements, KPI cliquables et fiche depuis l'Observatoire, heures de l'annuaire, Saint-Paul (§9). 09/11 : observatoire (graphes en sablier pendant le calcul, export après, heures disponibles et taux sur les équipements qui ont un planning), Équipements (commune, statut « Ouvert »), fiche, Saint-Paul en témoin (§9, note sur la MR 120). Avant : 28/10 : observatoire, Équipements, fiche, questionnaire, méthodologie et pages légales après l'import de Petite-Île, Saint-Paul en témoin (§9 CDC). Avant : Équipements vérifiée les 15/10 (filtres, communes, fiche) et 16/10 (carte, observatoire, lien association) ; Annuaire le 16/10 (§9) ; le reste du site à faire |
 | 8 | Déploiement | ❌ | à faire. Données de production prêtes le 30/10 (§9) ; restent la fusion de la MR 120 (lots CDC, corrigée le 09/11 après la note de Thomas), le déploiement Coolify et le DNS |
 | 9 | Saisie / back-office | ❌ | **bloqué backend** (§12) |
@@ -1548,7 +1607,8 @@ repassent au vert.
 | 24 | CDC DRAJES, lot CDC-4 : questionnaire des communes (CoForm) | ✅ | Page et CoForm vérifiés en local le 28/10 : réponse d'essai enregistrée, dépôt de fichier à revérifier avec le module `survey` à jour (§9). CoForm copié en production le 30/10 avec le même identifiant (2 documents, 10 champs, contrôlés) : la config ne change pas ; dépôt de fichier à essayer en production |
 | 25 | CDC DRAJES, lot CDC-5 : page Méthodologie et documentation | ✅ | Page vérifiée au navigateur le 28/10, docs moteur 05, 07 et 27 (§9) |
 | 26 | Corrections de la note de Thomas sur la MR 120 | ✅ | Lot A (`b85266ae`) : plafond du dump relevé à sa demande, identifiants des usagers contrôlés, type des fiches lu dans le document, graphes et export pendant le calcul ou en échec. Lot B (`7c4b22af`) : règle des types tenue une fois (`useUsageMeasure`), commune de la carte lue une fois. Lot C (`3779db5a`) : heures disponibles et taux sur les seuls équipements qui ont un planning. Vérifié au navigateur le 09/11 (§9) |
-| 27 | Ajustements du 11/11 : bande des équipements avec créneaux, tri par taux d'occupation, KPI cliquables, bouton « Fiche » de l'usager depuis l'Observatoire, heures sur les cartes de l'annuaire | 🟡 | Implémentés et vérifiés au navigateur le 12/11, relus et corrigés le 17/11, commités le 17/11 sur `ess974` (§9) ; MR vers `main` à ouvrir par Peterson |
+| 27 | Ajustements du 11/11 : bande des équipements avec créneaux, tri par taux d'occupation, KPI cliquables, bouton « Fiche » de l'usager depuis l'Observatoire, heures sur les cartes de l'annuaire | ✅ | Implémentés et vérifiés au navigateur le 12/11, relus, corrigés et commités le 17/11 (§9) ; fusionnés dans `main` le 17/11 (MR !127) |
+| 28 | Filtres de l'annuaire : commune, activité, équipement, jour de pratique, créneaux | 🟡 | Implémentés et vérifiés au navigateur les 23 et 24/11 (§9) ; activité sans casse ni accents depuis le 24/11 ; commités le 24/11 sur `ess974`, non poussés |
 
 ---
 
@@ -1618,6 +1678,12 @@ tests) :
   `lazy()` alors qu'il est dans le chunk d'entrée. Corrigé (§9, relecture du 17/11) ;
 - `bundle-size` : le bundle principal pèse 3,61 Mo pour un plafond de 2 Mo, autant sur la branche sans le lot
   (+1,1 Ko avec). Plafond non relevé, signalé à Thomas dans la description de la MR.
+
+Au 24/11 (builds frais) : le bundle principal est tombé à **2,07 Mo** avec la série du 17/11 (2 172 272 octets sur
+`b502a92c`, contre 3 789 023 sur `782c8c69`), 2,09 Mo après la fusion de `main` du 23/11. Seul `f78f8a72` retire du
+code du chunk d'entrée : l'`import()` de l'historique y tirait le module coform, et son import statique l'en a sorti
+— le « poids inchangé » de son message de commit est donc faux, dans le bon sens. Le plafond de 2 Mo reste dépassé de
+0,07 à 0,09 Mo.
 
 ### Plafond du dump `prop-descriptions` dépassé (28/10, CDC)
 

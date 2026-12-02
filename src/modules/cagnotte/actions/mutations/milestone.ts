@@ -27,6 +27,7 @@ import {
   closeMilestoneWithSync,
   deleteMilestoneWithSync,
   editMilestoneWithSync,
+  editProjectMilestone,
   restoreMilestoneWithSync,
 } from "@/modules/cagnotte/lib/milestoneMutationHandlers";
 
@@ -59,6 +60,11 @@ export interface MilestoneMutationContext {
    * saute les callbacks par appel dès que l'observateur perd son abonné.
    */
   extraInvalidate?: QueryKey[];
+  /**
+   * Projet sans réponse AAP : seul `projects.oceco.milestones[]` porte le jalon, `answerId`
+   * n'est pas requis. Symétrique du palier « answer-only ». Création et édition seulement.
+   */
+  projectOnly?: boolean;
 }
 
 /**
@@ -92,6 +98,7 @@ export interface ResolvedMilestoneContext {
   docs?: MilestoneSyncDocs | null;
   projectId: string;
   answerId: string;
+  projectOnly: boolean;
 }
 
 /**
@@ -109,7 +116,9 @@ function resolveContextOrThrow(ctx: MilestoneMutationContext): ResolvedMilestone
   if (!ctx.api) {
     throw new MilestoneContextError("milestone.errors.apiClientUnavailable");
   }
-  if (!ctx.answerId) {
+  if (ctx.projectOnly) {
+    if (!ctx.projectId) throw new MilestoneContextError("milestone.errors.projectIdMissing");
+  } else if (!ctx.answerId) {
     throw new MilestoneContextError("milestone.errors.answerIdMissing");
   }
   return {
@@ -118,7 +127,15 @@ function resolveContextOrThrow(ctx: MilestoneMutationContext): ResolvedMilestone
     docs: ctx.docs,
     projectId: ctx.projectId,
     answerId: ctx.answerId,
+    projectOnly: Boolean(ctx.projectOnly),
   };
+}
+
+/** Clôture, restauration et suppression écrivent les deux côtés : refusées en mode projet seul. */
+function assertNotProjectOnly(ctx: ResolvedMilestoneContext) {
+  if (ctx.projectOnly) {
+    throw new MilestoneContextError("milestone.errors.projectOnlyUnsupported");
+  }
 }
 
 /**
@@ -152,6 +169,8 @@ export function createMilestoneMutation<TParams = void>(config: MilestoneMutatio
         ...(config.invalidate
           ? config.invalidate(ctx)
           : [CAGNOTTE_QUERY_KEYS.FUNDING_ENVELOPE_PREFIX()]),
+        // Jalons relus par la modale d'action (`useProjectEntity`), quel que soit l'hôte.
+        CAGNOTTE_QUERY_KEYS.PROJECT_ENTITY_PREFIX(ctx.projectId || null),
         ...(ctx.extraInvalidate ?? []),
       ],
     });
@@ -176,10 +195,22 @@ export interface EditMilestoneParams {
 
 /**
  * Hook : édite un milestone (nom, description, statut, montant cible).
- * Sync les deux côtés : `projects.oceco.milestones[]` + `answers.aapStep1.depense[]`.
+ * Sync les deux côtés : `projects.oceco.milestones[]` + `answers.aapStep1.depense[]` ;
+ * côté projet seul en `projectOnly` (sans montant).
  */
 export const useEditMilestone = createMilestoneMutation<EditMilestoneParams>({
   action: async (ctx, params) => {
+    if (ctx.projectOnly) {
+      await editProjectMilestone({
+        source: ctx.api,
+        projectId: ctx.projectId,
+        milestoneId: params.milestoneId,
+        name: params.name,
+        description: params.description,
+        status: params.status,
+      });
+      return;
+    }
     await editMilestoneWithSync({
       source: ctx.api,
       rawEnvelope: ctx.rawEnvelope,
@@ -217,6 +248,7 @@ export interface SimpleMilestoneParams {
 
 export const useCloseMilestone = createMilestoneMutation<SimpleMilestoneParams>({
   action: async (ctx, params) => {
+    assertNotProjectOnly(ctx);
     await closeMilestoneWithSync({
       source: ctx.api,
       rawEnvelope: ctx.rawEnvelope,
@@ -239,6 +271,7 @@ export const useCloseMilestone = createMilestoneMutation<SimpleMilestoneParams>(
  */
 export const useRestoreMilestone = createMilestoneMutation<SimpleMilestoneParams>({
   action: async (ctx, params) => {
+    assertNotProjectOnly(ctx);
     await restoreMilestoneWithSync({
       source: ctx.api,
       rawEnvelope: ctx.rawEnvelope,
@@ -261,6 +294,7 @@ export const useRestoreMilestone = createMilestoneMutation<SimpleMilestoneParams
  */
 export const useDeleteMilestone = createMilestoneMutation<SimpleMilestoneParams>({
   action: async (ctx, params) => {
+    assertNotProjectOnly(ctx);
     await deleteMilestoneWithSync({
       source: ctx.api,
       rawEnvelope: ctx.rawEnvelope,
@@ -295,10 +329,24 @@ export interface CreateMilestoneParams {
 }
 
 /**
- * Hook : crée un milestone (côté projet + dépense côté answer).
+ * Hook : crée un milestone (côté projet + dépense côté answer ; côté projet seul en `projectOnly`).
  */
 export const useCreateMilestone = createMilestoneMutation<CreateMilestoneParams>({
   action: async (ctx, params) => {
+    if (ctx.projectOnly) {
+      const project = await ctx.api.project({ id: ctx.projectId });
+      await appendProjectMilestone({
+        project,
+        milestone: {
+          milestoneId: params.milestoneId,
+          name: params.name,
+          description: params.description,
+          status: params.status ?? "open",
+        },
+      });
+      return;
+    }
+
     const answer = await ctx.api.answer({ id: ctx.answerId });
 
     if (ctx.projectId) {

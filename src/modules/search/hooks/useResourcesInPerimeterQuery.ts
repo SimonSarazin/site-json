@@ -111,5 +111,7 @@ export function useResourcesInPerimeterQuery(ids: readonly string[], perimeter: 
     allowed: poiFilters ? (query.data ?? []) : null,
     isLoading: query.isLoading,
     isError: query.isError,
+    /** Nouvel essai après un échec — « Réessayer » des filtres d'un annuaire (`useReservationFilters`). */
+    refetch: query.refetch,
   };
 }

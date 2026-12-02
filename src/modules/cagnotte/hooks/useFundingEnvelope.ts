@@ -13,11 +13,13 @@ import {
   normalizeActionStatus,
   normalizeEntityType,
   normalizeTags,
+  readActionMax,
   resolveActionAuthorId,
   toArray,
   toArrayOrValues,
   toNumber,
   toString,
+  toTimestampMs,
   type UnknownRecord,
 } from '@/modules/cagnotte/utils/dataTransform';
 
@@ -82,34 +84,6 @@ function extractPaymentMethods(...sources: unknown[]): FundingPaymentMethods | n
   });
 
   return Object.keys(merged).length > 0 ? (merged as FundingPaymentMethods) : null;
-}
-
-function getTimestamp(value: unknown): number | undefined {
-  // Le SDK Cocolight normalise les champs de `_dateFields` (startDate, endDate, date, ...)
-  // en vraies `Date` JS via `EJSON.fromJSONValue` (cf. ApiClient._normalizeJsonData).
-  if (value instanceof Date) {
-    const ms = value.getTime();
-    return Number.isFinite(ms) ? ms : undefined;
-  }
-
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    return value > 10_000_000_000 ? value : value * 1000;
-  }
-
-  if (typeof value === 'string') {
-    const ms = Date.parse(value);
-    if (Number.isFinite(ms)) return ms;
-  }
-
-  const record = asRecord(value);
-  if (typeof record.sec === 'number') {
-    return record.sec * 1000 + Math.floor(toNumber(record.usec) / 1000);
-  }
-  if (typeof record.$date === 'number') {
-    return record.$date;
-  }
-
-  return undefined;
 }
 
 /**
@@ -285,7 +259,7 @@ export function normalizeFundingEnvelope(rawEnvelope: unknown, _contextEntityId?
             financerType,
             financerAvatar,
             amount: toNumber(financer.amount),
-            date: getTimestamp(financer.date) || getTimestamp(depense.date) || Date.now(),
+            date: toTimestampMs(financer.date) || toTimestampMs(depense.date) || Date.now(),
             paymentStatus: normalizePaymentStatus(financer),
             transactionId: toString(financer.transactionId) || financerId || `TX-${milestoneId}-${depenseIndex}-${financerIndex}`,
             fundingType: toString(financer.fundingType) || undefined,
@@ -314,11 +288,12 @@ export function normalizeFundingEnvelope(rawEnvelope: unknown, _contextEntityId?
             name: toString(sd.name) || `Action ${actionIndex + 1}`,
             credits: toNumber(sd.credits),
             status: normalizeActionStatus(sd.status),
-            date_start: getTimestamp(startDate),
-            date_end: getTimestamp(endDate),
+            date_start: toTimestampMs(startDate),
+            date_end: toTimestampMs(endDate),
             tags: normalizeTags(sd.tags),
             authorId: resolveActionAuthorId(sd),
             contributors: extractActionContributors(sd, links),
+            max: readActionMax(sd.max),
             ...(entity ? { entity } : {}),
           };
         },

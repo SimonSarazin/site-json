@@ -75,6 +75,16 @@
           "en": "Support"
         },
         "path": "/accompagnement"
+      },
+      {
+        "label": {
+          "fr": "Compact",
+          "en": "Compact"
+        },
+        "path": "/compact",
+        "visibility": {
+          "auth": "required"
+        }
       }
     ],
     "sticky": true,
@@ -844,6 +854,34 @@
               }
             ],
             "align": "center"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/compact",
+      "title": {
+        "fr": "Compact — Open Atlas",
+        "en": "Compact — Open Atlas"
+      },
+      "layout": "fullwidth",
+      "hideFooter": true,
+      "auth": {
+        "required": true,
+        "mode": "prompt"
+      },
+      "sections": [
+        {
+          "type": "compactDashboard",
+          "id": "compact",
+          "props": {
+            "defaultActionFilter": "all",
+            "actionEditor": {
+              "enabled": true,
+              "milestones": true,
+              "fields": ["milestone", "dates", "status", "importance", "contributors", "max", "timeSpent", "subtasks", "candidatures", "captures", "comments"],
+              "closingGuard": true
+            }
           }
         }
       ]

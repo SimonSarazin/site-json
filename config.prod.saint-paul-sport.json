@@ -2887,7 +2887,119 @@
               "fr": "Rechercher une association…",
               "en": "Search an association…"
             },
-            "showActiveFiltersTags": false
+            "showActiveFiltersTags": false,
+            "dropdownFilters": [
+              {
+                "id": "quartier",
+                "label": {
+                  "fr": "Quartier",
+                  "en": "Neighbourhood"
+                },
+                "field": "address.postalCode",
+                "multiple": true,
+                "options": [
+                  {
+                    "id": "97411",
+                    "value": "97411",
+                    "label": {
+                      "fr": "Bois-de-Nèfles Saint-Paul (97411)",
+                      "en": "Bois-de-Nèfles Saint-Paul (97411)"
+                    }
+                  },
+                  {
+                    "id": "97422",
+                    "value": "97422",
+                    "label": {
+                      "fr": "La Saline (97422)",
+                      "en": "La Saline (97422)"
+                    }
+                  },
+                  {
+                    "id": "97423",
+                    "value": "97423",
+                    "label": {
+                      "fr": "Le Guillaume (97423)",
+                      "en": "Le Guillaume (97423)"
+                    }
+                  },
+                  {
+                    "id": "97434",
+                    "value": "97434",
+                    "label": {
+                      "fr": "Saint-Gilles-les-Bains / La Saline-les-Bains (97434)",
+                      "en": "Saint-Gilles-les-Bains / La Saline-les-Bains (97434)"
+                    }
+                  },
+                  {
+                    "id": "97435",
+                    "value": "97435",
+                    "label": {
+                      "fr": "Saint-Gilles-les-Hauts (97435)",
+                      "en": "Saint-Gilles-les-Hauts (97435)"
+                    }
+                  },
+                  {
+                    "id": "97460",
+                    "value": "97460",
+                    "label": {
+                      "fr": "Saint-Paul (97460)",
+                      "en": "Saint-Paul (97460)"
+                    }
+                  }
+                ]
+              }
+            ],
+            "reservationFilters": {
+              "reservations": {
+                "form": "6a4e4e4105e5972f7b4b1823",
+                "step": "equipementsSportifs974872026_1619_0",
+                "fields": {
+                  "finder": "mrc3ungb2a9vu945ik8",
+                  "user": "mrc3w4o7rguvxc2vkyq",
+                  "userOrga": "n0a7usagerorga1k9z",
+                  "activity": "mrc3xumnggn5f530i9",
+                  "slots": "mrc40jaxu06fjaa6ngn",
+                  "periodStart": "mrc41scujf3aq9ppw1l",
+                  "periodEnd": "mrc4259ir2xnu4vp2fq",
+                  "bookingType": "mrc3zgl902y2fpfcby3y"
+                }
+              },
+              "poiFilters": {},
+              "filters": [
+                {
+                  "id": "activite",
+                  "label": {
+                    "fr": "Activité (créneaux)",
+                    "en": "Activity (slots)"
+                  },
+                  "by": "activity"
+                },
+                {
+                  "id": "equipement",
+                  "label": {
+                    "fr": "Équipement",
+                    "en": "Facility"
+                  },
+                  "by": "resource"
+                },
+                {
+                  "id": "jour",
+                  "label": {
+                    "fr": "Jour de pratique",
+                    "en": "Day"
+                  },
+                  "by": "day"
+                },
+                {
+                  "id": "creneaux",
+                  "label": {
+                    "fr": "Créneaux",
+                    "en": "Slots"
+                  },
+                  "by": "planned"
+                }
+              ]
+            }
           }
         },
         {
@@ -2954,6 +3066,24 @@
                 "created"
               ]
             },
+            "reservationUsers": {
+              "reservations": {
+                "form": "6a4e4e4105e5972f7b4b1823",
+                "step": "equipementsSportifs974872026_1619_0",
+                "fields": {
+                  "finder": "mrc3ungb2a9vu945ik8",
+                  "user": "mrc3w4o7rguvxc2vkyq",
+                  "userOrga": "n0a7usagerorga1k9z",
+                  "activity": "mrc3xumnggn5f530i9",
+                  "slots": "mrc40jaxu06fjaa6ngn",
+                  "periodStart": "mrc41scujf3aq9ppw1l",
+                  "periodEnd": "mrc4259ir2xnu4vp2fq",
+                  "bookingType": "mrc3zgl902y2fpfcby3y"
+                }
+              },
+              "poiFilters": {},
+              "includeCostumOrganizations": true
+            },
             "list": {
               "columns": {
                 "sm": 1,
@@ -2996,6 +3126,7 @@
                   "link": {
                     "path": "/equipements-sportifs"
                   },
+                  "poiFilters": {},
                   "hours": true
                 }
               },

@@ -13,6 +13,9 @@ import { useSlotFilter } from "@/modules/search/hooks/useSlotFilter";
 import { SlotFilterControl } from "@/modules/search/components/SlotFilterControl";
 import { useUsageFilter } from "@/modules/search/hooks/useUsageFilter";
 import { UsageFilterControl } from "@/modules/search/components/UsageFilterControl";
+import { useReservationFilters } from "@/modules/search/hooks/useReservationFilters";
+import { ReservationFilterControl } from "@/modules/search/components/ReservationFilterControl";
+import { reservationOptionLabel } from "@/modules/search/lib/reservationFilters";
 import { resolveFilterHydration } from "@/modules/search/lib/hydrateDropdownFilter";
 import { setDateRange } from "@/modules/search/lib/filterToggles";
 import { dropdownOptionEntry } from "@/modules/search/lib/dropdownFilters";
@@ -101,6 +104,8 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
     const slotFilter = useSlotFilter(props.slotFilter);
     // Filtre « statut d'ouverture » (opt-in `usageFilter`) : mêmes règles que le créneau.
     const usageFilter = useUsageFilter(props.usageFilter);
+    // Filtres d'un annuaire tirés des réservations (opt-in `reservationFilters`) : mêmes règles.
+    const reservationFilters = useReservationFilters(props.reservationFilters);
     // Filtre « À partir du » (opt-in `dateFilter`) : même rangée, même compteur, même réinitialisation
     // et mêmes pastilles que les dropdowns — écrit dans `searchByFields` via le réducteur pur partagé
     // avec `<FiltersSection>` (`setDateRange`), donc filtre la liste (searchByFieldsToQuery → $gt) ET
@@ -119,7 +124,8 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
             else params.delete(dateFilterConf.id);
         });
     };
-    const hasFilters = hasDropdownFilters || slotFilter.enabled || usageFilter.enabled || !!dateFilterConf;
+    const hasFilters =
+        hasDropdownFilters || slotFilter.enabled || usageFilter.enabled || reservationFilters.enabled || !!dateFilterConf;
 
     // Libellés par champ Mongo (`PageFiltersState.fieldLabels`), posés UNE FOIS depuis la config —
     // un autre consommateur de page (ex. export PDF de `Agenda.tsx`) peut ainsi nommer un champ actif
@@ -296,7 +302,8 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
     const activeFilterCount = visibleDropdownFilters.reduce(
         (sum, filter) => sum + getDropdownSelectedValues(filter).length,
         0
-    ) + (slotFilter.applied ? 1 : 0) + (usageFilter.applied ? 1 : 0) + (dateFilterApplied ? 1 : 0);
+    ) + (slotFilter.applied ? 1 : 0) + (usageFilter.applied ? 1 : 0) + reservationFilters.appliedCount
+        + (dateFilterApplied ? 1 : 0);
 
     // Titre reflétant la valeur active d'un filtre (`headlineFromFilter`) — cherché dans la liste
     // COMPLÈTE, un filtre `hidden` devant pouvoir titrer sa page. Repli : le `headline` déclaré.
@@ -316,6 +323,7 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
             filters.forEach((filter) => params.delete(filter.id));
             if (props.slotFilter) params.delete(props.slotFilter.id);
             if (props.usageFilter) params.delete(props.usageFilter.id);
+            props.reservationFilters?.filters.forEach((f) => params.delete(f.id));
             if (dateFilterConf) params.delete(dateFilterConf.id);
         });
         filters.forEach((filter) => {
@@ -465,6 +473,39 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
         />
     ) : null;
 
+    // Filtres tirés des réservations : un contrôle par filtre, UN seul « Réessayer » pour le bloc (même lecture).
+    const reservationControls = reservationFilters.enabled ? (
+        <>
+            {reservationFilters.filters.map((f) => (
+                <ReservationFilterControl
+                    key={`resa-${f.id}`}
+                    filter={f}
+                    label={t(f.label)}
+                    loading={reservationFilters.loading}
+                    onChange={(values) => reservationFilters.apply(f.id, values)}
+                    triggerClassName={FILTER_TRIGGER_CLASS}
+                    t={t}
+                />
+            ))}
+            {reservationFilters.error && (
+                <Button type="button" variant="outline" size="sm" className="h-9 text-xs" onClick={reservationFilters.retry}>
+                    {t("ReservationFilters.retry")}
+                </Button>
+            )}
+        </>
+    ) : null;
+    // Pastilles : une par valeur appliquée, comme les listes déroulantes.
+    const reservationTags = reservationFilters.filters.flatMap((f) =>
+        f.applied.map((value) => {
+            const option = f.options.find((o) => o.value === value);
+            return {
+                key: `resa:${f.id}:${value}`,
+                label: option ? reservationOptionLabel(f.by, option, t) : value,
+                remove: () => reservationFilters.apply(f.id, f.selected.filter((v) => v !== value)),
+            };
+        }),
+    );
+
     const dateTagLabel = dateFilterApplied && dateFilterConf ? `${t(dateFilterConf.label)} : ${dateFilterStart}` : null;
     const dateControl = dateFilterConf ? (
         <Input
@@ -605,6 +646,7 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                                     {visibleDropdownFilters.map(renderDropdownFilter)}
                                     {slotControl}
                                     {usageControl}
+                                    {reservationControls}
                                     {dateControl}
                                     {activeFilterCount > 0 && (
                                         <>
@@ -653,6 +695,7 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                                                 {visibleDropdownFilters.map(renderDropdownFilter)}
                                                 {slotControl}
                                                 {usageControl}
+                                                {reservationControls}
                                                 {dateControl}
                                             </div>
                                             <SheetFooter className="flex-row gap-2 border-t border-border">
@@ -679,7 +722,7 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                     {/* Tags de filtres actifs — supprimables individuellement.
                         `showActiveFiltersTags` : true/absent = partout · "desktop" =
                         ≥ lg seulement · "mobile" = < lg seulement · false = masqués. */}
-                    {props.showActiveFiltersTags !== false && (activeFilterTags.length > 0 || slotTagLabel || usageTagLabel || dateTagLabel) && (
+                    {props.showActiveFiltersTags !== false && (activeFilterTags.length > 0 || slotTagLabel || usageTagLabel || reservationTags.length > 0 || dateTagLabel) && (
                         <div
                             className={`${
                                 props.showActiveFiltersTags === "mobile"
@@ -699,6 +742,7 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                             )}
                             {slotTagLabel && renderActiveTag(`slot:${props.slotFilter?.id}`, slotTagLabel, () => slotFilter.apply(null))}
                             {usageTagLabel && renderActiveTag(`usage:${props.usageFilter?.id}`, usageTagLabel, () => usageFilter.apply(null))}
+                            {reservationTags.map((tag) => renderActiveTag(tag.key, tag.label, tag.remove))}
                             {dateTagLabel && renderActiveTag(`date:${dateFilterConf?.id}`, dateTagLabel, () => setDateFilterStart(""))}
                         </div>
                     )}

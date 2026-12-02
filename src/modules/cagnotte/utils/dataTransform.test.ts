@@ -508,6 +508,28 @@ describe("normalizeFundingEnvelope — bloc `payment` des financeurs", () => {
   });
 });
 
+describe("normalizeFundingEnvelope — actions", () => {
+  it("garde le maximum de contributeurs ; absent ou nul = sans limite", () => {
+    const envelope = {
+      projects: [
+        {
+          id: "answer-5",
+          project: { id: "project-5" },
+          depenses: [{ milestone: "m1", price: 100 }],
+          actions: [
+            { id: "a1", name: "Atelier", milestone: { milestoneId: "m1" }, max: 2 },
+            { id: "a2", name: "Relecture", milestone: { milestoneId: "m1" } },
+          ],
+        },
+      ],
+    };
+
+    const { projects } = normalizeFundingEnvelope(envelope);
+
+    expect(projects[0].milestones[0].actions.map((action) => action.max)).toEqual([2, null]);
+  });
+});
+
 describe("normalizeFundingEnvelope — moyens de paiement de l'entité", () => {
   it("garde les indicateurs `stripe` / `helloasso` de `getEnvelopeData` avec la clé publique", () => {
     const { paymentMethods } = normalizeFundingEnvelope({

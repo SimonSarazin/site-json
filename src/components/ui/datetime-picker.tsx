@@ -718,6 +718,8 @@ interface DateTimePickerProps extends Omit<React.ComponentPropsWithoutRef<typeof
   dateTimePickerRef?: React.RefObject<DateTimePickerRef>;
   /** Affiche un bouton X pour effacer la valeur */
   clearable?: boolean;
+  /** Id du déclencheur, pour un `<Label htmlFor>`. */
+  id?: string;
 }
 
 interface DateTimePickerRef {
@@ -741,6 +743,7 @@ function DateTimePicker({
   className,
   dateTimePickerRef,
   clearable = false,
+  id,
   ...props
 }: DateTimePickerProps) {
   const now = useMemo(() => new Date(), []);
@@ -838,6 +841,7 @@ function DateTimePicker({
               !displayDate && "text-muted-foreground"
             )}
             ref={buttonRef}
+            id={id}
             data-slot="datetime-picker-trigger"
           >
             <CalendarIcon className="mr-2 h-4 w-4" />

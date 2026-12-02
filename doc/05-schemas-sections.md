@@ -2265,6 +2265,7 @@ const SearchHeaderProps = z.object({
   dropdownFilters: z.array(TitleWithFiltersDropdownSchema).optional(),
   slotFilter: SlotFilterSchema.optional(),
   usageFilter: UsageFilterSchema.optional(),
+  reservationFilters: ReservationFiltersSchema.optional(),
   buttons: z.array(ActionButtonSchema).optional(),
   showSearch: z.boolean().optional(),
   searchPlaceholder: LocalizedString.optional(),
@@ -2291,6 +2292,7 @@ export const SearchHeaderSectionSchema = z.object({
 | `dropdownFilters`  | `array?`          | Filtres en menu deroulant (`id`, `label`, `field?`, `multiple?`, `match?` — `exact` \| `token`, `allLabel?`, `options[]` — dont `values?`, `optionsFrom?` — `{list: string \| string[], costumSlug?, withDeclared?}`, cf. `doc/07-module-search.md`) |
 | `slotFilter`       | `object?`         | Filtre « créneau » (disponibilité) : une plage horaire, des jours de la semaine (aucun = les 7) et une période facultative ; retire les ressources réservées sur ce créneau hebdomadaire (`id`, `label`, `reservations` — même bloc que `list.preview.reservations`, `amplitude?` — `{startHour?, endHour?}`, défaut 8 → 22). Combiné en ET aux dropdowns, même URL, pastilles et réinitialisation — cf. `doc/07-module-search.md`, « Filtre créneau » |
 | `usageFilter`      | `object?`         | Filtre « statut d'ouverture » : un statut à la fois — ouvert, non ouvert, sans planning — calculé par la mesure d'usage (`id`, `label`, `reservations` — même bloc que `list.preview.reservations`, `usage` requis). Restriction sur `_id` (`$in` / `$nin`), même URL, pastilles et réinitialisation que `slotFilter` — cf. `doc/07-module-search.md`, « Filtre statut d'ouverture » |
+| `reservationFilters` | `object?`       | Filtres d'un annuaire d'usagers tirés des réservations : activité, équipement, jour de pratique, avec ou sans créneau en cours ou à venir (`reservations` — même bloc que `list.preview.reservations` —, `poiFilters` facultatif, `filters[]` : `id`, `label`, `by`). Options lues dans les données ; restriction sur `_id` (`$in` / `$nin`), même URL, pastilles et réinitialisation que `slotFilter` — cf. `doc/07-module-search.md`, « Filtres d'un annuaire tirés des réservations » |
 | `buttons`          | `ActionButton[]?` | Boutons d'action. Un bouton de modale (`action: "add-*"` ou `modal`) est réservé aux admins du site sauf `requiresAdmin: false` (un visiteur non connecté passe alors par la connexion, puis la modale s'ouvre). `createDefaults` sème des valeurs dans la modale d'ajout (ex. `{ "type": "Cooperative" }`) ; une clé que le formulaire ne déclare pas est ignorée |
 | `showSearch`       | `boolean?`        | Afficher le champ de recherche         |
 | `searchPlaceholder` | `LocalizedString?` | Placeholder de la recherche          |
@@ -2829,6 +2831,47 @@ même contrat `classifyHref` que [`cta`](#cta) s'applique : `"#"`/vide rend un `
 `mailto:`/`tel:`/`sms:` une ancre native remise à l'OS, `http(s)://` ou `//` un
 `<a target="_blank" rel="noopener noreferrer">`, tout le reste un `<Link>` React Router. Une carte
 sans `link` n'est pas enveloppée du tout.
+
+---
+
+## `compactDashboard`
+
+Tableau de bord de pilotage de l'entité du site (portage du bloc CMS costum `compactDashboard`) :
+actualités, projets, jalons, actions, communauté, heures. Réservé aux membres de l'entité ; données servies par
+`/costum/compact/*`. Lecture seule tant que `actionEditor` n'est pas activé.
+
+```ts
+import { CompactDashboardSectionSchema } from "@/modules/compact/schema";
+```
+
+| Propriété | Type | Description |
+| --------- | ---- | ----------- |
+| `defaultActionFilter` | `"all" \| "todo" \| "done"` | Filtre d'actions à l'ouverture (défaut code `todo`) |
+| `actionEditor.enabled` | `boolean?` | Active les modales d'action du module cagnotte : clic sur une action de projet, « Nouvelle action » pour les membres du projet sélectionné, qui propose le jalon et la personne filtrés (la personne avec le champ `contributors`) |
+| `actionEditor.milestones` | `boolean?` | Panneau Jalons : crayon d'édition et « + » de création (admins du projet) |
+| `actionEditor.fields` | `string[]?` | Champs de la modale d'action : `milestone`, `dates`, `status`, `importance`, `tags`, `contributors`, `max`, `timeSpent`, `subtasks`, `candidatures`, `captures` (images rattachées à l'action, en édition), `comments` (fil de commentaires de l'action ; à la création, commentaires publiés avec l'action) (défaut code `milestone` + `dates` + `contributors`) ; même vocabulaire que `cagnotteModuleConfig.actionFields` (AAC, sections cagnotte) |
+| `actionEditor.closingGuard` | `boolean?` | Garde de clôture : passer à « À tester » ou « Terminé » exige une échéance et du temps déclaré, comme la fiche legacy (défaut non) |
+
+Les modales sont `ActionEditorDialog` / `MilestoneEditorDialog` (cf. [Module Cagnotte](18-module-cagnotte.md#éditeurs-autonomes-action-jalon)).
+
+Avec `actionEditor.enabled`, plusieurs entrées ouvrent la vue « Avancement de la tâche » d'une action de
+projet (statut, dates, sous-tâches, temps ; « Fiche complète » pour le reste), par-dessus la liste qui
+l'a ouverte, comme le legacy :
+- le temps d'une ligne d'actions ;
+- la case « Terminer » d'une ligne sans temps déclaré, au lieu de la confirmation ; avec du temps, celle
+  d'une action à sous-tâches quand `actionEditor.fields` contient `status` (le statut « Terminé » de la
+  vue clôt l'action, comme le legacy). Une action sans sous-tâches garde la confirmation, comme toute
+  action quand `status` manque (`subtaskCount` de `/costum/compact/dashboard` et `/costum/compact/actions` ;
+  absent, la vue s'ouvre). Un refus `noTime` ouvre aussi la vue ;
+- le nom d'une tâche de « À tester », et « Déclarer le temps » quand elle n'en a pas ;
+- un créneau de la grille (« Ma journée », calendrier en vue jour ou semaine) : appui sans geste, Entrée ;
+- le nom d'une action des files « En cours » / « Next ».
+
+Les clôtures compact sont datées sur l'échéance passée (`at` de `/costum/compact/done` et de
+`set_status`, avec `source=compact` qui garde les dates). Dans « Ma journée », une action à sous-tâches
+se déplie sur ses sous-tâches non cochées : glissée sur la grille, une sous-tâche prend un quart d'heure,
+et se coche si le créneau est écoulé (`declare` ; la réponse le dit dans `declared`). Un créneau se retire (« × », touche
+Suppr) sur sa propre journée (`remove`).
 
 ---
 

@@ -158,6 +158,12 @@ export function resolveActionAuthorId(actionLike: unknown): string {
   );
 }
 
+/** Maximum de contributeurs d'une action ; `null` sans limite (absent, vide ou nul). */
+export function readActionMax(value: unknown): number | null {
+  const max = toSafeInt(value);
+  return max > 0 ? max : null;
+}
+
 /** `JJ/MM/AAAA` (minuit local), format legacy ; `Date.parse` le lirait MM/JJ. */
 const FRENCH_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
 

@@ -298,7 +298,8 @@ function ActionFeedRow({
                     rights={rights}
                     loadingIds={ctrl.loadingIds}
                     onCandidate={() => ctrl.handleActionCandidate(item.milestoneId, action)}
-                    onEdit={() => ctrl.handleActionEdit(item.milestoneId, item.name, action)}
+                    onLeave={() => ctrl.handleActionLeave(item.milestoneId, action)}
+                    onEdit={() => ctrl.handleActionEdit(item.milestoneId, action)}
                     onDelete={() => ctrl.handleActionDelete(item.milestoneId, action)}
                 />
             </span>

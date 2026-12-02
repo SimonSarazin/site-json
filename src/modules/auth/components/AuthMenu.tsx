@@ -77,7 +77,7 @@ export function AuthMenu({
   const navigate = useNavigate();
   const { config } = useSite();
   const { isConnected, logout, profileUrl, name, avatarUrl, email } = useAuthActions();
-  // Entrées « Administration » / « Kanban » — gates nommés dans modules/admin/lib/adminEntry
+  // Entrées « Administration » / « Chat » / « Kanban » — gates nommés dans modules/admin/lib/adminEntry
   // (contrats épinglés par adminEntry.test.ts). Court-circuit isConnected : un anonyme n'a aucun
   // droit, et entity.isAdmin() paierait un throw/catch d'ApiError interne pour rien.
   // Rendu sous ClientOnly (les droits ne sont connus qu'hydraté) → pas de flash SSR.
@@ -89,8 +89,9 @@ export function AuthMenu({
       : null;
   const kanbanEntry = isConnected ? resolveKanbanEntry(config, me, entity, { costumSlug: entity?.slug, contextType, serverUrl: getServerUrl() }) : null;
   // Liens kanban/chat UNIQUES, habillés en asChild par les deux layouts (stack mobile / dropdown
-  // desktop) : toute évolution (rel, aria, tracking) reste mono-source. Kanban, module actif : la
-  // page `/kanban` du site, dans le même onglet. Sinon, l'ancien lien vers la plateforme : le span
+  // desktop) : toute évolution (rel, aria, tracking) reste mono-source. Kanban, module activé sur le
+  // site : la page `/kanban`, un vrai lien (`Link`, même onglet, nouvel onglet au clic du milieu).
+  // Sinon, le lien vers la vue actions de la plateforme (sites qui n'ont pas le module) : le span
   // sr-only annonce la sortie — l'icône est aria-hidden et, dans le dropdown, Radix pose
   // role="menuitem" sur l'ancre, ce qui masque son rôle de lien aux lecteurs d'écran. Chat :
   // nouvel onglet, PAS un modal/iframe — le SDK n'expose pas de jeton de connexion pour

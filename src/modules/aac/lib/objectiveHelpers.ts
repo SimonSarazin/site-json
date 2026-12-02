@@ -15,6 +15,7 @@ import {
   getEntityId,
   normalizeActionStatus,
   normalizeTags,
+  readActionMax,
   resolveActionAuthorId,
 } from "@/modules/cagnotte/utils/dataTransform";
 import { resolveAnswerAuthorId } from "./answerAuthor";
@@ -159,6 +160,7 @@ export function normalizeActionForEdit(actionLike: Record<string, unknown>): Pro
     contributors: mergedContributors,
     date_start: typeof actionLike.date_start === "number" ? actionLike.date_start : undefined,
     date_end: typeof actionLike.date_end === "number" ? actionLike.date_end : undefined,
+    max: readActionMax(actionLike.max),
   };
 }
 
@@ -233,9 +235,11 @@ export function actionRights(permissions: MilestoneCardPermissions, action: Proj
     status: action.status,
     contributorIds: action.contributors.map((contributor) => contributor.id),
     authorId: action.authorId,
+    max: action.max,
   };
   return {
     canCandidate: permissions.canCandidateAction(actionLike),
+    canLeave: permissions.canLeaveAction(actionLike),
     canMarkDone: permissions.canMarkActionDone(actionLike),
     canEdit: permissions.canEditAction(actionLike),
     canDelete: permissions.canDeleteAction(actionLike),

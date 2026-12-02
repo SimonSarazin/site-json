@@ -1,5 +1,19 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
-import { fetchResourceIdsInPerimeter, searchCostumEach, searchCostumIds, type PoiSearchHost } from "./useResourcesInPerimeterQuery";
+import { createElement, type ReactNode } from "react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const ctx = vi.hoisted(() => ({ entity: null as unknown }));
+vi.mock("@/hooks/useCocolight", () => ({ useCocolight: () => ({ entity: ctx.entity }) }));
+
+import {
+  fetchResourceIdsInPerimeter,
+  searchCostumEach,
+  searchCostumIds,
+  useResourcesInPerimeterQuery,
+  type PoiSearchHost,
+} from "./useResourcesInPerimeterQuery";
 
 const page = (ids: string[], next?: Record<string, unknown>) => ({
   results: ids.map((id) => ({ id })),
@@ -55,5 +69,22 @@ describe("fetchResourceIdsInPerimeter — équipements d'un périmètre", () => 
     const search = vi.fn();
     expect(await fetchResourceIdsInPerimeter(host(search), [], { poiFilters: {} })).toEqual([]);
     expect(search).not.toHaveBeenCalled();
+  });
+});
+
+describe("useResourcesInPerimeterQuery — nouvel essai", () => {
+  it("un échec se relance par `refetch` (« Réessayer » des filtres d'un annuaire)", async () => {
+    const search = vi.fn().mockRejectedValueOnce(new Error("réseau")).mockResolvedValue(page(["a"]));
+    ctx.entity = host(search);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
+    const ids = ["a", "b"];
+    const { result } = renderHook(() => useResourcesInPerimeterQuery(ids, { poiFilters: { type: "x" } }), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    await act(async () => {
+      await result.current.refetch();
+    });
+    await waitFor(() => expect(result.current.allowed).toEqual(["a"]));
   });
 });

@@ -24,6 +24,7 @@ import { AdminConfigSchema } from "../modules/admin/schema";
 import { CommandPaletteConfigSchema } from "@/modules/commandPalette/schema";
 import { BlogConfigSchema } from "@/modules/blog/configSchema";
 import { VisibilityConditionSchema, type VisibilityCondition } from "@/lib/visibility/schema";
+import { ACTION_EDITOR_FIELDS } from "@/modules/cagnotte/schema";
 
 /**
  * Schéma réutilisable pour les champs qui acceptent soit un nom d'icône
@@ -1724,12 +1725,13 @@ import {
 } from "@/modules/cagnotte/schema";
 import { CoFormSectionSchema } from "@/modules/coform/schema";
 import { ToolsCatalogSectionSchema } from "@/modules/toolsCatalog/schema";
+import { CompactDashboardSectionSchema } from "@/modules/compact/schema";
 import {
   AacConfigSchema,
   AacDirectorySectionSchema,
   AacHighlightSectionSchema,
 } from "@/modules/aac/schema";
-import { KanbanConfigSchema } from "@/modules/kanban/schema";
+import { KanbanSiteConfigSchema } from "@/modules/kanban/schema";
 import {
   LoginFormSectionSchema,
   RegisterFormSectionSchema,
@@ -1850,6 +1852,7 @@ export const Section = z.discriminatedUnion("type", [
   CagnotteLayoutSectionSchema,
   CoFormSectionSchema,
   ToolsCatalogSectionSchema,
+  CompactDashboardSectionSchema,
   AacDirectorySectionSchema,
   AacHighlightSectionSchema,
   DataObservatorySectionSchema,
@@ -2443,6 +2446,10 @@ const CagnotteModuleConfig = z.object({
     context: z.string().optional(),
     // Bouton « Retirer » d'une promesse sans versement (fiche commun, « Mes promesses ») ; OFF par défaut.
     pledgeRetraction: z.boolean().optional(),
+    /** Champs de la modale d'action de l'AAC et des sections cagnotte ; défaut : contributeurs, tags, dates, statut. */
+    actionFields: z.array(z.enum(ACTION_EDITOR_FIELDS)).optional(),
+    /** Garde de clôture de cette modale : « À tester » et « Terminé » exigent échéance et temps déclaré. */
+    actionClosingGuard: z.boolean().optional(),
 });
 
 export type CagnotteModuleConfig = z.infer<typeof CagnotteModuleConfig>;
@@ -2547,9 +2554,10 @@ export const SiteConfig = z.object({
   // les sections `aac-directory`/`aac-highlight` et les routes `/aac` le lisent
   // depuis ici (les routes ne sont montées que si ce bloc existe). cf. modules/aac.
   aac: AacConfigSchema.optional(),
-  // Module kanban (le kanban de co-kanban sur l'élément porteur du site) : sa présence monte `/kanban`,
-  // `/kanban/actions` et `/kanban/roles` ; `boards` restreint et ordonne les kanbans proposés. cf. modules/kanban.
-  kanban: KanbanConfigSchema.optional(),
+  // Module kanban (le kanban de co-kanban sur l'élément porteur du site), OPT-IN : `"kanban": true` ou un
+  // objet de réglages monte `/kanban`, `/kanban/actions` et `/kanban/roles` (`boards` restreint et ordonne
+  // les kanbans proposés) ; absent ou `false`, rien n'est monté. cf. modules/kanban (`resolveKanbanConfig`).
+  kanban: KanbanSiteConfigSchema.optional(),
   // Config site-level des formulaires coform. `finderAddNew` : la modale d'AJOUT qu'ouvre le bouton
   // « Ajouter » d'un finder (réglage `addNew` du legacy). Clé = la QUESTION (`finder<étape><id>`) ou le
   // TYPE cherché (`organizations`…) ; valeur = une modale du ModalRegistry (`add-organization`,
