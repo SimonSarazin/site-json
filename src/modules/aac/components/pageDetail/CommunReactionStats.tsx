@@ -231,6 +231,8 @@ export function CommunReactionStats({
     ) => {
         if (pending || !answerId) return;
         setPending(type);
+        // La relecture de la réaction précédente, encore en vol, déferait la mise à jour optimiste.
+        await queryClient.cancelQueries({ queryKey: COMMUN_ANSWER_PREFIX(answerId) });
 
         // « interesse » bascule par organisation : le sens vient de l'appelant.
         const isActivating = forcedIsActivating ?? !reactions[type];

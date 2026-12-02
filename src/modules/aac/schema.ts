@@ -51,6 +51,9 @@ export const AacDirectoryFieldsSchema = z.object({
    * AAP : à omettre — il n'a pas d'étape de sélection ; ni statut, ni
    * restriction, toute proposition titrée est publique.
    *
+   * « Publier dans d'autres annuaires » écrit, lui, toujours `answers.aapStep2.choose` (étape en
+   * dur côté serveur) : placer `choose` ailleurs séparerait les deux.
+   *
    * Seule clé dont la FORME est contrainte : un chemin sans `answers.` serait
    * ignoré en silence au runtime (l'annuaire publierait tout) — `config:validate`
    * le refuse donc. Que le chemin désigne une VRAIE question, et qu'un AAC n'ait

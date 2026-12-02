@@ -35,7 +35,7 @@ export function useCommunOtherDirectoriesAction({
   contextId,
 }: CommunOtherDirectoriesActionOptions): CommunOtherDirectoriesAction {
   const [open, setOpen] = useState(false);
-  const { hosts } = useAacAdminHosts();
+  const { hosts } = useAacAdminHosts(contextId);
   const cibles = useMemo(() => hosts.filter((h) => h.id !== contextId), [hosts, contextId]);
   const save = useSaveOtherDirectories({ api, answerId, formId });
 

@@ -23,6 +23,23 @@ describe("CommunImage", () => {
     expect(container.querySelector("img")?.getAttribute("src")).toBe("https://x.test/b.png");
   });
 
+  it("une image déjà chargée sans largeur naturelle est écartée, sauf un SVG", () => {
+    const proto = HTMLImageElement.prototype;
+    const origine = ["naturalWidth", "complete"].map((cle) => [cle, Object.getOwnPropertyDescriptor(proto, cle)] as const);
+    Object.defineProperty(proto, "naturalWidth", { configurable: true, get: () => 0 });
+    Object.defineProperty(proto, "complete", { configurable: true, get: () => true });
+    try {
+      expect(render(<CommunImage src="https://x.test/c1.png" />).container.querySelector("img")).toBeNull();
+      cleanup();
+      expect(render(<CommunImage src="https://x.test/logo.svg" />).container.querySelector("img")).not.toBeNull();
+    } finally {
+      for (const [cle, descripteur] of origine) {
+        if (descripteur) Object.defineProperty(proto, cle, descripteur);
+        else delete (proto as unknown as Record<string, unknown>)[cle];
+      }
+    }
+  });
+
   it("sans URL, rien", () => {
     const { container } = render(<CommunImage src={null} />);
     expect(container.querySelector("img")).toBeNull();

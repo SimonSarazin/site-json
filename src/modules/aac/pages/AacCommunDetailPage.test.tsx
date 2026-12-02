@@ -92,7 +92,7 @@ vi.mock("@tanstack/react-query", () => ({
       refetch: reponse ? refetchAnswer : vi.fn(),
     };
   },
-  useQueryClient: () => ({ invalidateQueries }),
+  useQueryClient: () => ({ invalidateQueries, cancelQueries: async () => {}, getQueryState: () => undefined }),
 }));
 
 /** Un objet STABLE par test : `permData` est mémoïsé sur `gates` et `roles.financementStepKey`. */

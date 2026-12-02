@@ -189,6 +189,10 @@ export function useCommunDetailController(): CommunDetailVM {
     // Le rendu SSR est anonyme : avant hydratation, un refus ne dit rien du lecteur réel.
     const hydrated = useIsMounted();
     const isAccessDenied = isCommunAccessDenied(answerQuery.error) && !answerQuery.data;
+    // Au SSR, `useQuery` masque l'erreur du loader derrière un nouvel essai : le cache la garde.
+    const isDeniedInCache =
+        !answerQuery.data &&
+        isCommunAccessDenied(queryClient.getQueryState(COMMUN_ANSWER_QUERY_KEY(answerId ?? null, me?.id ?? null))?.error);
     const isPrivate = isPrivateCommun(answerQuery.data);
 
     // Contexte AAC du site : contexte de sélection, étape `choose`, formulaire de référence.
@@ -205,7 +209,8 @@ export function useCommunDetailController(): CommunDetailVM {
     const formId = directory.formId ?? originFormId;
 
     // Appel d'origine : son nom (« Déposé sur … ») et le contexte qui détient l'enveloppe.
-    const { context: fundingContext, originFormName, formId: fundingFormId } = useCommunFundingContext(answerQuery.data);
+    const { context: fundingContext, originFormName, formId: fundingFormId, isCommunEtranger } =
+        useCommunFundingContext(answerQuery.data);
 
     const formQuery = useQuery({
         // Idem : `access.restrictedFields` dépend du lecteur ; clé partagée avec le loader.
@@ -353,7 +358,7 @@ export function useCommunDetailController(): CommunDetailVM {
         description: communSeo.description || String(t("page.communDetailDescription")),
         image: communSeo.image,
         path: seoPath,
-        noindex: isAccessDenied || isPrivate,
+        noindex: isAccessDenied || isDeniedInCache || isPrivate,
     };
     const base: CommunDetailBaseVM = { seo, pageVariant: directory.variants.detail };
 
@@ -539,7 +544,7 @@ export function useCommunDetailController(): CommunDetailVM {
             },
             visibility: {
                 isPrivate,
-                canManage: perms.canManageVisibility({ authorId }),
+                canManage: perms.canManageVisibility({ authorId, isForeign: isCommunEtranger }),
             },
             deletion: {
                 canDelete: perms.canDeleteCommun({ authorId }),

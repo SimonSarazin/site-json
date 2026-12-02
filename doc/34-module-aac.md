@@ -273,7 +273,9 @@ lecture (`firstImagePath`, `parseAacAnswer`) :
   le même filtre que le legacy (`allImages`) : un `uploader` porte aussi des PDF ;
 - la forme legacy `{updateDate, files}` **sans `files`** ne fournit rien : les documents ne sont
   pas dans la réponse (ils vivent dans la collection `documents`), et c'est précisément la
-  vignette pré-calculée qui les connaît — d'où le repli.
+  vignette pré-calculée qui les connaît — d'où le repli ;
+- la vignette générique du backend (`thumbnail-default.jpg`) vaut **absence d'image**, dans toutes
+  les interfaces.
 
 **La jauge s'affiche dès qu'une demande est OUVERTE.** `hasFundingRequest` vaut
 « demandé > 0 **OU** collecté > 0 », jamais « collecté > 0 » seul : une collecte qui vient
@@ -426,7 +428,8 @@ sélection `aapStep2.choose`, appel lié `links.aacForm`), son déposant, ses co
 fait la garde (§13.5) : l'annuaire l'écarte pour les autres, `findanswered` leur répond 403 et la
 fiche affiche alors « Commun privé » (statut `restricted` du contrôleur, invitation à se connecter
 pour un anonyme). Avant hydratation, ce refus reste un chargement : le SSR est anonyme, un ayant
-droit ne voit pas la carte clignoter. La fiche d'un commun privé, lisible ou non, porte `noindex`.
+droit ne voit pas la carte clignoter. La fiche d'un commun privé, lisible ou non, porte `noindex`,
+dès le rendu serveur (le refus du loader est relu dans le cache).
 L'écriture passe par `Answer.setAacVisibility` (route `AAC_COMMUN_VISIBILITY`, §13.6) ;
 `updatepathvalue` refuse la racine `preferences` d'une réponse hors super-admin.
 

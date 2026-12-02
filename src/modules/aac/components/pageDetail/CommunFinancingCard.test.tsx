@@ -7,6 +7,7 @@ import { LocalizationProvider } from "@/contexts/LocalizationProvider";
 import type { AacResolvedConfig } from "../../types";
 import type { CoFormAnswer } from "@/modules/coform/types";
 import type { SharedFinderInfo } from "@/modules/coform/utils/formParser";
+import { COMMUN_ANSWER_PREFIX } from "@/modules/aac/prefetch/prefetchCommun";
 
 /**
  * La carte de financement de la fiche d'un commun (review MR 53, lot 2).
@@ -499,6 +500,23 @@ describe("CommunFinancingCard — les liens mènent à leur section, selon l'int
     fireEvent.keyDown(screen.getByText("detail.financing.collected"), { key: "Enter" });
 
     expect(scrolled.map((el) => el.id)).toEqual(["cofinanceurs", "besoins-financiers"]);
+  });
+});
+
+describe("CommunFinancingCard — une réaction n'est pas défaite par la relecture de la précédente", () => {
+  it("annule la relecture de la réponse encore en vol avant d'écrire", async () => {
+    const cancelQueries = vi.spyOn(QueryClient.prototype, "cancelQueries");
+    try {
+      renderCard();
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /detail\.vote/ }));
+      });
+
+      expect(cancelQueries).toHaveBeenCalledWith({ queryKey: COMMUN_ANSWER_PREFIX("a1") });
+      expect(cancelQueries.mock.invocationCallOrder[0]).toBeLessThan(toggleReaction.mock.invocationCallOrder[0]);
+    } finally {
+      cancelQueries.mockRestore();
+    }
   });
 });
 
