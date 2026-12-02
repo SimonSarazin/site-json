@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildDuplicateBaseParams, resolveSectionBaseParams, toSearchTerm, type DuplicateSiteConfig } from "./duplicateSearch";
+import { buildDuplicateBaseParams, resolveSectionBaseParams, toSearchTerm, withSameName, type DuplicateSiteConfig } from "./duplicateSearch";
 
 /**
  * Deux choses peuvent rendre l'alerte muette sans que rien ne le dise : un terme que le serveur ne
@@ -130,5 +130,53 @@ describe("buildDuplicateBaseParams", () => {
       config,
     );
     expect(merged?.defaultFilters).toEqual({ $or: { tags: { $in: ["TiersLieux"] } }, tags: { $nin: ["Autre"] } });
+  });
+});
+
+describe("withSameName — les fiches de même nom, quelle que soit leur écriture", () => {
+  const reseau = buildDuplicateBaseParams({ types: ["organizations"], notSourceKey: true }, null);
+  const annuaire = buildDuplicateBaseParams({ types: ["organizations"], from: { page: "/lieux", sectionId: "section-events" } }, config);
+  if (!reseau || !annuaire) throw new Error("périmètres attendus");
+  /** Le motif envoyé, éprouvé comme le fait le serveur : sans option, donc sensible à la casse. */
+  const motif = (name: string) => {
+    const { $or } = withSameName(reseau, name).defaultFilters as { $or: { $and: [{ name: { $regex: string } }] } };
+    return new RegExp($or.$and[0].name.$regex);
+  };
+
+  it.each([
+    ["L'Archipel", "L’ARCHIPEL"],
+    ["l’archipel", "L'Archipel"],
+    ["form & sens", "form&amp;sens"],
+    ["form&sens", "Form & Sens"],
+    ["Cooperative de l'economie", "Coopérative de l’Économie"],
+    ["Coopérative", "COOPÉRATIVE"],
+    ["Les Restos du Cœur - Antenne de Saverne", "Les Restos du Cœur - Antenne de Saverne"],
+    ["Coworking Haute Deûle En cours", "Coworking Haute-Deûle - En cours"],
+    ["Archipel (L')", " Archipel (L') "],
+    ["24 bis", "24-Bis"],
+  ])("« %s » retrouve « %s »", (saisi, stocke) => {
+    expect(motif(saisi).test(stocke)).toBe(true);
+  });
+
+  it("ne retrouve ni un nom plus long, ni un nom plus court, ni un autre mot", () => {
+    expect(motif("Terracoopa").test("Terracoopa Sud")).toBe(false);
+    expect(motif("Terracoopa").test("Réseau Terracoopa")).toBe(false);
+    expect(motif("Terracoopa Sud").test("Terracoopa")).toBe(false);
+    expect(motif("Terracoopa").test("Terracoopi")).toBe(false);
+  });
+
+  it("un caractère de regex dans la saisie est un séparateur, jamais un opérateur", () => {
+    expect(motif("A.*B (C)").test("A.*B (C)")).toBe(true);
+    expect(motif("A.*B (C)").test("AxxB C")).toBe(false);
+  });
+
+  it("garde le périmètre : filtres hérités, provenance, types, projection", () => {
+    expect(withSameName(reseau, "Terracoopa")).toMatchObject({ notSourceKey: true, defaultTypes: ["organizations"], indexStepList: 50 });
+    const filtres = withSameName(annuaire, "Terracoopa").defaultFilters as Record<string, { $and: unknown[] }>;
+    expect(filtres.tags).toEqual(LIEUX.defaultFilters.tags);
+    // Le `$or` du périmètre et le nom se composent en ET : aucun des deux n'écrase l'autre.
+    expect(filtres.$or.$and[0]).toEqual({ $or: [{ tags: { $in: ["TiersLieux"] } }] });
+    expect(filtres.$or.$and[1]).toHaveProperty("name.$regex");
+    expect(annuaire.defaultFilters).toEqual(LIEUX.defaultFilters); // l'entrée n'est pas modifiée
   });
 });

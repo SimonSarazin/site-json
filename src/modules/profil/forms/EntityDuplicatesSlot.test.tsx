@@ -130,6 +130,17 @@ describe("EntityDuplicatesSlot — panneau", () => {
     expect(getByText("EntityDuplicates.moreMany")).toBeTruthy();
   });
 
+  it("alerte forte : ne promet pas que la création sera possible", () => {
+    ctx.state = { ...ctx.state, matches: [match("p2", "La Plume d'or", "possible")], found: 1 };
+    const neutre = mount();
+    expect(neutre.getByText("EntityDuplicates.description")).toBeTruthy();
+    neutre.unmount();
+    ctx.state = { ...ctx.state, matches: [match("p1", "La Plume à Loup", "strong")] };
+    const forte = mount();
+    expect(forte.getByText("EntityDuplicates.descriptionStrong")).toBeTruthy();
+    expect(forte.queryByText("EntityDuplicates.description")).toBeNull();
+  });
+
   it("aucun bouton ne peut soumettre le formulaire", () => {
     ctx.state = { ...ctx.state, matches: [match("p1", "La Plume à Loup", "strong")], found: 1 };
     const { getAllByRole } = mount();

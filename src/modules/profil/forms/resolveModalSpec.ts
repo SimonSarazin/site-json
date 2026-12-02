@@ -15,6 +15,7 @@ import { configToDescriptor, formDescriptorToConfig, type FormDescriptor, type E
 import { buildConfigDefaults, buildPipelineDefaults, buildPipelinePayload } from "./jsonFormSubmit";
 import type { EntityModalConfig } from "./EntityFormModal";
 import type { ByMode, EntityModalCtx, EntityModalSpec } from "./entityModalSpec";
+import { ORGANIZATION_DUPLICATE_CHECK } from "./organizationDuplicateCheck";
 import { resolveEagerStamps } from "./stamps";
 import type { EntityMutationSpec } from "../hooks/useEntityMutation";
 import {
@@ -256,7 +257,7 @@ export function specToConfig(spec: EntityModalSpec): EntityModalConfig {
           return out;
         }
       : undefined,
-    duplicateCheck: spec.duplicateCheck,
+    duplicateCheck: spec.duplicateCheck ?? (spec.mutation.entityType === "organizations" ? ORGANIZATION_DUPLICATE_CHECK : undefined),
     buildSpec,
   };
 }

@@ -1344,6 +1344,10 @@ le `payloadFn` registré s'il y en a un (plus aucun costum n'en registre — le 
 defaults/payloads est figée par `tiers-lieux.configDriven.test`, `costum/*/fns.test.ts`, `costum/*/spec.test.ts`
 et `useEntityMutation.test.ts`.
 
+**Organisation : homonymes vérifiés.** Toute création d'organisation, par le formulaire standard ou celui d'un
+site, cherche avant d'écrire une fiche du même nom : confirmation, ou blocage du doublon exact
+([doc/28](28-module-formengine.md) § « Détection de doublons à la création »).
+
 **`schemaCostumSlug` — le pendant à l'ÉDITION du `costumSlug` de création.** En mode edit, `resolveModalSpec`
 pose `schemaCostumSlug = descriptor.costumSlug` (pris sur le DESCRIPTEUR, pas sur `spec.scope`, qui décrit la
 cible de CRÉATION), et `runEntityMutation` appelle `pinSchemaCostumScope(target, schemaCostumSlug)` —
