@@ -110,6 +110,9 @@
       "title": "Edit this commun",
       "successToast": "Your changes have been saved."
     },
+    "externalLink": {
+      "newTab": "(opens in a new tab)"
+    },
     "discussion": {
       "cta": "Discussion",
       "messages_one": "{{count}} message",
@@ -158,6 +161,7 @@
       },
       "support": "Support this project",
       "selectOrganization": "Select an organization",
+      "adminOrganizationsOnly": "Only organizations you administer are listed.",
       "noOrganizationFound": "No organization found."
     },
     "objectives": {

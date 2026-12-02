@@ -28,10 +28,24 @@ vi.mock("@/hooks/useLoadNamespace", () => ({ useLoadNamespace: () => {} }));
 const CONNECTED = { id: "u1", isConnected: true, serverData: { id: "u1", name: "Alice" } };
 const ANONYMOUS = { id: "", isConnected: false, serverData: undefined };
 let me: typeof CONNECTED | typeof ANONYMOUS = CONNECTED;
-const ENTITY = { id: "host", searchCostum: vi.fn().mockResolvedValue({ results: {} }) };
+const ENTITY = { id: "host" };
 vi.mock("@/hooks/useCocolight", () => ({
   useCocolight: () => ({ me, entity: ENTITY }),
 }));
+
+/** Organisations dont l'utilisateur est admin, rendues par le hook une fois la requête activée. */
+interface OrgsParams { indexStep?: number; filters?: Record<string, unknown>; sourceKey?: string[]; enabled?: boolean }
+let adminOrgs: Array<{ id: string; data: { name: string } }> = [];
+const useUserOrganizations = vi.fn((_user: unknown, params?: OrgsParams) => ({
+  organizations: params?.enabled ? adminOrgs : [],
+  isLoading: false,
+}));
+vi.mock("@/modules/profil/hooks/useMembershipQuery", () => ({
+  useUserOrganizations: (user: unknown, params?: OrgsParams) => useUserOrganizations(user, params),
+}));
+/** Les paramètres des requêtes réellement lancées (hook activé). */
+const recherches = () => useUserOrganizations.mock.calls.map(([, params]) => params).filter((params) => params?.enabled);
+const derniereRecherche = () => recherches().slice(-1)[0];
 
 const toggleReaction = vi.fn().mockResolvedValue(true);
 vi.mock("@/modules/aac/hooks/useCommunReactions", async (importActual) => {
@@ -49,6 +63,10 @@ vi.mock("@/modules/aac/hooks/useCommunFundingContext", () => ({
 }));
 vi.mock("@/modules/aac/hooks/useCommunFundingHost", () => ({
   useCommunFundingHost: () => ({ hostEntity: null }),
+}));
+let declaredPlaces: Array<{ id: string; name: string }> = [];
+vi.mock("@/modules/aac/hooks/useCommunDeclaredPlaces", () => ({
+  useCommunDeclaredPlaces: () => declaredPlaces,
 }));
 vi.mock("@/modules/aac/hooks/useReactorNames", () => ({
   useReactorNames: () => ({ names: [], isLoading: false }),
@@ -111,6 +129,8 @@ vi.mock("@/modules/cagnotte/components/CagnotteDialog", () => ({
   default: CagnotteDialogStub,
 }));
 
+const { validatedAdminLinkFilters } = await import("@/modules/profil/lib/adminLinks");
+const ADMIN_U1 = validatedAdminLinkFilters("u1");
 const { CommunFinancingCard } = await import("./CommunFinancingCard");
 const { CommunReactionStats } = await import("./CommunReactionStats");
 const { CommunSectionNavContext } = await import("@/modules/aac/hooks/useCommunSectionNav");
@@ -183,7 +203,8 @@ function renderCard(over: Partial<Parameters<typeof CommunFinancingCard>[0]> = {
 beforeEach(() => {
   me = CONNECTED;
   depenses = [];
-  ENTITY.searchCostum.mockClear();
+  useUserOrganizations.mockClear();
+  adminOrgs = [];
   useCommunRawDepenses.mockClear();
   toggleReaction.mockClear();
   openLogin.mockClear();
@@ -194,6 +215,7 @@ beforeEach(() => {
   usageFormError = null;
   sharedFinder = null;
   useCoFormQuery.mockClear();
+  declaredPlaces = [];
 });
 
 describe("CommunFinancingCard — l'étape des dépenses est celle que la page a résolue (M13)", () => {
@@ -551,8 +573,8 @@ describe("CommunFinancingCard — les CTA de réaction hors connexion ouvrent la
 });
 
 /**
- * « J'utilise » propose les organisations du périmètre de la plateforme :
- * `config.aac.detail.placeKind`, à défaut le `typeCoFinancer` du form.
+ * « J'utilise » propose les organisations dont l'utilisateur est admin validé, dans le périmètre de
+ * la plateforme : `config.aac.detail.placeKind`, à défaut le `typeCoFinancer` du form.
  */
 describe("CommunFinancingCard — le périmètre de « J'utilise » suit `placeKind`", () => {
   async function ouvrirLaListe() {
@@ -562,21 +584,37 @@ describe("CommunFinancingCard — le périmètre de « J'utilise » suit `placeK
     });
   }
 
+  it("liste les organisations de la requête admin, et le dit", async () => {
+    adminOrgs = [{ id: "org1", data: { name: "OPTEOS" } }];
+    await ouvrirLaListe();
+    expect(screen.getByRole("button", { name: "OPTEOS" })).toBeTruthy();
+    expect(screen.getByText("detail.financing.adminOrganizationsOnly")).toBeTruthy();
+  });
+
+  it("admin d'aucune organisation du périmètre : liste vide", async () => {
+    await ouvrirLaListe();
+    expect(screen.getByText("detail.financing.noOrganizationFound")).toBeTruthy();
+  });
+
   it("non déclaré : mes tiers-lieux (source franceTierslieux)", async () => {
     await ouvrirLaListe();
-    expect(ENTITY.searchCostum).toHaveBeenCalledTimes(1);
-    expect(ENTITY.searchCostum).toHaveBeenCalledWith({
-      searchType: ["organizations"],
+    expect(recherches()).not.toHaveLength(0);
+    expect(derniereRecherche()).toEqual({
+      indexStep: 100,
+      filters: ADMIN_U1,
       sourceKey: ["franceTierslieux"],
+      enabled: true,
     });
   });
 
   it("`cae` : mes CAE (source federationDesCae)", async () => {
     placeKind = "cae";
     await ouvrirLaListe();
-    expect(ENTITY.searchCostum).toHaveBeenCalledWith({
-      searchType: ["organizations"],
+    expect(derniereRecherche()).toEqual({
+      indexStep: 100,
+      filters: ADMIN_U1,
       sourceKey: ["federationDesCae"],
+      enabled: true,
     });
   });
 
@@ -584,9 +622,11 @@ describe("CommunFinancingCard — le périmètre de « J'utilise » suit `placeK
     placeKind = "cae";
     placeSourceKeysOverride = ["federationDesCae", "autreReseauCae"];
     await ouvrirLaListe();
-    expect(ENTITY.searchCostum).toHaveBeenCalledWith({
-      searchType: ["organizations"],
+    expect(derniereRecherche()).toEqual({
+      indexStep: 100,
+      filters: ADMIN_U1,
       sourceKey: ["federationDesCae", "autreReseauCae"],
+      enabled: true,
     });
   });
 
@@ -595,9 +635,11 @@ describe("CommunFinancingCard — le périmètre de « J'utilise » suit `placeK
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /detail\.use/ }));
     });
-    expect(ENTITY.searchCostum).toHaveBeenCalledWith({
-      searchType: ["organizations"],
+    expect(derniereRecherche()).toEqual({
+      indexStep: 100,
+      filters: ADMIN_U1,
       sourceKey: ["federationDesCae"],
+      enabled: true,
     });
   });
 
@@ -607,9 +649,11 @@ describe("CommunFinancingCard — le périmètre de « J'utilise » suit `placeK
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /detail\.use/ }));
     });
-    expect(ENTITY.searchCostum).toHaveBeenCalledWith({
-      searchType: ["organizations"],
+    expect(derniereRecherche()).toEqual({
+      indexStep: 100,
+      filters: ADMIN_U1,
       sourceKey: ["franceTierslieux"],
+      enabled: true,
     });
   });
 });
@@ -656,12 +700,13 @@ describe("CommunFinancingCard — « J'utilise » suit le finder du form d'usage
     placeKind = "cae";
     ouvrir();
     await cliquerJUtilise();
-    expect(ENTITY.searchCostum).toHaveBeenCalledTimes(1);
+    expect(recherches()).not.toHaveLength(0);
     // `notSourceKey: true` du finder NE doit PAS partir : sa présence désarmerait le périmètre.
-    expect(ENTITY.searchCostum).toHaveBeenCalledWith({
-      searchType: ["organizations"],
-      filters: FILTRES_FINDER,
+    expect(derniereRecherche()).toEqual({
+      indexStep: 100,
+      filters: { ...FILTRES_FINDER, ...ADMIN_U1 },
       sourceKey: ["federationDesCae"],
+      enabled: true,
     });
   });
 
@@ -669,18 +714,19 @@ describe("CommunFinancingCard — « J'utilise » suit le finder du form d'usage
     usageFormId = "usage1";
     const { rerender } = ouvrir();
     await cliquerJUtilise();
-    expect(ENTITY.searchCostum).not.toHaveBeenCalled();
+    expect(recherches()).toHaveLength(0);
 
     usageForm = { id: "usage1" };
     sharedFinder = FINDER;
     await act(async () => {
       rerender(<PageHarness />);
     });
-    expect(ENTITY.searchCostum).toHaveBeenCalledTimes(1);
-    expect(ENTITY.searchCostum).toHaveBeenCalledWith({
-      searchType: ["organizations"],
-      filters: FILTRES_FINDER,
+    expect(recherches()).not.toHaveLength(0);
+    expect(derniereRecherche()).toEqual({
+      indexStep: 100,
+      filters: { ...FILTRES_FINDER, ...ADMIN_U1 },
       sourceKey: ["franceTierslieux"],
+      enabled: true,
     });
   });
 
@@ -692,9 +738,11 @@ describe("CommunFinancingCard — « J'utilise » suit le finder du form d'usage
     placeKind = "cae";
     ouvrir();
     await cliquerJUtilise();
-    expect(ENTITY.searchCostum).toHaveBeenCalledWith({
-      searchType: ["organizations"],
+    expect(derniereRecherche()).toEqual({
+      indexStep: 100,
+      filters: ADMIN_U1,
       sourceKey: ["federationDesCae"],
+      enabled: true,
     });
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
@@ -706,11 +754,49 @@ describe("CommunFinancingCard — « J'utilise » suit le finder du form d'usage
     usageFormError = new Error("boom");
     ouvrir();
     await cliquerJUtilise();
-    expect(ENTITY.searchCostum).toHaveBeenCalledTimes(1);
-    expect(ENTITY.searchCostum).toHaveBeenCalledWith({
-      searchType: ["organizations"],
+    expect(recherches()).not.toHaveLength(0);
+    expect(derniereRecherche()).toEqual({
+      indexStep: 100,
+      filters: ADMIN_U1,
       sourceKey: ["franceTierslieux"],
+      enabled: true,
     });
     warn.mockRestore();
+  });
+});
+
+/**
+ * « Utilisateur·rices » compte aussi les lieux ayant déclaré, dans le formulaire d'usage,
+ * un outil rattaché au commun.
+ */
+describe("CommunFinancingCard — « Utilisateur·rices » compte le formulaire d'usage", () => {
+  const utilisateurs = () => screen.getByText("detail.tls").previousElementSibling?.textContent;
+  const answerWith = (tls: Record<string, unknown>) =>
+    ({ ...ANSWER, links: { tls } }) as unknown as CoFormAnswer;
+
+  it("sans « J'utilise », les lieux déclarés suffisent", () => {
+    declaredPlaces = [{ id: "org1", name: "OPTEOS" }, { id: "org2", name: "Coopaname" }];
+    renderCard({ answerQuery: answerWith({}) });
+    expect(utilisateurs()).toBe("2");
+  });
+
+  it("un lieu présent des deux côtés compte une fois", () => {
+    declaredPlaces = [{ id: "org1", name: "OPTEOS" }, { id: "org2", name: "Coopaname" }];
+    renderCard({ answerQuery: answerWith({ org1: { name: "OPTEOS" }, org3: { name: "LAB01" } }) });
+    expect(utilisateurs()).toBe("3");
+  });
+
+  it("« J'utilise » pour un lieu déjà déclaré ne change pas le compteur", async () => {
+    declaredPlaces = [{ id: "org1", name: "OPTEOS" }];
+    adminOrgs = [{ id: "org1", data: { name: "OPTEOS" } }];
+    renderCard({ answerQuery: answerWith({}) });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /detail\.use/ }));
+    });
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "OPTEOS" }));
+    });
+    expect(toggleReaction).toHaveBeenCalledWith("a1", "interesse", "org1", "OPTEOS");
+    expect(utilisateurs()).toBe("1");
   });
 });

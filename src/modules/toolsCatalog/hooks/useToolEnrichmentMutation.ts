@@ -20,7 +20,8 @@ export interface ToolEnrichmentSubmit extends ToolEnrichmentInput {
  * organisation ou un projet selon le costum.
  *
  * Invalide `LIST_PREFIX` : la liste porte l'image, le lien, la description et le
- * drapeau open source de chaque outil.
+ * drapeau open source de chaque outil. Invalide aussi `TOOL_USERS_PREFIX` : le
+ * rattachement à un commun décide des utilisateurs comptés sur sa fiche.
  *
  * Les messages d'échec du serveur ne sont PAS affichés : ils viennent du PHP en
  * français et ne passent par aucun canal i18n. Ils restent dans l'`Error` pour le
@@ -72,7 +73,7 @@ export function useToolEnrichmentMutation() {
     },
     successKey: "edit.success",
     errorKey: "edit.error",
-    invalidateQueries: [TOOLS_CATALOG_QUERY_KEYS.LIST_PREFIX],
+    invalidateQueries: [TOOLS_CATALOG_QUERY_KEYS.LIST_PREFIX, TOOLS_CATALOG_QUERY_KEYS.TOOL_USERS_PREFIX],
     namespace: "modules/toolsCatalog",
   });
 }

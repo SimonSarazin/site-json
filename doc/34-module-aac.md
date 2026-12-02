@@ -105,7 +105,7 @@ dans ses pages :
   "aac": {
     "formId": "677e7e389058e31575550ac8",               // ← source de vérité UNIQUE
     "directory": { "fields": { /* §3.1 */ } },         // facultatif
-    "detail":    { "gallery": "…", "sections": [ /* §3.2 */ ] }   // facultatif
+    "detail":    { "gallery": "…", "link": "…", "sections": [ /* §3.2 */ ] }   // facultatif
   },
 
   "pages": [
@@ -138,7 +138,7 @@ déclaré dans [`src/types/site-schema.ts`](../src/types/site-schema.ts) juste a
 |---|---|
 | `formId` | le **form parent** (`type:aap`, `aapType:aac`). Obligatoire. |
 | `directory.fields` | quel champ du document porte quel rôle sur la carte d'annuaire — §3.1 |
-| `detail.gallery` / `detail.sections[]` | la fiche d'un commun : galerie et blocs de prose — §3.2 |
+| `detail.gallery` / `detail.link` / `detail.sections[]` | la fiche d'un commun : galerie, adresse externe et blocs de prose — §3.2 |
 
 **Les deux sections** — aucune ne porte de `formId` : toutes lisent `config.aac.formId`
 (`useSite().config.aac`). Props dans [`schema.ts`](../src/modules/aac/schema.ts) :
@@ -373,6 +373,7 @@ ne peut dire quelles questions d'un appel font une section, ni dans quel ordre
   "formId": "677e7e389058e31575550ac8",
   "detail": {
     "gallery": "aapStep1.image",                        // subKey des documents de la galerie
+    "link": "answers.aapStep1.aapStep1m1esnlbwekc71uotpf4",  // adresse externe, sous le nom
     "sections": [
       { "id": "modele",      "title": { "fr": "Modèle économique" },  "icon": "layers",
         "field": "answers.aapStep1.aapStep1lpvinn7ld70wbk7w339" },
@@ -386,6 +387,7 @@ ne peut dire quelles questions d'un appel font une section, ni dans quel ordre
 | clé | rôle |
 |---|---|
 | `gallery` | le `subKey` des documents joints à montrer en galerie (`answers.<étape>.<id>` côté document ⇒ `<étape>.<id>`). **Omis ⇒ pas de galerie.** |
+| `link` | la question portant l'**adresse externe** du commun, affichée sous son nom dans toutes les interfaces (`hero.externalLink`, `lib/communLink.ts`). Même grammaire que `sections[].field`. Déclarée et non devinée : un appel a souvent plusieurs questions `url` (lien du commun, documentation). Seule une adresse `http(s)` avec un nom de domaine est rendue ; sans schéma, `https://` est ajouté. **Omis ⇒ pas de lien.** |
 | `sections[].id` | ancre DOM et cible du sommaire — unique (un doublon est écarté) |
 | `sections[].field` | **même grammaire que `directory.fields`** (§3.1) : `answers.<étape>.<id>` ou chemin racine. Illisible ⇒ entrée écartée |
 | `sections[].title` | omis ⇒ le **libellé de la question** elle-même (l'intitulé vient de l'appel, pas d'une traduction générique) ; repli ultime : l'`id` |
@@ -611,8 +613,8 @@ ligne d'un site réel** : un visiteur y lirait des dons et des chiffres qui n'ex
 
 **Indicateurs d'impact** (aside de « La fiche », interface `editorial`). Un indicateur d'impact
 **compte la mobilisation réelle autour du commun** : les structures qui l'utilisent et les personnes
-qui s'y impliquent. Il est calculé à partir des liens de la réponse et du projet lié, sans requête
-supplémentaire (`lib/communImpact.ts`, `vm.impact`). Cinq règles :
+qui s'y impliquent. Il est calculé à partir des liens de la réponse et du projet lié, et du formulaire
+d'usage du site (`lib/communImpact.ts`, `vm.impact`). Cinq règles :
 
 - calculé, jamais déclaré : ni saisie du porteur, ni question de formulaire ;
 - identique pour tous : un visiteur anonyme voit le même chiffre qu'un membre connecté ;
@@ -623,7 +625,7 @@ supplémentaire (`lib/communImpact.ts`, `vm.impact`). Cinq règles :
 
 | indicateur | ensemble compté |
 |---|---|
-| Structures utilisatrices | clés de `links.tls` de la réponse (« J'utilise ») — le même compte que « Utilisateur·rices » dans l'en-tête |
+| Structures utilisatrices | union des clés de `links.tls` de la réponse (« J'utilise ») et des lieux déclarés dans le formulaire d'usage — le même compte que « Utilisateur·rices » dans l'en-tête |
 | Personnes impliquées | union des bénévoles, des intéressé·es (clés de `vote`), des structures utilisatrices et des porteur·euses (déposant et co-éditeurs, `links.canEdit` ∪ la question « Référent du commun ») |
 | Bénévoles | union de `links.contributors` de la réponse (« Je contribue ») et des contributeurs **validés** du projet lié (`links.contributors` du projet, sans `toBeValidated` ni `isInviting`). Avec un projet lié, le chiffre mène à l'onglet Communauté. |
 
@@ -631,6 +633,20 @@ Le bloc est rendu sur toute fiche `editorial`, `demoBlocks` ou non. L'interface 
 pas : elle montre déjà ces comptes dans les réactions. Une réaction réussie relit la réponse, pour
 que l'en-tête et le bloc restent d'accord. Écartés par décision du 05/11 : événements, financement
 et cofinanceurs, ainsi que les actions réalisées, chargées seulement en session.
+
+**Utilisateur·rices et formulaire d'usage** (toutes les interfaces). Le compteur « Utilisateur·rices »
+réunit les organisations de `links.tls` (« J'utilise ») et les lieux ayant déclaré, dans le formulaire
+d'usage (`config.aac.detail.usageFormId`), un outil **rattaché à ce commun** ; un lieu présent des deux
+côtés compte une fois. Lecture seule, rien n'est écrit sur le commun (`hooks/useCommunDeclaredPlaces.ts`,
+`lib/usageCatalog.ts`). Trois conditions :
+
+- le site a une section `toolsCatalog` dont `props.formId` est ce formulaire (elle donne `step` et
+  `finderPath`) ; sans elle, seul `links.tls` compte ;
+- un admin a rattaché l'outil au commun dans le catalogue (« Commun rattaché ») ;
+- la saisie est évaluée (satisfaction, ou besoin d'alternative supérieur à 0) : même règle que le
+  catalogue, appliquée par le serveur (`toolusers`).
+
+Répondre depuis le catalogue ou modifier un rattachement invalide `TOOL_USERS_PREFIX`, donc ce compteur.
 
 **Jalons et actions** (onglet « Passage à l'action » de l'interface `editorial`). Deux colonnes à
 partir de `lg`, sur le même contrôleur et les mêmes droits que `CommunActionsSection` (interface par
@@ -782,7 +798,7 @@ Les règles qu'il reproduit — **chacune est un piège du legacy** :
 | **Priorité des critères** | `formParent.evaluationCriteria` (si `activateLocalCriteria`) **>** `aapConfig…params.config.criterions`. Exposé via `criteriaSource`. |
 | **Coercions** | `coeff` string → number, rôles **CSV → array**, flags `"true"` → bool. |
 | **Config org-spécifique** | Deux configs CoForm coexistent (**template héritable** vs **org-spécifique**) → on lit **celle pointée par `form.config`**. |
-| **`typeCoFinancer` à la RACINE du form** | Nature des organisations cofinanceuses : `"tiersLieux"` (le défaut legacy FTL) ou un **TAG d'organisation** (`"cae"`…, `Organization::get_cofinancer_bytags`). Clé racine du form parent, comme les gates — `financer.php:835` lit `costum.mainFormData.typeCoFinancer` puis `parentForm.typeCoFinancer`, `AnswerAction.php:268` teste `$params["parentForm"]["typeCoFinancer"]` : **ni `params`, ni l'aapConfig**. Absent ⇒ `null` ; le repli appartient à l'**affichage**, pas au résolveur. Périmètre de « J'utilise » (`useAacPlaceSourceKeys`), par priorité : `aac.detail.placeSourceKeys`, `aac.detail.placeKind`, ce `typeCoFinancer` (`"cae"` sans casse ⇒ CAE, toute autre valeur ⇒ tiers-lieux), puis tiers-lieux. |
+| **`typeCoFinancer` à la RACINE du form** | Nature des organisations cofinanceuses : `"tiersLieux"` (le défaut legacy FTL) ou un **TAG d'organisation** (`"cae"`…, `Organization::get_cofinancer_bytags`). Clé racine du form parent, comme les gates — `financer.php:835` lit `costum.mainFormData.typeCoFinancer` puis `parentForm.typeCoFinancer`, `AnswerAction.php:268` teste `$params["parentForm"]["typeCoFinancer"]` : **ni `params`, ni l'aapConfig**. Absent ⇒ `null` ; le repli appartient à l'**affichage**, pas au résolveur. « J'utilise » ne propose que les organisations dont l'utilisateur est admin validé (`validatedAdminLinkFilters`, la règle de la cagnotte), sous les filtres du finder du form d'usage. Périmètre de « J'utilise » (`useAacPlaceSourceKeys`), par priorité : `aac.detail.placeSourceKeys`, `aac.detail.placeKind`, ce `typeCoFinancer` (`"cae"` sans casse ⇒ CAE, toute autre valeur ⇒ tiers-lieux), puis tiers-lieux. |
 
 Sortie (`AacResolvedConfig`) : `steps[]`, `roles{depenseStepKey, evalStepKey, evalStepKeyFound,
 financementStepKey, suiviStepKey}`, `criteria[]`, `criteriaSource`, `gates`, `campaigns[]`,

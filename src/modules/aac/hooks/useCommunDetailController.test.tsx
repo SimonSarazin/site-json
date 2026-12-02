@@ -55,9 +55,13 @@ vi.mock("./useAacFormMeta", () => ({
 vi.mock("./useAacDetailSections", () => ({
   useAacDetailSections: () => ({ sections: [], isLoading: false }),
   useAacGallerySubKey: () => null,
+  useAacLinkField: () => linkField,
   useAacDemoBlocks: () => false,
   useAacPlanningEnabled: () => false,
 }));
+let linkField: string | null = null;
+const declaredPlaces: Array<{ id: string; name: string }> = [];
+vi.mock("./useCommunDeclaredPlaces", () => ({ useCommunDeclaredPlaces: () => declaredPlaces }));
 let hydrated = true;
 vi.mock("@/hooks/useIsMounted", () => ({ useIsMounted: () => hydrated }));
 
@@ -70,6 +74,7 @@ const refusPrive = Object.assign(new Error("refus"), { status: 403, details: { r
 
 beforeEach(() => {
   hydrated = true;
+  linkField = null;
   answerId = "a1";
   answerQ = ok({ _id: { $id: "a1" }, form: "f1", answers: {}, documents: [] });
   formQ = ok({ id: "f1", name: "Appel test" });
@@ -214,5 +219,23 @@ describe("useCommunDetailController — indicateurs d'impact", () => {
       ],
       isLoading: false,
     });
+  });
+});
+
+describe("useCommunDetailController — l'adresse externe du commun", () => {
+  const linkOf = () => {
+    const { result } = renderHook(() => useCommunDetailController());
+    return result.current.status === "ready" ? result.current.hero.externalLink : undefined;
+  };
+
+  it("est lue au chemin déclaré par le site", () => {
+    answerQ = ok({ _id: { $id: "a1" }, form: "f1", answers: { etape: { lien: "https://opaga.fr" } }, documents: [] });
+    linkField = "answers.etape.lien";
+    expect(linkOf()).toEqual({ href: "https://opaga.fr", label: "opaga.fr" });
+  });
+
+  it("sans déclaration, rien", () => {
+    answerQ = ok({ _id: { $id: "a1" }, form: "f1", answers: { etape: { lien: "https://opaga.fr" } }, documents: [] });
+    expect(linkOf()).toBeNull();
   });
 });

@@ -110,6 +110,9 @@
       "title": "Modifier ce commun",
       "successToast": "Les modifications ont été enregistrées."
     },
+    "externalLink": {
+      "newTab": "(s'ouvre dans un nouvel onglet)"
+    },
     "discussion": {
       "cta": "Discussion",
       "messages_one": "{{count}} message",
@@ -158,6 +161,7 @@
       },
       "support": "Soutenir ce projet",
       "selectOrganization": "Sélectionnez une organisation",
+      "adminOrganizationsOnly": "Seules les organisations dont vous êtes admin sont proposées.",
       "noOrganizationFound": "Aucune organisation trouvée."
     },
     "objectives": {

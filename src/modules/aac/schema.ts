@@ -120,6 +120,11 @@ export const AacDetailSchema = z.object({
    * Omis ⇒ pas de galerie.
    */
   gallery: z.string().optional(),
+  /**
+   * La question qui porte l'ADRESSE EXTERNE du commun, montrée sous son nom — même grammaire
+   * que `sections[].field`. Omis ⇒ pas de lien.
+   */
+  link: z.string().min(1).optional(),
   /** Les blocs de prose, DANS L'ORDRE d'affichage. */
   sections: z.array(AacDetailSectionSchema).optional(),
   /**

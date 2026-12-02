@@ -21,11 +21,13 @@ import { COMMUN_RAW_DEPENSES_QUERY_KEY } from "./useCommunRawDepenses";
 import { useAacFundingResource } from "./useAacFundingResource";
 import { useCommunFundingHost } from "./useCommunFundingHost";
 import { useCommunFundingContext } from "./useCommunFundingContext";
-import { useAacDemoBlocks, useAacDetailSections, useAacGallerySubKey, useAacPlanningEnabled } from "./useAacDetailSections";
+import { useAacDemoBlocks, useAacDetailSections, useAacGallerySubKey, useAacLinkField, useAacPlanningEnabled } from "./useAacDetailSections";
 import { useAacFormMeta, useAacFormParams } from "./useAacFormMeta";
 import { useCommunProjectEntityQuery } from "./useCommunProjectEntity";
+import { useCommunDeclaredPlaces } from "./useCommunDeclaredPlaces";
 import { editorIdsOf, readCommunEditors, resolveEditorsQuestion } from "../lib/communEditors";
 import { buildCommunImpact, type CommunImpactItem } from "../lib/communImpact";
+import { readCommunLink } from "../lib/communLink";
 import { resolveCommunSeo } from "../lib/communSeo";
 import { extractGalleryImages, proseOf } from "../lib/communDetailContent";
 import { communPath } from "../lib/communPath";
@@ -249,6 +251,7 @@ export function useCommunDetailController(): CommunDetailVM {
     const { sections: detailSections, isLoading: isDetailSectionsLoading } =
         useAacDetailSections(formId ?? null);
     const gallerySubKey = useAacGallerySubKey();
+    const linkField = useAacLinkField();
     const demoBlocks = useAacDemoBlocks();
     const planningEnabled = useAacPlanningEnabled();
 
@@ -265,7 +268,9 @@ export function useCommunDetailController(): CommunDetailVM {
     const { project: linkedProject, isUnresolved: isLinkedProjectUnresolved } = useCommunProjectEntityQuery(
         isProjectPhase ? targetResource?.projectId : null
     );
-    // Indicateurs d'impact : liens de la réponse et du projet lié, sans requête de plus.
+    // Même entrée de cache que le compteur « Utilisateur·rices » de l'en-tête.
+    const declaredPlaces = useCommunDeclaredPlaces(answerId);
+    // Indicateurs d'impact : liens de la réponse et du projet lié, formulaire d'usage.
     const impactItems = useMemo<CommunImpactItem[]>(() => {
         const answer = answerQuery.data;
         if (!answer) return [];
@@ -277,10 +282,11 @@ export function useCommunDetailController(): CommunDetailVM {
         const projectLinks = linkedProject?.serverData?.links as { contributors?: unknown } | undefined;
         return buildCommunImpact({
             answer,
+            declaredStructureIds: declaredPlaces.map((place) => place.id),
             ownerIds,
             project: isProjectPhase && linkedProject ? { contributors: projectLinks?.contributors } : null,
         });
-    }, [answerQuery.data, editorsQuestion, isProjectPhase, linkedProject]);
+    }, [answerQuery.data, declaredPlaces, editorsQuestion, isProjectPhase, linkedProject]);
     const isImpactLoading =
         isPhaseUnresolved || (isProjectPhase && !linkedProject && !isLinkedProjectUnresolved);
 
@@ -434,6 +440,7 @@ export function useCommunDetailController(): CommunDetailVM {
             aacConfig: config,
             depositedOnName: originFormName,
             alsoListedIn: alsoListedIn(answer, directory.contextId),
+            externalLink: readCommunLink(answer, linkField),
         },
         summary: {
             card,

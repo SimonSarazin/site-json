@@ -127,8 +127,9 @@ function firstImagePath(v: unknown): string {
  * désigne : `answers.<stepKey>.<id>` pour une réponse, `<id>` à la RACINE quand
  * la référence n'a pas d'étape (champ pré-calculé par le backend).
  */
-function readField(doc: Rec, ref: AacCardFieldRef | null): unknown {
+export function readField(source: unknown, ref: Pick<AacCardFieldRef, "stepKey" | "id"> | null): unknown {
   if (!ref) return undefined;
+  const doc = rec(source);
   if (ref.stepKey !== null) return rec(rec(doc.answers)[ref.stepKey])[ref.id];
   // Racine : profondeur libre (`links.cae`), donc on descend segment par segment.
   return ref.id
