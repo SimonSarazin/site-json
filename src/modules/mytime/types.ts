@@ -1,5 +1,5 @@
 /** Écrans de MyTime (barre du bas, plus Stats et la fiche projet). */
-export type MyTimeTab = "track" | "projects" | "context" | "scrum" | "history" | "stats";
+export type MyTimeTab = "track" | "calendar" | "projects" | "context" | "scrum" | "history" | "stats";
 
 /** Organisation dont l'utilisateur est membre : un « contexte » de la maquette. */
 export interface MyTimeOrg {

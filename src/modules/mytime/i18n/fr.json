@@ -11,6 +11,7 @@
   "nav": {
     "label": "Navigation MyTime",
     "track": "Track",
+    "calendar": "Agenda",
     "projects": "Projets",
     "context": "Contexte",
     "scrum": "Scrum",
@@ -61,6 +62,7 @@
     "evening": "Bonsoir"
   },
   "track": {
+    "personal": "Personnel",
     "blocked": {
       "uncheckedTasks": "Sous-tâches non cochées : {{count}}. Coche-les ou supprime-les pour terminer l'action.",
       "noTime": "Aucun temps déclaré : touche la durée (0m) pour la saisir, puis termine.",
@@ -69,11 +71,12 @@
     "today": "Aujourd'hui",
     "todo": "À faire",
     "newAction": "Nouvelle action…",
+    "newActionPersonal": "Nouvelle action personnelle…",
     "newActionIn": "Nouvelle action dans {{project}}…",
     "newActionNoProject": "Choisis un projet pour ajouter une action",
     "add": "Ajouter",
     "empty": "Aucune action en cours sur ce projet — ajoute une tâche ou consulte celles terminées plus bas.",
-    "doneToday": "Terminées aujourd'hui · {{count}}",
+    "doneToday": "Terminées aujourd'hui",
     "complete": "Marquer comme terminée",
     "completeTask": "Cocher la sous-action",
     "uncompleteTask": "Décocher la sous-action",
@@ -94,7 +97,39 @@
       "oldest": "Plus anciennes",
       "newestLabel": "Triées par date d'ajout, les plus récentes d'abord. Inverser l'ordre",
       "oldestLabel": "Triées par date d'ajout, les plus anciennes d'abord. Inverser l'ordre"
-    }
+    },
+    "details": "Détails et sous-actions",
+    "deleteAction": "Supprimer l'action"
+  },
+  "calendar": {
+    "title": "Agenda",
+    "views": "Échelle du calendrier",
+    "day": "Jour",
+    "week": "Semaine",
+    "month": "Mois",
+    "previous": {
+      "day": "Jour précédent",
+      "week": "Semaine précédente",
+      "month": "Mois précédent"
+    },
+    "next": {
+      "day": "Jour suivant",
+      "week": "Semaine suivante",
+      "month": "Mois suivant"
+    },
+    "today": "Aujourd'hui",
+    "summary": "{{count}} créneau(x) · {{duration}}",
+    "empty": {
+      "day": "Rien de planifié ce jour-là.",
+      "week": "Rien de planifié cette semaine.",
+      "month": "Rien de planifié ce mois-ci."
+    },
+    "emptyHint": "Pose un horaire depuis Track, avec l'horloge d'une tâche.",
+    "openDay": "Ouvrir le {{day}}",
+    "dayPlanned": "{{day}} : {{duration}} planifiées, ouvrir le jour",
+    "done": "Terminée",
+    "gauge": "Chaque case se remplit avec les heures planifiées ce jour-là (pleine à 8 h).",
+    "free": "Libre"
   },
   "errors": {
     "noTime": "Déclare du temps sur l'action avant de la terminer.",

@@ -32,6 +32,7 @@ l'écran.
 | Onglet | Écran | Contenu |
 |---|---|---|
 | `track` | `TrackScreen` | temps du jour, « Nouvelle action », actions à faire, terminées aujourd'hui |
+| `calendar` | `CalendarScreen` | « Agenda » : mes créneaux au jour, à la semaine ou au mois (§ 5 bis) |
 | `projects` | `ProjectsScreen` | projets de l'organisation choisie ; fiche projet (`ProjectScreen`) par-dessus |
 | `context` | `ContextScreen` | temps sur 30 jours, actions terminées et ouvertes, communauté, projets |
 | `scrum` | `ScrumScreen` | texte du scrum (hier / aujourd'hui / blocages) prêt à copier |
@@ -68,7 +69,13 @@ l'organisation depuis laquelle il a été posé.
 - La liste « À faire » est triée par **date d'ajout** (plus récentes d'abord, bouton pour inverser).
   La date est lue dans l'ObjectId de l'action (`lib/addedOrder.ts`) : l'endpoint ne la renvoie pas.
   À la même seconde, l'identifiant entier départage : une action modifiée ne change pas de place.
-- Les cartes s'ouvrent **repliées** ; le chevron déplie les sous-actions.
+- Les sections « À faire » et « Terminées aujourd'hui » se **replient** par leur en-tête (compteur,
+  temps total des terminées) ; le choix est retenu sur l'appareil (`localStorage`,
+  `mytime:track:sections`). « Nouvelle action » reste visible, section repliée ou non.
+- Une carte donne toute sa largeur au **titre** (deux lignes, en entier une fois dépliée) ; dessous :
+  durée, sous-actions cochées / total, parent et jalon, horaire. Elle s'ouvre **repliée** : toucher
+  le titre déplie les sous-actions et le bouton « Supprimer l'action ». Le bouton « terminer » est
+  un anneau qui se remplit avec les sous-actions cochées.
 - La durée se tape librement (« 1h30 », « 1h30min », « 1,5h », « 90 », « 1:30 »,
   `parseDuration` de `lib/format.ts`) et s'enregistre toujours en minutes.
 - Durée, sous-tâche cochée ou supprimée, action supprimée : la carte change **sur place** dès le
@@ -78,12 +85,19 @@ l'organisation depuis laquelle il a été posé.
   sous-tâche non cochée, ou aucun temps déclaré, l'arrête avec un message dans la carte, qui
   se déplie et entoure de rouge les sous-tâches en cause. Le backend, lui, ne refuse que
   l'absence de temps.
+- **Actions personnelles** (parent = l'utilisateur, ou autre chose qu'une organisation ou un
+  projet) : créées sous « Tous les contextes » par « Nouvelle action personnelle… »
+  (`me.action()`), affichées « Personnel ». Elles se modifient par `me.action({ id })`, se
+  terminent et se planifient dans le **contexte personnel** (`contextType=citoyens`,
+  `contextId` = soi ; `isPersonalAction` et `directContext`, `lib/selection.ts`), sans crédits.
+  Leur temps compte grâce à `getTodayTimeSpent` avec `personal` (nom de projet vide).
+  Exige le SDK ≥ 1.0.212 et le backend qui accepte ce contexte (`CompactPayload::isPersonalContext`).
 - « Terminer » passe par `compact/done`, qui exige un contexte compact : l'action d'organisation
   y va directement, sinon l'organisation choisie, sinon celle de l'utilisateur qui porte le projet
   (`directContext` / `contextFromParents`, `lib/selection.ts`).
 - Création, renommage, durée, sous-actions et suppression réutilisent les mutations du module
   cagnotte (`useCreateAction`, `useEditAction`, `useActionTasks`, `useDeleteAction`). Une action ne
-  se crée que dans un projet.
+  se crée que dans un projet, ou sur soi (action personnelle).
 
 ## 5. Panneau d'horaire
 
@@ -100,6 +114,33 @@ Sur une action sans sous-action, ou sur chaque sous-action, un bouton ouvre `Slo
 Le bouton de la tâche affiche ensuite son dernier horaire (« lun 23 · 14:30 »). Calculs dans
 `lib/slots.ts`.
 
+## 5 bis. Agenda
+
+L'onglet « Agenda » (`CalendarScreen`) reprend le calendrier de l'équipe de compact
+(`CalendarDialog`), ramené aux créneaux de l'utilisateur (`useMySlots`) et pensé pour le téléphone.
+Le code de compact n'est pas modifié : seules ses fonctions pures sont réutilisées
+(`calendarRange` pour les périodes, `dayGrid` pour les colonnes et les couleurs de statut).
+
+- **Jour** : grille horaire 6 h → 22 h, élargie pour montrer chaque créneau. Les créneaux qui se
+  chevauchent se partagent la largeur, la ligne « maintenant » suit l'heure ; un créneau court
+  tient sur une ligne (heure et titre).
+- **Semaine** (du lundi) : un agenda, une ligne par jour — le jour, son total et une jauge au bord,
+  puis ses créneaux lisibles en entier (horaire, titre sur deux lignes, contexte). Compact affiche
+  sept colonnes horaires ; sur un téléphone, il n'y restait que quelques lettres par créneau.
+  Toucher le jour l'ouvre en grille horaire.
+- **Mois** : une case par jour, qui se remplit du bas à hauteur des heures planifiées (pleine à
+  8 h). Toucher une case ouvre son jour.
+- **Toucher un créneau** ouvre le panneau d'horaire (§ 5) pour le déplacer. Restent en lecture
+  seule : un créneau terminé, et celui d'une action à sous-actions (sa durée est leur somme, il se
+  règle sous-action par sous-action).
+- **Navigation** : flèches, « Aujourd'hui », ou glissement horizontal sur le calendrier (qui change
+  ici de période, pas de projet). L'ancienne période reste affichée pendant la lecture de la
+  nouvelle (`keepPrevious`).
+- **Contexte** : filtré comme l'historique (organisation choisie et ses projets ; tout sous « Tous
+  les contextes », actions personnelles comprises).
+
+Calculs dans `lib/calendar.ts`.
+
 ## 6. Données
 
 | Hook | Endpoint | Query key |
@@ -110,7 +151,7 @@ Le bouton de la tâche affiche ensuite son dernier horaire (« lun 23 · 14:30 �
 | `useMyPeriod` | `getTodayTimeSpent` | `PERIOD(userId, from, to)` |
 | `useProjectMilestones` | `compactMilestones` | `MILESTONES(userId, contextId, projectId)` |
 | `useMyProjectHours` | `getDoneHoursByUser` | `HOURS(userId)` |
-| `useMySlots` | `getDaySlots` | `SLOTS(userId, from, to)` |
+| `useMySlots` | `getDaySlots` (Track, panneau d'horaire, Agenda) | `SLOTS(userId, from, to)` |
 | `useCompleteMyAction` | `compactDone` | invalide `ALL_PREFIX()` + `COMPACT_QUERY_KEYS.ALL_PREFIX()` |
 | `useSetMySlot` | `compactSlot` | invalide `ALL_PREFIX()` + `COMPACT_QUERY_KEYS.ALL_PREFIX()` |
 
@@ -153,5 +194,5 @@ Les redirections `adb reverse` se perdent au débranchement.
 npx vitest run src/modules/mytime tests/preflight/i18n-files.test.ts
 ```
 
-Chaque fichier de `lib/` a son test colocalisé (coercions, sélection, favoris, tri, créneaux, scrum,
-périodes, formats). Les écrans ne sont pas testés.
+Chaque fichier de `lib/` a son test colocalisé (coercions, sélection, favoris, tri, créneaux, agenda,
+scrum, périodes, formats). Les écrans ne sont pas testés.

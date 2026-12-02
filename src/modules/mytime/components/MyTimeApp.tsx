@@ -8,7 +8,7 @@ import { useIsFetching } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
 import { lazy } from "vite-preload";
 import { createPortal } from "react-dom";
-import { Building2, Check, ChevronDown, Flag, Folder, FolderKanban, Globe, History, ListChecks, LogIn, LogOut, Search, Settings, Timer, Users, X, type LucideIcon } from "lucide-react";
+import { Building2, CalendarDays, Check, ChevronDown, Flag, Folder, FolderKanban, Globe, History, ListChecks, LogIn, LogOut, Search, Settings, Timer, Users, X, type LucideIcon } from "lucide-react";
 import { ClientOnly } from "@/components/layout/ClientOnly";
 import { Input } from "@/components/ui/input";
 import { useCocolight } from "@/hooks/useCocolight";
@@ -26,6 +26,7 @@ import TrackScreen from "./TrackScreen";
 // Un seul écran est rendu à la fois : les autres ne sont téléchargés qu'à leur première
 // ouverture. « Suivi » reste chargé d'emblée, c'est l'écran d'arrivée. `lazy()` au niveau
 // module, évalué une fois → référence stable.
+const CalendarScreen = lazy(() => import("./CalendarScreen"));
 const ProjectsScreen = lazy(() => import("./ProjectsScreen"));
 const ProjectScreen = lazy(() => import("./ProjectScreen"));
 const ContextScreen = lazy(() => import("./ContextScreen"));
@@ -132,6 +133,8 @@ function Shell() {
 
 function Screen({ tab }: { tab: MyTimeTab }) {
   switch (tab) {
+    case "calendar":
+      return <CalendarScreen />;
     case "projects":
       return <ProjectsScreen />;
     case "context":
@@ -649,6 +652,7 @@ const LOADING_KEYS = { organization: "loading.organizations", project: "loading.
 
 const NAV: { tab: MyTimeTab; icon: typeof Timer }[] = [
   { tab: "track", icon: Timer },
+  { tab: "calendar", icon: CalendarDays },
   { tab: "projects", icon: Folder },
   { tab: "context", icon: Users },
   { tab: "scrum", icon: ListChecks },
@@ -660,7 +664,7 @@ function BottomNav() {
   const { tab, detailId, navigate } = useMyTimeContext();
   return (
     <nav aria-label={t("nav.label")} className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
-      <div className="mt-glass mt-shadow-elevated mx-auto grid max-w-md grid-cols-5 rounded-3xl">
+      <div className="mt-glass mt-shadow-elevated mx-auto grid max-w-md grid-cols-6 rounded-3xl">
         {NAV.map(({ tab: target, icon: Icon }) => {
           const active = !detailId && tab === target;
           return (
@@ -670,10 +674,10 @@ function BottomNav() {
               onClick={() => navigate(target)}
               aria-current={active ? "page" : undefined}
               data-active={active}
-              className="relative flex flex-col items-center gap-1 py-3 text-xs font-medium text-muted-foreground transition-colors data-[active=true]:text-primary"
+              className="relative flex min-w-0 flex-col items-center gap-1 py-3 text-[11px] font-medium text-muted-foreground transition-colors data-[active=true]:text-primary"
             >
               <Icon className="size-5" strokeWidth={active ? 2.5 : 2} />
-              <span>{t(`nav.${target}`)}</span>
+              <span className="max-w-full truncate px-0.5">{t(`nav.${target}`)}</span>
               {active && <span className="mt-gradient mt-glow absolute -top-0.5 h-1 w-8 rounded-full" />}
             </button>
           );

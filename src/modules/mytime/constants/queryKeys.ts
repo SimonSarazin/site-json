@@ -32,7 +32,7 @@ export const MYTIME_QUERY_KEYS = {
   PERIOD: (viewerId: string, from: number, to: number) => ["mytime", "period", viewerId, from, to] as const,
   /** Producteur : `useProjectMilestones` (jalons non clos, lus dans un contexte compact). */
   MILESTONES: (viewerId: string, contextId: string, projectId: string | null) => ["mytime", "milestones", viewerId, contextId, projectId] as const,
-  /** Producteur : `useMySlots` (créneaux posés entre deux bornes, en secondes). */
+  /** Producteur : `useMySlots` (créneaux posés entre deux bornes, en secondes : Track, panneau d'horaire, Agenda). */
   SLOTS: (viewerId: string, from: number, to: number) => ["mytime", "slots", viewerId, from, to] as const,
   /** Producteur : `useMyProjectHours` (heures validées, par projet). */
   HOURS: (viewerId: string) => ["mytime", "hours", viewerId] as const,

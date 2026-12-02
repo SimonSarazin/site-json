@@ -91,7 +91,7 @@ export default function StatsScreen() {
               return (
                 <div key={p.projectId}>
                   <div className="mb-1 flex items-center justify-between gap-2 text-sm">
-                    <span className="truncate">{p.projectName}</span>
+                    <span className="truncate">{p.projectName || t("track.personal")}</span>
                     <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
                       {formatDuration(p.minutes)} · {share.toFixed(0)}%
                     </span>

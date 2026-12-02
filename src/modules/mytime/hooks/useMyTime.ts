@@ -7,7 +7,7 @@
  * son propre texte traduit (`error.title`).
  */
 import { useCallback } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useMutationWithToast } from "@/hooks/useMutationWithToast";
 import { useT } from "@/hooks/useT";
@@ -117,7 +117,8 @@ export function useMyPeriod(days: number) {
   const bounds = periodBounds(days);
   return useQuery({
     queryKey: MYTIME_QUERY_KEYS.PERIOD(userId, bounds.from, bounds.to),
-    queryFn: async () => toDay(okOrThrow(await api!.endpointApi.getTodayTimeSpent({ userId, ...bounds }), "Time unavailable")),
+    // `personal` : le temps des actions sans organisation ni projet compte aussi (projectName vide).
+    queryFn: async () => toDay(okOrThrow(await api!.endpointApi.getTodayTimeSpent({ userId, ...bounds, personal: true }), "Time unavailable")),
     enabled: ready,
     staleTime: 30_000,
   });
@@ -162,15 +163,18 @@ export function useMyProjectHours() {
 
 /**
  * Créneaux posés par l'utilisateur entre `from` et `to` (secondes) : l'horaire affiché sur
- * chaque tâche, les points du calendrier et la journée du panneau d'horaire.
+ * chaque tâche, les points du calendrier, la journée du panneau d'horaire et l'écran Agenda.
+ * `keepPrevious` : en changeant de période, l'ancienne liste reste affichée le temps de lire
+ * la nouvelle (à l'appelant de n'en montrer que ce qui tombe dans la période).
  */
-export function useMySlots(from: number, to: number) {
+export function useMySlots(from: number, to: number, { keepPrevious = false }: { keepPrevious?: boolean } = {}) {
   const { api, userId, ready } = useSession();
   return useQuery({
     queryKey: MYTIME_QUERY_KEYS.SLOTS(userId, from, to),
     queryFn: async () => toSlots(okOrThrow(await api!.endpointApi.getDaySlots({ from, to, userId }), "Slots unavailable").slots),
     enabled: ready,
     staleTime: 30_000,
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
   });
 }
 
@@ -182,9 +186,9 @@ type ParentRef = Pick<MyTimeAction, "parentId" | "parentType">;
  * sans lecture quand c'est possible (`directContext`), sinon depuis les parents du projet.
  */
 function useCompactContext(selectedOrgId: string | null, orgIds: readonly string[]) {
-  const { me } = useSession();
+  const { me, userId } = useSession();
   return async (action: ParentRef): Promise<CompactContext> => {
-    const direct = directContext(action, selectedOrgId);
+    const direct = directContext(action, selectedOrgId, userId);
     if (direct) return direct;
     const project = await me!.project({ id: action.parentId }).catch(() => null);
     return contextFromParents(action.parentId, Object.keys(record(getServerData(project).parent)), orgIds);

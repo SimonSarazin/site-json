@@ -47,7 +47,7 @@ export default function HistoryScreen() {
               {day.projects.map((p) => (
                 <div key={p.projectId} className="mt-2">
                   <p className="flex items-baseline justify-between gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
-                    <span className="truncate">{p.projectName}</span>
+                    <span className="truncate">{p.projectName || t("track.personal")}</span>
                     <span className="shrink-0 font-mono normal-case tabular-nums">{formatDuration(p.minutes)}</span>
                   </p>
                   <ul className="mt-1 space-y-0.5 text-sm">

@@ -62,18 +62,30 @@ export function inSelection(action: Pick<MyTimeAction, "parentId" | "parentType"
   return true;
 }
 
+/**
+ * Action rattachée à autre chose qu'une organisation ou un projet : l'utilisateur lui-même
+ * (action personnelle, créée dans MyTime), un événement… Elle n'a pas de contexte compact :
+ * on la termine et la planifie dans le contexte personnel (cf. `directContext`).
+ */
+export function isPersonalAction(action: Pick<MyTimeAction, "parentType">): boolean {
+  return action.parentType !== "projects" && action.parentType !== "organizations";
+}
+
 export interface CompactContext {
   contextId: string;
-  contextType: "organizations" | "projects";
+  /** `citoyens` : contexte personnel, `contextId` = l'utilisateur connecté (backend : CompactPayload::isPersonalContext). */
+  contextType: "organizations" | "projects" | "citoyens";
 }
 
 /**
  * Contexte compact d'une action, quand il se décide sans rien lire : `compact/done` exige
  * que le parent de l'action soit l'organisation du contexte ou l'un de ses projets, et y
- * verse les crédits. Une action d'organisation : cette organisation ; sinon l'organisation
- * choisie. `null` : il faut connaître les parents du projet (cf. `contextFromParents`).
+ * verse les crédits. Une action personnelle : le contexte personnel (soi, sans crédits) ; une
+ * action d'organisation : cette organisation ; sinon l'organisation choisie. `null` : il faut
+ * connaître les parents du projet (cf. `contextFromParents`).
  */
-export function directContext(action: Pick<MyTimeAction, "parentId" | "parentType">, selectedOrgId: string | null): CompactContext | null {
+export function directContext(action: Pick<MyTimeAction, "parentId" | "parentType">, selectedOrgId: string | null, userId: string): CompactContext | null {
+  if (isPersonalAction(action)) return { contextId: userId, contextType: "citoyens" };
   if (action.parentType === "organizations") return { contextId: action.parentId, contextType: "organizations" };
   if (selectedOrgId) return { contextId: selectedOrgId, contextType: "organizations" };
   return null;

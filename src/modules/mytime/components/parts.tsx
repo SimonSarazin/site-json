@@ -49,21 +49,23 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 /**
- * Cartes d'action fantômes, à la forme d'`ActionCard` (case, titre, projet,
- * durée) : la liste garde sa hauteur pendant le chargement, sans saut.
+ * Cartes d'action fantômes, à la forme d'`ActionCard` (anneau, titre, puis durée,
+ * projet et horaire) : la liste garde sa hauteur pendant le chargement, sans saut.
  * `label` est lu par les lecteurs d'écran à la place des fantômes.
  */
 export function ActionCardSkeleton({ count = 3, label }: { count?: number; label: string }) {
   return (
     <div role="status" aria-label={label} className="space-y-3">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="mt-glass flex items-center gap-3 rounded-2xl p-3">
-          <Shimmer className="size-8 shrink-0 rounded-lg" />
-          <div className="min-w-0 flex-1 space-y-2">
+        <div key={i} className="mt-glass flex gap-3 rounded-2xl p-3 pb-2">
+          <Shimmer className="size-9 shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1 space-y-2.5 pt-2">
             <Shimmer className={cn("h-3.5 rounded", i % 2 ? "w-1/2" : "w-3/4")} />
-            <Shimmer className="h-2.5 w-1/3 rounded" />
+            <div className="flex items-center justify-between gap-2">
+              <Shimmer className="h-2.5 w-1/3 rounded" />
+              <Shimmer className="h-8 w-8 shrink-0 rounded-lg" />
+            </div>
           </div>
-          <Shimmer className="h-6 w-12 shrink-0 rounded-lg" />
         </div>
       ))}
     </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MyTimeAction, MyTimeProject } from "../types";
-import { contextFromParents, cycleProject, directContext, inScope, inSelection, toOrg, withSiteOrg } from "./selection";
+import { contextFromParents, cycleProject, directContext, inScope, inSelection, isPersonalAction, toOrg, withSiteOrg } from "./selection";
 
 function action(over: Partial<MyTimeAction>): MyTimeAction {
   return { actionId: "a", name: "A", parentId: "p1", parentType: "projects", parentName: "Projet 1", milestoneId: "", milestoneName: "", minutes: 0, tasks: [], ...over };
@@ -78,9 +78,21 @@ describe("inSelection", () => {
 
 describe("contexte compact d'une action", () => {
   it("se décide sans lecture pour une action d'organisation ou une organisation choisie", () => {
-    expect(directContext({ parentId: "org", parentType: "organizations" }, "autre")).toEqual({ contextId: "org", contextType: "organizations" });
-    expect(directContext({ parentId: "p", parentType: "projects" }, "sel")).toEqual({ contextId: "sel", contextType: "organizations" });
-    expect(directContext({ parentId: "p", parentType: "projects" }, null)).toBeNull();
+    expect(directContext({ parentId: "org", parentType: "organizations" }, "autre", "moi")).toEqual({ contextId: "org", contextType: "organizations" });
+    expect(directContext({ parentId: "p", parentType: "projects" }, "sel", "moi")).toEqual({ contextId: "sel", contextType: "organizations" });
+    expect(directContext({ parentId: "p", parentType: "projects" }, null, "moi")).toBeNull();
+  });
+
+  it("met une action personnelle dans le contexte personnel, même sous une organisation choisie", () => {
+    expect(directContext({ parentId: "moi", parentType: "citoyens" }, "sel", "moi")).toEqual({ contextId: "moi", contextType: "citoyens" });
+    expect(directContext({ parentId: "evt", parentType: "events" }, null, "moi")).toEqual({ contextId: "moi", contextType: "citoyens" });
+  });
+
+  it("reconnaît une action personnelle à son parent", () => {
+    expect(isPersonalAction({ parentType: "citoyens" })).toBe(true);
+    expect(isPersonalAction({ parentType: "events" })).toBe(true);
+    expect(isPersonalAction({ parentType: "projects" })).toBe(false);
+    expect(isPersonalAction({ parentType: "organizations" })).toBe(false);
   });
 
   it("sinon prend l'organisation de l'utilisateur qui porte le projet, à défaut le projet", () => {
