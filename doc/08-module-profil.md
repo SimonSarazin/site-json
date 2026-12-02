@@ -1344,6 +1344,10 @@ le `payloadFn` registré s'il y en a un (plus aucun costum n'en registre — le 
 defaults/payloads est figée par `tiers-lieux.configDriven.test`, `costum/*/fns.test.ts`, `costum/*/spec.test.ts`
 et `useEntityMutation.test.ts`.
 
+**`ambientCostum: false` — créer hors du costum du site.** Par défaut, une création hérite du costum du site :
+l'entité reçoit son `source.key` et entre dans les annuaires délimités par `sourceKey`. La cagnotte l'écarte pour
+l'organisation créée par un contributeur (`cagnotte/lib/contributorOrganizationConfig.ts`).
+
 **Organisation : homonymes vérifiés.** Toute création d'organisation, par le formulaire standard ou celui d'un
 site, cherche avant d'écrire une fiche du même nom : confirmation, ou blocage du doublon exact
 ([doc/28](28-module-formengine.md) § « Détection de doublons à la création »).

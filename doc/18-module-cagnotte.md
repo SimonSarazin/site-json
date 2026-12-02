@@ -75,9 +75,11 @@ src/modules/cagnotte/
 │   │   ├── CagnotteAmountPicker.tsx
 │   │   ├── CagnotteContributeButton.tsx
 │   │   ├── CagnotteItemList.tsx
+│   │   ├── CagnotteOrganizationPicker.tsx # Organisation qui contribue : choisie, ou créée sur place
 │   │   ├── CagnotteResourceProgressCard.tsx
 │   │   ├── CagnotteResourceSelector.tsx
 │   │   ├── CagnotteSuccessScreen.tsx
+│   │   ├── ContributorOrganizationModal.tsx # Formulaire de création de cette organisation, chargé à l'ouverture
 │   │   ├── PaymentMethodPicker.tsx     # Choix du moyen parmi ceux de l'entité
 │   │   ├── CagnottePaymentsPanel.tsx   # Onglet « Paiements » : à rapprocher, historique, reprise
 │   │   ├── RetractPledgeDialog.tsx     # Confirmation du retrait d'une promesse (fiche commun, « Mes promesses »)
@@ -138,6 +140,7 @@ src/modules/cagnotte/
 │   ├── milestoneMutationHandlers.ts    # edit/close/restore/deleteMilestoneWithSync + getApiErrorMessage
 │   ├── actionMilestonePathUpdates.ts   # Wrappers entity-oriented (appendProjectMilestone, appendAnswerDepense, updateProjectMilestoneFields, updateAnswerDepenseFields, deleteProjectMilestoneAtIndex, deleteAnswerDepenseAtIndex, deleteActionById)
 │   ├── actionIdResolvers.ts            # @unused — resolveActionEntityId, resolveCreatedActionId (workaround remplacé par action.id SDK)
+│   ├── contributorOrganizationConfig.ts # Organisation créée depuis le paiement : formulaire standard (homonymes vérifiés), créateur admin, hors du costum du site
 │   ├── actionDiffCalculator.ts         # calculateActionDiff (helper pur), types DiffActionPrevious/Next, ActionUpdateFields
 │   ├── actionDiffCalculator.test.ts    # Tests unitaires calculateActionDiff
 │   └── actionIdResolvers.test.ts       # Tests unitaires resolveActionEntityId / resolveCreatedActionId
@@ -621,6 +624,7 @@ Parts des pages de paiement (`components/parts/`), partagés par `PaymentConfigP
 
 | Composant | Rôle |
 |---|---|
+| `CagnotteOrganizationPicker.tsx` | `PaymentConfigPage` seulement. Organisations dont l'utilisateur est admin validé (`useUserAdminOrganizationsQuery`) ; si la sienne n'existe pas, « Créer une organisation » ouvre `ContributorOrganizationModal`. L'organisation créée est choisie aussitôt, sans attendre la relecture de la liste. Son créateur en est admin (`Aap::canActAsFinancer` refuse tout autre financeur), elle naît hors du costum du site (`ambientCostum: false`) pour ne pas entrer dans ses annuaires, et les homonymes sont vérifiés sur tout le réseau, comme dans le formulaire standard ([doc/28](28-module-formengine.md) § « Détection de doublons à la création ») : si l'organisation existe, sa fiche s'ouvre dans un nouvel onglet, où demander à en devenir admin |
 | `PaymentMethodPicker.tsx` | Choix du moyen parmi `availablePaymentChoices` ; squelette au chargement, message si l'entité n'en a configuré aucun |
 | `HelloAssoWaitingScreen.tsx` | Attente du checkout HelloAsso ; pendant la dernière vérification (`checking`), « Ne plus attendre » arrête le suivi sans conclure |
 | `CagnottePaymentsPanel.tsx` | Onglet « Paiements » de « Mes promesses de financement » (`PromessesDialog`) : sous-onglets « À rapprocher » (encaissés sans enregistrement abouti) et « Historique », « Réessayer l'enregistrement » (`cagnotteSettle`). Un admin de l'entité du site voit tous les paiements de la cagnotte (colonne Payeur), un contributeur les siens. Consultation et reprise seulement |

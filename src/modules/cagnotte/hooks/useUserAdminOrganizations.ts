@@ -15,6 +15,15 @@ export interface AdminOrganization {
   profilThumbImageUrl?: string;
 }
 
+/** Ligne du sélecteur d'organisation, depuis l'entité du SDK. */
+export const toAdminOrganization = (org: Organization): AdminOrganization => ({
+  id: org.id ?? "",
+  name: org.data?.name ?? "Organisation sans nom",
+  slug: org.data?.slug,
+  profilImageUrl: org.data?.profilImageUrl,
+  profilThumbImageUrl: org.data?.profilThumbImageUrl,
+});
+
 export interface UseUserAdminOrganizationsParams {
   /** Terme de recherche fuzzy par nom (côté serveur). Pense à débouncer en amont. */
   search?: string;
@@ -41,17 +50,7 @@ export function useUserAdminOrganizationsQuery(
     filters,
   });
 
-  const adminOrganizations = useMemo(
-    () =>
-      organizations.map((org: Organization): AdminOrganization => ({
-        id: org.id ?? "",
-        name: org.data?.name ?? "Organisation sans nom",
-        slug: org.data?.slug,
-        profilImageUrl: org.data?.profilImageUrl,
-        profilThumbImageUrl: org.data?.profilThumbImageUrl,
-      })),
-    [organizations]
-  );
+  const adminOrganizations = useMemo(() => organizations.map(toAdminOrganization), [organizations]);
 
   return useMemo(
     () => ({ organizations: adminOrganizations, isLoading }),
