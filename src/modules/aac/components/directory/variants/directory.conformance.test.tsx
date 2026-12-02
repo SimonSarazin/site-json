@@ -136,6 +136,25 @@ describe.each(AAC_DIRECTORY_CARD_VARIANTS.keys())("interface de commun « %s »"
       expect(screen.getAllByText("Peertube des CAE").length).toBeGreaterThan(0);
     });
 
+    it("toute la surface mène à la fiche : lien étiré jusqu'à l'`<article>`, le reste au-dessus", async () => {
+      const project = { id: "p1", name: "SPORTS PEI", slug: "sportsPei" };
+      await renderLazy(Item as LazyVariant<never>, <Item commun={commun({ project })} onRequestDelete={vi.fn()} />);
+
+      const stretched = Array.from(document.querySelectorAll(`a[href="${communPath("c1")}"]`)).filter(
+        (a) => a.classList.contains("after:absolute") && a.classList.contains("after:inset-0")
+      );
+      expect(stretched).toHaveLength(1);
+
+      // Le lien s'étire jusqu'à son premier ancêtre positionné : ce doit être l'article.
+      expect(stretched[0].classList.contains("relative")).toBe(false);
+      expect(stretched[0].parentElement?.closest(".relative, .absolute")?.tagName).toBe("ARTICLE");
+
+      // Boutons et liens propres restent atteignables au-dessus du lien étiré.
+      for (const el of document.querySelectorAll('article button, article a[href^="/profil/"]')) {
+        expect(el.closest(".z-10"), el.outerHTML).not.toBeNull();
+      }
+    });
+
     it("sans titre : le repli, jamais un titre vide", async () => {
       await renderLazy(Item as LazyVariant<never>, <Item commun={commun({ hasTitle: false, title: "(No title)" })} />);
 
