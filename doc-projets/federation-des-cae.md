@@ -16,7 +16,7 @@
 > vit sur la branche `aac-dev` et n'a rien à voir avec le site des tiers-lieux, qui vit sur `jdev`
 > et `main` : leurs dossiers devaient être séparés. Cf. §10 31/08.
 
-Dernière mise à jour : **2026-11-17** (`/annuaire` : bouton d'export CSV réservé aux admins, cf. §10 17/11). Précédent : **2026-11-12** (onglet admin « Formulaires » : réponses des CAE au formulaire de l'appel et envoi d'e-mail, cf. §10 12/11). Précédent : **2026-11-05** (entrée « Kanban » du menu du compte, cf. §10 05/11bis ; onglets admin et leurs actions vérifiés par un admin connecté, en local, cf. §10 05/11). Précédent : **2026-11-04** (`admin.enabled` et `admin.access` écrits en config, cf. §10 04/11). Précédent : **2026-10-29** (bouton « Ajouter une organisation » retiré de `/annuaire`,
+Dernière mise à jour : **2026-12-01** (mails de demande de membre : gabarits de la Fédération, réglage en base à poser, cf. §10 01/12). Précédent : **2026-11-17** (`/annuaire` : bouton d'export CSV réservé aux admins, cf. §10 17/11). Précédent : **2026-11-12** (onglet admin « Formulaires » : réponses des CAE au formulaire de l'appel et envoi d'e-mail, cf. §10 12/11). Précédent : **2026-11-05** (entrée « Kanban » du menu du compte, cf. §10 05/11bis ; onglets admin et leurs actions vérifiés par un admin connecté, en local, cf. §10 05/11). Précédent : **2026-11-04** (`admin.enabled` et `admin.access` écrits en config, cf. §10 04/11). Précédent : **2026-10-29** (bouton « Ajouter une organisation » retiré de `/annuaire`,
 cf. §10 29/10). Précédent : **2026-10-28** (module `admin` activé : onglets Membres, Annuaire et
 Référencement des CAE, cf. §10 28/10). Précédent : **2026-10-23** (suites de la revue de la MR `aac-dev`, commitées et
 poussées : la tirelire et « Mes promesses » lisent le formulaire de l'AAC ; « terminée » lu sans
@@ -77,6 +77,7 @@ n'est donc pas ancré sur l'entité du site — ne pas déduire l'un de l'autre.
 | 29/10 | Mirana + Claude | Bouton « Ajouter une organisation » retiré de `/annuaire`, seul « Créer votre CAE » reste (cf. §10 29/10) |
 | 12/11 | Mirana | Onglet admin « Formulaires » : chaque CAE du réseau, son état de réponse au formulaire de l'appel, envoi d'e-mail aux CAE cochées (cf. §10 12/11) |
 | 17/11 | Mirana | `/annuaire` : bouton d'export CSV réservé aux admins, 14 colonnes reprises du formulaire de la CAE (cf. §10 17/11) |
+| 01/12 | Anatole + Claude | Mails de demande de membre aux gabarits de la Fédération (costum) ; réglage `mailsConfig` à poser en base (cf. §10 01/12) |
 
 ---
 
@@ -226,6 +227,7 @@ taguées dépasse largement le périmètre costum. L'annuaire lit ce dernier ens
 | Annuaire (bouton d'ajout) | [`../src/types/action-button-schema.ts`](../src/types/action-button-schema.ts) (`createDefaults`), [`../src/modules/profil/components/ActionButtonGroup.tsx`](../src/modules/profil/components/ActionButtonGroup.tsx) + `ActionButtonGroup.test.tsx` |
 | Modale d'ajout d'organisation | [`../src/modules/profil/forms/addOrganization.descriptor.ts`](../src/modules/profil/forms/addOrganization.descriptor.ts), `forms/configs/addStandard.tsx` (`addOrganizationConfig`) — sans mention d'entité parente |
 | Backend costum | `modules/costum/controllers/actions/franceTierslieux/ToolsCatalogListAction.php`, `ToolUsersAction.php`, `CommunInfoAction.php` |
+| Mails de demande de membre | `modules/costum/views/custom/federationDesCae/emails/` (`askToBecome.php`, `footer.php`), déclarés par `costum.mailsConfig` |
 | Backend citizenToolKit | `modules/citizenToolKit/models/Coform.php` (`criteriaUsageCatalog`, `resolvePlaceMeta`) |
 
 ---
@@ -253,6 +255,7 @@ taguées dépasse largement le périmètre costum. L'annuaire lit ce dernier ens
 2. Entrée `sites.json` : `{slug: "federationDesCae", config: "config.prod.federationDesCae.json",
    css: "index-rezo-la-mer"}`.
 3. Backend : déployer **ensemble** `costum` et `citizenToolKit` (cf. §13).
+   Mails de demande de membre : déployer `costum`, **puis** poser `costum.mailsConfig` en base (cf. §10 01/12).
 4. Prévisualisation : `VITE_SLUG=federationDesCae npm run dev`.
 
 ---
@@ -282,6 +285,7 @@ taguées dépasse largement le périmètre costum. L'annuaire lit ce dernier ens
 | 19 | Ajouter une CAE depuis le finder « Partenaires du commun » (dépôt) | ✅ | 06/10 — revérifié au navigateur sur `jdev` fusionné (SDK 1.0.196), **création réelle avec horaires** puis base restaurée : mots-clés, téléphone et horaires stockés dans la forme du legacy (cf. §10 06/10). Commité le 01/10 (`259164b5`) |
 | 20 | Modale de recherche des finders sans saut pendant la frappe | ✅ | 01/10 — mesuré : 3 sauts de 84 px avant, 0 après. Commité le 01/10 (`259164b5`) |
 | 21 | Admin — onglets Membres, Annuaire, Formulaires et Référencement | ✅ | 28/10 — module `admin` activé pour la première fois sur ce site ; rendu vérifié anonyme (accès bloqué). **Actions d'un admin connecté non vérifiées** (valider un membre, éditer/supprimer une CAE, rechercher et référencer depuis le réseau), aucun compte de test disponible, cf. §10 28/10. **05/11 — rendu des trois onglets et actions vérifiés par un admin connecté** (backend local) : valider un membre, éditer/supprimer une CAE, référencer, cf. §10 05/11. Onglet Formulaires ajouté le 12/11, rendu non vérifié au navigateur (cf. §10 12/11) |
+| 22 | Mails de demande de membre (adhésion, administration, contribution) | 🟡 | 01/12 — gabarits écrits et rendus, dont dans l'application locale ; **`costum.mailsConfig` à poser en base** après le déploiement de `costum` ; envoi réel à recetter (cf. §10 01/12) |
 
 **Gates au merge `287bb35a` (09/09)** : `typecheck` ✅ · `eslint` ✅ **0 erreur** (24 avertissements
 préexistants) · `test:unit` **4 230** ✅ dont préflight **635** ✅ · `build` ✅ · `config:validate` ✅
@@ -296,6 +300,54 @@ rouge — `public/images/federationDesCae/` vide et non déclaré. Réglé le 09
 ---
 
 ## 10. Impacts des modifications
+
+### 01/12 — mails de demande de membre : gabarits de la Fédération
+
+**Le besoin.** Quand une personne demande à rejoindre une CAE, un projet ou la Fédération, les admins
+reçoivent un mail. Il partait avec le gabarit Communecter ; celui de tiers-lieux.org a le sien.
+
+**Ce qui change (costum seul).** Deux gabarits, `askToBecome.php` et `footer.php`, dans
+`modules/costum/views/custom/federationDesCae/emails/`, repris de ceux du Navigateur des tiers-lieux
+(`views/custom/navigator/emails/`). Aucun gabarit partagé, ni le front, ni le SDK ne changent.
+
+- « X demande à devenir membre de la page de votre CAE « N » sur la plateforme de la Fédération des CAE »
+  pour une organisation taguée `CAE` ; « de votre organisation », « de votre projet » sinon ; « de la
+  Fédération des CAE » pour l'entité elle-même, reconnue à son slug (elle porte aussi le tag `CAE`).
+  Mêmes cas pour les demandes d'administration et de contribution.
+- Lien de gestion vers `/profil/<slug>/members` (organisation) ou `/contributors` (projet).
+- Les boutons OUI / NON gardent le lien signé habituel, servi par `AcceptInvitationPage`.
+
+**À poser en base, APRÈS le déploiement de `costum`** — `organizations/677e7e13bd08b2478f5f5314`, chemin
+`costum.mailsConfig` :
+
+```json
+{
+  "askToBecome": { "tpl": "costum.views.custom.federationDesCae.emails.askToBecome" },
+  "footerTpl": "costum.views.custom.federationDesCae.emails.footer"
+}
+```
+
+Par `co2/element/updatepathvalue` (compte admin de la Fédération), avec `costumSlug: "federationDesCae"` et
+`updateCache: true`, qui vide le cache du costum. ⚠️ Posé avant le déploiement, le réglage désigne un gabarit
+absent : les mails passent en `fail` et ne partent pas (à renvoyer depuis la liste ci-dessous, trois fois au plus).
+Retour arrière : `value: ""`.
+
+**Voir un mail en file (collection `cron`).** `<hôte>/co2/test/displayMail/id/<id>` (M majuscule : en
+minuscules, 404) ; la liste est dans l'admin du costum,
+`<hôte>/costum/co/index/slug/federationDesCae#admin.view.mailslist`. Un mail **envoyé est retiré de la file** : en
+production il n'y est visible qu'avant son envoi, ou en `fail` ; en local rien ne l'expédie, il y reste. Le gabarit
+est figé à la mise en file : un mail mis en file avant le réglage garde l'ancien.
+
+**À savoir.** `footerTpl` vaut pour tous les mails du costum qui le lisent (validation de compte, code de
+connexion, invitations, envois groupés, résumé). La confirmation envoyée au demandeur (`confirmYouTo`) n'est pas
+concernée : gabarit par défaut, et sans costum quand l'admin répond depuis le mail
+(`VALIDATE_INVITATION_BY_MAIL` ne porte pas `costumSlug`).
+
+**Vérifié.** `php -l` ✅ · banc de rendu incluant les vrais gabarits, 132 vérifications (membre / admin /
+contribution × Fédération, CAE, organisation, projet ; données absentes ; HTML dans les noms ; liens OUI / NON
+identiques à ceux du Navigateur), vérifiées en échec sur des gabarits abîmés · rendu dans l'application locale
+(demande, et quatre autres mails avec le nouveau pied) · captures 640 et 375 px à côté du mail de tiers-lieux.org.
+**Non vérifié** : réglage en base et envoi réel.
 
 ### 17/11 — `/annuaire` : bouton d'export CSV, réservé aux admins
 

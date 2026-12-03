@@ -35,6 +35,27 @@ export function selectionChanges(
   return changes;
 }
 
+/** Lien admin actif, la règle de `Aap::isActiveAdminLink` : ni en attente, ni à valider, ni invitation. */
+function isActiveAdminLink(link: unknown): boolean {
+  if (!link || typeof link !== "object") return false;
+  const l = link as Record<string, unknown>;
+  return (l.isAdmin === true || l.isAdmin === "true") && !("isAdminPending" in l) && !("toBeValidated" in l) && !("isInviting" in l);
+}
+
+/**
+ * L'utilisateur administre-t-il une organisation ou un projet autre que `contextId` ? Lu dans ses
+ * propres liens (`links.memberOf`, `links.projects`), sans requête : sinon, aucun autre annuaire.
+ */
+export function administersOtherHost(userData: unknown, contextId: string | null | undefined): boolean {
+  const links = (userData as { links?: Record<string, unknown> } | null | undefined)?.links ?? {};
+  return [links.memberOf, links.projects].some(
+    (group) =>
+      !!group &&
+      typeof group === "object" &&
+      Object.entries(group as Record<string, unknown>).some(([id, link]) => id !== contextId && isActiveAdminLink(link))
+  );
+}
+
 /** Noms des AUTRES annuaires qui publient le commun (le contexte courant exclu). */
 export function alsoListedIn(answer: unknown, currentContextId: string | null | undefined): string[] {
   return getOtherSelections(readOtherDirectoriesChoose(answer), currentContextId).map((s) => s.name);

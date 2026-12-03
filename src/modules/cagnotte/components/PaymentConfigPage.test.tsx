@@ -10,7 +10,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
  *  - contributeur et moyen sont figés pendant un paiement ou l'enregistrement d'une promesse ;
  *  - un paiement encaissé mais non enregistré ne propose que la reprise ;
  *  - un débit Stripe sans réponse ne propose que le rejeu de la même requête, jamais un nouveau paiement ;
- *  - rien à régler, rien à payer.
+ *  - rien à régler, rien à payer ;
+ *  - une organisation créée depuis le paiement devient le financeur, sans attendre la relecture de la liste.
  * Les hooks data sont mockés à leur frontière.
  */
 
@@ -19,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   fundingEnvelope: null as unknown,
   saveContribution: null as unknown,
   reponses: {} as Record<string, Reponse[]>,
+  adminOrganizations: [] as { id: string; name: string }[],
 }));
 
 vi.mock("@/hooks/useT", () => ({ useT: () => (key: string) => key }));
@@ -40,7 +42,15 @@ vi.mock("@/modules/cagnotte/hooks/useFundingEnvelope", () => ({
   }),
 }));
 vi.mock("@/modules/cagnotte/hooks/useUserAdminOrganizations", () => ({
-  useUserAdminOrganizationsQuery: () => ({ organizations: [], isLoading: false }),
+  useUserAdminOrganizationsQuery: () => ({ organizations: mocks.adminOrganizations, isLoading: false }),
+  toAdminOrganization: (org: { id: string; data: { name: string } }) => ({ id: org.id, name: org.data.name }),
+}));
+vi.mock("./parts/ContributorOrganizationModal", () => ({
+  default: ({ onOpenChange, onCreated }: { onOpenChange: (open: boolean) => void; onCreated: (org: unknown) => void }) => (
+    <button type="button" onClick={() => { onOpenChange(false); onCreated({ id: "org-new", data: { name: "Fondation" } }); }}>
+      créer-orga
+    </button>
+  ),
 }));
 vi.mock("@/modules/cagnotte/hooks/useSaveCagnotteContribution", () => ({
   useSaveCagnotteContribution: () => ({ saveContribution: mocks.saveContribution }),
@@ -156,6 +166,7 @@ async function attendre(ms: number) {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  mocks.adminOrganizations = [];
   // Une tentative Stripe non confirmée est gardée d'un test à l'autre sinon.
   window.localStorage.clear();
 });
@@ -381,5 +392,57 @@ describe("PaymentConfigPage — promesse", () => {
     expect(moyen("helloasso")).toBeDisabled();
     expect(screen.getByRole("radio", { name: "PaymentConfigPage.contributorOptions.organization" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "PaymentConfigPage.pledge.button" })).toBeDisabled();
+  });
+});
+
+describe("PaymentConfigPage — contribuer au nom d'une organisation créée sur place", () => {
+  /** Choisit « Organisation », puis crée celle qui manque. */
+  async function creerOrganisation() {
+    fireEvent.click(screen.getByRole("radio", { name: "PaymentConfigPage.contributorOptions.organization" }));
+    fireEvent.click(screen.getByRole("button", { name: "PaymentConfigPage.orgPicker.createButton" }));
+    fireEvent.click(await screen.findByRole("button", { name: "créer-orga" }));
+  }
+
+  it("sans organisation, le paiement reste bloqué ; une fois créée, elle est choisie et finance", async () => {
+    afficher({ paymentMethods: { helloasso: true } });
+    fireEvent.click(screen.getByRole("radio", { name: "PaymentConfigPage.contributorOptions.organization" }));
+    expect(boutonHelloAsso()).toBeDisabled();
+
+    await creerOrganisation();
+
+    expect(screen.getByRole("radio", { name: /Fondation/ })).toBeChecked();
+    expect(boutonHelloAsso()).toBeEnabled();
+
+    vi.useFakeTimers();
+    await payerAvecHelloAsso();
+    expect(appels("helloassoPay")[0][0]).toMatchObject({ order: { ...COMMANDE, financerId: "org-new" } });
+  });
+
+  it("la promesse part au nom de l'organisation créée", async () => {
+    afficher({ paymentMethods: {}, allowPledge: true });
+    await creerOrganisation();
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "PaymentConfigPage.pledge.button" }));
+    });
+
+    expect(mocks.saveContribution).toHaveBeenCalledWith("ans1", expect.anything(), {
+      type: "organizations",
+      name: "Fondation",
+      id: "org-new",
+    });
+  });
+
+  it("créée puis relue par la liste : elle n'y figure qu'une fois", async () => {
+    const { changerItems } = afficher({ paymentMethods: { helloasso: true } });
+    await creerOrganisation();
+
+    mocks.adminOrganizations = [{ id: "org-new", name: "Fondation" }, { id: "org-2", name: "Coopérative" }];
+    changerItems([ITEM]);
+
+    expect(screen.getAllByRole("radio", { name: /Fondation/ })).toHaveLength(1);
+    expect(screen.getByRole("radio", { name: /Fondation/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Coopérative/ })).not.toBeChecked();
   });
 });

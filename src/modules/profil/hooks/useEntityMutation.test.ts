@@ -275,6 +275,17 @@ describe("runEntityMutation — parité avec les hooks bespoke", () => {
     expect(sdk.calls[0]).toMatchObject({ scope: "costum:youthCare", method: "organization" });
   });
 
+  it("CREATE `ambientCostum: false` sous déploiement costum : créée sur `me`, hors du costum du site", async () => {
+    const sdk = makeSdk();
+    const contextEntity = { id: "ctx", getEntityType: () => "organizations", serverData: { slug: "youthCare" } } as unknown as EntityTypes;
+    const spec: EntityMutationSpec = {
+      ...base, mode: "add", entityType: "organizations", ambientCostum: false,
+      buildPayload: (d) => buildProfileUpdateData("organizations", d),
+    };
+    await runEntityMutation(spec, { name: "Org", type: "NGO", url: "", tags: [], shortDescription: "" }, { me: sdk.me, contextEntity });
+    expect(sdk.calls[0]).toMatchObject({ scope: "me", method: "organization" });
+  });
+
   it("CREATE sous PARENT sur site costum : ambiant appliqué + lien parent préservé dans le payload", async () => {
     const sdk = makeSdk();
     const contextEntity = { id: "ctx", getEntityType: () => "organizations", serverData: { slug: "youthCare" } } as unknown as EntityTypes;

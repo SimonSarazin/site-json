@@ -20,6 +20,7 @@ import { CommunNewsSection } from "../../components/pageDetail/CommunNewsSection
 import { CommunAgendaSection } from "../../components/pageDetail/CommunAgendaSection.tsx";
 import { CommunCofinancersTable } from "../../components/pageDetail/CommunCofinancersTable.tsx";
 import { CommunImpactList } from "../../components/pageDetail/CommunImpactList.tsx";
+import { CommunExternalLink } from "../../components/pageDetail/CommunExternalLink";
 import { CommunOtherDirectoriesLine } from "../../components/pageDetail/CommunOtherDirectoriesLine.tsx";
 import { CommunProse } from "../../components/pageDetail/CommunProse.tsx";
 import { GallerySection } from "../../components/pageDetail/CommunContentSections.tsx";
@@ -111,6 +112,7 @@ export default function CommunDetailEditorial({ vm }: CommunDetailViewProps) {
                 <h1 className="max-w-3xl font-display text-4xl leading-tight font-semibold text-balance md:text-5xl">
                   {title}
                 </h1>
+                <CommunExternalLink link={vm.hero.externalLink} className="mt-3" />
                 {card.description && (
                   <p className="mt-3 max-w-2xl text-lg text-muted-foreground">{card.description}</p>
                 )}

@@ -125,6 +125,14 @@ describe("AacCommunRow — densité et états", () => {
     expect(screen.getByTitle(long)).toBeInTheDocument();
   });
 
+  it("porte aussi les tags visibles en entier, tronqués eux aussi", () => {
+    renderRow(
+      <AacCommunRow commun={commun({ description: "Wiki", tags: ["Alpha", "Bêta", "Gamma"] })} />
+    );
+
+    expect(screen.getByRole("link")).toHaveAttribute("title", "Wiki\nAlpha, Bêta");
+  });
+
   it("retombe sur un libellé plutôt que de laisser la description vide", () => {
     renderRow(<AacCommunRow commun={commun({ description: "" })} />);
     expect(screen.getByText("directory.card.noDescription")).toBeInTheDocument();

@@ -503,10 +503,12 @@ les 5 estampilles historiques — la bascule n'a eu lieu que sur le site qui l'a
 ## Détection de doublons à la création — bloc `duplicateCheck` + slot `slot:entityDuplicates`
 
 Pendant la saisie d'une CRÉATION, signale les entités existantes dont le nom approche celui saisi, puis
-demande confirmation à la soumission quand nom ET code postal coïncident. **Non bloquant** : le nom seul
-ne prouve rien — dans l'annuaire des tiers-lieux (4 305 fiches, mesuré le 29/09 avec le repli que le code
-applique), 114 noms existent plusieurs fois et 34 seulement partagent aussi un code postal ;
-« L'Archipel » est dans sept villes. Générique : tout formulaire costum l'active par config, sans code.
+vérifie à la soumission qu'aucune fiche ne porte déjà ce nom. Le nom seul ne prouve rien — dans l'annuaire
+des tiers-lieux (4 305 fiches, mesuré le 29/09 avec le repli que le code applique), 114 noms existent
+plusieurs fois et 34 seulement partagent aussi un code postal ; « L'Archipel » est dans sept villes : la
+vérification **demande confirmation**, elle ne bloque que le doublon exact que le serveur refuserait.
+Générique : tout formulaire costum l'active par config, sans code. Une création d'**organisation** est
+vérifiée même sans config (cf. « Organisations »).
 
 ```jsonc
 // costumForms["<id>"]
@@ -515,7 +517,7 @@ applique), 114 noms existent plusieurs fois et 34 seulement partagent aussi un c
   "nameField": "name",               // champ portant le nom saisi
   "postalCodeField": "postalCode",   // champ PLAT écrit par le widget `location` (optionnel)
   "minChars": 3, "limit": 5,         // seuil de recherche, correspondances affichées
-  "confirmOnSubmit": true,           // confirmation si nom ET code postal coïncident
+  "confirmOnSubmit": true,           // vérification à la soumission (tableau ci-dessous)
   "search": {
     "types": ["organizations"],
     "from": { "page": "/lieux", "sectionId": "section-events" }   // périmètre HÉRITÉ d'une section du site
@@ -530,9 +532,23 @@ applique), 114 noms existent plusieurs fois et 34 seulement partagent aussi un c
 
 | Niveau | Règle (nom et code postal REPLIÉS — `foldText`) | Effet |
 |---|---|---|
-| `strong` | même nom et même code postal | alerte renforcée ; confirmation à la soumission |
+| `strong` | même nom et même code postal | alerte renforcée |
 | `likely` | même nom ailleurs (ou code postal inconnu), ou nom approchant au même code postal | alerte |
 | `possible` | nom approchant seul | information |
+
+| À la soumission (`checkAtSubmit`) | Effet |
+|---|---|
+| nom, code postal et commune identiques, comparés tels quels — organisations seulement | **bloqué** : le serveur refuse cette création (`DataValidator::organizationSameName`) |
+| même nom replié, et même code postal OU un des deux codes postaux inconnu | **confirmation** : les fiches trouvées, « Ouvrir la fiche », « Créer quand même » |
+| même nom replié, codes postaux connus et différents | rien |
+
+Le code postal inconnu compte : 31 % des organisations du réseau n'en ont pas (9 181 sur 29 627, mesuré le
+30/11 sur une copie locale) et l'adresse est facultative dans le formulaire standard.
+
+**Organisations.** `ORGANIZATION_DUPLICATE_CHECK` (`forms/organizationDuplicateCheck.ts`) cherche dans tout le
+réseau. Le formulaire standard le porte avec l'alerte de saisie (`addOrganizationConfig`), la cagnotte en
+hérite, et `specToConfig` le pose sur tout formulaire d'organisation sans bloc déclaré — vérification à la
+soumission seulement, faute d'ancre `$slot:`. Un bloc déclaré par le site l'emporte.
 
 **Deux consommateurs, un seul bloc.** `duplicateCheck` (zod **strict** : une faute de frappe échoue au lieu
 de désarmer la confirmation en silence) est lu par le slot (`forms/EntityDuplicatesSlot.tsx`, alerte pendant
@@ -547,11 +563,11 @@ sont **inertes en édition** — le même document sert `add-<id>` et `edit-<id>
   du nom final ait cherché) : la garde refait une recherche sur les valeurs SOUMISES. Pendant cette
   vérification le bouton de soumission reste désactivé (`submitting={mutation.isPending || checking}`),
   sinon un second clic ferait une double création. Une vérification qui échoue (réseau) laisse créer.
-  La boîte de confirmation se ferme dès le clic (le bouton d'action d'un `AlertDialog` ferme toujours) :
-  pendant la création, l'attente est portée par le bouton de soumission du formulaire. La garde lit
-  jusqu'à **3 pages** (un homonyme exact ancien d'un nom générique tombe hors des 50 premières), et
-  reçoit l'état `open` de la modale : celle-ci reste montée une fois fermée, une vérification dont la
-  réponse arrive après la fermeture est **abandonnée** — ni confirmation sur une page vide, ni création.
+  La boîte (`forms/DuplicateSubmitDialog.tsx`) se ferme dès le clic (le bouton d'action d'un `AlertDialog`
+  ferme toujours) : pendant la création, l'attente est portée par le bouton de soumission du formulaire. La
+  garde lit jusqu'à **3 pages** (une enseigne peut avoir plus de 50 homonymes), et reçoit l'état `open` de la
+  modale : qu'elle reste montée une fois fermée ou soit démontée, une vérification dont la réponse arrive
+  après est **abandonnée** — ni boîte sur une page vide, ni création.
 
 **La requête** (`lib/duplicateSearch.ts`, `hooks/useEntityDuplicates.ts`) — aucun nouvel endpoint, c'est la
 recherche du site (`useSearchQuery`), avec quatre règles mesurées sur le backend :
@@ -576,20 +592,28 @@ recherche du site (`useSearchQuery`), avec quatre règles mesurées sur le backe
 - le **code postal ne part jamais au serveur** : il reclasse ce qui a été reçu, saisir une adresse ne
   coûte donc aucune requête.
 
+La garde de soumission ne cherche pas ce terme, mais **le même nom** (`withSameName`) : un `$regex` ancré, posé
+sous `$or.$and` comme `search/lib/tokenMatch.ts`, qui accepte toute casse, tout accent, toute ponctuation et
+« & » encodé (`&amp;`) ; `foldText` départage ensuite. Le terme de l'alerte, lui, ne retrouve pas un nom stocké
+avec une apostrophe typographique (552 organisations du réseau) ou un « & » encodé (90) : la soumission les
+rattrape.
+
 Coût : une requête par nom stabilisé (debounce 400 ms, seuil de 3 caractères utiles) — la lib n'annule pas
 une requête en vol. La fraîcheur du cache est portée à **5 minutes** : le slot étant démonté puis remonté à
 chaque changement d'étape, React Query relançait au montage la requête périmée (défaut du site : 60 s) —
 soit une requête de 50 résultats de plus en arrivant à l'étape « adresse ». Pendant le chargement d'un
 nouveau nom, les derniers résultats reçus restent affichés, reclassés contre la saisie courante : le
-panneau ne clignote pas à chaque pause de frappe. Rafraîchissement après création : ajouter
-`"searchKeys": ["entityDuplicates"]` aux `params` de `mutation.invalidateFn` (`SEARCH_DUPLICATES_PREFIX`).
+panneau ne clignote pas à chaque pause de frappe. Rafraîchissement après création
+(`SEARCH_DUPLICATES_PREFIX`) : compris dans `SEARCH_LISTS_INVALIDATION` pour les formulaires standard ; pour
+un formulaire costum, ajouter `"searchKeys": ["entityDuplicates"]` aux `params` de `mutation.invalidateFn`.
 
 **Garde-fous de config.** Le bloc se désarme en silence quand il est incohérent ; deux gates le disent :
 - le zod du document (`superRefine`) refuse un `nameField`/`postalCodeField` absent de `fields`, un
   `confirmOnSubmit` sans `postalCodeField`, un slot déclaré mais ancré dans aucune section, et un bloc
   sans effet (ni slot, ni confirmation) ;
 - le préflight `tests/preflight/duplicate-check.test.ts` vérifie, config par config, que `search.from`
-  résout une section exploitable et que le périmètre est borné.
+  résout une section exploitable et que le périmètre est borné, et que tout formulaire d'organisation porte
+  les champs lus par la vérification (nom, code postal, commune).
 
 **Accessibilité.** L'annonce passe par une région `role="status"` invisible, montée AVANT tout message
 (WCAG 4.1.3 : une région créée avec son contenu n'est pas lue de façon fiable) ; le panneau visible n'est
@@ -604,14 +628,15 @@ défaut du moteur ne donnent que 1,94:1.
 création comme en édition.
 
 **Limites connues.** L'idempotence n'existe pas : deux personnes qui créent le même lieu en même temps ne
-se voient pas. Une fiche que le backend masque (en attente de validation) n'est pas signalée. Le
+se voient pas. Une fiche que le backend masque (privée, en attente de validation) n'est pas signalée. Le
 périmètre hérité porte les filtres de l'annuaire (pays, tags) : une fiche hors de ces filtres n'est pas vue.
 La règle serveur `organizationSameName` (nom + code postal + commune, comparaison EXACTE et sensible à la
-casse) reste le dernier filet et n'a pas été modifiée — elle vit dans le socle partagé.
+casse, sur tout le réseau) reste le dernier filet et n'a pas été modifiée — elle vit dans le socle partagé.
 
 Le slot POI `slot:poiDoublons` (équipements sportifs) n'a **pas** été migré : sa recherche est une égalité
 sur trois champs sans nom et son périmètre dépend du scope runtime.
-(`forms/EntityDuplicatesSlot.tsx`, `forms/useDuplicateSubmitGuard.tsx`, `hooks/useEntityDuplicates.ts`,
+(`forms/EntityDuplicatesSlot.tsx`, `forms/DuplicateMatchRow.tsx`, `forms/useDuplicateSubmitGuard.tsx`,
+`forms/DuplicateSubmitDialog.tsx`, `forms/organizationDuplicateCheck.ts`, `hooks/useEntityDuplicates.ts`,
 `lib/entityDuplicates.ts`, `lib/duplicateSearch.ts`, `src/lib/foldText.ts`)
 
 ## `mutation.stamps` — valeurs calculées déclaratives (2 canaux, add/edit)

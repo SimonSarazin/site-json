@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { alsoListedIn, readOtherDirectoriesChoose, selectedHostIds, selectionChanges } from "./otherDirectories";
+import { administersOtherHost, alsoListedIn, readOtherDirectoriesChoose, selectedHostIds, selectionChanges } from "./otherDirectories";
 
 const CAE = "677e7e13bd08b2478f5f5314";
 const TIERS_LIEUX = "5ec3b895690864db108b46b8";
@@ -56,5 +56,24 @@ describe("alsoListedIn", () => {
 
   it("rien sans table", () => {
     expect(alsoListedIn({}, CAE)).toEqual([]);
+  });
+});
+
+describe("administersOtherHost", () => {
+  const user = (links: unknown) => ({ links });
+
+  it("vrai pour un admin actif d'une organisation ou d'un projet autre que le porteur courant", () => {
+    expect(administersOtherHost(user({ memberOf: { o1: { isAdmin: true } } }), "ctx")).toBe(true);
+    expect(administersOtherHost(user({ projects: { p1: { isAdmin: "true" } } }), "ctx")).toBe(true);
+  });
+
+  it("faux pour le seul porteur courant, un lien non actif ou sans liens", () => {
+    expect(administersOtherHost(user({ memberOf: { ctx: { isAdmin: true } } }), "ctx")).toBe(false);
+    expect(administersOtherHost(user({ memberOf: { o1: { isAdmin: true, isAdminPending: true } } }), "ctx")).toBe(false);
+    expect(administersOtherHost(user({ memberOf: { o1: { isAdmin: true, toBeValidated: true } } }), "ctx")).toBe(false);
+    expect(administersOtherHost(user({ memberOf: { o1: { isAdmin: true, isInviting: true } } }), "ctx")).toBe(false);
+    expect(administersOtherHost(user({ memberOf: { o1: { type: "organizations" } } }), "ctx")).toBe(false);
+    expect(administersOtherHost(user(undefined), "ctx")).toBe(false);
+    expect(administersOtherHost(null, "ctx")).toBe(false);
   });
 });

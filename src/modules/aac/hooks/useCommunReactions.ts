@@ -4,6 +4,7 @@ import { showErrorToast } from "@/lib/toastUtils";
 import { useT } from "@/hooks/useT";
 import { useLoadNamespace } from "@/hooks/useLoadNamespace";
 import { useCocolight } from "@/hooks/useCocolight";
+import { planReactionWrite } from "@/modules/aac/lib/reactionWrite";
 
 export type CommunReactionType = "utilise" | "love" | "interesse";
 
@@ -84,10 +85,16 @@ export const useCommunReactions = () => {
           type: type === "interesse" ? "organizations" : "citoyens",
         };
         if (!currentlyMarked) {
+          const write = planReactionWrite(
+            answer.serverData,
+            path,
+            reactor.id,
+            buildReactionEntry(type, reactor, true)
+          );
           await answer.updateField(
-            `${path}.${reactor.id}`,
-            buildReactionEntry(type, reactor, true),
-            type === "love" ? { setType: [{ path: "date", type: "isoDate" }] } : undefined
+            write.path,
+            write.value,
+            type === "love" ? { setType: [{ path: `${write.prefix}date`, type: "isoDate" }] } : undefined
           );
           return true;
         } else {

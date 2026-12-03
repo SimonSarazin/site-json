@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, renderHook } from "@testing-library/react";
+import { act, render, renderHook, within } from "@testing-library/react";
 import type { DuplicateCheckSpec } from "./entityModalSpec";
 
 /**
  * La garde s'intercale AVANT la création : elle ne doit ni bloquer une création légitime (réseau
- * en panne, homonyme d'une autre commune), ni laisser passer une double soumission pendant sa
- * propre vérification, ni agir pour une modale que l'utilisateur a fermée entre-temps, ni laisser
- * un rejet non capturé quand la création confirmée échoue.
+ * en panne, homonyme d'une autre commune), ni proposer de créer ce que le serveur refuserait, ni
+ * laisser passer une double soumission pendant sa propre vérification, ni agir pour une modale que
+ * l'utilisateur a fermée entre-temps, ni laisser un rejet non capturé quand la création confirmée
+ * échoue. La règle elle-même est couverte par `entityDuplicates.test.ts`, le motif par
+ * `duplicateSearch.test.ts`.
  */
 const ctx = vi.hoisted(() => ({
   searchCostum: vi.fn(),
@@ -31,8 +33,16 @@ const PARAMS: DuplicateCheckSpec = {
 };
 const found = (name: string, postalCode: string, id = "p1") => ({ id, slug: id, serverData: { name, address: { postalCode, addressLocality: "ATTIN" } } });
 const VALUES = { name: "La Plume à loup", postalCode: "62170" };
+const EXACT = { name: "La Plume à Loup", postalCode: "62170", addressLocality: "ATTIN" };
 const mountGuard = (params: DuplicateCheckSpec | undefined = PARAMS) =>
   renderHook(({ open }) => useDuplicateSubmitGuard(params, open), { initialProps: { open: true } });
+/** Soumet, puis rend la boîte que la garde a ouverte (ou rien). */
+async function submit(guard: ReturnType<typeof mountGuard>, values: Record<string, unknown>, proceed = vi.fn().mockResolvedValue(undefined)) {
+  let intercepted = false;
+  await act(async () => { intercepted = await guard.result.current.intercept(values, proceed); });
+  guard.rerender({ open: true });
+  return { intercepted, proceed, box: render(<>{guard.result.current.confirmDialog}</>) };
+}
 
 beforeEach(() => {
   ctx.searchCostum = vi.fn().mockResolvedValue({ results: [found("La Plume à Loup", "62170")] });
@@ -50,16 +60,63 @@ describe("useDuplicateSubmitGuard", () => {
     expect(ctx.searchCostum).not.toHaveBeenCalled();
   });
 
-  it("même nom et même code postal : intercepte, cherche sur le nom NETTOYÉ et ouvre la confirmation", async () => {
-    const { result } = mountGuard();
-    const proceed = vi.fn().mockResolvedValue(undefined);
-    let intercepted = false;
-    await act(async () => { intercepted = await result.current.intercept(VALUES, proceed); });
+  it("cherche les fiches de MÊME NOM dans le périmètre, sans terme de recherche", async () => {
+    await submit(mountGuard(), VALUES);
+    expect(ctx.searchCostum).toHaveBeenCalledTimes(1);
+    const payload = ctx.searchCostum.mock.calls[0][0];
+    expect(payload).toMatchObject({ name: "", searchType: ["organizations"], notSourceKey: true, indexMin: 0, indexStep: 50 });
+    expect(payload.filters.$or.$and).toEqual([{ name: { $regex: expect.stringMatching(/^\^.*\$$/) } }]);
+  });
+
+  it("même nom et même code postal : arrête la création et montre la fiche, avec un lien vers elle", async () => {
+    const { intercepted, proceed, box } = await submit(mountGuard(), VALUES);
     expect(intercepted).toBe(true);
     expect(proceed).not.toHaveBeenCalled();
-    expect(ctx.searchCostum.mock.calls[0][0]).toMatchObject({ name: "La Plume à loup", searchType: ["organizations"], searchBy: ["name"], notSourceKey: true });
-    const { getByText } = render(<>{result.current.confirmDialog}</>);
-    expect(getByText(/EntityDuplicates\.confirm\.description/).textContent).toContain("La Plume à Loup");
+    expect(box.getByText("EntityDuplicates.confirm.title")).toBeTruthy();
+    const row = within(box.getByRole("listitem"));
+    expect(row.getByText("La Plume à Loup")).toBeTruthy();
+    expect(row.getByText("62170 ATTIN")).toBeTruthy();
+    expect(row.getByText("EntityDuplicates.hint.sameNameSamePostalCode")).toBeTruthy();
+    const link = row.getByRole("link");
+    expect(link.getAttribute("href")).toBe("/profil/p1");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(box.getByText("EntityDuplicates.confirm.create")).toBeTruthy();
+  });
+
+  it("doublon exact d'une organisation : bloqué — la fiche et le retour, jamais « Créer quand même »", async () => {
+    const { intercepted, proceed, box } = await submit(mountGuard(), EXACT);
+    expect(intercepted).toBe(true);
+    expect(box.getByText("EntityDuplicates.blocked.title")).toBeTruthy();
+    expect(box.getByRole("link").getAttribute("href")).toBe("/profil/p1");
+    expect(box.queryByText("EntityDuplicates.confirm.create")).toBeNull();
+    await act(async () => { box.getByText("EntityDuplicates.confirm.cancel").click(); });
+    expect(proceed).not.toHaveBeenCalled();
+  });
+
+  it("le même doublon, pour un type que le serveur laisse créer : confirmation", async () => {
+    const { box } = await submit(mountGuard({ ...PARAMS, search: { ...PARAMS.search, types: ["poi"] } }), EXACT);
+    expect(box.getByText("EntityDuplicates.confirm.title")).toBeTruthy();
+    expect(box.getByText("EntityDuplicates.confirm.create")).toBeTruthy();
+  });
+
+  it("sans adresse saisie : la fiche de même nom demande confirmation", async () => {
+    const { intercepted, box } = await submit(mountGuard(), { name: "la plume a loup", postalCode: "" });
+    expect(intercepted).toBe(true);
+    expect(box.getByText("EntityDuplicates.confirm.title")).toBeTruthy();
+  });
+
+  it("beaucoup d'homonymes : cinq lignes, et le nombre des autres", async () => {
+    ctx.searchCostum.mockResolvedValue({ results: Array.from({ length: 8 }, (_, i) => found("La Plume à Loup", "62170", `p${i}`)) });
+    const { box } = await submit(mountGuard(), VALUES);
+    expect(box.getAllByRole("listitem")).toHaveLength(5);
+    expect(box.getByText('EntityDuplicates.confirm.description:{"count":8}')).toBeTruthy();
+    expect(box.getByText('EntityDuplicates.confirm.more:{"count":3}')).toBeTruthy();
+  });
+
+  it("nom seulement approchant rendu par le serveur : pas de boîte", async () => {
+    ctx.searchCostum.mockResolvedValue({ results: [found("La Plume à Loup d'Attin", "62170")] });
+    const { intercepted } = await submit(mountGuard(), VALUES);
+    expect(intercepted).toBe(false);
   });
 
   it("homonyme d'une AUTRE commune : pas de confirmation", async () => {
@@ -122,27 +179,35 @@ describe("useDuplicateSubmitGuard", () => {
     }
   });
 
-  it("confirmer relance la création ; un échec de création est capturé (pas de rejet non géré)", async () => {
-    const { result, rerender } = mountGuard();
-    const proceed = vi.fn().mockRejectedValue(new Error("création refusée"));
-    await act(async () => { await result.current.intercept(VALUES, proceed); });
-    rerender({ open: true });
-    const { getByText } = render(<>{result.current.confirmDialog}</>);
-    await act(async () => { getByText("EntityDuplicates.confirm.create").click(); });
+  it("modale DÉMONTÉE pendant la vérification (hôte à montage conditionnel) : soumission abandonnée", async () => {
+    for (const results of [[found("La Plume à Loup", "62170")], []]) {
+      let release: (v: unknown) => void = () => undefined;
+      ctx.searchCostum.mockReturnValue(new Promise((r) => { release = r; }));
+      const { result, unmount } = mountGuard();
+      const proceed = vi.fn();
+      let pending: Promise<boolean> = Promise.resolve(false);
+      act(() => { pending = result.current.intercept(VALUES, proceed); });
+      unmount();
+      release({ results });
+      expect(await pending).toBe(true);
+      expect(proceed).not.toHaveBeenCalled();
+    }
+  });
+
+  it("créer quand même relance la création ; un échec de création est capturé (pas de rejet non géré)", async () => {
+    const { proceed, box } = await submit(mountGuard(), VALUES, vi.fn().mockRejectedValue(new Error("création refusée")));
+    await act(async () => { box.getByText("EntityDuplicates.confirm.create").click(); });
     expect(proceed).toHaveBeenCalledTimes(1);
   });
 
-  it("annuler ne crée rien, et une seconde soumission redemande confirmation", async () => {
-    const { result, rerender } = mountGuard();
-    const proceed = vi.fn().mockResolvedValue(undefined);
-    await act(async () => { await result.current.intercept(VALUES, proceed); });
-    rerender({ open: true });
-    const first = render(<>{result.current.confirmDialog}</>);
-    await act(async () => { first.getByText("EntityDuplicates.confirm.cancel").click(); });
-    first.unmount();
+  it("revenir au formulaire ne crée rien, et une seconde soumission redemande confirmation", async () => {
+    const guard = mountGuard();
+    const { proceed, box } = await submit(guard, VALUES);
+    await act(async () => { box.getByText("EntityDuplicates.confirm.cancel").click(); });
+    box.unmount();
     expect(proceed).not.toHaveBeenCalled();
     let again = false;
-    await act(async () => { again = await result.current.intercept(VALUES, proceed); });
+    await act(async () => { again = await guard.result.current.intercept(VALUES, proceed); });
     expect(again).toBe(true);
   });
 

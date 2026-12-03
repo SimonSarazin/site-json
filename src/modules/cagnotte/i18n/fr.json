@@ -97,7 +97,9 @@
       "listLabel": "Organisation qui contribue",
       "noMatch": "Aucune organisation ne correspond à « {{query}} »",
       "notAdminTitle": "Vous n'êtes admin d'aucune organisation",
-      "notAdminHelp": "Pour contribuer en tant qu'organisation, vous devez être administrateur"
+      "notAdminHelp": "Pour contribuer en tant qu'organisation, vous devez être administrateur",
+      "createPrompt": "Votre organisation n'existe pas encore ?",
+      "createButton": "Créer une organisation"
     },
     "paymentMethodLabel": "Méthode de paiement",
     "stripe": {

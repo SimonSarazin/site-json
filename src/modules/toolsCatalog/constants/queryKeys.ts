@@ -50,6 +50,17 @@ export const TOOLS_CATALOG_QUERY_KEYS = {
   TOOL_USERS_PREFIX: ["toolsCatalog", "users"] as const,
 
   /**
+   * Lieux ayant déclaré un outil rattaché à un commun (fiche d'un commun, module aac).
+   * Producteur : `useCommunDeclaredPlaces`. Invalidation : `TOOL_USERS_PREFIX`.
+   */
+  COMMUN_USERS: (
+    communId: string | null,
+    formId: string | null,
+    step: string | null,
+    finderPath: string | null,
+  ) => ["toolsCatalog", "users", "commun", communId, formId, step, finderPath] as const,
+
+  /**
    * Fiche « commun » liée à un outil (contact/canal/tags/description + postes financiers).
    * Producteur : `useCommunInfo`. `formId` (verrou de périmètre) fait partie de la clé.
    */
@@ -74,5 +85,6 @@ export const TOOLS_CATALOG_QUERY_KEYS = {
 export type ToolsCatalogQueryKey =
   | ReturnType<typeof TOOLS_CATALOG_QUERY_KEYS.LIST>
   | ReturnType<typeof TOOLS_CATALOG_QUERY_KEYS.TOOL_USERS>
+  | ReturnType<typeof TOOLS_CATALOG_QUERY_KEYS.COMMUN_USERS>
   | ReturnType<typeof TOOLS_CATALOG_QUERY_KEYS.COMMUN_INFO>
   | ReturnType<typeof TOOLS_CATALOG_QUERY_KEYS.COMMUN_LIST>;

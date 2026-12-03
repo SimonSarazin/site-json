@@ -33,6 +33,8 @@
     "description": "Les lieux ayant renseigné cet outil, avec leur satisfaction.",
     "description_cae": "Les CAE ayant renseigné cet outil, avec leur satisfaction.",
     "infoTitle": "Informations",
+    "communLink": "Fiche du commun",
+    "openCommun": "Voir la fiche",
     "toolLink": "Lien de l'outil",
     "noLink": "Aucun lien",
     "openSourceYes": "L'outil est open source",
