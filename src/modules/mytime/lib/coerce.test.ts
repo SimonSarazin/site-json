@@ -35,8 +35,11 @@ describe("réponses du backend", () => {
   });
 
   it("reconnaît un tableau de bord compact exploitable", () => {
-    expect(isCompactDashboard({ result: true, projects: [], community: { activeUsers: [] } })).toBe(true);
+    expect(isCompactDashboard({ result: true, projects: [], community: { activeUsers: [], members: [] } })).toBe(true);
     expect(isCompactDashboard({ result: true, projects: [] })).toBe(false);
-    expect(isCompactDashboard({ result: false, projects: [], community: { activeUsers: [] } })).toBe(false);
+    expect(isCompactDashboard({ result: false, projects: [], community: { activeUsers: [], members: [] } })).toBe(false);
+    // L'écran Contexte lit `members.length` : sans `members`, la réponse est refusée.
+    expect(isCompactDashboard({ result: true, projects: [], community: { activeUsers: [] } })).toBe(false);
+    expect(isCompactDashboard({ result: true, projects: [], community: { activeUsers: [], members: null } })).toBe(false);
   });
 });

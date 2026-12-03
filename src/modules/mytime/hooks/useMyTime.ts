@@ -19,6 +19,7 @@ import { toHoursRows } from "@/modules/compact/lib/compactHours";
 import { COMPACT_QUERY_KEYS } from "@/modules/compact/constants/queryKeys";
 import { MYTIME_QUERY_KEYS } from "../constants/queryKeys";
 import { isCompactDashboard, isOkResponse, num, okOrThrow, record, rows, str, type UnknownRecord } from "../lib/coerce";
+import { allPages } from "../lib/pages";
 import { periodBounds } from "../lib/period";
 import { contextFromParents, directContext, toOrg, type CompactContext } from "../lib/selection";
 import type { MyTimeAction, MyTimeMilestone, MyTimeOrg, MyTimeProject, MyTimeProjectHours, MyTimeSlotTarget } from "../types";
@@ -28,17 +29,18 @@ function useSession() {
   return { api, me, userId: me?.id ?? "", ready: !loading && !!api && !!me?.id };
 }
 
-/** Organisations dont l'utilisateur est membre (les « contextes »). */
+/**
+ * Organisations dont l'utilisateur est membre (les « contextes »), TOUTES : pages de 100 suivies
+ * jusqu'au bout (`allPages`). Dédoublonnées par id, au cas où deux pages se chevauchent.
+ */
 export function useMyOrganizations() {
   const { me, userId, ready } = useSession();
   return useQuery({
     queryKey: MYTIME_QUERY_KEYS.ORGANIZATIONS(userId),
     queryFn: async (): Promise<MyTimeOrg[]> => {
-      const page = await me!.getOrganizations({ indexMin: 0, indexStep: 100 });
-      return (page.results ?? [])
-        .map((org) => toOrg(org))
-        .filter((org) => org.id)
-        .sort((a, b) => a.name.localeCompare(b.name));
+      const all = await allPages(await me!.getOrganizations({ indexMin: 0, indexStep: 100 }));
+      const byId = new Map(all.map((org) => toOrg(org)).filter((org) => org.id).map((org) => [org.id, org]));
+      return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
     },
     enabled: ready,
     staleTime: 5 * 60_000,

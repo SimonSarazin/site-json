@@ -40,7 +40,12 @@ export function okOrThrow(value: unknown, fallback: string): OkResponse {
   throw new Error(str(refusal.msg) || str(refusal.error) || fallback);
 }
 
-/** Tableau de bord compact : les champs que MyTime lit (projets, communauté) sont présents. */
+/**
+ * Tableau de bord compact : les champs que MyTime lit sont présents — `projects` (sélecteur de
+ * projet), `community.activeUsers` et `community.members` (écran Contexte). Tout champ lu ici
+ * doit y figurer : la garde type la réponse entière, un champ absent planterait à la lecture.
+ */
 export function isCompactDashboard(value: unknown): value is CompactDashboardData & OkResponse {
-  return isOkResponse(value) && Array.isArray(value.projects) && isRecord(value.community) && Array.isArray(value.community.activeUsers);
+  if (!isOkResponse(value) || !Array.isArray(value.projects) || !isRecord(value.community)) return false;
+  return Array.isArray(value.community.activeUsers) && Array.isArray(value.community.members);
 }
