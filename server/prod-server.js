@@ -6,7 +6,7 @@ import { fileURLToPath } from "url";
 import serialize from "serialize-javascript";
 import { createImageOptimizer } from "./middleware/imageOptimizer.js";
 import { normalizeSiteConfig } from "./utils/normalizeSiteConfig.js";
-import { findSiteBySlug, knownSlugs } from "./utils/sites.js";
+import { findSiteBySlug, knownSlugs, renderSlug } from "./utils/sites.js";
 import { registerSeoRoutes } from "./lib/sitemap.js";
 import { registerManifestRoute } from "./lib/webmanifest.js";
 import { realtimeFluxHandler, realtimePushHandler } from "./api/realtime.js";
@@ -22,6 +22,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BUILT_CONFIG = path.resolve(__dirname, "../dist/site-config.json");
 
 function loadSiteConfig() {
+  // Site sans entité porteuse (`carrier: false`) : slug vidé pour le rendu quelle que soit la
+  // source de la config, comme dev-server et buildVars (cf. `renderSlug`).
+  const slug = process.env.VITE_SLUG;
+  if (slug) process.env.VITE_SLUG = renderSlug(slug);
+
   // 1. JSON inline (variable d'environnement complète)
   if (process.env.SITE_CONFIG_JSON) {
     try {
@@ -81,11 +86,8 @@ function loadSiteConfig() {
   // 4. VITE_SLUG → sites.json. Ne peut se déclencher qu'EN DEHORS d'un conteneur
   //    (`npm start` depuis le dépôt) : l'étape runner du Dockerfile ne copie ni
   //    sites.json ni les config.prod.*.json. Donne la parité avec dev-server.
-  const slug = process.env.VITE_SLUG;
   const site = findSiteBySlug(slug);
   if (site) {
-    // Parité avec dev-server et buildVars : un site sans entité porteuse tourne slug vide.
-    if (site.carrier === false) process.env.VITE_SLUG = "";
     try {
       const filePath = path.resolve(process.cwd(), site.config);
       return {

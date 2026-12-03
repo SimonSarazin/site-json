@@ -10,7 +10,8 @@ import { helloassoCallbackRedirect } from "./api/helloasso-callback.js";
 import { createImageOptimizer } from "./middleware/imageOptimizer.js";
 import { createImageUpload } from "./middleware/imageUpload.js";
 import { normalizeSiteConfig } from "./utils/normalizeSiteConfig.js";
-import { findSiteBySlug, knownSlugs } from "./utils/sites.js";
+import { findSiteBySlug, knownSlugs, renderSlug } from "./utils/sites.js";
+import { clientEnv } from "./utils/clientEnv.js";
 import { registerSeoRoutes } from "./lib/sitemap.js";
 import { registerManifestRoute } from "./lib/webmanifest.js";
 
@@ -18,10 +19,10 @@ dotenv.config();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-function resolveSiteConfigPath() {
+/** `slug` : le VITE_SLUG d'origine, lu avant que `loadSingleConfig` ne le vide (carrier: false). */
+function resolveSiteConfigPath(slug) {
   if (process.env.SITE_CONFIG_PATH) return process.env.SITE_CONFIG_PATH;
 
-  const slug = process.env.VITE_SLUG;
   if (!slug) return null;
 
   const site = findSiteBySlug(slug);
@@ -29,11 +30,6 @@ function resolveSiteConfigPath() {
     console.warn(`[sites.json] Slug "${slug}" non trouvé, slugs disponibles : ${knownSlugs().join(", ")}`);
     return null;
   }
-
-  // Site sans entité porteuse (`carrier: false`, ex. MyTime seul) : le slug n'identifie que
-  // l'entrée de sites.json. On le vide pour le rendu, comme le fait le déploiement
-  // (buildVars) — sinon le client chercherait une entité « myTime » qui n'existe pas.
-  if (site.carrier === false) process.env.VITE_SLUG = "";
 
   const configPath = `./${site.config}`;
   // Effet de bord VOLONTAIRE et load-bearing : le watcher de config (plus bas) et
@@ -45,11 +41,18 @@ function resolveSiteConfigPath() {
 }
 
 async function loadSingleConfig() {
+  // Site sans entité porteuse (`carrier: false`) : slug vidé pour le rendu QUELLE QUE SOIT la
+  // source de la config. Appliqué seulement dans la branche « slug », il restait « myTime »
+  // dès que SITE_CONFIG_PATH était posé (le .env le pose souvent). Le thème CSS, lui, est déjà
+  // résolu : le serveur Vite est créé avant, avec le slug d'origine.
+  const slug = process.env.VITE_SLUG;
+  if (slug) process.env.VITE_SLUG = renderSlug(slug);
+
   if (process.env.SITE_CONFIG_JSON) {
     try { return JSON.parse(process.env.SITE_CONFIG_JSON); }
     catch (e) { throw new Error(`SITE_CONFIG_JSON invalide : ${e.message}`); }
   }
-  const configRelPath = resolveSiteConfigPath();
+  const configRelPath = resolveSiteConfigPath(slug);
   if (configRelPath) {
     try {
       const filePath = path.isAbsolute(configRelPath) ? configRelPath : path.resolve(process.cwd(), configRelPath);
@@ -186,10 +189,17 @@ async function createServer() {
       // Même passerelle qu'en prod (prod-server.js) : en dev `import.meta.env`
       // suffirait, mais laisser les deux serveurs injecter des jeux de clés
       // différents fait diverger dev et prod sur le même drapeau.
-      const envSlug = slug || process.env.VITE_SLUG || "";
-      // Injectée même sans slug (app sans entité porteuse, ex. MyTime seul) : comme en prod,
-      // c'est la seule voie de VITE_BASE_URL_BACKEND vers le client.
-      const envScript = `<script>window.__ENV__={VITE_SLUG:${JSON.stringify(envSlug)},VITE_BASE_URL_BACKEND:${JSON.stringify(process.env.VITE_BASE_URL_BACKEND || "")},VITE_SERVER_URL:${JSON.stringify(process.env.VITE_SERVER_URL || "")},VITE_MAPTILER_API_KEY:${JSON.stringify(process.env.VITE_MAPTILER_API_KEY || "")},VITE_COSTUM_FORCE_LIVE:${JSON.stringify(process.env.VITE_COSTUM_FORCE_LIVE || "")},VITE_SITE_PUBLIC_URL:${JSON.stringify(process.env.VITE_SITE_PUBLIC_URL || "")},VITE_ROCKETCHAT_URL:${JSON.stringify(process.env.VITE_ROCKETCHAT_URL || "")}}</script>`;
+      // Injectée même sans slug (app sans entité porteuse, ex. MyTime seul). Seules les clés
+      // connues du serveur y figurent : une clé vide masquerait `.env.local` (cf. clientEnv).
+      const envScript = `<script>window.__ENV__=${serialize(clientEnv({
+        VITE_SLUG: slug || process.env.VITE_SLUG,
+        VITE_BASE_URL_BACKEND: process.env.VITE_BASE_URL_BACKEND,
+        VITE_SERVER_URL: process.env.VITE_SERVER_URL,
+        VITE_MAPTILER_API_KEY: process.env.VITE_MAPTILER_API_KEY,
+        VITE_COSTUM_FORCE_LIVE: process.env.VITE_COSTUM_FORCE_LIVE,
+        VITE_SITE_PUBLIC_URL: process.env.VITE_SITE_PUBLIC_URL,
+        VITE_ROCKETCHAT_URL: process.env.VITE_ROCKETCHAT_URL,
+      }), { isJSON: true })}</script>`;
 
       const [headStart, rest] = template.split("<!--app-head-->");
       const [beforeBody, tail] = rest.split("<!--app-html-->");
