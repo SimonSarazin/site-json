@@ -25,11 +25,13 @@ export default function StatsScreen() {
   const period = useMyPeriod(days);
   const actions = useMyActions("all");
 
-  const byProject = mode === "project" && !!project;
-  const keep = (parentId: string) => (byProject ? parentId === project!.id : inScope(scope, parentId));
+  // Le choix « projet » n'a de sens qu'avec un projet choisi. Sans projet, on compte le contexte
+  // et on masque le choix ; `mode` reste mémorisé pour le prochain projet choisi.
+  const focus = mode === "project" ? project : null;
+  const keep = (parentId: string) => (focus ? parentId === focus.id : inScope(scope, parentId));
   const entries = useMemo(
-    () => toEntries((period.data?.actions ?? []).filter((a) => (byProject ? a.projectId === project!.id : inScope(scope, a.projectId)))),
-    [period.data, byProject, project, scope],
+    () => toEntries((period.data?.actions ?? []).filter((a) => (focus ? a.projectId === focus.id : inScope(scope, a.projectId)))),
+    [period.data, focus, scope],
   );
   const total = entries.reduce((sum, e) => sum + e.minutes, 0);
   const done = new Set(entries.filter((e) => e.done).map((e) => e.actionId)).size;
@@ -40,7 +42,7 @@ export default function StatsScreen() {
   );
   const projects = useMemo(() => minutesPerProject(entries).filter((p) => p.minutes > 0), [entries]);
   const top = useMemo(() => topActions(entries), [entries]);
-  const scopeLabel = byProject ? project!.name : (org?.name ?? t("header.allContexts"));
+  const scopeLabel = focus ? focus.name : (org?.name ?? t("header.allContexts"));
 
   return (
     <div className="space-y-5 pb-6">
@@ -52,15 +54,17 @@ export default function StatsScreen() {
       </header>
 
       <div className="space-y-2">
-        <Chips
-          label={t("stats.scope")}
-          value={mode}
-          onChange={setMode}
-          options={[
-            { id: "project", label: project?.name ?? t("stats.activeProject") },
-            { id: "context", label: org?.name ?? t("stats.all") },
-          ]}
-        />
+        {project && (
+          <Chips
+            label={t("stats.scope")}
+            value={mode}
+            onChange={setMode}
+            options={[
+              { id: "project", label: project.name },
+              { id: "context", label: org?.name ?? t("stats.all") },
+            ]}
+          />
+        )}
         <Chips label={t("stats.period")} value={days} onChange={setDays} options={PERIODS.map((d) => ({ id: d, label: t(`stats.d${d}`) }))} />
       </div>
 
