@@ -3,7 +3,7 @@
  * l'écran courant, la barre de navigation du bas. Un glissement horizontal
  * passe au projet suivant / précédent, comme la maquette.
  */
-import { Suspense, useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
+import { Suspense, useCallback, useContext, useEffect, useRef, useState, type TouchEvent } from "react";
 import { useIsFetching } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
 import { lazy } from "vite-preload";
@@ -14,9 +14,11 @@ import { Input } from "@/components/ui/input";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useT } from "@/hooks/useT";
 import { buildReturnTo, LOGIN_PATH, type AuthReturnState } from "@/lib/authRedirect";
+import { AuthModalContext } from "@/modules/auth/context/AuthModalContext";
 import { useAuthActions } from "@/modules/auth/hooks/useAuthActions";
 import { cn } from "@/lib/utils";
-import { MyTimeProvider, useMyTimeContext } from "../contexts/MyTimeContext";
+import { useMyTimeContext } from "../contexts/MyTimeContext";
+import { MyTimeProvider } from "../contexts/MyTimeProvider";
 import { MYTIME_QUERY_KEYS } from "../constants/queryKeys";
 import { cycleProject } from "../lib/selection";
 import type { MyTimeTab } from "../types";
@@ -49,19 +51,31 @@ function MyTimeGate() {
   const t = useT("modules/mytime");
   const { me, loading } = useCocolight();
   const location = useLocation();
+  const loginModal = useContext(AuthModalContext);
 
   if (!loading && !me) {
-    // Retour sur MyTime après connexion (`/` en app seule, `/mytime` sur un site).
+    // Retour sur MyTime après connexion (`/` en app seule, `/mytime` sur un site) : seulement
+    // pour le repli vers la page de connexion.
     const returnState: AuthReturnState = { from: buildReturnTo(location.pathname, location.search) };
+    const buttonClass = "mt-gradient mt-glow mt-4 inline-flex rounded-2xl px-5 py-2.5 text-sm font-semibold";
     return (
       <div className="flex min-h-[60vh] items-center justify-center px-4">
         <div className="mt-glass max-w-sm rounded-3xl p-8 text-center">
           <LogIn className="mx-auto mb-3 size-8 text-primary" />
           <h2 className="text-lg font-semibold">{t("login.title")}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{t("login.text")}</p>
-          <Link to={LOGIN_PATH} state={returnState} className="mt-gradient mt-glow mt-4 inline-flex rounded-2xl px-5 py-2.5 text-sm font-semibold">
-            {t("login.button")}
-          </Link>
+          {/* La modale globale, comme toutes les pages du site : on se connecte sur place et
+              l'app s'affiche aussitôt (`me` arrive). Elle n'existe que sous `AuthModalProvider`
+              (monté par RootLayout) : ailleurs, la page de connexion. */}
+          {loginModal ? (
+            <button type="button" onClick={() => loginModal.openLogin()} className={buttonClass}>
+              {t("login.button")}
+            </button>
+          ) : (
+            <Link to={LOGIN_PATH} state={returnState} className={buttonClass}>
+              {t("login.button")}
+            </Link>
+          )}
         </div>
       </div>
     );

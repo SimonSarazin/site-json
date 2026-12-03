@@ -7,56 +7,14 @@
  * contextes » sans projet : tout ce que l'utilisateur a d'ouvert, d'où qu'il
  * vienne, puis il resserre. L'organisation du site reste en tête de liste.
  */
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useCocolight } from "@/hooks/useCocolight";
 import { getServerData } from "@/modules/cagnotte/utils/dataTransform";
 import { useMyOrganizations, useOrgDashboard, useProjectMilestones } from "../hooks/useMyTime";
 import { favoriteIds, starredFirst } from "../lib/favorites";
 import { toOrg, withSiteOrg } from "../lib/selection";
-import type { CompactSlot } from "@/modules/compact/types";
-import type { MyTimeMilestone, MyTimeOrg, MyTimeProject, MyTimeSlotTarget, MyTimeTab } from "../types";
-
-interface MyTimeContextValue {
-  orgs: MyTimeOrg[];
-  orgsLoading: boolean;
-  org: MyTimeOrg | null;
-  setOrgId: (id: string | null) => void;
-  /** Projets de l'organisation choisie ; aucun sous « Tous les contextes ». */
-  projects: MyTimeProject[];
-  projectsLoading: boolean;
-  /** Projet choisi ; null : toutes les actions sans organisation, celles de l'organisation hors projet sinon. */
-  project: MyTimeProject | null;
-  setProjectId: (id: string | null) => void;
-  /** Jalons non clos du projet actif (vide sans projet ou sans jalon). */
-  milestones: MyTimeMilestone[];
-  milestonesLoading: boolean;
-  /** Jalon choisi dans le projet actif ; null : tous. */
-  milestone: MyTimeMilestone | null;
-  setMilestoneId: (id: string | null) => void;
-  /** Parents admis dans le contexte (organisation et ses projets) ; null : tous. */
-  scope: Set<string> | null;
-  tab: MyTimeTab;
-  /** Fiche projet ouverte par-dessus l'écran courant. */
-  detailId: string | null;
-  navigate: (tab: MyTimeTab) => void;
-  openProject: (id: string | null) => void;
-  /** Panneau d'horaire ouvert sur cette tâche, avec son créneau actuel ; null : fermé. */
-  slot: MyTimeSlotEdit | null;
-  openSlot: (slot: MyTimeSlotEdit | null) => void;
-}
-
-export interface MyTimeSlotEdit {
-  target: MyTimeSlotTarget;
-  placement: CompactSlot | null;
-}
-
-const MyTimeContext = createContext<MyTimeContextValue | null>(null);
-
-export function useMyTimeContext() {
-  const value = useContext(MyTimeContext);
-  if (!value) throw new Error("useMyTimeContext must be used within MyTimeProvider");
-  return value;
-}
+import type { MyTimeOrg, MyTimeProject, MyTimeTab } from "../types";
+import { MyTimeContext, type MyTimeContextValue, type MyTimeSlotEdit } from "./MyTimeContext";
 
 export function MyTimeProvider({ children }: { children: ReactNode }) {
   const { contextId, contextType, entity, me } = useCocolight();
