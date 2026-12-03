@@ -506,6 +506,10 @@ export const PROP_DESCRIPTIONS: Record<string, Record<string, string>> = {
     "props.actionEditor.closingGuard": "Garde de clôture : « À tester » et « Terminé » exigent une échéance et du temps déclaré, comme la fiche legacy (défaut non).",
   },
 
+  "section:myTime": {
+    "props.className": "Classes ajoutées au conteneur `.mytime` (thème scopé du module) ; la section prend déjà toute la hauteur d'écran sous l'en-tête, rien à régler pour la mise en page.",
+  },
+
   profiles: {
     default: "Config de repli : utilisée quand le type d'entité n'a pas sa clé dédiée (ou type inconnu) ; une clé par type la REMPLACE en bloc — aucune fusion clé à clé.",
     organizations: "Config des profils d'organisations (clé = pluriel renvoyé par getEntityType) ; même forme que default, qu'elle remplace entièrement si présente.",
@@ -635,6 +639,11 @@ export const BLOCK_NOTES: Record<string, string[]> = {
     "audit:config exige un baseParams (catégorie module-prereq) — toujours renseigner sourceKey.",
     "props.observatory n'a PAS de périmètre à lui : il lit les résultats déjà chargés par la section — pour une page dont le tableau de bord est le sujet (filtres propres, table, export), utiliser la section data-observatory.",
     ...ITEM_RULES_NOTES,
+  ],
+  "section:myTime": [
+    "Aucune entité à configurer : les données sont celles de l'utilisateur connecté (endpoints compact) ; déconnecté, la section ouvre la modale de connexion globale.",
+    "Page conseillée : hideFooter: true — la barre de navigation de MyTime est fixée en bas de l'écran et passerait sur le pied de page.",
+    "Application seule (site myTime) : l'entrée sites.json porte carrier: false, le slug est vidé au rendu (aucune entité porteuse à charger).",
   ],
   "section:agenda": [
     "baseParams est passthrough : les clés inconnues sont TOLÉRÉES mais ignorées (searchEventsCostum force searchType=events et trie par occurrence).",
