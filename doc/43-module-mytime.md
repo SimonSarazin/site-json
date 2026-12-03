@@ -17,7 +17,7 @@ est membre. Le module ne crée aucun endpoint : il reprend ceux de compact et de
 | Wrapper de section (thème scopé `.mytime`, décalage sous l'en-tête du site) | `sections/MyTimeSection.tsx` |
 | Enregistrement | `src/components/sections/SectionRenderer.tsx` (`lazy`) |
 | Application (porte de connexion, coquille, en-tête, navigation) | `components/MyTimeApp.tsx` |
-| Sélection partagée (organisation, projet, jalon, écran, panneau d'horaire) | `contexts/MyTimeContext.tsx` |
+| Sélection partagée (organisation, projet, jalon, écran, panneau d'horaire) | `contexts/MyTimeProvider.tsx` ; forme, contexte et `useMyTimeContext` dans `contexts/MyTimeContext.ts` (fichiers séparés pour le Fast Refresh) |
 | Lectures et écritures | `hooks/useMyTime.ts` |
 | Query keys | `constants/queryKeys.ts` (`MYTIME_QUERY_KEYS`) |
 | Logique pure, testée | `lib/*.ts` + `lib/*.test.ts` |
@@ -26,6 +26,12 @@ est membre. Le module ne crée aucun endpoint : il reprend ceux de compact et de
 
 Sur une page, poser `hideFooter: true` : la barre de navigation de MyTime est fixée en bas de
 l'écran.
+
+**Design-system** : la section n'a pas de story `.design-sync/previews/`, choix assumé comme pour
+compact. Elle ne rend rien sans un membre connecté ni les endpoints de compact, donc une story
+statique ne montrerait que le squelette. Elle n'est donc pas dans l'inventaire `.design-sync`
+(pas de carte, même plancher). L'assistant de config la connaît par `section:myTime` dans
+`scripts/lib/prop-descriptions.ts`.
 
 ## 2. Écrans
 
@@ -37,11 +43,14 @@ l'écran.
 | `context` | `ContextScreen` | temps sur 30 jours, actions terminées et ouvertes, communauté, projets |
 | `scrum` | `ScrumScreen` | texte du scrum (hier / aujourd'hui / blocages) prêt à copier |
 | `history` | `HistoryScreen` | temps déclaré jour par jour |
-| `stats` | `StatsScreen` | répartition par projet ou par contexte (le logo de l'en-tête y mène) |
+| `stats` | `StatsScreen` | répartition par projet ou par contexte (le logo de l'en-tête y mène) ; sans projet choisi, le choix est masqué et tout est compté sur le contexte |
 
 Seul `TrackScreen` est chargé d'emblée ; les autres écrans, le panneau d'horaire (`SlotPicker`) et
 la confirmation de suppression (`ConfirmDialog`) sont en `lazy()` de `vite-preload`.
 L'application entière est montée dans `ClientOnly` : `me` vaut `null` côté serveur.
+Déconnecté, l'écran d'accueil ouvre la **modale de connexion globale** (`AuthModalContext`), comme
+le reste du site : l'app s'affiche dès la connexion, sans changer de page. Hors de
+`AuthModalProvider` seulement, il renvoie à la page `/login`.
 
 ## 3. Sélection : organisation → projet → jalon
 
@@ -96,7 +105,11 @@ l'organisation depuis laquelle il a été posé.
   y va directement, sinon l'organisation choisie, sinon celle de l'utilisateur qui porte le projet
   (`directContext` / `contextFromParents`, `lib/selection.ts`).
 - Création, renommage, durée, sous-actions et suppression réutilisent les mutations du module
-  cagnotte (`useCreateAction`, `useEditAction`, `useActionTasks`, `useDeleteAction`). Une action ne
+  cagnotte (`useCreateAction`, `useEditAction`, `useActionTasks`, `useDeleteAction`). Elles
+  passent par l'entité SDK du projet parent, lue **à la demande** (`hooks/useActionWrites.ts`) :
+  à l'ouverture du tiroir ou d'une durée, sinon à la première écriture, qui attend l'entité (et
+  annule la mise à jour optimiste si le projet est introuvable). La lire au montage de chaque
+  carte envoyait une requête par projet parent au chargement de la liste. Une action ne
   se crée que dans un projet, ou sur soi (action personnelle).
 
 ## 5. Panneau d'horaire
@@ -106,13 +119,15 @@ Sur une action sans sous-action, ou sur chaque sous-action, un bouton ouvre `Slo
 1. **Mois** : choisir le jour (raccourcis Hier / Aujourd'hui / Demain, points sur les jours qui
    ont déjà des créneaux). Passé comme futur se placent : on date du travail fait ou on planifie.
 2. **Journée** (6 h → 22 h) : toucher une demi-heure pour placer le bloc, l'**étirer** par sa poignée
-   (ou −/+) pour régler la durée par pas de 15 min. Les créneaux existants sont en gris, un
+   (ou −/+) pour régler la durée par pas de 15 min. La durée est ramenée à ce qui tient avant
+   22 h (`fitDuration`) : le bloc, l'horaire affiché et le créneau enregistré restent d'accord. Les créneaux existants sont en gris, un
    chevauchement est signalé.
 3. **Enregistrer** → `compact/slot` sans `place` : les dates **et** la durée déclarée de la tâche
    sont écrites (12 h au plus).
 
-Le bouton de la tâche affiche ensuite son dernier horaire (« lun 23 · 14:30 »). Calculs dans
-`lib/slots.ts`.
+Le bouton de la tâche affiche ensuite son dernier horaire (« lun 23 · 14:30 »), lu sur les deux
+mois passés et les six à venir (`placementBounds`) : un horaire planifié s'affiche aussi. Calculs
+dans `lib/slots.ts`.
 
 ## 5 bis. Agenda
 
@@ -145,7 +160,7 @@ Calculs dans `lib/calendar.ts`.
 
 | Hook | Endpoint | Query key |
 |---|---|---|
-| `useMyOrganizations` | `me.getOrganizations()` (entité SDK) | `ORGANIZATIONS(userId)` |
+| `useMyOrganizations` | `me.getOrganizations()` (entité SDK), toutes les pages de 100 (`lib/pages.ts`) | `ORGANIZATIONS(userId)` |
 | `useOrgDashboard` | `compactDashboard` | `DASHBOARD(userId, orgId)` |
 | `useMyActions` | `getMyInProgressActions` (`all` : actions non terminées où il contribue, qu'il a créées ou écrites) | `ACTIONS(userId, filter)` |
 | `useMyPeriod` | `getTodayTimeSpent` | `PERIOD(userId, from, to)` |
@@ -174,10 +189,15 @@ exige un contexte sécurisé : on passe tout par `localhost` avec `adb reverse`.
    `127.0.0.1:80` avec `Host: communecter74-dev` (petit serveur `http` Node).
 2. Un serveur de dev MyTime branché sur ce proxy, à côté du serveur habituel :
    ```bash
-   PORT=5200 VITE_SLUG=myTime VITE_BASE_URL_BACKEND=http://localhost:8080/ \
-     VITE_SERVER_URL=http://localhost:8080/ VITE_SITE_PUBLIC_URL=http://localhost:5200 npm run dev
+   PORT=5200 VITE_SLUG=myTime SITE_CONFIG_PATH=./config.prod.mytime.json \
+     VITE_BASE_URL_BACKEND=http://localhost:8080/ VITE_SERVER_URL=http://localhost:8080/ \
+     VITE_SITE_PUBLIC_URL=http://localhost:5200 npm run dev
    ```
-   Le port HMR (24678) est déjà pris par le premier serveur : recharger la page à la main.
+   `SITE_CONFIG_PATH` est **nécessaire** dès que le `.env` en pose un : il passe avant
+   `VITE_SLUG`, et le serveur servirait la config de ce `.env`. `VITE_SLUG=myTime` donne le thème
+   (`index-mytime.css`) et le dossier d'images ; le serveur le vide ensuite pour le rendu
+   (`carrier: false`, `renderSlug` de `server/utils/sites.js`), quelle que soit la source de la
+   config. Le port HMR (24678) est déjà pris par le premier serveur : recharger la page à la main.
 3. Téléphone en débogage USB, puis :
    ```bash
    adb devices
