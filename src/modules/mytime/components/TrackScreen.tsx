@@ -12,21 +12,21 @@ import { useT } from "@/hooks/useT";
 import { lazy } from "vite-preload";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { useActionTasks, useCreateAction, useDeleteAction, useEditAction } from "@/modules/cagnotte/actions/mutations";
+import { useCreateAction } from "@/modules/cagnotte/actions/mutations";
 import { useProjectEntity } from "@/modules/cagnotte/hooks/useProjectEntity";
 import { getServerData } from "@/modules/cagnotte/utils/dataTransform";
 import { slotKey } from "@/modules/compact/lib/dayGrid";
 import type { CompactSlot } from "@/modules/compact/types";
 import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { MYTIME_QUERY_KEYS } from "../constants/queryKeys";
+import { useActionWrites } from "../hooks/useActionWrites";
 import { useCompleteMyAction, useMyActions, useMyPeriod, useMySlots, useRetouchActions } from "../hooks/useMyTime";
 import { sortByAdded, type AddedOrder } from "../lib/addedOrder";
 import { record, str } from "../lib/coerce";
 import { completionBlocker } from "../lib/completion";
 import { formatDuration, greetingKey } from "../lib/format";
 import { withActionMinutes, withoutAction, withoutTask, withTask } from "../lib/optimistic";
-import { periodBounds } from "../lib/period";
-import { latestPlacements, placementLabel } from "../lib/slots";
+import { latestPlacements, placementBounds, placementLabel } from "../lib/slots";
 import { inScope, inSelection, isPersonalAction } from "../lib/selection";
 import type { MyTimeAction, MyTimeSlotTarget, MyTimeTask } from "../types";
 import { ActionCardSkeleton, DurationEdit, Shimmer } from "./parts";
@@ -57,10 +57,10 @@ export default function TrackScreen() {
     () => (today.data?.actions ?? []).filter((a) => a.doneAt !== null && inScope(scope, a.projectId)).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
     [today.data, scope],
   );
-  // Créneaux des deux derniers mois : l'horaire affiché sur chaque tâche (sa pose la plus récente).
-  // Bornes au jour près : la clé ne change qu'à minuit.
-  const recent = periodBounds(62);
-  const slots = useMySlots(recent.from, recent.to);
+  // Créneaux des deux mois passés et des six à venir : l'horaire affiché sur chaque tâche,
+  // planifié compris (cf. `placementBounds`).
+  const slotWindow = placementBounds();
+  const slots = useMySlots(slotWindow.from, slotWindow.to);
   const placements = useMemo(() => latestPlacements(slots.data ?? []), [slots.data]);
   const doneMinutes = useMemo(() => done.reduce((sum, a) => sum + a.minutes, 0), [done]);
   const [sections, toggleSection] = useSectionsOpen();
@@ -314,20 +314,6 @@ function NewActionForm() {
   );
 }
 
-function useActionWrites(action: MyTimeAction) {
-  const { api, me } = useCocolight();
-  const isProject = action.parentType === "projects";
-  // Action personnelle : relue et écrite par `me.action({ id })` (le SDK l'accepte quel que
-  // soit son parent). Une action d'organisation reste en lecture : ni l'un ni l'autre ne la porte.
-  const personal = isPersonalAction(action);
-  const entity = useProjectEntity(isProject ? action.parentId : null);
-  const parent = personal ? me : (entity.data ?? null);
-  // Seulement ce qu'une retouche change : relire tout MyTime faisait recharger tout l'écran.
-  const extraInvalidate = [MYTIME_QUERY_KEYS.ACTIONS_PREFIX(), MYTIME_QUERY_KEYS.PERIOD_PREFIX(), MYTIME_QUERY_KEYS.SLOTS_PREFIX()];
-  const ctx = { api, projectId: action.parentId, project: parent, extraInvalidate, statusSource: "compact" as const };
-  return { ready: (isProject || personal) && !!parent, edit: useEditAction(ctx), remove: useDeleteAction(ctx), tasks: useActionTasks(ctx) };
-}
-
 function ActionCard({ action, placements, showParent }: { action: MyTimeAction; placements: ReadonlyMap<string, CompactSlot>; showParent: boolean }) {
   const t = useT("modules/mytime");
   const { me } = useCocolight();
@@ -376,7 +362,11 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
               déplie la carte (sous-actions, suppression) et le montre en entier. */}
           <button
             type="button"
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => {
+              // Le tiroir mène aux sous-actions et à la suppression : le parent se lit dès maintenant.
+              if (!open) writes.arm();
+              setOpen((v) => !v);
+            }}
             aria-expanded={open}
             aria-controls={drawerId}
             className="group flex w-full items-start gap-2 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -391,12 +381,13 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
           <div className="mt-1 flex min-h-8 items-center gap-2">
             <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted-foreground">
               <span className="shrink-0">
-                {ownsDuration && writes.ready ? (
+                {ownsDuration && writes.editable ? (
                   <DurationEdit
                     minutes={action.minutes}
+                    onStart={writes.arm}
                     onCommit={(minutes) => {
                       const undo = retouch((list) => withActionMinutes(list, action.actionId, minutes));
-                      writes.edit.mutate({ actionId: action.actionId, name: action.name, updates: { timeSpent: minutes } }, { onError: undo });
+                      writes.run(() => writes.edit.mutate({ actionId: action.actionId, name: action.name, updates: { timeSpent: minutes } }, { onError: undo }), undo);
                     }}
                   />
                 ) : (
@@ -431,13 +422,13 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
           <span>{t(`track.blocked.${blocker}`, undefined, { count: uncheckedCount })}</span>
         </p>
       )}
-      {open && (action.tasks.length > 0 || writes.ready) && (
+      {open && (action.tasks.length > 0 || writes.editable) && (
         <div id={drawerId} className="space-y-2 border-t bg-[color-mix(in_oklab,var(--mt-surface)_40%,transparent)] px-3 py-2">
           {action.tasks.map((task) => (
             <SubtaskRow
               key={task.taskId}
               task={task}
-              editable={writes.ready}
+              editable={writes.editable}
               flagged={blocker === "uncheckedTasks" && !task.checked}
               slot={
                 <SlotButton
@@ -448,30 +439,30 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
               }
               onToggle={() => {
                 const undo = retouch((list) => withTask(list, action.actionId, task.taskId, { checked: !task.checked }));
-                writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "toggle", taskId: task.taskId, checked: !task.checked } }, { onError: undo });
+                writes.run(() => writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "toggle", taskId: task.taskId, checked: !task.checked } }, { onError: undo }), undo);
               }}
               onMinutes={(minutes) => {
                 const undo = retouch((list) => withTask(list, action.actionId, task.taskId, { minutes }));
-                writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "edit", taskId: task.taskId, minutes } }, { onError: undo });
+                writes.run(() => writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "edit", taskId: task.taskId, minutes } }, { onError: undo }), undo);
               }}
               onRemove={() =>
                 setConfirm({
                   title: t("track.deleteTaskConfirm", undefined, { name: task.name }),
                   run: () => {
                     const undo = retouch((list) => withoutTask(list, action.actionId, task.taskId));
-                    writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "remove", taskId: task.taskId } }, { onError: undo });
+                    writes.run(() => writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "remove", taskId: task.taskId } }, { onError: undo }), undo);
                   },
                 })
               }
             />
           ))}
-          {writes.ready && (
+          {writes.editable && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 const label = subtask.trim();
                 if (!label) return;
-                writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "add", label } }, { onSuccess: () => setSubtask("") });
+                writes.run(() => writes.tasks.mutate({ actionId: action.actionId, userId, operation: { kind: "add", label } }, { onSuccess: () => setSubtask("") }));
               }}
               className="flex items-center gap-2 pl-6"
             >
@@ -485,7 +476,7 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
             </form>
           )}
           {/* Supprimer est rare et sans retour : rangé dans le tiroir, loin du pouce qui parcourt la liste. */}
-          {writes.ready && (
+          {writes.editable && (
             <div className="flex justify-end border-t border-[var(--border)] pt-2">
               <button
                 type="button"
@@ -494,7 +485,7 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
                     title: t("track.deleteConfirm", undefined, { name: action.name }),
                     run: () => {
                       const undo = retouch((list) => withoutAction(list, action.actionId));
-                      writes.remove.mutate({ actionId: action.actionId, name: action.name }, { onError: undo });
+                      writes.run(() => writes.remove.mutate({ actionId: action.actionId, name: action.name }, { onError: undo }), undo);
                     },
                   })
                 }

@@ -7,11 +7,18 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { formatDuration, parseDuration } from "../lib/format";
 
-/** Étoile d'un favori, à côté de son nom. */
+/**
+ * Étoile d'un favori, à côté de son nom.
+ *
+ * `relative` : le texte `sr-only` est en `position: absolute`. Sans ancêtre positionné, il se
+ * place par rapport à la page, hors de tout conteneur défilant : dans la rangée horizontale
+ * des organisations (écran Contexte), l'étoile la plus à droite élargissait le document et
+ * dézoomait tout l'écran sur mobile.
+ */
 export function StarMark({ className }: { className?: string }) {
   const t = useT("modules/mytime");
   return (
-    <span title={t("favorite")} className="inline-flex shrink-0">
+    <span title={t("favorite")} className="relative inline-flex shrink-0">
       <Star aria-hidden className={cn("size-3.5 fill-current text-amber-400", className)} />
       <span className="sr-only">{t("favorite")}</span>
     </span>
@@ -144,13 +151,28 @@ export function DayBars({ days, height = "h-28", label }: { days: { key: string;
 
 /**
  * Durée cliquable, modifiable sur place (« 1h30 », « 90m », « 45 ») ; sans
- * `onCommit`, simple lecture.
+ * `onCommit`, simple lecture. `onStart` : l'édition s'ouvre (de quoi préparer l'écriture
+ * pendant la saisie).
  */
-export function DurationEdit({ minutes, onCommit, className }: { minutes: number; onCommit?: (minutes: number) => void; className?: string }) {
+export function DurationEdit({
+  minutes,
+  onCommit,
+  onStart,
+  className,
+}: {
+  minutes: number;
+  onCommit?: (minutes: number) => void;
+  onStart?: () => void;
+  className?: string;
+}) {
   const t = useT("modules/mytime");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  // Saisie déjà tranchée (Entrée, Échap) : le champ qui disparaît avec le focus émet encore un
+  // blur, qui ne doit ni enregistrer ce qu'Échap abandonne, ni écrire une seconde fois après
+  // Entrée (`minutes` n'est pas encore relu à ce moment-là).
+  const settled = useRef(false);
 
   useEffect(() => {
     if (editing) input.current?.select();
@@ -159,6 +181,8 @@ export function DurationEdit({ minutes, onCommit, className }: { minutes: number
   if (!onCommit) return <span className={cn("font-mono tabular-nums", className)}>{formatDuration(minutes)}</span>;
 
   const commit = () => {
+    if (settled.current) return;
+    settled.current = true;
     const value = parseDuration(draft);
     setEditing(false);
     if (value === null) {
@@ -176,7 +200,10 @@ export function DurationEdit({ minutes, onCommit, className }: { minutes: number
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === "Enter") commit();
-        if (e.key === "Escape") setEditing(false);
+        if (e.key === "Escape") {
+          settled.current = true;
+          setEditing(false);
+        }
       }}
       placeholder={t("track.durationPlaceholder")}
       aria-label={t("track.editDuration")}
@@ -187,8 +214,10 @@ export function DurationEdit({ minutes, onCommit, className }: { minutes: number
       type="button"
       onClick={(e) => {
         e.stopPropagation();
+        settled.current = false;
         setDraft(formatDuration(minutes));
         setEditing(true);
+        onStart?.();
       }}
       title={t("track.editDuration")}
       className={cn("-mx-1 rounded-md px-1 font-mono tabular-nums transition-colors hover:bg-[var(--mt-surface-elevated)]", className)}

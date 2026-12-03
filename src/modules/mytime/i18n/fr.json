@@ -137,7 +137,8 @@
     "forbidden": "Tu ne travailles pas sur cette action.",
     "outOfScope": "Cette action n'appartient pas à l'organisation choisie.",
     "notFound": "Action introuvable.",
-    "generic": "L'action n'a pas pu être terminée."
+    "generic": "L'action n'a pas pu être terminée.",
+    "parentUnavailable": "Le projet de cette action est introuvable : la modification n'est pas enregistrée."
   },
   "projects": {
     "title": "Projets",
@@ -209,7 +210,6 @@
     "title": "Stats",
     "scope": "Portée",
     "period": "Période",
-    "activeProject": "Projet actif",
     "all": "Tous",
     "d7": "7 jours",
     "d30": "30 jours",

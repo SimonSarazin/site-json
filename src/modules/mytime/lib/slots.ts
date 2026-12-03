@@ -25,6 +25,23 @@ export const startOfMonth = (date: Date): Date => new Date(date.getFullYear(), d
 export const addMonths = (month: Date, n: number): Date => new Date(month.getFullYear(), month.getMonth() + n, 1);
 export const sameDay = (a: Date | null, b: Date | null): boolean => !!a && !!b && dayKey(a) === dayKey(b);
 
+/** Jours lus en arrière pour l'horaire affiché sur les tâches : deux mois de travail daté. */
+export const PLACEMENT_PAST_DAYS = 62;
+/** Jours lus en avant : six mois, pour voir ce qui est planifié (« Demain », la semaine prochaine…). */
+export const PLACEMENT_FUTURE_DAYS = 183;
+
+/**
+ * Bornes (secondes) des créneaux lus pour l'horaire des tâches : du début du jour, il y a
+ * `PLACEMENT_PAST_DAYS - 1` jours, à la fin du jour, dans `PLACEMENT_FUTURE_DAYS` jours. Le
+ * panneau place dans le passé comme dans l'avenir : une borne arrêtée à ce soir cachait tout
+ * horaire planifié. Calées sur les jours : la clé de requête ne change qu'à minuit.
+ */
+export function placementBounds(now: Date = new Date()): { from: number; to: number } {
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (PLACEMENT_PAST_DAYS - 1));
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + PLACEMENT_FUTURE_DAYS + 1);
+  return { from: Math.floor(from.getTime() / 1000), to: Math.floor(end.getTime() / 1000) - 1 };
+}
+
 /** Bornes (secondes) d'un mois local entier. */
 export function monthBounds(month: Date): { from: number; to: number } {
   const from = startOfMonth(month).getTime() / 1000;
@@ -51,11 +68,17 @@ export function clampDuration(minutes: number): number {
 }
 
 /**
- * Durée après étirement du bloc : `base` allongée (ou raccourcie) de `delta` minutes, par pas
- * de 15 min, sans dépasser `room` — la place qui reste jusqu'au bout de la journée affichée.
+ * Durée ramenée à ce qui tient dans `room` — la place entre le début choisi et le bout de la
+ * journée affichée —, par pas de 15 min. Le bloc, son libellé et le créneau enregistré
+ * partagent ainsi la même durée : une tâche de 2 h placée à 21 h 30 finit à 22 h, pas à 23 h 30.
  */
+export function fitDuration(minutes: number, room: number): number {
+  return Math.max(SNAP_MIN, Math.min(clampDuration(minutes), Math.floor(room / SNAP_MIN) * SNAP_MIN));
+}
+
+/** Durée après étirement du bloc : `base` allongée (ou raccourcie) de `delta` minutes, sans dépasser `room`. */
 export function resizeDuration(base: number, delta: number, room: number): number {
-  return Math.max(SNAP_MIN, Math.min(clampDuration(base + delta), Math.floor(room / SNAP_MIN) * SNAP_MIN));
+  return fitDuration(base + delta, room);
 }
 
 /** Jours (`dayKey`) qui portent au moins un créneau : les points du calendrier. */

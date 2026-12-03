@@ -20,7 +20,9 @@ import {
   clock,
   dayBlocks,
   findOverlap,
+  fitDuration,
   HALF_HOUR,
+  MAX_SLOT_MINUTES,
   monthBounds,
   monthCells,
   resizeDuration,
@@ -57,8 +59,14 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
   const [view, setView] = useState<"month" | "day">(placedAt ? "day" : "month");
   const [month, setMonth] = useState(() => startOfMonth(placedAt ?? now));
   const [day, setDay] = useState<Date | null>(() => (placedAt ? startOfDay(placedAt) : null));
-  const [start, setStart] = useState<number | null>(() => (placement && placedAt ? minutesOfDay(placement.startAt, placedAt) : null));
-  const [duration, setDuration] = useState(() => clampDuration(placement ? (placement.endAt - placement.startAt) / 60 : target.minutes || 30));
+  const placedStart = placement && placedAt ? minutesOfDay(placement.startAt, placedAt) : null;
+  const [start, setStart] = useState<number | null>(placedStart);
+  // Avec un début, la durée tient toujours dans la journée affichée (`fitDuration`), dès
+  // l'ouverture comme à chaque réglage : bloc, libellé et créneau enregistré disent la même.
+  const [duration, setDuration] = useState(() => {
+    const wanted = placement ? (placement.endAt - placement.startAt) / 60 : target.minutes || 30;
+    return placedStart === null ? clampDuration(wanted) : fitDuration(wanted, LAST - placedStart);
+  });
   // Heure à amener en vue dans la journée ; un objet neuf à chaque jour choisi relance le défilement.
   const [anchor, setAnchor] = useState<{ minutes: number } | null>(() => (placement && placedAt ? { minutes: minutesOfDay(placement.startAt, placedAt) } : null));
 
@@ -140,6 +148,12 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
     e.preventDefault();
     setDuration((d) => resizeDuration(d, e.key === "ArrowDown" ? SNAP_MIN : -SNAP_MIN, room));
   };
+
+  const pickStart = (minutes: number) => {
+    setStart(minutes);
+    setDuration((d) => fitDuration(d, LAST - minutes));
+  };
+  const stepDuration = (delta: number) => setDuration((d) => (start === null ? clampDuration(d + delta) : fitDuration(d + delta, LAST - start)));
 
   const onSave = () => {
     if (!day || start === null) return;
@@ -312,7 +326,7 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
               <div role="group" aria-label={t("slot.duration")} className="flex items-center gap-0.5 rounded-full bg-[var(--mt-surface)] p-1">
                 <button
                   type="button"
-                  onClick={() => setDuration((d) => clampDuration(d - SNAP_MIN))}
+                  onClick={() => stepDuration(-SNAP_MIN)}
                   aria-label={t("slot.less")}
                   className="grid size-8 place-items-center rounded-full outline-none hover:bg-[var(--mt-surface-elevated)] focus-visible:ring-2 focus-visible:ring-ring"
                 >
@@ -321,7 +335,7 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
                 <span className="min-w-11 text-center font-mono text-sm font-semibold tabular-nums">{formatDuration(duration)}</span>
                 <button
                   type="button"
-                  onClick={() => setDuration((d) => clampDuration(d + SNAP_MIN))}
+                  onClick={() => stepDuration(SNAP_MIN)}
                   aria-label={t("slot.more")}
                   className="grid size-8 place-items-center rounded-full outline-none hover:bg-[var(--mt-surface-elevated)] focus-visible:ring-2 focus-visible:ring-ring"
                 >
@@ -367,7 +381,7 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
                   <button
                     key={m}
                     type="button"
-                    onClick={() => setStart(m)}
+                    onClick={() => pickStart(m)}
                     aria-label={t("slot.startAt", undefined, { time: clock(m) })}
                     aria-pressed={start === m}
                     className="absolute left-12 right-1.5 h-6 rounded-lg outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
@@ -385,7 +399,7 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
                 {hasStart && (
                   <div
                     className="pointer-events-none absolute left-[52px] right-2.5 z-20"
-                    style={{ top: px(start), height: Math.max((Math.min(duration, room) / 60) * HOUR_PX - 2, 22) }}
+                    style={{ top: px(start), height: Math.max((duration / 60) * HOUR_PX - 2, 22) }}
                   >
                     <div
                       className={cn(
@@ -403,7 +417,7 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
                       tabIndex={0}
                       aria-label={t("slot.resize")}
                       aria-valuemin={SNAP_MIN}
-                      aria-valuemax={Math.max(SNAP_MIN, room)}
+                      aria-valuemax={Math.min(MAX_SLOT_MINUTES, Math.max(SNAP_MIN, room))}
                       aria-valuenow={duration}
                       aria-valuetext={formatDuration(duration)}
                       title={t("slot.resize")}

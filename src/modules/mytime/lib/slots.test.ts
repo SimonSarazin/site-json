@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CompactSlot } from "@/modules/compact/types";
-import { clampDuration, clock, dayBlocks, findOverlap, latestPlacements, monthBounds, monthCells, placementLabel, resizeDuration, slotDays, toTimestamp } from "./slots";
+import { clampDuration, clock, dayBlocks, findOverlap, fitDuration, latestPlacements, monthBounds, monthCells, placementBounds, placementLabel, resizeDuration, slotDays, toTimestamp } from "./slots";
 
 const at = (day: number, hour: number, minute = 0) => Math.floor(new Date(2026, 10, day, hour, minute).getTime() / 1000);
 
@@ -35,6 +35,15 @@ describe("clock / clampDuration", () => {
     expect(clampDuration(22)).toBe(15);
     expect(clampDuration(23)).toBe(30);
     expect(clampDuration(2000)).toBe(720);
+  });
+
+  it("ramène la durée à ce qui tient avant la fin de la journée", () => {
+    // Tâche de 2 h, début 21 h 30, journée affichée jusqu'à 22 h : 30 min.
+    expect(fitDuration(120, 22 * 60 - (21 * 60 + 30))).toBe(30);
+    expect(fitDuration(120, 600)).toBe(120);
+    expect(fitDuration(50, 600)).toBe(45);
+    expect(fitDuration(120, 40)).toBe(30);
+    expect(fitDuration(0, 600)).toBe(15);
   });
 
   it("étire par 15 min sans sortir de la journée", () => {
@@ -108,5 +117,26 @@ describe("journée", () => {
     const start = toTimestamp(new Date(2026, 10, 23, 18), 870);
     expect(new Date(start * 1000)).toEqual(new Date(2026, 10, 23, 14, 30));
     expect(placementLabel({ startAt: start }, "fr")).toBe("lun 23 · 14:30");
+  });
+});
+
+describe("placementBounds", () => {
+  const now = new Date(2026, 11, 2, 15, 40);
+  const bounds = placementBounds(now);
+  const seconds = (d: Date) => Math.floor(d.getTime() / 1000);
+
+  it("couvre l'avenir : un horaire posé « Demain » ou dans trois mois est lu", () => {
+    expect(seconds(new Date(2026, 11, 3, 9))).toBeLessThanOrEqual(bounds.to);
+    expect(seconds(new Date(2027, 2, 2, 9))).toBeLessThanOrEqual(bounds.to);
+  });
+
+  it("garde les deux mois passés, du début du premier jour à la fin du dernier", () => {
+    expect(bounds.from).toBe(seconds(new Date(2026, 9, 2)));
+    expect(bounds.to).toBe(seconds(new Date(2027, 5, 4)) - 1);
+  });
+
+  it("ne change pas dans la journée (clé de requête stable jusqu'à minuit)", () => {
+    expect(placementBounds(new Date(2026, 11, 2, 0, 1))).toEqual(bounds);
+    expect(placementBounds(new Date(2026, 11, 2, 23, 59))).toEqual(bounds);
   });
 });
