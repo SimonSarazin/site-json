@@ -11,6 +11,14 @@ describe("buildWebManifest", () => {
     expect(buildWebManifest({ meta: { title: { fr: "Site" } } })).toBeNull();
     expect(buildWebManifest({ meta: { title: "Site", pwa: { shortName: "S", icons: [] } } })).toBeNull();
     expect(buildWebManifest(null)).toBeNull();
+    // Config non revalidée à l'exécution : icônes absentes ou mal formées, mêmes cas que `installablePwa`.
+    expect(buildWebManifest({ meta: { title: "Site", pwa: { shortName: "S" } } })).toBeNull();
+    expect(buildWebManifest({ meta: { title: "Site", pwa: { shortName: "S", icons: [null, { src: "/a.png" }] } } })).toBeNull();
+  });
+
+  it("écarte une icône mal formée sans écarter les autres", () => {
+    const m = buildWebManifest({ meta: { title: "Site", pwa: { shortName: "S", icons: [null, icons[0]] } } });
+    expect(m?.icons).toEqual([{ ...icons[0], type: "image/png" }]);
   });
 
   it("dérive nom, langue et couleurs de meta, défauts du schéma réappliqués", () => {

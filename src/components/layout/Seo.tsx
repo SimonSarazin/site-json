@@ -7,6 +7,7 @@ import { useCocolight } from "@/hooks/useCocolight";
 import { getSitePublicUrl } from "@/lib/constant/common";
 import { buildFaviconUrl } from "@/lib/imageUtils";
 import { isGatedPage } from "@/lib/pageAccess";
+import { appleTouchIcon, installablePwa } from "@/lib/pwa";
 
 interface SeoProps {
   page: {
@@ -51,12 +52,10 @@ export function Seo({ page }: SeoProps) {
   // .ico/.svg/externes laissés bruts (cf. buildFaviconUrl).
   const faviconHref = buildFaviconUrl(favicon, 64);
 
-  // Site installable : icône d'écran d'accueil iOS = la plus petite icône `any` d'au moins 180 px
-  // (iOS ignore le manifeste pour l'icône et ne sait pas recadrer une icône `maskable`).
-  const pwa = meta.pwa;
-  const appleIcon = pwa?.icons
-    .filter((i) => i.purpose !== "maskable" && Number.parseInt(i.sizes, 10) >= 180)
-    .sort((a, b) => Number.parseInt(a.sizes, 10) - Number.parseInt(b.sizes, 10))[0]?.src;
+  // Site installable : `null` si le serveur ne servira pas le manifeste (bloc absent ou sans
+  // icône valide). La config n'est pas revalidée à l'exécution : cf. lib/pwa.
+  const pwa = installablePwa(meta.pwa, meta.title ? t(meta.title) : "");
+  const appleIcon = pwa ? appleTouchIcon(pwa.icons) : undefined;
 
   if(dataCostum?.transparentCommune) {
     isCity = true;

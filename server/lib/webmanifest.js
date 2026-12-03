@@ -15,14 +15,20 @@ const pickLang = (value, lang) => {
   return value[lang] || value.fr || value.en || Object.values(value)[0] || "";
 };
 
+/** Icône utilisable : `src` et `sizes` sont des chaînes. Même règle que `src/lib/pwa.ts`. */
+const isIcon = (i) => !!i && typeof i === "object" && typeof i.src === "string" && typeof i.sizes === "string";
+
 /**
- * Le manifeste du site, ou `null` si la config ne déclare pas de bloc `meta.pwa`.
+ * Le manifeste du site, ou `null` si la config ne déclare pas de bloc `meta.pwa` avec au moins
+ * une icône valide. `Seo` applique la même règle (`installablePwa`, src/lib/pwa.ts) pour ne poser
+ * le lien du manifeste que s'il est servi : les deux doivent rester alignés.
  * @param {object} config config du site (normalisée ou non : les défauts du schéma sont réappliqués ici)
  */
 export function buildWebManifest(config) {
   const meta = config?.meta;
   const pwa = meta?.pwa;
-  if (!pwa || !Array.isArray(pwa.icons) || pwa.icons.length === 0) return null;
+  const icons = Array.isArray(pwa?.icons) ? pwa.icons.filter(isIcon) : [];
+  if (icons.length === 0) return null;
   const lang = meta.defaultLang || "fr";
   const name = pickLang(meta.title, lang);
   return {
@@ -35,7 +41,7 @@ export function buildWebManifest(config) {
     display: pwa.display || "standalone",
     ...(meta.themeColor ? { theme_color: meta.themeColor } : {}),
     ...(pwa.backgroundColor || meta.themeColor ? { background_color: pwa.backgroundColor || meta.themeColor } : {}),
-    icons: pwa.icons.map((i) => ({
+    icons: icons.map((i) => ({
       src: i.src,
       sizes: i.sizes,
       type: i.type || "image/png",

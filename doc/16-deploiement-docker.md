@@ -571,8 +571,9 @@ Un site devient installable (ecran d'accueil, plein ecran) en declarant `meta.pw
 }
 ```
 
-- Le serveur sert `/manifest.webmanifest` depuis ce bloc (`server/lib/webmanifest.js`), en dev comme en prod ; sans `meta.pwa`, 404. Un fichier statique de `public/` ne conviendrait pas : il serait le meme pour tous les sites.
+- Le serveur sert `/manifest.webmanifest` depuis ce bloc (`server/lib/webmanifest.js`), en dev comme en prod ; sans `meta.pwa` ou sans icone valide (`src` et `sizes` en chaines), 404. Un fichier statique de `public/` ne conviendrait pas : il serait le meme pour tous les sites.
 - `Seo` pose le lien du manifeste, les metas `mobile-web-app-capable` / `apple-mobile-web-app-*` et l'`apple-touch-icon` (plus petite icone non `maskable` d'au moins 180 px : iOS ignore le manifeste pour l'icone).
+  Il ne les pose que si le manifeste sera servi (`installablePwa`, `src/lib/pwa.ts`, meme regle que le serveur). La config n'etant pas revalidee par Zod a l'execution, un bloc `meta.pwa` incomplet ne doit jamais faire tomber le SSR : `Seo` est rendu sur toutes les pages.
 - Il faut au moins une icone 192x192 et une 512x512 (exigence Chrome). Pas de cache hors ligne : `public/sw.js` ne sert qu'aux notifications push.
 
 ## Voir aussi
