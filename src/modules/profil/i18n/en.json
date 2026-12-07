@@ -1534,6 +1534,7 @@
     "titleStrong_one": "A record with the same name already exists at this postal code",
     "titleStrong_other": "{{count}} records with a similar name already exist, at least one of them with the same name at the same postal code",
     "description": "Check that it is not yours before continuing. You can carry on with the creation.",
+    "descriptionStrong": "Check that it is not yours before continuing.",
     "error": "The search for existing records failed. You can carry on with the creation.",
     "placeUnknown": "Municipality not provided",
     "hint": {
@@ -1548,9 +1549,16 @@
     "more_other": "and {{count}} more records with a similar name",
     "confirm": {
       "title": "This record may already exist",
-      "description": "“{{name}}” already exists ({{place}}), with the same name and the same postal code. Create a new record anyway?",
+      "description_one": "A record already has this name. Check that it is not yours before creating a new one.",
+      "description_other": "{{count}} records already have this name. Check that yours is not one of them before creating a new one.",
+      "more_one": "and one more record with the same name",
+      "more_other": "and {{count}} more records with the same name",
       "create": "Create anyway",
       "cancel": "Back to the form"
+    },
+    "blocked": {
+      "title": "This record already exists",
+      "description": "Same name, same postal code and same municipality: it cannot be created a second time. Open it or, if it is a different organization, change the name or the address."
     },
     "titleMany": "More than {{count}} records with a similar name already exist",
     "titleStrongMany": "More than {{count}} records with a similar name already exist, at least one of them with the same name at the same postal code",

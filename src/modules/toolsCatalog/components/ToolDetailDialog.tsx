@@ -13,8 +13,6 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { classifyHref } from "@/lib/linkKind";
-import NavLink from "@/components/layout/NavLink";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useT } from "@/hooks/useT";
 import { getNoteAppearance } from "@/modules/coform/utils/commonTableNote";
@@ -22,8 +20,9 @@ import { useToolDetail } from "../hooks/useToolDetail";
 import { SectionHeader } from "./SectionHeader";
 import { ToolImage } from "./ToolImage";
 import { CommunInfoSection } from "./CommunInfoSection";
+import { LinkRow } from "./LinkRow";
 import { ToolEditDialog } from "./ToolEditDialog";
-import { normalizeToolHref } from "../utils/toolHref";
+import { toolLinks } from "../utils/toolLinks";
 import type { ToolsCatalogSectionProps } from "../schema";
 
 /** Emoji de satisfaction (map partagée coform, cf. CommonTableContributorsDialog). */
@@ -161,15 +160,7 @@ export function ToolDetailDialog({
   // vrai en permanence. On traite alors la liste comme vide au lieu d'un spinner bloqué.
   const hasCriteria = tool.criteriaIds.length > 0;
 
-  // Le lien de l'outil peut désigner la fiche du commun SUR CE SITE
-  // (`/aac/commun/<id>`) : l'ouvrir dans un nouvel onglet rejouerait tout le
-  // démarrage de l'app pour une page qu'un `<Link>` affiche instantanément. D'où
-  // `NavLink`, qui consomme le contrat 4 voies partagé du parc (`classifyHref`).
-  // `normalizeToolHref` rend d'abord son schéma à un lien nu — cf. sa doc.
-  const lienOutil = normalizeToolHref(tool.url);
-  // Normalisé et PAS `tool.url` : une valeur qui ne tient que des espaces afficherait
-  // sinon un libellé « Voir le lien » sur un `<span>` que rien ne rend cliquable.
-  const lienOutilExterne = classifyHref(lienOutil) === "external";
+  const links = toolLinks(tool, communUrlTemplate);
 
   return (
     <>
@@ -197,20 +188,18 @@ export function ToolDetailDialog({
               </div>
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-lg font-bold text-foreground">{tool.title}</p>
-                <p className="text-sm text-muted-foreground">
-                  {t("detail.toolLink")}:{" "}
-                  {lienOutil ? (
-                    <NavLink
-                      to={lienOutil}
-                      className="inline-flex items-center gap-0.5 text-primary hover:underline"
-                    >
-                      {t("openLink")}
-                      {lienOutilExterne && <ExternalLink className="h-3 w-3" />}
-                    </NavLink>
-                  ) : (
-                    <span>{t("detail.noLink")}</span>
-                  )}
-                </p>
+                {links.commun && (
+                  <LinkRow label={t("detail.communLink")} href={links.commun} cta={t("detail.openCommun")} />
+                )}
+                {links.site ? (
+                  <LinkRow label={t("detail.toolLink")} href={links.site} cta={t("openLink")} />
+                ) : (
+                  !links.commun && (
+                    <p className="text-sm text-muted-foreground">
+                      {t("detail.toolLink")}: <span>{t("detail.noLink")}</span>
+                    </p>
+                  )
+                )}
                 <p className="text-sm">
                   {tool.isOpenSource ? t("detail.openSourceYes") : t("detail.openSourceNo")}
                 </p>
@@ -335,7 +324,11 @@ export function ToolDetailDialog({
               En DERNIER : c'est un complément sur le commun porteur, pas une
               information sur l'outil lui-même ni sur ses utilisateurs. */}
           {showCommunInfo && tool.communId && (
-            <CommunInfoSection communId={tool.communId} communFormId={communFormId} />
+            <CommunInfoSection
+              communId={tool.communId}
+              communFormId={communFormId}
+              communHref={links.commun}
+            />
           )}
         </div>
       </DialogContent>

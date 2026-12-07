@@ -18,7 +18,7 @@ import { ReservationFilterControl } from "@/modules/search/components/Reservatio
 import { reservationOptionLabel } from "@/modules/search/lib/reservationFilters";
 import { resolveFilterHydration } from "@/modules/search/lib/hydrateDropdownFilter";
 import { setDateRange } from "@/modules/search/lib/filterToggles";
-import { dropdownOptionEntry } from "@/modules/search/lib/dropdownFilters";
+import { buttonFilterChoices, dropdownOptionEntry, partitionDropdownFilters } from "@/modules/search/lib/dropdownFilters";
 import { formatReservationPeriod } from "@/modules/search/lib/reservationPeriod";
 import { describeSlot, formatSlotDays, localIsoDay } from "@/modules/search/lib/slotFilter";
 import { optionsDuTitre, SEPARATEUR_TITRE } from "@/modules/search/lib/headlineFromFilter";
@@ -98,7 +98,10 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
     // l'URL et filtrer le contenu) — tout ce qui touche au RENDU (contrôles, compteur, reset, tags)
     // passe par ce sous-ensemble visible ; l'hydratation, elle, reste sur la liste complète.
     const visibleDropdownFilters = (dropdownFilters ?? []).filter((f) => !f.hidden);
-    const hasDropdownFilters = visibleDropdownFilters.length > 0;
+    // `display: "buttons"` (opt-in) : le filtre sort de la barre (et de la Sheet mobile) pour une rangée
+    // de boutons à choix unique (« Tous » + options), visible à toutes les largeurs.
+    const { bar: barDropdownFilters, buttons: buttonFilters } = partitionDropdownFilters(visibleDropdownFilters);
+    const hasDropdownFilters = barDropdownFilters.length > 0;
     // Filtre « créneau » (opt-in `slotFilter`) : même rangée, même compteur, même réinitialisation et
     // mêmes pastilles que les dropdowns. Sans lui, `hasFilters` vaut `hasDropdownFilters` : rendu inchangé.
     const slotFilter = useSlotFilter(props.slotFilter);
@@ -299,7 +302,7 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
     // Compteur = nombre total de VALEURS sélectionnées (= nombre de chips), pas le
     // nombre de catégories de filtre → cohérent avec les pastilles affichées. Filtres `hidden`
     // exclus : le badge/bouton reset ne doit réagir qu'à ce que l'utilisateur peut lui-même toucher.
-    const activeFilterCount = visibleDropdownFilters.reduce(
+    const activeFilterCount = barDropdownFilters.reduce(
         (sum, filter) => sum + getDropdownSelectedValues(filter).length,
         0
     ) + (slotFilter.applied ? 1 : 0) + (usageFilter.applied ? 1 : 0) + reservationFilters.appliedCount
@@ -407,7 +410,7 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
             const filter = dropdownFilters?.find((f) => f.id === filterId);
             // `hidden` exclu : pas de tag pour un filtre sans contrôle visible (ex. `?theme=` de la
             // page /theme), cohérent avec l'absence du dropdown lui-même.
-            if (!filter || filter.hidden) continue;
+            if (!filter || filter.hidden || filter.display === "buttons") continue;
             const option = filter.options.find((o) => o.id === optionId);
             // Valeur ACTIVE mais absente des options : on l'affiche avec son libellé brut plutôt que de
             // la taire. Sur une source dynamique elle peut être parfaitement légitime et simplement rare ;
@@ -417,7 +420,7 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
         }
         // Filtres sans `field` → selectedFilters[filterId] (ids d'option).
         for (const filter of dropdownFilters ?? []) {
-            if (filter.field || filter.hidden) continue;
+            if (filter.field || filter.hidden || filter.display === "buttons") continue;
             for (const optionId of selectedFilters[filter.id] ?? []) {
                 const option = filter.options.find((o) => o.id === optionId);
                 result.push({ filterId: filter.id, optionId, label: option ? t(option.label) : optionId });
@@ -617,7 +620,7 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                 <ActionButtonGroup buttons={props.buttons} />
             </div>
 
-            {(props.showSearch || hasFilters) && (
+            {(props.showSearch || hasFilters || buttonFilters.length > 0) && (
                 <div className={`container mx-auto px-4 mb-8 ${hasFilters ? "max-w-6xl" : "max-w-2xl"}`}>
                     <div className={`gap-3 ${hasFilters ? (props.filtersClassName ?? "flex flex-col lg:flex-row lg:items-center") : ""}`}>
                         {props.showSearch && (
@@ -643,7 +646,7 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                             <>
                                 {/* Desktop : filtres inline, regroupés dans la barre */}
                                 <div className="hidden w-full flex-wrap items-center justify-center gap-3 lg:flex">
-                                    {visibleDropdownFilters.map(renderDropdownFilter)}
+                                    {barDropdownFilters.map(renderDropdownFilter)}
                                     {slotControl}
                                     {usageControl}
                                     {reservationControls}
@@ -692,7 +695,7 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                                                 </SheetTitle>
                                             </SheetHeader>
                                             <div className="flex flex-col gap-3 overflow-y-auto p-4">
-                                                {visibleDropdownFilters.map(renderDropdownFilter)}
+                                                {barDropdownFilters.map(renderDropdownFilter)}
                                                 {slotControl}
                                                 {usageControl}
                                                 {reservationControls}
@@ -718,6 +721,37 @@ export function SearchHeaderSection({ id, props }: SearchHeaderSectionComponentP
                             </>
                         )}
                     </div>
+
+                    {buttonFilters.map((filter) => {
+                        const selected = getDropdownSelectedValues(filter)[0];
+                        const choix = buttonFilterChoices(filter, t, t("Tous"));
+                        return (
+                            <div
+                                key={filter.id}
+                                role="group"
+                                aria-label={t(filter.label)}
+                                data-filter-buttons={filter.id}
+                                className="mt-4 flex flex-wrap justify-center gap-2"
+                            >
+                                {choix.map((c) => {
+                                    const actif = (selected ?? "") === c.id;
+                                    return (
+                                        <Button
+                                            key={c.id || "all"}
+                                            type="button"
+                                            size="sm"
+                                            variant={actif ? "default" : "outline"}
+                                            aria-pressed={actif}
+                                            className="rounded-full px-5"
+                                            onClick={() => setDropdownSelection(filter, c.id ? [c.id] : [])}
+                                        >
+                                            {c.label}
+                                        </Button>
+                                    );
+                                })}
+                            </div>
+                        );
+                    })}
 
                     {/* Tags de filtres actifs — supprimables individuellement.
                         `showActiveFiltersTags` : true/absent = partout · "desktop" =

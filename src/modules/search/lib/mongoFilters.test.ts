@@ -74,7 +74,7 @@ describe("mergeMongoFilters", () => {
   });
 
   it("même clé, deux objets d'opérateurs : la facette $in s'ajoute à l'exclusion $nin, elle ne l'écrase pas", () => {
-    // Cas réel : /annuaire de RéseauSanté exclut les lieux (`tags.$nin`) et porte une facette
+    // Cas réel : /annuaire de Écosystème Santé de la Réunion exclut les lieux (`tags.$nin`) et porte une facette
     // « Thématique » sur `tags` (`$in`). Le serveur applique les deux sur la même clé.
     const exclusion = { tags: { $nin: ["lieux-sante"] } };
     const facette = { tags: { $in: ["Nutrition"] } };

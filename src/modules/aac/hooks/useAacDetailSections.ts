@@ -49,6 +49,12 @@ export function useAacGallerySubKey(): string | null {
   return siteConfig.aac?.detail?.gallery ?? null;
 }
 
+/** Le chemin de la question portant l'adresse externe du commun (`config.aac.detail.link`). */
+export function useAacLinkField(): string | null {
+  const { config: siteConfig } = useSite();
+  return siteConfig.aac?.detail?.link ?? null;
+}
+
 /** Blocs de démonstration de la fiche (`config.aac.detail.demoBlocks`), masqués par défaut. */
 export function useAacDemoBlocks(): boolean {
   const { config: siteConfig } = useSite();

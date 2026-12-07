@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowRight, Check, X, Loader2 } from "lucide-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import type { CoFormAnswer } from "@/modules/coform/types";
 import type { AacResolvedConfig } from "../../types";
 import { useT } from "@/hooks/useT";
@@ -10,33 +10,29 @@ import { useAuthModal } from "@/modules/auth";
 import { ClientOnly } from "@/components/layout/ClientOnly";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getEntityId } from "@/modules/cagnotte/utils/dataTransform";
-import type { GlobalAutocompleteCostumData } from "@communecter/cocolight-api-client";
+import { toAdminOrganization, type AdminOrganization } from "@/modules/cagnotte/hooks/useUserAdminOrganizations";
+import { useUserOrganizations } from "@/modules/profil/hooks/useMembershipQuery";
+import { validatedAdminLinkFilters } from "@/modules/profil/lib/adminLinks";
 import {
     useCommunReactions,
     getCommunReactionState,
     type CommunReactionType,
 } from "@/modules/aac/hooks/useCommunReactions";
+import { useCommunDeclaredPlaces } from "@/modules/aac/hooks/useCommunDeclaredPlaces";
 import { useReactorNames } from "@/modules/aac/hooks/useReactorNames";
 import { useShowSection } from "@/modules/aac/hooks/useCommunSectionNav";
 import { useAacPlaceSourceKeys, useAacUsageFormId } from "@/modules/aac/hooks/useAacDetailSections";
-import { AAC_QUERY_KEYS } from "@/modules/aac/constants/queryKeys";
 import { COMMUN_ANSWER_PREFIX } from "@/modules/aac/prefetch/prefetchCommun";
 import { useCoFormQuery } from "@/modules/coform/hooks/useCoFormQuery";
 import { getSharedFinderInfo } from "@/modules/coform/utils/formParser";
 import { buildFinderSearchParams } from "@/modules/coform/utils/finderFilters";
 import type { PostLoginIntent } from "./CommunFinancingCard.tsx";
 
-/** Organisation issue de `searchCostum` (`res.serverData`), réduite aux champs lus. */
-interface OrganisationCofinanceuse {
-    _id?: { $id?: string };
-    id?: string;
-    name?: string;
-}
-
 /** Sans form d'usage exploitable : des organisations, filtrées par le seul périmètre des lieux. */
 const SANS_FINDER = { type: "organizations" as const, filters: [], excludeFilters: [], notSourceKey: false };
 
-const AUCUNE_ORGANISATION: OrganisationCofinanceuse[] = [];
+/** Une seule page d'organisations administrées. */
+const ORGANISATIONS_PAR_PAGE = 100;
 
 interface StatProps {
     value: string | number;
@@ -165,7 +161,7 @@ export function CommunReactionStats({
 }: CommunReactionStatsProps) {
     useLoadNamespace("modules/aac");
     const t = useT("modules/aac");
-    const { me, entity } = useCocolight();
+    const { me } = useCocolight();
     const { openLogin } = useAuthModal();
     const { toggleReaction } = useCommunReactions();
     const queryClient = useQueryClient();
@@ -203,32 +199,30 @@ export function CommunReactionStats({
         setInterestedOrgIds(new Set(Object.keys(answerQuery?.links?.tls || {})));
     }, [answerId, answerQuery, me?.serverData?.id]);
 
-    const orgSearchParams = useMemo<Partial<GlobalAutocompleteCostumData>>(() => {
-        const params = buildFinderSearchParams({
-            ...(usageFinder ?? SANS_FINDER),
-            sourceKey: placeSourceKeys,
-        });
-        return { ...params, searchType: params.searchType as GlobalAutocompleteCostumData["searchType"] };
-    }, [usageFinder, placeSourceKeys]);
+    // « J'utilise » : organisations administrées, dans le périmètre des lieux et sous les filtres du form d'usage.
+    const meId = me?.serverData?.id || me?.id || "";
+    const orgFilters = useMemo<Record<string, unknown> | undefined>(() => {
+        if (!meId) return undefined;
+        const { filters } = buildFinderSearchParams(usageFinder ?? SANS_FINDER);
+        return { ...filters, ...validatedAdminLinkFilters(meId) };
+    }, [usageFinder, meId]);
 
-    // Liste relue à chaque ouverture, une fois le form d'usage résolu.
-    const orgsQuery = useQuery({
-        queryKey: AAC_QUERY_KEYS.COFINANCER_ORGS(entity?.id ?? null, orgSearchParams),
-        enabled: isModalOpen && !!entity && !usageFormPending,
-        staleTime: 0,
-        queryFn: async (): Promise<OrganisationCofinanceuse[]> => {
-            if (!entity) return [];
-            if (usageFormId && !usageFinder) {
-                console.warn(
-                    `[CommunReactionStats] form d'usage ${usageFormId} illisible ou sans finder partagé — périmètre ${placeSourceKeys.join(", ")} seul.`,
-                );
-            }
-            const result = await entity.searchCostum(orgSearchParams);
-            return result?.results ? Object.values(result.results).map((res) => res?.serverData || {}) : [];
-        },
+    const { organizations: adminEntities, isLoading: isAdminOrgsLoading } = useUserOrganizations(me, {
+        indexStep: ORGANISATIONS_PAR_PAGE,
+        filters: orgFilters,
+        sourceKey: placeSourceKeys,
+        enabled: isModalOpen && !!orgFilters && !usageFormPending,
     });
-    const orgs = orgsQuery.data ?? AUCUNE_ORGANISATION;
-    const isLoadingOrgs = usageFormPending || (!!entity && orgsQuery.isPending);
+    const orgs = useMemo<AdminOrganization[]>(() => adminEntities.map(toAdminOrganization), [adminEntities]);
+    const isLoadingOrgs = usageFormPending || isAdminOrgsLoading;
+
+    useEffect(() => {
+        if (isModalOpen && usageFormId && !usageFormPending && !usageFinder) {
+            console.warn(
+                `[CommunReactionStats] form d'usage ${usageFormId} illisible ou sans finder partagé — périmètre ${placeSourceKeys.join(", ")} seul.`,
+            );
+        }
+    }, [isModalOpen, usageFormId, usageFormPending, usageFinder, placeSourceKeys]);
 
     const executeToggle = async (
         type: CommunReactionType,
@@ -237,6 +231,8 @@ export function CommunReactionStats({
     ) => {
         if (pending || !answerId) return;
         setPending(type);
+        // La relecture de la réaction précédente, encore en vol, déferait la mise à jour optimiste.
+        await queryClient.cancelQueries({ queryKey: COMMUN_ANSWER_PREFIX(answerId) });
 
         // « interesse » bascule par organisation : le sens vient de l'appelant.
         const isActivating = forcedIsActivating ?? !reactions[type];
@@ -303,10 +299,8 @@ export function CommunReactionStats({
         executeToggle(type);
     };
 
-    const handleOrgClick = (org: OrganisationCofinanceuse) => {
-        const orgId = org._id?.$id || org.id || "";
-        const isAlreadyInterested = interestedOrgIds.has(orgId);
-        executeToggle("interesse", { id: orgId, name: org?.name || "" }, !isAlreadyInterested);
+    const handleOrgClick = (org: AdminOrganization) => {
+        executeToggle("interesse", { id: org.id, name: org.name }, !interestedOrgIds.has(org.id));
     };
 
     /** Rejoue une réaction demandée hors connexion ; le sens est relu dans la réponse. */
@@ -349,11 +343,21 @@ export function CommunReactionStats({
             .map((id) => {
                 const name = answerTls[id]?.name;
                 if (typeof name === "string" && name.trim() !== "") return name;
-                const org = orgs.find((o) => (o?._id?.$id || o?.id) === id);
-                return typeof org?.name === "string" ? org.name : undefined;
+                return orgs.find((org) => org.id === id)?.name;
             })
             .filter((name): name is string => typeof name === "string" && name.trim() !== "");
     }, [answerQuery, interestedOrgIds, orgs]);
+    // Lieux déclarés dans le formulaire d'usage, hors ceux déjà comptés par « J'utilise ».
+    const declaredPlaces = useCommunDeclaredPlaces(answerId);
+    const declaredOnly = useMemo(
+        () => declaredPlaces.filter((place) => !interestedOrgIds.has(place.id)),
+        [declaredPlaces, interestedOrgIds],
+    );
+    const userCount = localStats.interesse + declaredOnly.length;
+    const userNames = useMemo(
+        () => [...tlsNames, ...declaredOnly.map((place) => place.name).filter((name) => name !== "")],
+        [tlsNames, declaredOnly],
+    );
     const { names: contributorNames, isLoading: contributorNamesLoading } = useReactorNames(
         contributorIds,
         hoveredStat === "utilise",
@@ -400,15 +404,15 @@ export function CommunReactionStats({
         },
         {
             key: "interesse",
-            value: localStats.interesse,
+            value: userCount,
             label: t("detail.tls"),
             cta: t("detail.use"),
             active: reactions.interesse,
             pending: pending === "interesse",
             onToggle: () => handleToggleClick("interesse"),
             namesTooltip:
-                localStats.interesse > 0
-                    ? namesTooltipContent(tlsNames, false, namesLoadingLabel, namesUnavailableLabel)
+                userCount > 0
+                    ? namesTooltipContent(userNames, false, namesLoadingLabel, namesUnavailableLabel)
                     : undefined,
         },
     ];
@@ -422,7 +426,8 @@ export function CommunReactionStats({
                 >
                     <X className="size-5" />
                 </button>
-                <h3 className="text-lg font-bold mb-4 font-display">{String(t("detail.financing.selectOrganization"))}</h3>
+                <h3 className="text-lg font-bold mb-1 font-display">{String(t("detail.financing.selectOrganization"))}</h3>
+                <p className="mb-4 text-sm text-muted-foreground">{String(t("detail.financing.adminOrganizationsOnly"))}</p>
                 
                 {isLoadingOrgs ? (
                     <div className="flex justify-center py-8">
@@ -431,17 +436,16 @@ export function CommunReactionStats({
                 ) : (
                     <div className="max-h-60 overflow-y-auto space-y-2 pr-2">
                         {orgs.length > 0 ? (
-                            orgs.map((org: OrganisationCofinanceuse) => {
-                                const orgId = org._id?.$id || org.id || "";
-                                const isAlreadyInterested = interestedOrgIds.has(orgId);
+                            orgs.map((org) => {
+                                const isAlreadyInterested = interestedOrgIds.has(org.id);
                                 return (
                                     <button
-                                        key={orgId}
+                                        key={org.id}
                                         onClick={() => handleOrgClick(org)}
                                         disabled={pending === "interesse"}
                                         className="w-full text-left p-3 rounded-lg border border-border hover:border-primary hover:bg-primary/10 transition-colors flex items-center justify-between gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
-                                        <span className="font-medium text-sm block">{org?.name || ""}</span>
+                                        <span className="font-medium text-sm block">{org.name}</span>
                                         {isAlreadyInterested && <Check className="size-4 text-primary shrink-0" />}
                                     </button>
                                 );

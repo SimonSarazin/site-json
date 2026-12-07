@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import cocolightApiClient from "@communecter/cocolight-api-client";
 import { isCommunAccessDenied, isPrivateCommun, PRIVATE_COMMUN_REASON } from "./communVisibility";
 
-const { ApiClientError } = cocolightApiClient.error;
+const { ApiClientError, ApiResponseError } = cocolightApiClient.error;
 
 describe("isPrivateCommun", () => {
   it("vrai pour preferences.private booléen ou chaîne", () => {
@@ -22,6 +22,11 @@ describe("isPrivateCommun", () => {
 describe("isCommunAccessDenied", () => {
   it("vrai pour le 403 de findanswered sur un commun privé", () => {
     const error = new ApiClientError("refus", 403, { result: false, reason: PRIVATE_COMMUN_REASON });
+    expect(isCommunAccessDenied(error)).toBe(true);
+  });
+
+  it("vrai aussi quand la raison arrive dans le corps de la réponse (`ApiResponseError`)", () => {
+    const error = new ApiResponseError("refus", 403, { result: false, reason: PRIVATE_COMMUN_REASON });
     expect(isCommunAccessDenied(error)).toBe(true);
   });
 

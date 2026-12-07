@@ -185,7 +185,7 @@ export function EntityFormModal({ config: configProp, spec, open, onOpenChange, 
   };
   const onSubmit = async (values: FieldValues) => {
     const cleaned = config.cleanValues ? config.cleanValues(values) : values;
-    // Doublon quasi certain → la garde ouvre sa confirmation et relancera `commit` elle-même.
+    // Fiche de même nom → la garde ouvre sa boîte, et relance `commit` si l'utilisateur crée quand même.
     // Un `return` simple, jamais une exception : le formulaire la re-propagerait en rejet non géré.
     if (await duplicateGuard.intercept(cleaned, () => commit(cleaned))) return;
     await commit(cleaned);

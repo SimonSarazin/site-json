@@ -20,8 +20,8 @@ composer, doc 41 §3 ; le CORS n'est plus une étape depuis le 23/11/2026, §4).
 
 ## 1. Activer le module
 
-Le module est **opt-in, site par site** : sans clé `kanban` dans la config, rien n'est monté. Un seul
-site du parc l'active aujourd'hui (Sport Santé Bien-être).
+Le module est **opt-in, site par site** : sans clé `kanban` dans la config, rien n'est monté. Deux
+sites du parc l'activent aujourd'hui (Sport Santé Bien-être, fédération des CAE).
 
 ```json
 "kanban": {}                        // active le module (les deux kanbans) ; `true` équivaut

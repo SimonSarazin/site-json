@@ -5,6 +5,7 @@
  * transite tel quel dans le payload SDK (le moteur renvoie toutes les valeurs plates).
  * Pas de `$slot:parentInfo`, contrairement à projet/poi : `ADD_ORGANIZATION` n'accepte pas de parent,
  * l'afficher annoncerait un rattachement qui n'a pas lieu.
+ * `$slot:duplicates` : organisations déjà existantes, sous le nom et sous l'adresse.
  */
 import { ORGANIZATION_TYPES } from "@communecter/cocolight-api-client";
 import type { FieldDescriptor, FormDescriptor } from "@/modules/formEngine";
@@ -38,9 +39,9 @@ export const addOrganizationDescriptor: FormDescriptor = {
   layout: { kind: "tabs" },
   sections: [
     { id: "info", label: "AddEntity.tabs.info", groups: [
-      { columns: 1, fields: ["name", "type", "role", "shortDescription", "email", "url", "tags"] },
+      { columns: 1, fields: ["name", "$slot:duplicates", "type", "role", "shortDescription", "email", "url", "tags"] },
     ] },
-    locationSection,
+    { ...locationSection, groups: [{ columns: 1, fields: ["address", "$slot:duplicates", "addressLocality"] }] },
   ],
   fields: Object.fromEntries(fields.map((f) => [f.name, f])),
   validate: "validate:address", // clé de registre (= addressValidate) → sérialisable, round-trip config exact

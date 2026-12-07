@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { isTabAvailable, isTabVisible } from "./tabVisibility";
+import { isProfileOrSiteAdmin, isTabAvailable, isTabVisible } from "./tabVisibility";
 
 const PROPRIO = { id: "u1", slug: "judi" };
 const VISITEUR = { id: "u2", slug: "autre" };
@@ -66,5 +66,40 @@ describe("isTabAvailable — onglets cagnotte d'un projet sans réponse liée", 
 
   it("la `condition` de l'onglet reste appliquée", () => {
     expect(isTabAvailable(FINANCEMENTS, { hydrated: true, me: null, entityType: "projects", answerId: "answer-1" })).toBe(false);
+  });
+});
+
+describe("isTabVisible — `access: \"admin\"`", () => {
+  it("masqué avant hydratation, même pour un admin (rien de réservé au SSR)", () => {
+    expect(isTabVisible({ access: "admin" }, { hydrated: false, isAdmin: true })).toBe(false);
+  });
+
+  it("après hydratation : visible pour un admin seulement", () => {
+    expect(isTabVisible({ access: "admin" }, { hydrated: true, isAdmin: true })).toBe(true);
+    expect(isTabVisible({ access: "admin" }, { hydrated: true, isAdmin: false })).toBe(false);
+    expect(isTabVisible({ access: "admin" }, { hydrated: true, me: VISITEUR })).toBe(false);
+  });
+
+  it("sans `access`, `isAdmin` ne change rien", () => {
+    expect(isTabVisible({}, { hydrated: true, isAdmin: false })).toBe(true);
+  });
+});
+
+describe("isProfileOrSiteAdmin", () => {
+  const yes = { isAdmin: () => true };
+  const no = { isAdmin: () => false };
+
+  it("admin de la fiche", () => {
+    expect(isProfileOrSiteAdmin(yes, null, no)).toBe(true);
+  });
+
+  it("admin du site (porteur du costum) ou super-admin", () => {
+    expect(isProfileOrSiteAdmin(no, null, yes)).toBe(true);
+    expect(isProfileOrSiteAdmin(no, { isSuperAdmin: () => true }, no)).toBe(true);
+  });
+
+  it("ni l'un ni l'autre, ou rien de chargé", () => {
+    expect(isProfileOrSiteAdmin(no, { isSuperAdmin: () => false }, no)).toBe(false);
+    expect(isProfileOrSiteAdmin(null, null, null)).toBe(false);
   });
 });

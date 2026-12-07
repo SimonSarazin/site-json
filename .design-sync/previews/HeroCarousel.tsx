@@ -1,6 +1,6 @@
 import { HeroCarousel } from "site-forge";
 
-// Usage réel envisagé : home de RéseauSanté (type "hero-carousel") — les 4 thématiques
+// Usage réel envisagé : home de Écosystème Santé de la Réunion (type "hero-carousel") — les 4 thématiques
 // de santé globale en diapositives, sur le modèle des heros `hero-tinted-overlay` des
 // pages /theme/*.
 //

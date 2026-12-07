@@ -37,6 +37,9 @@ interface AacCommunCardProps {
  * donnerait une grille en dents de scie : c'est un choix de mise en page, pas une
  * commodité d'implémentation.
  *
+ * Toute la carte mène à la fiche : lien étiré sur le titre jusqu'à l'`<article>`,
+ * seul ancêtre positionné. Les éléments interactifs passent au-dessus (`relative z-10`).
+ *
  * Les couleurs passent par les jetons du thème (`primary` pour la `color1` du
  * costum, `accent` pour sa `color3`) : la carte suit la palette du site, elle ne
  * la redéfinit pas.
@@ -56,7 +59,7 @@ export function AacCommunCard({ commun, onRequestDelete, isDeleting, className }
         // à `padding: 0`) : chaque bloc CMS le surcharge dans son propre `<style>`
         // scopé, comme le fait `communSlider.php`. La valeur vient donc du rendu
         // de référence, pas de `directory.css`.
-        "relative min-h-140 rounded-[10px] border bg-card p-5",
+        "group relative min-h-140 rounded-[10px] border bg-card p-5 transition-shadow hover:shadow-lg",
         // `isSelected === null` ⇒ indécidable : aucune question `choose` résolue,
         // ou aucun contexte identifié ⇒ carte NORMALE, aucun badge. Une réponse
         // sans étape d'évaluation n'est PAS ce cas-là : l'absence d'entrée vaut
@@ -66,7 +69,8 @@ export function AacCommunCard({ commun, onRequestDelete, isDeleting, className }
       )}
     >
       {isPending && (
-        <span className="absolute top-0 left-0 z-10 rounded-ss-lg rounded-ee-[11px] bg-accent/80 px-1.25 py-0.5 text-[11px] font-semibold text-accent-foreground shadow-[1px_2px_7px_0_rgba(82,79,82,0.7)] backdrop-blur-[10px]">
+        // Sans événement de pointeur : le clic atteint le lien étiré, dessous.
+        <span className="pointer-events-none absolute top-0 left-0 z-10 rounded-ss-lg rounded-ee-[11px] bg-accent/80 px-1.25 py-0.5 text-[11px] font-semibold text-accent-foreground shadow-[1px_2px_7px_0_rgba(82,79,82,0.7)] backdrop-blur-[10px]">
           {String(t("directory.card.pending"))}
         </span>
       )}
@@ -105,9 +109,12 @@ export function AacCommunCard({ commun, onRequestDelete, isDeleting, className }
         {commun.isPrivate ? <AacPrivateBadge className="absolute top-2 left-2" /> : null}
       </div>
 
-      <div className="relative block pt-3">
+      <div className="block pt-3">
         <div className="pb-px">
-          <Link to={communPath(commun.id)}>
+          <Link
+            to={communPath(commun.id)}
+            className="outline-none after:absolute after:inset-0 after:rounded-[10px] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          >
             <h3 className="line-clamp-2 h-14.25 text-[17.5px] leading-[28.5px] font-medium text-primary">
               {commun.hasTitle ? commun.title : String(t("directory.card.untitled"))}
             </h3>
@@ -136,7 +143,7 @@ export function AacCommunCard({ commun, onRequestDelete, isDeleting, className }
           ))}
           <AacHiddenTagsBadge
             tags={hiddenTags}
-            className="mr-1.25 mb-1.25 inline-block min-w-5 px-0.5 py-px text-xs"
+            className="relative z-10 mr-1.25 mb-1.25 inline-block min-w-5 px-0.5 py-px text-xs"
           />
         </div>
 
@@ -197,9 +204,7 @@ export function AacCommunCard({ commun, onRequestDelete, isDeleting, className }
             </span>
           </div>
 
-          {/* Le legacy fait de cette flèche le raccourci vers la fiche : c'est la
-              seule affordance de la moitié basse de la carte, le titre étant
-              loin au-dessus. La rendre inerte laissait cliquer dans le vide. */}
+          {/* Raccourci du legacy vers la fiche, gardé au-dessus du lien étiré. */}
           <Link
             to={communPath(commun.id)}
             // Le nom du commun EST le libellé : une grille de 30 cartes
@@ -211,7 +216,7 @@ export function AacCommunCard({ commun, onRequestDelete, isDeleting, className }
                 name: commun.hasTitle ? commun.title : String(t("directory.card.untitled")),
               })
             )}
-            className="flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-full border-4 border-primary text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+            className="relative z-10 flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-full border-4 border-primary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
           >
             {/* Flèche courbe du legacy, reprise telle quelle : aucune icône Lucide
                 ne correspond à ce tracé (viewBox 24, pivoté de 180°). */}

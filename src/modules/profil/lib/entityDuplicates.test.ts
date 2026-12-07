@@ -1,11 +1,12 @@
 import { describe, it, expect } from "vitest";
 import type { SearchEntity } from "@communecter/cocolight-api-client";
-import { candidatePlace, duplicateHintKey, duplicateLevel, isSearchableName, rankDuplicates, stillRelevant, strongestDuplicate, toDuplicateCandidate } from "./entityDuplicates";
+import { candidatePlace, checkAtSubmit, duplicateHintKey, duplicateLevel, isSearchableName, rankDuplicates, stillRelevant, toDuplicateCandidate, type DuplicateInput } from "./entityDuplicates";
 
 /**
- * Le niveau décide de ce que l'utilisateur voit (simple information, alerte, confirmation à la
- * création). Cas réels du réseau : « La Plume à loup » saisi alors que « La Plume à Loup » existe
- * à Attin (62170) ; « L'Archipel », six lieux distincts dans six villes.
+ * Le niveau décide de ce que l'utilisateur voit pendant la saisie (information, alerte),
+ * `checkAtSubmit` de ce qui arrête sa création (confirmation, blocage). Cas réels du réseau :
+ * « La Plume à loup » saisi alors que « La Plume à Loup » existe à Attin (62170) ; « L'Archipel »,
+ * six lieux distincts dans six villes.
  */
 /** Entité de recherche minimale : seuls `id`, `slug` et `serverData` sont lus par la logique testée. */
 const asEntity = (value: unknown) => value as SearchEntity;
@@ -35,6 +36,10 @@ describe("toDuplicateCandidate", () => {
     const c = toDuplicateCandidate(asEntity({ serverData: { id: "abc", slug: "laPlume", name: "X" } }));
     expect(c?.id).toBe("abc");
     expect(c?.slug).toBe("laPlume");
+  });
+
+  it("« & » : le serveur le stocke encodé, la fiche se lit comme elle a été saisie", () => {
+    expect(toDuplicateCandidate(ent("a1", "form&amp;sens"))?.name).toBe("form&sens");
   });
 
   it("accepte un code postal numérique", () => {
@@ -98,10 +103,64 @@ describe("rankDuplicates", () => {
     const ids = rankDuplicates(input, [...found, found[2]], { excludeId: "p2" }).map((r) => r.candidate.id);
     expect(ids).toEqual(["p3", "p4", "p1"]);
   });
+});
 
-  it("strongestDuplicate ne rend que du strong", () => {
-    expect(strongestDuplicate(rankDuplicates(input, found))?.candidate.id).toBe("p3");
-    expect(strongestDuplicate(rankDuplicates({ name: "la plume a loup" }, found))).toBeUndefined();
+describe("checkAtSubmit — ce qui arrête la création", () => {
+  const TERRACOOPA = ent("t1", "Terracoopa", "34090", "Montpellier");
+  const SAISIE = { name: "Terracoopa", postalCode: "34090", locality: "Montpellier" };
+  const check = (input: DuplicateInput, found: SearchEntity[], blockExact = true) => {
+    const result = checkAtSubmit(input, rankDuplicates(input, found, { limit: 50 }), { blockExact });
+    return result && { kind: result.kind, ids: result.matches.map((m) => m.candidate.id) };
+  };
+
+  it("nom, code postal et commune identiques : bloqué, le serveur refuserait", () => {
+    expect(check(SAISIE, [ent("autre", "Terracoopa"), TERRACOOPA])).toEqual({ kind: "blocked", ids: ["t1"] });
+  });
+
+  it("le même doublon, là où le serveur n'a pas cette règle : confirmation", () => {
+    expect(check(SAISIE, [TERRACOOPA], false)).toEqual({ kind: "confirm", ids: ["t1"] });
+  });
+
+  it.each([
+    ["casse", { ...SAISIE, name: "TERRACOOPA" }],
+    ["apostrophe ou tiret", { ...SAISIE, name: "Terracoopa -" }],
+    ["commune", { ...SAISIE, locality: "MONTPELLIER" }],
+    ["commune absente", { ...SAISIE, locality: "" }],
+  ])("une différence de %s : le serveur accepterait, donc confirmation et pas blocage", (_label, input) => {
+    expect(check(input, [TERRACOOPA])).toEqual({ kind: "confirm", ids: ["t1"] });
+  });
+
+  it("les espaces autour de la saisie ne comptent pas", () => {
+    expect(check({ ...SAISIE, name: " Terracoopa " }, [TERRACOOPA])?.kind).toBe("blocked");
+  });
+
+  it("code postal pas saisi : même nom → confirmation, toutes les fiches de ce nom", () => {
+    const found = [TERRACOOPA, ent("t2", "terracoopa", "69001", "Lyon"), ent("t3", "Terracoopa Sud", "13001")];
+    expect(check({ name: "Terracoopa", postalCode: "" }, found)).toEqual({ kind: "confirm", ids: ["t1", "t2"] });
+    expect(check({ name: "Terracoopa" }, found)).toEqual({ kind: "confirm", ids: ["t1", "t2"] });
+  });
+
+  it("fiche sans code postal : même nom → confirmation", () => {
+    expect(check(SAISIE, [ent("t2", "Terracoopa")])).toEqual({ kind: "confirm", ids: ["t2"] });
+  });
+
+  it("même nom, codes postaux connus et différents : rien (« L'Archipel » existe dans sept villes)", () => {
+    expect(check({ ...SAISIE, postalCode: "69001", locality: "Lyon" }, [TERRACOOPA])).toBeNull();
+  });
+
+  it("écarte les homonymes d'ailleurs et montre d'abord celui du même code postal", () => {
+    const found = [ent("sansCp", "Terracoopa"), ent("ailleurs", "Terracoopa", "69001"), ent("ici", "TERRACOOPA", "34090")];
+    expect(check(SAISIE, found)).toEqual({ kind: "confirm", ids: ["ici", "sansCp"] });
+  });
+
+  it("nom seulement approchant, même au même code postal : rien", () => {
+    expect(check(SAISIE, [ent("t3", "Terracoopa Sud", "34090", "Montpellier")])).toBeNull();
+  });
+
+  it("« & » encodé : c'est le même nom, et le même doublon exact", () => {
+    const formSens = ent("f1", "form&amp;sens", "63400", "Chamalières");
+    expect(check({ name: "Form & Sens" }, [formSens])).toEqual({ kind: "confirm", ids: ["f1"] });
+    expect(check({ name: "form&sens", postalCode: "63400", locality: "Chamalières" }, [formSens])?.kind).toBe("blocked");
   });
 });
 
@@ -126,6 +185,10 @@ describe("stillRelevant — résultats d'un nom précédent", () => {
   it("garde ce qui contient la saisie, ou que la saisie contient", () => {
     expect(stillRelevant("La Plume à", held).map((e) => e.id)).toEqual(["p2", "p3"]);
     expect(stillRelevant("plume", held).map((e) => e.id)).toEqual(["p1", "p2", "p3"]);
+  });
+
+  it("« & » encodé dans la fiche : reste pertinent pour « form & sens »", () => {
+    expect(stillRelevant("form & sens", [ent("f1", "form&amp;sens")]).map((e) => e.id)).toEqual(["f1"]);
   });
 
   it("écarte tout pour un nom sans rapport, ou une saisie vide", () => {

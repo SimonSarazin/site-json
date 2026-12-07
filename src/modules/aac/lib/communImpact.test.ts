@@ -38,6 +38,18 @@ describe("validatedContributorIds", () => {
 });
 
 describe("buildCommunImpact", () => {
+  it("ajoute les structures déclarées dans le formulaire d'usage, sans doublon avec « J'utilise »", () => {
+    const items = buildCommunImpact({
+      answer: answer({ tls: { org1: {} } }),
+      declaredStructureIds: ["org1", "org2"],
+      ownerIds: [],
+      project: null,
+    });
+
+    expect(valueOf(items, "structures")).toBe(2);
+    expect(valueOf(items, "people")).toBe(2);
+  });
+
   it("rend les trois indicateurs dans l'ordre : structures, personnes, bénévoles", () => {
     const items = buildCommunImpact({
       answer: answer({ tls: { org1: {} }, contributors: { u1: {} } }),

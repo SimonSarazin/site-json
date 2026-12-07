@@ -27,7 +27,7 @@ import { useHelloAssoCheckout } from "@/modules/cagnotte/hooks/useHelloAssoCheck
 import { usePaymentChoice } from "@/modules/cagnotte/hooks/usePaymentChoice";
 import { usePaymentSettlement } from "@/modules/cagnotte/hooks/usePaymentSettlement";
 import { useStripeCharge } from "@/modules/cagnotte/hooks/useStripeCharge";
-import { useUserAdminOrganizationsQuery } from "@/modules/cagnotte/hooks/useUserAdminOrganizations";
+import { useUserAdminOrganizationsQuery, type AdminOrganization } from "@/modules/cagnotte/hooks/useUserAdminOrganizations";
 import { CagnotteOrganizationPicker } from "./parts/CagnotteOrganizationPicker";
 import { PaymentMethodPicker } from "./parts/PaymentMethodPicker";
 import { HelloAssoWaitingScreen } from "./parts/HelloAssoWaitingScreen";
@@ -192,16 +192,30 @@ const PaymentConfigPage = ({
         isLoading: isAdminOrganizationsLoading,
     } = useUserAdminOrganizationsQuery(currentUserEntity, {});
 
+    // Organisations créées ici : proposées sans attendre que la liste soit relue.
+    const [createdOrganizations, setCreatedOrganizations] = useState<AdminOrganization[]>([]);
+    const contributorOrganizations = useMemo(
+        () => [
+            ...createdOrganizations.filter((created) => !userAdminOrganizations.some((org) => org.id === created.id)),
+            ...userAdminOrganizations,
+        ],
+        [createdOrganizations, userAdminOrganizations]
+    );
+
+    const selectOrganization = (org: AdminOrganization) => {
+        setContributorId(org.id);
+        setContributorName(org.name);
+    };
+
     // Une seule orga administrée : la choisir d'office, un clic de moins.
     // Pattern "adjust state during render" (cf. CagnotteDialog) plutôt qu'un effet.
     if (
         contributorType === "organizations" &&
         !contributorId &&
         !isAdminOrganizationsLoading &&
-        userAdminOrganizations.length === 1
+        contributorOrganizations.length === 1
     ) {
-        setContributorId(userAdminOrganizations[0].id);
-        setContributorName(userAdminOrganizations[0].name);
+        selectOrganization(contributorOrganizations[0]);
     }
 
     const financerId = contributorType === "citoyens" ? (contributorId || me?.serverData?.id || "") : contributorId;
@@ -235,7 +249,7 @@ const PaymentConfigPage = ({
         paymentMethod &&
         contributorType &&
         (contributorType === "citoyens" ||
-            (contributorType === "organizations" && userAdminOrganizations.some((org) => org.id === contributorId)))
+            (contributorType === "organizations" && contributorOrganizations.some((org) => org.id === contributorId)))
     );
 
     const buildContributionData = () => ({
@@ -469,12 +483,13 @@ const PaymentConfigPage = ({
                 {contributorType === "organizations" && (
                     <div className="p-4 bg-muted/30 rounded-lg border border-border/50">
                         <CagnotteOrganizationPicker
-                            organizations={userAdminOrganizations}
+                            organizations={contributorOrganizations}
                             isLoading={isAdminOrganizationsLoading}
                             selectedId={contributorId}
-                            onSelect={(org) => {
-                                setContributorId(org.id);
-                                setContributorName(org.name);
+                            onSelect={selectOrganization}
+                            onCreated={(org) => {
+                                setCreatedOrganizations((current) => [org, ...current]);
+                                selectOrganization(org);
                             }}
                         />
                     </div>

@@ -1,5 +1,6 @@
 import type { ProfileTab, ProfileTabCondition, ProfileType } from "../schema";
 import { hasCagnotteSection } from "@/modules/cagnotte/lib/cagnotteSections";
+import { levelSatisfies, resolveAdminAccessLevel } from "@/modules/admin/lib/adminEntry";
 
 export interface TabVisibilityContext {
   /** Type de l'entité du profil (`getEntityType()`) ; absent = inconnu, la condition ne filtre pas. */
@@ -12,6 +13,8 @@ export interface TabVisibilityContext {
   entitySlug?: string | null;
   /** Projet : id de la réponse liée (`serverData.answer`) ; vide = projet sans réponse. */
   answerId?: string | null;
+  /** Admin de la fiche affichée ou admin du site — lu seulement une fois `hydrated`. */
+  isAdmin?: boolean;
 }
 
 /**
@@ -23,6 +26,8 @@ export interface TabVisibilityContext {
  *  - `userContext` : avant hydratation, le profil n'est JAMAIS « le sien » (c'est ce que voyait déjà
  *    le SSR) ; un onglet `own` n'apparaît qu'ensuite, aucun contenu privé n'est rendu côté serveur.
  *  - `auth` : avant hydratation, la condition est ignorée (comportement historique).
+ *  - `access: "admin"` : avant hydratation, l'onglet est MASQUÉ (comme `own`) — rien de réservé aux
+ *    admins n'est rendu côté serveur.
  */
 export function isTabVisible(condition: ProfileTabCondition | undefined, ctx: TabVisibilityContext): boolean {
   if (!condition) return true;
@@ -43,6 +48,8 @@ export function isTabVisible(condition: ProfileTabCondition | undefined, ctx: Ta
     if (condition.auth === "anonymous" && isAuth) return false;
   }
 
+  if (condition.access === "admin" && !(ctx.hydrated && ctx.isAdmin)) return false;
+
   return true;
 }
 
@@ -56,4 +63,16 @@ export function isTabAvailable(
 ): boolean {
   if (!isTabVisible(tab.condition, ctx)) return false;
   return !(ctx.entityType === "projects" && !ctx.answerId && hasCagnotteSection(tab.sections ?? []));
+}
+
+/**
+ * Admin au sens de `condition.access: "admin"` : admin de la fiche affichée, OU admin du site
+ * (admin du porteur du costum, super-admin compris — même gate que `/admin`).
+ */
+export function isProfileOrSiteAdmin(
+  profileEntity: { isAdmin?: () => boolean } | null | undefined,
+  me: Parameters<typeof resolveAdminAccessLevel>[0],
+  carrier: Parameters<typeof resolveAdminAccessLevel>[1],
+): boolean {
+  return Boolean(profileEntity?.isAdmin?.()) || levelSatisfies(resolveAdminAccessLevel(me, carrier), "siteAdmin");
 }

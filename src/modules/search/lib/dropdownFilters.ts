@@ -281,3 +281,39 @@ export function toFacetTokens(value: unknown): string[] {
   if (typeof value === "number" || typeof value === "boolean") return [String(value)];
   return [];
 }
+
+/**
+ * Sépare les filtres VISIBLES selon leur rendu (`display`, opt-in) : la rangée de boutons
+ * (`"buttons"`) sort de la barre ET de la Sheet mobile. Sans `display`, un filtre reste dans la
+ * barre — c'est le rendu historique de tous les bandeaux du parc, qu'aucune config n'a à redéclarer.
+ */
+export function partitionDropdownFilters<F extends { id: string; display?: "dropdown" | "buttons" }>(
+  filters: readonly F[],
+): { bar: F[]; buttons: F[] } {
+  const bar: F[] = [];
+  const buttons: F[] = [];
+  for (const f of filters) (f.display === "buttons" ? buttons : bar).push(f);
+  return { bar, buttons };
+}
+
+/** Un choix de la rangée de boutons ; `id` vide = « Tous » (aucune option sélectionnée). */
+export interface ButtonFilterChoice {
+  id: string;
+  label: string;
+}
+
+/**
+ * Choix d'un filtre rendu en boutons : « Tous » d'abord (libellé `allLabel`, sinon `allFallback`),
+ * puis une entrée par option, dans l'ordre déclaré. Choix UNIQUE : la rangée remplace la sélection
+ * au lieu de l'ajouter — une combinaison « acteurs ET projets » n'aurait pas de bouton pour l'afficher.
+ */
+export function buttonFilterChoices(
+  filter: Pick<DropdownFilterConfig, "allLabel" | "options">,
+  translate: (value: NonNullable<DropdownFilterConfig["allLabel"]>) => string,
+  allFallback: string,
+): ButtonFilterChoice[] {
+  return [
+    { id: "", label: filter.allLabel ? translate(filter.allLabel) : allFallback },
+    ...filter.options.map((o) => ({ id: o.id, label: translate(o.label) })),
+  ];
+}

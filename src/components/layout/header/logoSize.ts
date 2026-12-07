@@ -13,18 +13,20 @@ import type { Header } from "@/types/site-schema";
  */
 export type LogoSize = NonNullable<Header["logoSize"]>;
 
-export const LOGO_SIZE_PX: Record<LogoSize, number> = { sm: 32, md: 40, lg: 48 };
+export const LOGO_SIZE_PX: Record<LogoSize, number> = { sm: 32, md: 40, lg: 48, xl: 72 };
 
 const HEIGHT_CLASS: Record<LogoSize, string> = {
   sm: "h-8",
   md: "h-9 sm:h-10",
   lg: "h-10 sm:h-12",
+  xl: "h-14 sm:h-[72px]",
 };
 
 const SQUARE_CLASS: Record<LogoSize, string> = {
   sm: "h-8 w-8",
   md: "h-9 w-9 sm:h-10 sm:w-10",
   lg: "h-10 w-10 sm:h-12 sm:w-12",
+  xl: "h-14 w-14 sm:h-[72px] sm:w-[72px]",
 };
 
 export const logoHeightClass = (size: LogoSize | undefined) => HEIGHT_CLASS[size ?? "sm"];

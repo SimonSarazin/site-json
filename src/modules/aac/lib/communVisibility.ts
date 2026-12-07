@@ -15,8 +15,12 @@ export function isPrivateCommun(answer: unknown): boolean {
   return flag === true || flag === "true";
 }
 
-/** La lecture du commun a été refusée parce qu'il est privé (HTTP 403, raison `private_commun`). */
+/**
+ * La lecture du commun a été refusée parce qu'il est privé (HTTP 403, raison `private_commun`).
+ * La raison est dans `details` (`ApiClientError`) ou `responseData` (`ApiResponseError`).
+ */
 export function isCommunAccessDenied(error: unknown): boolean {
   if (!(error instanceof Error) || !("status" in error) || error.status !== 403) return false;
-  return rec((error as { details?: unknown }).details).reason === PRIVATE_COMMUN_REASON;
+  const { details, responseData } = error as { details?: unknown; responseData?: unknown };
+  return (rec(details).reason ?? rec(responseData).reason) === PRIVATE_COMMUN_REASON;
 }

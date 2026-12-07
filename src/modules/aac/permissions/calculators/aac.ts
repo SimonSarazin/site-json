@@ -160,8 +160,10 @@ export function calculateAacPermissions(
     return commun.authorId === currentUserId;
   };
 
-  // 8. Rendre un commun privé ou public — même règle que la suppression.
-  const canManageVisibility = canDeleteCommun;
+  // 8. Rendre un commun privé ou public — le déposant, ou un admin de l'appel où il a été déposé
+  // (`AacAction::commun_visibility`) : pas l'admin d'un annuaire qui ne fait que le publier.
+  const canManageVisibility = (commun?: AacCommunLike | null): boolean =>
+    (isAdmin && !commun?.isForeign) || (!!currentUserId && commun?.authorId === currentUserId);
 
   return {
     canCreateCommun,

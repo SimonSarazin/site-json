@@ -146,7 +146,7 @@ export const CostumFormSchemaZod = z.object({
     if (field && !(field in doc.fields)) issue([key], `« ${field} » n'est pas un champ déclaré dans \`fields\``);
   }
   if (check.confirmOnSubmit && !check.postalCodeField) {
-    issue(["confirmOnSubmit"], "exige `postalCodeField` : la confirmation porte sur « même nom ET même code postal »");
+    issue(["confirmOnSubmit"], "exige `postalCodeField` : la vérification à la soumission compare les codes postaux");
   }
 
   const slotIds = Object.entries(doc.slots ?? {}).filter(([, key]) => key === DUPLICATES_SLOT_KEY).map(([id]) => id);

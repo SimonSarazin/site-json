@@ -524,6 +524,8 @@ Section bandeau de filtres **horizontal** (variante de `FiltersSection` présent
 | `showSearch` | boolean | — | Afficher le champ de recherche texte (lié au `PageFiltersContext.searchQuery`) |
 | `searchPlaceholder` | LocalizedString | — | Placeholder du champ de recherche |
 
+**Filtre en boutons (`dropdownFilters[].display: "buttons"`, opt-in)** : le filtre sort de la barre et de la Sheet mobile pour une **rangée de boutons à choix unique** sous la barre, visible à toutes les largeurs — « Tous » (`allLabel`, sinon « Tous ») puis une entrée par option. Le bouton pressé (`aria-pressed`) tient lieu de pastille : le filtre n'entre ni dans `activeFilterTags` ni dans le compteur, mais « Réinitialiser » l'efface comme les autres. Pour 2 à 4 options (ex. « Acteurs / Projets » sur `field: "collection"`). Sans `display` (défaut `"dropdown"` côté code), rendu historique inchangé. Logique pure : `partitionDropdownFilters` et `buttonFilterChoices` (`lib/dropdownFilters.ts`).
+
 **Comportement mobile des `dropdownFilters`** : sur mobile (`lg:hidden`), les dropdowns sont regroupés derrière un unique bouton `SlidersHorizontal` qui ouvre une `Sheet` latérale du bas (`side="bottom"`). La Sheet affiche tous les dropdowns en liste, un badge avec le compteur de filtres actifs, un bouton « Réinitialiser » (si filtres actifs) et un bouton « Voir les résultats » (SheetClose). Sur desktop (`lg:flex`), les dropdowns s'affichent inline dans la barre. Le compteur `activeFilterCount` compte les valeurs sélectionnées (autant que de pastilles). Le filtre créneau (`slotFilter`) partage tout cela : même rangée, même Sheet, même compteur (1 quand il est appliqué), même réinitialisation.
 
 ```json
@@ -1478,7 +1480,7 @@ masqués ≠ fiche sans tag : dans le premier cas la carte ne dit rien, dans le 
 demeure. Sans conf, les tags s'affichent tels quels, 3 au plus puis « +N ». La popup de carte
 (`MapPopupDefault`, prop `tagColors` passée par `SearchMap` depuis la conf de carte de l'item) applique la
 même décoration : un tag masqué en liste l'est aussi sur la carte. Premier usage : `/lieux-sante` de
-RéseauSanté, annuaire filtré au tag `lieux-sante` — que ni les cartes ni les popups n'ont à répéter.
+Écosystème Santé de la Réunion, annuaire filtré au tag `lieux-sante` — que ni les cartes ni les popups n'ont à répéter.
 
 **Boutons « Contacter » / « Suivre »** (01/10) : `card.showActions: false` les retire (absent = affichés,
 comme `showStats`). Pensé pour un annuaire de LIEUX : on ne « suit » pas un cabinet, et « Contacter »

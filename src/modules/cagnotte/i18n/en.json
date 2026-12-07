@@ -97,7 +97,9 @@
       "listLabel": "Contributing organization",
       "noMatch": "No organization matches “{{query}}”",
       "notAdminTitle": "You are not admin of any organization",
-      "notAdminHelp": "To contribute as an organization, you must be an administrator"
+      "notAdminHelp": "To contribute as an organization, you must be an administrator",
+      "createPrompt": "Your organization does not exist yet?",
+      "createButton": "Create an organization"
     },
     "paymentMethodLabel": "Payment method",
     "stripe": {

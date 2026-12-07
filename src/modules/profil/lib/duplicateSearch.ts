@@ -1,8 +1,9 @@
 /**
- * Logique PURE de la REQUÊTE de doublons : le terme envoyé au serveur et le périmètre cherché.
+ * Logique PURE de la REQUÊTE de doublons : ce qui est envoyé au serveur et le périmètre cherché.
  * Pendant de `entityDuplicates.ts` (qui classe ce que la requête a ramené). Aucune dépendance
  * React — testé à part.
  */
+import { foldText } from "@/lib/foldText";
 import { findSectionByRef } from "@/lib/sectionContainers";
 import { mergeMongoFilters } from "@/modules/search/lib/mongoFilters";
 import { SearchBaseParamsSchema, type SearchBaseParams, type SearchType } from "@/modules/search/schema";
@@ -109,4 +110,26 @@ export function buildDuplicateBaseParams(
     searchBy: ["name"],
     indexStepList: fetchLimit,
   };
+}
+
+/** Ce qui sépare deux mots d'un nom : tout sauf une lettre ou un chiffre ; « & » est stocké encodé. */
+const NAME_SEPARATOR = "(?:&amp;|[^a-zA-Z0-9])";
+/** Plages des lettres latines accentuées. */
+const ACCENTED_LETTERS = "\u00c0-\u024f\u1e00-\u1eff";
+
+/** Motif des noms qui se replient (`foldText`) comme `name`. Large : c'est `foldText` qui départage. */
+function sameNamePattern(name: unknown): string {
+  const letter = (char: string) => (/[a-z]/.test(char) ? `[${char}${char.toUpperCase()}${ACCENTED_LETTERS}]` : char);
+  const words = foldText(name).split(" ").map((word) => Array.from(word, letter).join(""));
+  return `^${NAME_SEPARATOR}*${words.join(`${NAME_SEPARATOR}+`)}${NAME_SEPARATOR}*$`;
+}
+
+/**
+ * Le même périmètre, réduit aux fiches de même nom, quels que soient la casse, les accents, les
+ * apostrophes et les tirets. `$regex` posé sous `$or.$and` : cf. `search/lib/tokenMatch.ts`.
+ * `name` doit être cherchable (`isSearchableName`).
+ */
+export function withSameName(baseParams: DuplicateBaseParams, name: unknown): DuplicateBaseParams {
+  const sameName = { $or: { $and: [{ name: { $regex: sameNamePattern(name) } }] } };
+  return { ...baseParams, defaultFilters: mergeMongoFilters(baseParams.defaultFilters ?? {}, sameName) };
 }

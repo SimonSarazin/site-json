@@ -31,6 +31,7 @@ const MEGA_LOGO_CLASS: Record<LogoSize, string> = {
     sm: "h-6 xs:h-8 sm:h-9 max-w-28 xs:max-w-32 sm:max-w-40",
     md: "h-7 xs:h-9 sm:h-10 max-w-32 xs:max-w-36 sm:max-w-44",
     lg: "h-8 xs:h-10 sm:h-12 max-w-36 xs:max-w-40 sm:max-w-56",
+    xl: "h-10 xs:h-12 sm:h-[72px] max-w-40 xs:max-w-48 sm:max-w-64",
 };
 export default function HeaderMegaMenu({ header }: HeaderMegaMenuProps) {
     useLoadNamespace("components/layout");

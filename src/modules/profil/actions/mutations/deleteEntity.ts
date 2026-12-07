@@ -46,6 +46,9 @@ export const useDeleteEntity = createEntityMutation({
   i18n: {
     successKey: "toast.organization.deleteSuccess",
     errorKey: "toast.organization.deleteError",
+    byType: {
+      project: { successKey: "toast.project.deleteSuccess", errorKey: "toast.project.deleteError" },
+    },
   },
   // La fiche est RETIRÉE (clé calculée AVANT `delete()`, qui vide l'instance : `slug` → `null`) —
   // l'invalider relancerait `entityBySlug` vers un élément qui n'existe plus (même choix que
@@ -53,7 +56,7 @@ export const useDeleteEntity = createEntityMutation({
   remove: (entity) => [PROFIL_QUERY_KEYS.ELEMENT_ABOUT_PREFIX(entity.slug)],
   // « Mes lieux » (`useUserOrganizations`) + surfaces publiques, fil blog du costum compris.
   invalidate: (_entity, me, costumSlug) => [
-    ...(me ? [PROFIL_QUERY_KEYS.USER_ORGANIZATIONS_PREFIX(me.slug)] : []),
+    ...(me ? [PROFIL_QUERY_KEYS.USER_ORGANIZATIONS_PREFIX(me.slug), PROFIL_QUERY_KEYS.USER_PROJECTS_PREFIX(me.slug)] : []),
     ...publicSurfaceKeys(costumSlug),
   ],
 });

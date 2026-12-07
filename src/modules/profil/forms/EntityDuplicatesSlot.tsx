@@ -23,7 +23,7 @@
 import { Suspense, useId, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useWatch } from "react-hook-form";
 import { lazy } from "vite-preload";
-import { ExternalLink, Eye, Info, Loader2, TriangleAlert } from "lucide-react";
+import { Eye, Info, Loader2, TriangleAlert } from "lucide-react";
 import type { SearchEntity } from "@communecter/cocolight-api-client";
 
 import { useSite } from "@/hooks/useSite";
@@ -31,7 +31,7 @@ import { useT } from "@/hooks/useT";
 
 import { useEntityDuplicates } from "../hooks/useEntityDuplicates";
 import { buildDuplicateBaseParams } from "../lib/duplicateSearch";
-import { candidatePlace, duplicateHintKey, type DuplicateLevel } from "../lib/entityDuplicates";
+import { DuplicateMatchRow } from "./DuplicateMatchRow";
 import type { DuplicateCheckSpec } from "./entityModalSpec";
 
 // Aperçu d'une fiche — lazy : le conteneur et les previews du module search ne sont chargés qu'au
@@ -40,12 +40,6 @@ import type { DuplicateCheckSpec } from "./entityModalSpec";
 const SwitchDetailsModeLazy = lazy(() =>
   import("@/modules/search/components/SwitchDetailsMode").then((m) => ({ default: m.SwitchDetailsMode })),
 );
-
-const HINT_CLASS: Record<DuplicateLevel, string> = {
-  strong: "bg-warning text-warning-foreground",
-  likely: "bg-muted text-foreground",
-  possible: "bg-muted text-muted-foreground",
-};
 
 /**
  * Tout lien cliqué DANS l'aperçu s'ouvre dans un nouvel onglet. L'aperçu rend la description de
@@ -129,7 +123,9 @@ export default function EntityDuplicatesSlot({ params }: { params: DuplicateChec
             <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
               <p id={titleId} className="text-sm font-medium">{title}</p>
-              {!isError && <p className={`text-xs ${secondary}`}>{t("EntityDuplicates.description")}</p>}
+              {!isError && (
+                <p className={`text-xs ${secondary}`}>{t(strong ? "EntityDuplicates.descriptionStrong" : "EntityDuplicates.description")}</p>
+              )}
             </div>
             {isLoading && (
               <Loader2 className="ml-auto h-4 w-4 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none" aria-hidden="true" />
@@ -138,54 +134,23 @@ export default function EntityDuplicatesSlot({ params }: { params: DuplicateChec
 
           {matches.length > 0 && (
             <ul className="mt-3 space-y-2">
-              {matches.map((match) => {
-                const { candidate } = match;
-                const place = candidatePlace(candidate);
-                const hint = duplicateHintKey(match);
-                return (
-                  <li key={candidate.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border/60 bg-background/70 p-3">
-                    <div className="min-w-0 flex-1 basis-48">
-                      {/* `wrap-anywhere` : un nom d'un seul tenant (URL, mot composé) fixerait sinon la largeur
-                          minimale de la ligne et ferait défiler le formulaire à l'horizontale sur mobile. */}
-                      <p className="wrap-anywhere text-sm font-semibold text-foreground">{candidate.name}</p>
-                      <p className="text-xs text-muted-foreground">{place || t("EntityDuplicates.placeUnknown")}</p>
-                      {hint && (
-                        <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-xs font-medium ${HINT_CLASS[match.level]}`}>{t(hint)}</span>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        aria-haspopup="dialog"
-                        className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-3 text-sm font-medium transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        onClick={(event) => {
-                          triggerRef.current = event.currentTarget;
-                          setPreview(match.entity);
-                        }}
-                      >
-                        <Eye className="h-4 w-4" aria-hidden="true" />
-                        {t("EntityDuplicates.preview")}
-                        <span className="sr-only"> — {candidate.name}</span>
-                      </button>
-                      {candidate.slug && (
-                        // Nouvel onglet : naviguer dans l'onglet courant quitterait le formulaire en cours,
-                        // et la garde « modifications non enregistrées » ne protège pas un changement de route.
-                        // Couleur du TEXTE, soulignée : `text-primary` ne fait que 3,25:1 en thème clair.
-                        <a
-                          href={`/profil/${encodeURIComponent(candidate.slug)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-foreground underline underline-offset-4 transition-colors duration-150 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                          {t("EntityDuplicates.open")}
-                          <span className="sr-only"> — {candidate.name} {t("EntityDuplicates.newTab")}</span>
-                        </a>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
+              {matches.map((match) => (
+                <DuplicateMatchRow key={match.candidate.id} match={match}>
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-3 text-sm font-medium transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={(event) => {
+                      triggerRef.current = event.currentTarget;
+                      setPreview(match.entity);
+                    }}
+                  >
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                    {t("EntityDuplicates.preview")}
+                    <span className="sr-only"> — {match.candidate.name}</span>
+                  </button>
+                </DuplicateMatchRow>
+              ))}
             </ul>
           )}
           {(hidden > 0 || hasMore) && (

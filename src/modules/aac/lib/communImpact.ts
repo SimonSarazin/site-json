@@ -19,6 +19,8 @@ export interface CommunImpactItem {
 export interface CommunImpactInput {
   /** La réponse du commun : `links.tls`, `links.contributors`, `vote`. */
   answer: unknown;
+  /** Structures déclarées dans le formulaire d'usage du site (`useCommunDeclaredPlaces`). */
+  declaredStructureIds?: readonly string[];
   /** Porteur·euses : le déposant et les co-éditeurs. */
   ownerIds: readonly string[];
   /** Le projet lié (phase `project`), avec son `links.contributors` brut ; `null` sans projet. */
@@ -46,14 +48,19 @@ export function validatedContributorIds(links: unknown): string[] {
 
 /**
  * Les indicateurs dans l'ordre d'affichage, à 0 exclus :
- *  - structures utilisatrices : `links.tls` (« J'utilise ») ;
+ *  - structures utilisatrices : `links.tls` (« J'utilise ») ∪ formulaire d'usage ;
  *  - personnes impliquées : bénévoles ∪ intéressé·es (`vote`) ∪ structures ∪ porteur·euses ;
  *  - bénévoles : `links.contributors` de la réponse ∪ contributeurs validés du projet.
  */
-export function buildCommunImpact({ answer, ownerIds, project }: CommunImpactInput): CommunImpactItem[] {
+export function buildCommunImpact({
+  answer,
+  declaredStructureIds = [],
+  ownerIds,
+  project,
+}: CommunImpactInput): CommunImpactItem[] {
   const links = rec(rec(answer).links);
 
-  const structures = new Set(idsOf(links.tls));
+  const structures = new Set([...idsOf(links.tls), ...declaredStructureIds]);
   const volunteers = new Set([
     ...idsOf(links.contributors),
     ...(project ? validatedContributorIds(project.contributors) : []),

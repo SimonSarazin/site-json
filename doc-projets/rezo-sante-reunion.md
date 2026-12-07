@@ -1,6 +1,6 @@
 [← Index des projets](README.md) · [← Doc technique](../doc/README.md)
 
-# Projet RéseauSanté — Rézo Santé Réunion
+# Projet Écosystème Santé de la Réunion
 
 > **Document de travail du projet de configuration.** Il consigne l'état réel de la config au jour
 > de sa création, et surtout **ce que le produit ne sait pas faire** parmi ce qui a été demandé.
@@ -12,13 +12,14 @@
 > [Module Admin](../doc/30-module-admin.md) · [Module formEngine](../doc/28-module-formengine.md).
 > Mémoire : `[[project-rezo-sante-reunion]]`.
 
-Dernière mise à jour : **2026-10-07** (lot 7 §9, revue MR 76 instruite — **annuaire des lieux de santé** : page `/lieux-sante`, formulaire `rezo-sante-lieu`, codec générique `fixedTags`, lieux exclus de l'annuaire des acteurs, onglet admin dédié ; cahier des charges PSR reçu, §4.4 ; lot 5 §9 — création de fiches : 3 formulaires costum avec les champs **Thématiques** et **Bénéficiaires**, `typeObj` posé en base §6bis.1 ; lot 6 §9 — **changement de slug du costum en production**, `rezoSanteReunion` → `EcosystemeSanteReunion`).
+Dernière mise à jour : **2026-12-04** (lot 9 §9 — **charte Culture & Santé sur tout le site**, logos selon le guide, filtres et formulaire de l'appel à projets sur `/projets` ; lot 7 §9, revue MR 76 instruite — **annuaire des lieux de santé** : page `/lieux-sante`, formulaire `rezo-sante-lieu`, codec générique `fixedTags`, lieux exclus de l'annuaire des acteurs, onglet admin dédié ; cahier des charges PSR reçu, §4.4 ; lot 8 §9 — **renommage de la marque** en « Écosystème Santé de la Réunion », traduite en « Réunion Health Ecosystem » ; lot 5 §9 — création de fiches : 3 formulaires costum avec les champs **Thématiques** et **Bénéficiaires**, `typeObj` posé en base §6bis.1 ; lot 6 §9 — **changement de slug du costum en production**, `rezoSanteReunion` → `EcosystemeSanteReunion`).
 
 ---
 
 ## 1. Contexte du projet
 
-**RéseauSanté** (« Rézo Santé », domaine visé `rezoSanté.re`) est un réseau réunionnais de **santé
+**Écosystème Santé de la Réunion** (anciennement « RéseauSanté » / « Rézo Santé », domaine visé
+`rezoSanté.re`) est un réseau réunionnais de **santé
 globale** : il rassemble citoyens, associations et professionnels autour de la nutrition, de
 l'activité physique, du sommeil, des addictions, du bien-être mental et — depuis le lot 4 (27/08) —
 de la culture.
@@ -82,6 +83,7 @@ Deux conséquences de conception, à ne pas perdre de vue :
 | 2026-09-08 | Claude | Lot 5 — **création de fiches** : `typeObj` du costum posé en base (`thematic` sur les 3 collections, `beneficiaires` sur les projets, §6bis.1), puis les 3 formulaires costum `rezo-sante-{acteur,projet,ressource}`, leurs routes d'édition bornées et la réconciliation `tags` ⇄ `thematic`. Voir §9. |
 | 2026-09-08 | Claude | Lot 6 — **changement de slug du costum en production** : `rezoSanteReunion` → `EcosystemeSanteReunion`, répercuté sur `sites.json`, les 10 `baseParams`, les 4 sources d'onglets admin, les 3 routes `editModals`, les 3 `costumForms` et la palette de commandes. Dossier d'assets `images/rezoSanteReunion/` inchangé (clé distincte). Voir §9. |
 | 2026-09-30 | Claude | Lot 7 — **annuaire des lieux de santé** : entrée « Annuaire des lieux de santé » sous « Le réseau », page `/lieux-sante` (organisations taguées `lieux-sante`, recherche, bascule carte, fiche au clic), formulaire `rezo-sante-lieu` (photo, nom, description, adresse, mots-clés ; tag imposé par le nouveau codec de groupe `fixedTags`), route d'édition dédiée. Deux effets de bord d'un 2ᵉ formulaire « organisations » traités (admin `create` explicite, menu « Créer » des citoyens en `custom`). Voir §9. |
+| 2026-10-01 | Claude | Lot 8 — **renommage de la marque** en « Écosystème Santé de la Réunion », traduite en anglais par « Réunion Health Ecosystem » : 64 occurrences de texte visible dans la config (titre, logo, pied de page, titres SEO, pages légales, FAQ) et 4 commentaires de code. Voir §9. |
 
 ---
 
@@ -962,6 +964,118 @@ Gates rejoués le 30/09 :
 | `test:preflight` | ✅ 764 passés · 6 skip · 0 échec — fixture `__effective__/rezo-sante-reunion.json` régénérée (diffs voulus : route `edit-rezo-sante-lieu`, `baseParams` de `/lieux-sante`, `builtins.organization` des citoyens → entrées `customs`) |
 | Recette navigateur | ❌ **non faite** (clair/sombre, 375 px, lecteur d'écran, création de bout en bout) |
 
+**Lot 8 — 01/10 — renommage de la marque.** Le site s'appelle désormais **Écosystème Santé de la
+Réunion** (anciennement « RéseauSanté »). Le nom n'apparaissait que dans du texte **visible** — aucune
+clé, aucun identifiant — d'où un renommage mécanique vérifié par recomptage, la structure de la config
+restant identique au caractère près.
+
+| Surface | Occurrences |
+|---|---|
+| `meta.title` · `header.logoTitle` · `footer.copyright` · `footer.contactSection` | 1 chacune (fr + en) |
+| `pages[].title` et `pages[].seo.{title,description}` | 11 titres SEO, 5 titres de page, 4 descriptions (fr + en) |
+| Prose des pages légales (`mentions-legales`, `confidentialite`), sous-titre d'accueil, FAQ | 5 blocs `html` + 3 chaînes (fr + en) |
+| Commentaires de code nommant le site (`index-rezo-sante-reunion.css`, `HeaderTransparentScroll.tsx`, `.design-sync/previews/HeroCarousel.tsx`, `costum/rezo-sante/fns.ts`, `doc/07-module-search.md`, `search/lib/mongoFilters.test.ts`, `costum/sharedCodecs.ts`) | 1 chacun |
+
+**64 occurrences dans la config, 7 dans le code.** Le périmètre couvre aussi le contenu du lot 7 — titre de la page `/lieux-sante` (fr + en) et trois commentaires nommant le site (`doc/07-module-search.md`, `search/lib/mongoFilters.test.ts`, `costum/sharedCodecs.ts`) — écrit avant le renommage. Inchangés : le slug
+(`EcosystemeSanteReunion`, cf. lot 6), le nom du fichier de config, la feuille CSS, le dossier
+d'assets, le domaine et l'app Coolify.
+
+**La marque est TRADUITE, contrairement à l'ancienne.** `RéseauSanté` était un nom forgé, identique
+dans les deux langues ; « Écosystème Santé de la Réunion » est descriptif, donc l'anglais porte
+**« Réunion Health Ecosystem »** — registre déjà en place dans la config (« Réunion » sans « Island »,
+« whole-person health » pour « santé globale »). Partage net et vérifié par recomptage : **32
+occurrences `fr`** et **32 occurrences `en`**, aucune ailleurs. Les commentaires de code, eux, sont en
+français et gardent le nom français.
+
+Composés résultants : `meta.title` → `Réunion Health Ecosystem` ; `footer.copyright` →
+`© 2026 Réunion Health Ecosystem — Réunion whole-person health network.` ; titres SEO →
+`Nutrition — Réunion Health Ecosystem`. La prose des pages légales passe sans retouche
+(« Réunion Health Ecosystem processes personal data in accordance with… »).
+
+> ⚠ **Deux points de forme à arbitrer, non touchés.**
+> 1. `header.logoTitle` est rendu en `truncate` (`HeaderTransparentScroll.tsx`) : le gabarit ne casse
+>    pas, mais 29 caractères au lieu de 11 seront **coupés par une ellipse** sur les écrans étroits.
+>    À vérifier au navigateur ; si c'est gênant, la forme courte va dans `logoTitle` et le reste dans
+>    `logoSubtitle`, qui est là pour ça.
+> 2. Le couple titre + sous-titre répète « Santé » et « Réunion » (« Écosystème Santé de la Réunion /
+>    Santé globale à La Réunion »). Resserrer le sous-titre est une décision éditoriale, pas technique.
+>
+> `meta.keywords` n'a pas été enrichi du nouveau nom — ce serait du SEO non demandé.
+> 3. Une phrase d'accueil répète l'île : « À La Réunion, Écosystème Santé de la Réunion relie… », et
+>    son équivalent anglais à l'identique. C'est inhérent au nom choisi, présent dans les DEUX langues,
+>    et relève de la relecture éditoriale — la prose du client n'a pas été réécrite.
+
+Gates rejoués le 01/10 :
+
+| Gate | Résultat |
+|---|---|
+| `config:validate` | ✅ 15 pages · 44 sections **à cette date** — 16/46 depuis le merge de `main`, qui apporte `/lieux-sante` (lot 7) |
+| `audit:config` | ✅ **RAS** — parité fr/en conservée (les deux langues portent la même chaîne) |
+| `test:unit` | ✅ **5472/5473** — l'unique échec, `bundle-size`, est **antérieur et sans lien** : il mesure un bundle construit le 30/09, qui ne contient aucune occurrence de la marque (la config n'est pas embarquée) |
+
+
+**Lot 9 — 02-04/12 — charte Culture & Santé sur tout le site, filtres et formulaire projet.**
+Référence graphique : le *Guide d'utilisation graphique* du label Culture & Santé (juin 2024) —
+palette, logotype, typographies. Il s'applique désormais à l'ensemble du site, pas seulement à
+`/theme/culture-sante`.
+
+| Domaine | Ce qui change |
+|---|---|
+| Thème | `theme.colors` (clair + sombre) passe à la palette du guide : indigo `#51669c` en `primary`, corail `#ec6654` en `accent`, turquoise / ocre / ciel / vert d'eau en `chart*`, brume `#f3f4f9` en `muted`. Polices Google Fonts : Josefin Sans (titres), DM Sans (corps), Barlow Condensed (surtitres) — substituts des polices du guide, aucune police téléversée. `meta.themeColor` → `#51669c`. |
+| Logos | En-tête : logo Écosystème Santé La Réunion (`logo_transparent_recadre.png`), variante **monochrome blanche** en mode sombre (`header.logoDark`), 72 px de haut (`header.logoSize: "xl"`). Logo du label (`cultureSante/logo-CS-fd.png`, blanc : `logo-CS-blanc.png`) sur la tuile Culture & Santé de l'accueil et de `/thematiques`, et sur `/theme/culture-sante`. Règles du guide respectées partout : couleurs jamais modifiées, monochrome sur fond foncé, au moins 100 × 70 px. |
+| Pages | Accueil (bannière photo et pied de page conservés), `/thematiques`, les 6 `/theme/*`, `/a-propos`, bandeaux de `/annuaire` `/lieux-sante` `/projets` `/ressources` `/agenda`, pages légales et fiches profil : titres en capitales Josefin avec la vague du guide, surtitres Barlow, cartes arrondies à liseré, boutons en pilule. Tout le style propre au site vit dans `theme.customCSS`, ancré sur les `id` de section (les fiches profil, sans `id`, sur `main:has([id$="-trigger-about"])`). |
+| Cartes de liste | `/annuaire`, `/lieux-sante`, `/projets` et `/theme/*` partagent la même carte : hauteur égale par rangée, pied (compteur + étiquettes) sous un séparateur, survol soulevé. Sur `/lieux-sante`, seule l'étiquette `lieux-sante` est masquée. |
+| Pages thématiques | Filtre **Type** (« Tous / Acteurs / Projets », `field: "collection"`) rendu en rangée de boutons. `/theme/culture-sante` ne filtre que sur l'étiquette « Culture & Santé ». |
+| `/projets` | Filtres dans un panneau à gauche (`gridLayout` : `filters` 1 colonne, liste 3 colonnes ; repli « Affiner la recherche » en mobile), « Thématique » ouvert par défaut. Quatre filtres ajoutés — Publics concernés (`publicCible`), Domaine principal (`domains`), Domaine(s) secondaire(s) (`domainsSecondary`), Type d'action (`typeAction`) — alimentés par 4 listes dynamiques `costum.lists` (`projetPublics`, `projetDomaines`, `projetDomainesSecondaires`, `projetTypesAction`, recettes `{collection: "projects", distinct, where: {"source.key": "EcosystemeSanteReunion"}}`). La liste « Thématique » des filtres de `/projets` et `/annuaire` contient « Culture & Santé » (l'aperçu affichait « Non précisé »). |
+| Formulaire projet | `rezo-sante-projet` : formulaire en étapes (`layout.kind: "wizard"`, validation par étape) ; 5 sections ajoutées (Le projet culturel, Les publics, Déroulement et évaluation, Territoire, Équipe artistique), champs de l'appel à projets ; domaines, publics et type d'action en `valueSelect` sur les listes ci-dessus ; Oui/Non en `select`. Noms de champ écrits : `projectAimed`, `projectTakingPlaceRural`, `communicationStrategy`.  |
+| Formulaire acteur | `rezo-sante-acteur` en étapes ; 4 sections ajoutées : Représentant légal (`representative*`), Suivi du dossier (`personInCharge` + coordonnées, affichées si « Une autre personne »), Direction artistique (`artisticDirector` + coordonnées, même condition), Demande et réseaux (`recurrence`, `affilieReseau`, `reseaux` affiché si « Oui »). Noms de champ = ceux de l'import. |
+| Formulaire lieu de santé | `rezo-sante-lieu` : section « Structure et représentant » (`legalStatus` en liste, `representativeFirstName/Name/Email/Telephone`). |
+| Profil organisation, onglet « Dossier » | Cartes « Représentant·e légal·e », « Suivi du dossier », « Responsable artistique » sorties de « À propos » vers un onglet `dossier`, placé après « À propos » avec la carte « Informations » en colonne droite, sous `condition.access: "admin"` (nouvelle option moteur, opt-in) : visible pour l'admin de la fiche ou du site seulement. Les données restent présentes dans la page (fiche sérialisée) : restriction d'affichage, pas de confidentialité. |
+| Formulaire projet, montant | `amountApprovedCommitteeJune26` ajouté en dernière étape « Commission » (nombre, stocké en texte comme à l'import via `coerce:numString`), modifiable par quiconque peut éditer le projet (admin de la fiche ou du site). |
+| Fiches | Projet : 6 blocs `profile-fields` (libellés de l'appel à projets), carte Informations avec **Porteur du projet** et **Lieu de santé** (`profile-info.linkedEntities`). Acteur : « Fréquence / récurrence », contacts en 3 blocs (Représentant·e légal·e, Suivi du dossier, Responsable artistique). Lieu de santé : bloc Représentant·e légal·e. Bouton **Supprimer** pour les admins d'une organisation ou d'un projet (retour `/annuaire` ou `/projets`). `/projets` ouvre l'aperçu dans un tiroir. |
+| Costum (base locale `prod101126`) | `costum.lists` : 4 recettes ci-dessus. `costum.typeObj.projects` : 23 champs de l'appel à projets déclarés (sans quoi le formulaire ne peut pas les écrire). |
+
+Impacts moteur — tous **opt-in**, sans effet sur un site qui ne déclare pas la clé :
+
+| Ajout | Fichiers | Garde |
+|---|---|---|
+| `searchHeader.dropdownFilters[].display: "buttons"` | `modules/search/sections/SearchHeaderSection.tsx`, `lib/dropdownFilters.ts` (`partitionDropdownFilters`, `buttonFilterChoices`) | `lib/dropdownFiltersButtons.test.ts` ; sans `display`, barre, compteur et pastilles inchangés |
+| `header.logoSize: "xl"` (72 px, servi net par l'optimiseur) | `components/layout/header/logoSize.ts`, `HeaderMegaMenu.tsx`, `HeaderTransparentDark.tsx` | entrées ajoutées aux tables `Record<LogoSize>` (typecheck) |
+| `profile-info.linkedEntities` | `modules/profil/components/sections/ProfileInfoLinkedEntities.tsx`, `lib/linkedEntities.ts` | `lib/linkedEntities.test.ts` ; absent = aucun rendu |
+| `profile-header.showDeleteButton` + `deleteRedirectPath` | `modules/profil/actions/…` | `tests/preflight/profile-delete-button.test.ts` (inventaire des sites qui l'activent) |
+| `profiles.*.tabs[].condition.access: "admin"` | `modules/profil/lib/tabVisibility.ts` (`isProfileOrSiteAdmin`), `templates/ProfileTemplateDynamic.tsx` | `lib/tabVisibility.test.ts` ; absent = onglet inchangé ; masqué au SSR |
+
+Documentation moteur : [`doc/02-configuration.md`](../doc/02-configuration.md) (`logoSize`),
+[`doc/07-module-search.md`](../doc/07-module-search.md) (filtre en boutons),
+[`doc/08-module-profil.md`](../doc/08-module-profil.md) (fiches liées, suppression, onglet réservé aux admins).
+
+Données : l'import du 04/12 (31 projets, sans doublon) écrit `projectAimed` et
+`projectTakingPlaceRural`, les noms lus par la fiche, le formulaire et le `typeObj`.
+Les dates importées portent l'heure de l'import.
+
+Vérifié le 04/12 dans le navigateur, avec un compte super-admin : onglet « Dossier » visible après
+« À propos » (trois cartes et « Informations »), absent en visiteur déconnecté ; formulaires ouverts
+en édition depuis `/admin` et pré-remplis avec les données importées — projet en 9 étapes (montant
+à l'étape « Commission »), acteur en 8 étapes (coordonnées du suivi et de la direction artistique
+masquées quand ce n'est pas « Une autre personne »), lieu avec « Structure et représentant ».
+Enregistrement réel des trois formulaires (montant du projet, fonction du représentant d'un acteur,
+prénom du représentant d'un lieu) : `element/save` accepté, valeur relue en base, puis rétablie ;
+seul le champ modifié est envoyé (le lieu renvoie aussi son adresse, remise au format du formulaire).
+Reste à revalider : calendrier de `/agenda` rempli
+(aucun événement en base locale).
+
+Gates rejoués le 04/12 :
+
+| Gate | Résultat |
+|---|---|
+| `config:validate` | ✅ 16 pages · 52 sections |
+| `audit:config` | ✅ **RAS** |
+| `typecheck` | ✅ hors 9 erreurs de `src/modules/aac`, antérieures et sans lien |
+| `lint` (fichiers du lot) | ✅ |
+| `test:unit` (par dossier) | ✅ 9 813 tests passants — search 1 138, profil 976, components 194, lib 436, modules restants 6 781, hooks/helpers 193, server 95 |
+| `test:preflight` | ✅ 945/954, 8 ignorés ; 1 échec antérieur et sans lien (`site-assets` : dossier `public/images/kiltirlab1` non déclaré) |
+| `test:integration` | 1 039/1 095 ; les 2 échecs SSR (`<title>`, copyright) attendent le site par défaut alors que le `.env` local active `VITE_SLUG=EcosystemeSanteReunion` |
+
 ---
 
 ## 10. Checklist d'avancement
@@ -973,7 +1087,7 @@ Gates rejoués le 30/09 :
 | 3 | Home | ✅ | 6 sections, `action-tiles` des thématiques à 6 tuiles depuis le lot 4 |
 | 4 | Thématiques (hub + 6) | ❌ | rendent, mais **le vocabulaire de classification n'existe pas** : les tags mesurés donnent 1 à 13 fiches, ou 1 348 hors sujet (§5.2). En attente des « sujets pratiqués ». Hub : `hero-carousel` en tête depuis le 30/07 — **essai à confirmer** (§7.1) |
 | 5 | Annuaire | 🟡 | rend ; périmètre vide |
-| 6 | Projets | 🟡 | rend ; périmètre vide |
+| 6 | Projets | 🟡 | 04/12 — 31 projets importés ; filtres en panneau gauche dont 4 sur listes dynamiques, formulaire complété (§9 lot 9). **Production** : `costum.lists` (4 recettes) et `costum.typeObj.projects` (23 champs) à reporter, sans quoi filtres vides et champs non enregistrés |
 | 7 | Ressources | 🟡 | rend ; **convention de sous-type à arrêter** (§11) |
 | 8 | Agenda | 🟡 | rend ; périmètre vide |
 | 9 | À propos | ✅ | 6 sections, alternance des registres |

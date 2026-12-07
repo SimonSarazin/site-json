@@ -67,6 +67,8 @@ export interface AacCommunLike {
    * le commun — et seulement le modifier (`Coform::canAdminAnswer`, backend).
    */
   editorIds?: readonly string[];
+  /** Déposé sur un autre appel que celui de l'annuaire courant. */
+  isForeign?: boolean;
 }
 
 export interface AacPermissions {

@@ -1839,6 +1839,10 @@ const TitleWithFiltersDropdownSchema = z.object({
    *  param `?theme=…` posé par un menu externe) : afficher un sélecteur redondant avec le contexte
    *  de la page n'a pas de sens, contrairement à `public`/`territoire` qui restent des affinages. */
   hidden: z.boolean().optional(),
+  /** Rendu du contrôle. `dropdown` (défaut CÔTÉ CODE) : combobox dans la barre. `buttons` : rangée de
+   *  boutons à choix UNIQUE (« Tous » = `allLabel`, puis une par option) sous la barre, hors de la Sheet
+   *  mobile et sans pastille de filtre actif (le bouton pressé en tient lieu). Pour 2-4 options. */
+  display: z.enum(["dropdown", "buttons"]).optional(),
 });
 
 /**

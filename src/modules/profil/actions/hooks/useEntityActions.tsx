@@ -51,7 +51,7 @@ export function useEntityActions(
   // Cela évite d'appeler les mutations inutiles
   const userActions = useUserEntityActions(entityType === "user" ? (entity as User) : null);
   const orgActions = useOrgEntityActions(entityType === "organization" ? (entity as Organization) : null, options);
-  const projectActions = useProjectEntityActions(entityType === "project" ? (entity as Project) : null);
+  const projectActions = useProjectEntityActions(entityType === "project" ? (entity as Project) : null, options);
   const eventActions = useEventEntityActions(entityType === "event" ? (entity as Event) : null);
 
   // Retourner le résultat approprié

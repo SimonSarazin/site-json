@@ -26,13 +26,15 @@ vi.mock("@/hooks/useCocolight", () => ({
 
 type Q = { data: unknown; isLoading: boolean; error: Error | null };
 let answerQ: Q;
+/** État de la réponse dans le cache, tel que le loader SSR l'a laissé. */
+let cachedAnswerState: { error: unknown } | undefined;
 let formQ: Q;
 vi.mock("@tanstack/react-query", () => ({
   useQuery: ({ queryKey }: { queryKey: unknown[] }) => ({
     ...(queryKey[0] === "aac-commun-detail" ? answerQ : formQ),
     refetch: vi.fn(),
   }),
-  useQueryClient: () => ({ invalidateQueries: vi.fn(), removeQueries: vi.fn() }),
+  useQueryClient: () => ({ invalidateQueries: vi.fn(), removeQueries: vi.fn(), getQueryState: () => cachedAnswerState }),
 }));
 
 let configState: { config: unknown; isLoading: boolean; error: Error | null };
@@ -55,9 +57,13 @@ vi.mock("./useAacFormMeta", () => ({
 vi.mock("./useAacDetailSections", () => ({
   useAacDetailSections: () => ({ sections: [], isLoading: false }),
   useAacGallerySubKey: () => null,
+  useAacLinkField: () => linkField,
   useAacDemoBlocks: () => false,
   useAacPlanningEnabled: () => false,
 }));
+let linkField: string | null = null;
+const declaredPlaces: Array<{ id: string; name: string }> = [];
+vi.mock("./useCommunDeclaredPlaces", () => ({ useCommunDeclaredPlaces: () => declaredPlaces }));
 let hydrated = true;
 vi.mock("@/hooks/useIsMounted", () => ({ useIsMounted: () => hydrated }));
 
@@ -70,6 +76,8 @@ const refusPrive = Object.assign(new Error("refus"), { status: 403, details: { r
 
 beforeEach(() => {
   hydrated = true;
+  cachedAnswerState = undefined;
+  linkField = null;
   answerId = "a1";
   answerQ = ok({ _id: { $id: "a1" }, form: "f1", answers: {}, documents: [] });
   formQ = ok({ id: "f1", name: "Appel test" });
@@ -136,6 +144,19 @@ describe("useCommunDetailController — l'ordre des gardes", () => {
     hydrated = false;
     answerQ = { data: undefined, isLoading: false, error: refusPrive };
     expect(statusOf()).toBe("loading");
+  });
+
+  it("au SSR, le refus laissé en cache par le loader rend la fiche non indexée", () => {
+    hydrated = false;
+    // `useQuery` relance au montage : chargement, sans erreur.
+    answerQ = { data: undefined, isLoading: true, error: null };
+    cachedAnswerState = { error: refusPrive };
+    const { result } = renderHook(() => useCommunDetailController());
+    expect(result.current.status).toBe("loading");
+    expect(result.current.seo.noindex).toBe(true);
+
+    cachedAnswerState = { error: boom };
+    expect(renderHook(() => useCommunDetailController()).result.current.seo.noindex).toBe(false);
   });
 
   it("un autre 403 reste une erreur de données", () => {
@@ -214,5 +235,23 @@ describe("useCommunDetailController — indicateurs d'impact", () => {
       ],
       isLoading: false,
     });
+  });
+});
+
+describe("useCommunDetailController — l'adresse externe du commun", () => {
+  const linkOf = () => {
+    const { result } = renderHook(() => useCommunDetailController());
+    return result.current.status === "ready" ? result.current.hero.externalLink : undefined;
+  };
+
+  it("est lue au chemin déclaré par le site", () => {
+    answerQ = ok({ _id: { $id: "a1" }, form: "f1", answers: { etape: { lien: "https://opaga.fr" } }, documents: [] });
+    linkField = "answers.etape.lien";
+    expect(linkOf()).toEqual({ href: "https://opaga.fr", label: "opaga.fr" });
+  });
+
+  it("sans déclaration, rien", () => {
+    answerQ = ok({ _id: { $id: "a1" }, form: "f1", answers: { etape: { lien: "https://opaga.fr" } }, documents: [] });
+    expect(linkOf()).toBeNull();
   });
 });

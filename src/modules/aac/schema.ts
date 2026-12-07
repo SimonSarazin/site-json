@@ -51,6 +51,9 @@ export const AacDirectoryFieldsSchema = z.object({
    * AAP : à omettre — il n'a pas d'étape de sélection ; ni statut, ni
    * restriction, toute proposition titrée est publique.
    *
+   * « Publier dans d'autres annuaires » écrit, lui, toujours `answers.aapStep2.choose` (étape en
+   * dur côté serveur) : placer `choose` ailleurs séparerait les deux.
+   *
    * Seule clé dont la FORME est contrainte : un chemin sans `answers.` serait
    * ignoré en silence au runtime (l'annuaire publierait tout) — `config:validate`
    * le refuse donc. Que le chemin désigne une VRAIE question, et qu'un AAC n'ait
@@ -120,6 +123,11 @@ export const AacDetailSchema = z.object({
    * Omis ⇒ pas de galerie.
    */
   gallery: z.string().optional(),
+  /**
+   * La question qui porte l'ADRESSE EXTERNE du commun, montrée sous son nom — même grammaire
+   * que `sections[].field`. Omis ⇒ pas de lien.
+   */
+  link: z.string().min(1).optional(),
   /** Les blocs de prose, DANS L'ORDRE d'affichage. */
   sections: z.array(AacDetailSectionSchema).optional(),
   /**

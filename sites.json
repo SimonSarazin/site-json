@@ -218,6 +218,9 @@
     "images": "openAtlas",
     "coolifyApp": "site-json-open-atlas",
     "domain": "open-atlas.00.re",
+    "aliases": [
+      "www.open-atlas.org"
+    ],
     "env": {
       "VITE_COSTUM_FORCE_LIVE": "true"
     }
@@ -229,6 +232,9 @@
     "images": "projetsre",
     "coolifyApp": "site-json-projetsre",
     "domain": "projetsre.00.re",
+    "aliases": [
+      "www.projets.re"
+    ],
     "env": {
       "VITE_COSTUM_FORCE_LIVE": "true"
     }

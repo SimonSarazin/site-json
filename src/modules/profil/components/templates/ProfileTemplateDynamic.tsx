@@ -17,7 +17,7 @@ const NewsTab = lazy(() => import("../tabs/NewsTab"));
 const StructuresTab = lazy(() => import("../tabs/StructuresTab"));
 import { useLocalization } from "@/hooks/useLocalization";
 import { StructuresTabPropsSchema } from "../../schema";
-import { isTabAvailable } from "../../lib/tabVisibility";
+import { isProfileOrSiteAdmin, isTabAvailable } from "../../lib/tabVisibility";
 
 /**
  * Template dynamique de profil avec tabs configurables
@@ -27,13 +27,14 @@ import { isTabAvailable } from "../../lib/tabVisibility";
  *
  * Les tabs sont filtrés selon leur `condition` (cf. `isTabAvailable`) :
  * - le type d'entité (citoyens, organizations, projects, events, poi) ;
- * - le contexte (son propre profil ou celui d'un autre) et l'authentification, tranchés après
- *   l'hydratation. `permissions` est déclaré au schéma mais pas encore implémenté ;
+ * - le contexte (son propre profil ou celui d'un autre), l'authentification et `access: "admin"`
+ *   (admin de la fiche ou du site), tranchés après l'hydratation. `permissions` est déclaré au schéma mais pas encore implémenté ;
  * - sur un projet sans réponse liée, les onglets à section cagnotte sont retirés d'office.
  */
 export default function ProfileTemplateDynamic() {
   const { entity, config } = useProfileEntity();
-  const { me } = useCocolight();
+  // `entity` de useCocolight = porteur du costum (admin du site) ; celui de useProfileEntity = la fiche.
+  const { me, entity: carrier } = useCocolight();
   const { slug } = useParams<{ slug: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -59,9 +60,10 @@ export default function ProfileTemplateDynamic() {
       me,
       entitySlug: entity?.slug,
       answerId: String((entity?.serverData as { answer?: unknown } | undefined)?.answer ?? "").trim() || null,
+      isAdmin: hydrated && isProfileOrSiteAdmin(entity, me, carrier),
     };
     return config.tabs.filter((tab) => isTabAvailable(tab, contexte));
-  }, [config.tabs, entity, me, hydrated]);
+  }, [config.tabs, entity, me, carrier, hydrated]);
 
   // Garde-fou URL directe : si on arrive sur `/profil/x/finance` en anonyme alors
   // que la tab a été filtrée, on redirige vers le tab par défaut. Indispensable

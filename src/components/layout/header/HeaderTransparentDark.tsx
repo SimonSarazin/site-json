@@ -26,6 +26,7 @@ const DARK_LOGO_CLASS: Record<LogoSize, string> = {
     sm: "h-9",
     md: "h-9 sm:h-10",
     lg: "h-10 sm:h-12",
+    xl: "h-14 sm:h-[72px]",
 };
 export default function HeaderTransparentDark({ header }: HeaderTransparentDarkProps) {
     useLoadNamespace("components/layout");

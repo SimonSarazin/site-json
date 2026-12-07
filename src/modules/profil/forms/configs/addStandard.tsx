@@ -9,7 +9,9 @@ import { AGENDA_QUERY_KEYS } from "@/modules/agenda/constants/queryKeys";
 import { SEARCH_LISTS_INVALIDATION } from "../../constants/listInvalidation";
 import { ParentInfoReadonly } from "../../components/profile-edit/fields";
 import { addPoiDescriptor } from "../addPoi.descriptor";
+import { ORGANIZATION_DUPLICATE_CHECK } from "../organizationDuplicateCheck";
 import { MERGED_ADD_PROJECT, MERGED_ADD_ORGANIZATION, buildMergedAddEvent } from "../profilMerged";
+import { getSlotFn } from "../specRegistries";
 import { buildPayload } from "@/modules/formEngine/engine/entityForm";
 import type { EntityModalConfig } from "../EntityFormModal";
 
@@ -77,6 +79,10 @@ export const addOrganizationConfig: EntityModalConfig = {
   buildDefaults: () => ({
     name: "", type: "NGO", role: "admin", shortDescription: "", email: undefined, url: "", tags: [], ...ADDR_EMPTY,
   }) as FieldValues,
+  duplicateCheck: ORGANIZATION_DUPLICATE_CHECK,
+  slots: (ctx) => ({
+    duplicates: getSlotFn("slot:entityDuplicates")?.(ctx, { duplicateCheck: ORGANIZATION_DUPLICATE_CHECK }) ?? null,
+  }),
   buildSpec: ({ parent, me }) => {
     const target = parent ?? me;
     return {

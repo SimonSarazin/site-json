@@ -169,7 +169,7 @@ const FRENCH_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
 
 /**
  * Date d'un document (Date du SDK, ISO, `JJ/MM/AAAA`, secondes ou ms, `{ sec, usec }`, `{ $date }`) en
- * timestamp ms. `undefined` si illisible.
+ * timestamp ms. `undefined` si illisible, ou à zéro ou avant (une date absente du legacy, pas 1970).
  */
 export function toTimestampMs(value: unknown): number | undefined {
   // Le SDK normalise les champs de `_dateFields` (startDate, endDate, date…) en `Date`.
@@ -179,10 +179,13 @@ export function toTimestampMs(value: unknown): number | undefined {
   }
 
   if (typeof value === "number" && Number.isFinite(value)) {
+    if (value <= 0) return undefined;
     return value > 10_000_000_000 ? value : value * 1000;
   }
 
   if (typeof value === "string") {
+    // Une chaîne de chiffres n'est pas une date (`Date.parse("12")` en fait une).
+    if (/^\d+$/.test(value.trim())) return undefined;
     const french = FRENCH_DATE.exec(value.trim());
     if (french) {
       const [, day, month, year] = french.map(Number);
@@ -195,10 +198,10 @@ export function toTimestampMs(value: unknown): number | undefined {
 
   const record = asRecord(value);
   if (typeof record.sec === "number") {
-    return record.sec * 1000 + Math.floor(toNumber(record.usec) / 1000);
+    return record.sec > 0 ? record.sec * 1000 + Math.floor(toNumber(record.usec) / 1000) : undefined;
   }
   if (typeof record.$date === "number") {
-    return record.$date;
+    return record.$date > 0 ? record.$date : undefined;
   }
 
   return undefined;

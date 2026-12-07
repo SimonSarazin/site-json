@@ -76,7 +76,8 @@ export const ToolsCatalogSectionSchema = z.object({
      */
     enableEnrichmentEditing: z.boolean().default(false),
     /**
-     * Gabarit d'URL du commun (`{communId}` substitué), utilisé quand on rattache un
+     * Gabarit d'URL du commun (`{communId}` substitué). Ouvre la fiche du commun depuis la
+     * modale détail (à défaut, le lien enregistré), et sert quand on rattache un
      * outil qui n'avait pas encore de lien de commun. Quand il en a déjà un, sa BASE
      * est réutilisée : le domaine dépend du costum (lescommuns.tiers-lieux.org,
      * communs.les-cae.coop…).

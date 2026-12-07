@@ -1,12 +1,12 @@
 /**
- * Logique PURE de la détection de doublons à la CRÉATION d'une entité (slot `entityDuplicates`
- * des formulaires costum) : ce que l'utilisateur saisit (nom, code postal) est comparé aux
- * entités que la recherche a ramenées. Aucune dépendance React — testé à part.
+ * Logique PURE de la détection de doublons à la CRÉATION d'une entité (slot `entityDuplicates` et
+ * garde de soumission) : ce que l'utilisateur saisit (nom, adresse) est comparé aux entités que la
+ * recherche a ramenées. Aucune dépendance React — testé à part.
  *
  * Le nom SEUL ne prouve rien : dans l'annuaire des tiers-lieux (4 305 fiches, mesuré le 29/09/2026
  * avec le repli de `foldText`), 114 noms existent plusieurs fois — « L'Archipel » dans 7 villes —
- * et 34 seulement partagent aussi un code postal. D'où trois niveaux, et une alerte qui informe au
- * lieu de bloquer.
+ * et 34 seulement partagent aussi un code postal. D'où trois niveaux, une alerte qui informe, et une
+ * soumission qui ne bloque que le doublon exact (`checkAtSubmit`).
  */
 import type { SearchEntity } from "@communecter/cocolight-api-client";
 
@@ -36,6 +36,8 @@ export type DuplicateLevel = "strong" | "likely" | "possible";
 export interface DuplicateInput {
   name: unknown;
   postalCode?: unknown;
+  /** Commune : avec le nom et le code postal, elle fait le doublon EXACT (`checkAtSubmit`). */
+  locality?: unknown;
 }
 
 /** Ce qu'on lit d'une entité trouvée. */
@@ -68,14 +70,18 @@ export function isSearchableName(name: unknown, minChars: number = DUPLICATE_MIN
   return foldText(name).length >= minChars;
 }
 
+/** Nom d'une entité tel qu'il a été saisi : le serveur stocke « & » encodé (`&amp;`). */
+function entityName(entity: SearchEntity): string | undefined {
+  return asString(asRecord(entity.serverData).name)?.replace(/&amp;/g, "&");
+}
+
 /** Vue comparable d'une entité trouvée ; `null` si elle n'a ni id ni nom (rien à montrer). */
 export function toDuplicateCandidate(entity: SearchEntity | null | undefined): DuplicateCandidate | null {
   if (!entity) return null;
-  const data = asRecord(entity.serverData);
   const id = getEntryId(entity);
-  const name = asString(data.name);
+  const name = entityName(entity);
   if (!id || !name) return null;
-  const address = asRecord(data.address);
+  const address = asRecord(asRecord(entity.serverData).address);
   return {
     id,
     name,
@@ -131,14 +137,50 @@ export function stillRelevant<T extends SearchEntity>(name: unknown, entities: r
   const typed = foldText(name);
   if (!typed) return [];
   return entities.filter((entity) => {
-    const other = foldText(asRecord(entity.serverData).name);
+    const other = foldText(entityName(entity));
     return other !== "" && (other.includes(typed) || typed.includes(other));
   });
 }
 
-/** La première candidate `strong`, s'il y en a une — c'est elle qui justifie une confirmation. */
-export function strongestDuplicate<T>(ranked: readonly RankedDuplicate<T>[]): RankedDuplicate<T> | undefined {
-  return ranked.find((r) => r.level === "strong");
+/** Ce que la soumission fait des fiches de même nom. */
+export interface SubmitCheck<T> {
+  /** `blocked` : le serveur refuserait cette création. `confirm` : l'utilisateur tranche. */
+  kind: "blocked" | "confirm";
+  /** Fiches à montrer, la plus probante d'abord. */
+  matches: RankedDuplicate<T>[];
+}
+
+/** Nom, code postal et commune identiques, comparés tels quels (`DataValidator::organizationSameName`). */
+function isExactDuplicate(input: DuplicateInput, candidate: DuplicateCandidate): boolean {
+  const postalCode = asString(input.postalCode);
+  const locality = asString(input.locality);
+  return Boolean(
+    postalCode && locality
+    && asString(input.name) === candidate.name
+    && postalCode === candidate.postalCode
+    && locality === candidate.locality,
+  );
+}
+
+/**
+ * Fiches qui arrêtent la soumission, parmi celles que la recherche a classées ; `null` si aucune :
+ *  - `blocked` (avec `blockExact`, quand le serveur a cette règle) : doublon exact ;
+ *  - `confirm` : même nom replié, sauf si les deux codes postaux sont connus et différents.
+ */
+export function checkAtSubmit<T>(
+  input: DuplicateInput,
+  ranked: readonly RankedDuplicate<T>[],
+  options: { blockExact?: boolean } = {},
+): SubmitCheck<T> | null {
+  const homonyms = ranked.filter((match) => match.sameName);
+  const exact = options.blockExact ? homonyms.filter((match) => isExactDuplicate(input, match.candidate)) : [];
+  if (exact.length > 0) return { kind: "blocked", matches: exact };
+
+  const postalCodeTyped = foldText(input.postalCode) !== "";
+  const doubtful = homonyms.filter(
+    (match) => match.samePostalCode || !postalCodeTyped || foldText(match.candidate.postalCode) === "",
+  );
+  return doubtful.length > 0 ? { kind: "confirm", matches: doubtful } : null;
 }
 
 /** Où se trouve une candidate, en une ligne : « 62170 ATTIN ». Chaîne vide si l'adresse manque. */

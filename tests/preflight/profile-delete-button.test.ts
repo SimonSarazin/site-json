@@ -14,8 +14,8 @@ import { describe, it, expect } from "vitest";
  * Deux invariants en plus de l'inventaire :
  *  - la destination après suppression doit être une PAGE RÉELLE du site (la fiche n'existe plus, une
  *    redirection vers une 404 serait la dernière chose vue par l'utilisateur) ;
- *  - l'option ne se pose que sur un profil d'ORGANISATION : les autres types (citoyens, events…)
- *    n'ont pas la notion d'« admin de la fiche » qu'exige la garde SDK `isAuthorOrAdmin`.
+ *  - l'option ne se pose que sur un profil d'ORGANISATION ou de PROJET : les autres types (citoyens,
+ *    events…) n'ont pas la notion d'« admin de la fiche » qu'exige la garde SDK `isAuthorOrAdmin`.
  */
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -47,6 +47,10 @@ describe("Preflight — suppression d'une fiche depuis son profil", () => {
   it("seuls les sites listés ici proposent « Supprimer » (sentinelle d'inventaire)", () => {
     const parc = SITES.flatMap(({ site, cfg }) => ouvertures(site, cfg));
     expect(parc).toEqual([
+      // rezo-sante-reunion : les administrateurs d'un acteur, d'un lieu de santé ou d'un projet
+      // peuvent supprimer leur fiche. Retour sur l'annuaire / la liste des projets.
+      "rezo-sante-reunion/organizations → /annuaire",
+      "rezo-sante-reunion/projects → /projets",
       // tiers-lieux : un lieu est saisi par ses propres membres, qui doivent pouvoir le retirer du
       // réseau sans passer par un administrateur du site. Retour sur l'annuaire, la fiche n'étant plus.
       "tiers-lieux/organizations → /lieux",
@@ -63,10 +67,11 @@ describe("Preflight — suppression d'une fiche depuis son profil", () => {
     }
   });
 
-  it("l'option n'est posée que sur un profil d'organisation", () => {
+  it("l'option n'est posée que sur un profil d'organisation ou de projet", () => {
     for (const { site, cfg } of SITES) {
       for (const ouverture of ouvertures(site, cfg)) {
-        expect(ouverture.startsWith(`${site}/organizations`), `${ouverture} : profil non éligible`).toBe(true);
+        const eligible = ouverture.startsWith(`${site}/organizations `) || ouverture.startsWith(`${site}/projects `);
+        expect(eligible, `${ouverture} : profil non éligible`).toBe(true);
       }
     }
   });

@@ -84,6 +84,8 @@ export interface EntityMutationSpec {
    * lieu du défaut de la collection. Ignoré hors scope costum et en édition.
    */
   subType?: string;
+  /** CRÉATION : `false` = hors du costum AMBIANT du site, l'entité n'est pas rattachée à ses annuaires. */
+  ambientCostum?: boolean;
   /**
    * ÉDITION costum : slug du costum qui DÉFINIT le formulaire (`FormDescriptor.costumSlug`) — épinglé
    * sur l'entité avant l'écriture du draft, pour que ses champs costum soient écrivables.
@@ -374,7 +376,7 @@ export async function runEntityMutation(
   if (spec.costumSlug && costumOf?.costum) {
     scope = await costumOf.costum(spec.costumSlug);
     if (spec.subType) costumOpts = { subType: spec.subType };
-  } else if (deps.contextEntity && costumOf?.costum) {
+  } else if (spec.ambientCostum !== false && deps.contextEntity && costumOf?.costum) {
     scope = await costumOf.costum(deps.contextEntity);
     if (spec.subType) costumOpts = { subType: spec.subType };
     if (spec.target) { // réplique l'auto-injection parent/organizer perdue (this.parent = me)
