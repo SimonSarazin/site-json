@@ -2,11 +2,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { CompactSlot } from "../types";
+import { toast } from "sonner";
 import { DayGrid } from "./DayGrid";
 
 vi.mock("@/hooks/useT", () => ({ useT: () => (key: string) => key }));
 vi.mock("@/hooks/useLocalization", () => ({ useLocalization: () => ({ currentLocale: "fr" }) }));
-vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 const day = new Date(2026, 10, 10);
 const at = (hour: number) => Math.floor(new Date(2026, 10, 10, hour).getTime() / 1000);
@@ -72,6 +73,48 @@ describe("DayGrid — ouvrir un créneau", () => {
     render(<DayGrid days={[day]} slots={[slot]} onOpenSlot={onOpenSlot} />);
     fireEvent.click(block());
     expect(onOpenSlot).toHaveBeenCalledTimes(2);
+  });
+
+  it("une action personnelle s'ouvre (sa fiche dédiée), sans avis", () => {
+    const personal: CompactSlot = { ...slot, projectId: "u1", parentType: "citoyens", projectName: "" };
+    const onOpenSlot = vi.fn();
+    vi.mocked(toast.info).mockClear();
+    render(<DayGrid days={[day]} slots={[personal]} onMove={vi.fn().mockResolvedValue(undefined)} onOpenSlot={onOpenSlot} />);
+
+    expect(block().getAttribute("title")).not.toContain("grid.notOpenable");
+    fireEvent.pointerDown(block(), { button: 0, clientX: 10, clientY: 100, pointerId: 1 });
+    fireEvent.pointerUp(block(), { clientX: 10, clientY: 100, pointerId: 1 });
+
+    expect(onOpenSlot).toHaveBeenCalledWith(personal);
+    expect(toast.info).not.toHaveBeenCalled();
+  });
+
+  it("une action d'organisation ne s'ouvre pas : le bloc le dit, l'appui l'annonce", () => {
+    const orgSlot: CompactSlot = { ...slot, projectId: "o1", parentType: "organizations" };
+    const onOpenSlot = vi.fn();
+    vi.mocked(toast.info).mockClear();
+    render(<DayGrid days={[day]} slots={[orgSlot]} onMove={vi.fn().mockResolvedValue(undefined)} onOpenSlot={onOpenSlot} />);
+
+    expect(block().getAttribute("title")).toContain("grid.notOpenable");
+    fireEvent.pointerDown(block(), { button: 0, clientX: 10, clientY: 100, pointerId: 1 });
+    fireEvent.pointerUp(block(), { clientX: 10, clientY: 100, pointerId: 1 });
+    fireEvent.keyDown(block(), { key: "Enter" });
+
+    expect(onOpenSlot).not.toHaveBeenCalled();
+    expect(toast.info).toHaveBeenCalledTimes(2);
+  });
+
+  it("une action d'organisation en lecture seule : même avis, sans pointeur de lien", () => {
+    const orgSlot: CompactSlot = { ...slot, projectId: "o1", parentType: "organizations" };
+    const onOpenSlot = vi.fn();
+    vi.mocked(toast.info).mockClear();
+    render(<DayGrid days={[day]} slots={[orgSlot]} onOpenSlot={onOpenSlot} />);
+
+    expect(block().className).not.toContain("cursor-pointer");
+    fireEvent.click(block());
+
+    expect(onOpenSlot).not.toHaveBeenCalled();
+    expect(toast.info).toHaveBeenCalledWith("grid.notOpenable");
   });
 
   it("sans `onOpenSlot`, un appui ne fait rien", () => {

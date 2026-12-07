@@ -288,6 +288,7 @@
     "keyboard": "Up and down arrows: move the slot by a quarter hour. With Shift: change its length.",
     "keyboardWeek": "Up and down arrows: move the slot by a quarter hour. With Shift: change its length. Left and right arrows: change day.",
     "keyboardOpen": "Enter: open the progress.",
+    "notOpenable": "Organization action: it can't be opened in the edit dialog.",
     "keyboardRemove": "Delete: remove the slot.",
     "remove": "Remove the slot “{{name}}”",
     "removeTitle": "Remove from the grid",
@@ -484,5 +485,12 @@
     "assignRule_day_past": "Past range: a subtask takes its duration as time spent and is checked; an action only gets the dates.",
     "assignRule_day": "A subtask takes the range's duration as time spent; an action only gets the dates.",
     "assignRule_calendar": "Team calendar: only the dates are written, status and time spent are left untouched."
+  },
+  "personal": {
+    "overline": "Personal action",
+    "description": "Outside any project: it only counts for you, with no credits.",
+    "notFound": "Action not found.",
+    "complete": "Finish",
+    "done": "Done"
   }
 }

@@ -7,7 +7,7 @@ import { useT } from "@/hooks/useT";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
-import { useCalendarDock, useCompactModal, useOpenSlotAction } from "../contexts/CompactModalContext";
+import { useCalendarDock, useCloseEditorOf, useCompactModal, useOpenSlotAction } from "../contexts/CompactModalContext";
 import { useDay, useDaySlots, useMoveSlot, useRemoveSlot } from "../hooks/useCompactHeader";
 import { dayItemTime, isSameDay, scopedStats } from "../lib/compactDay";
 import { dropRequest } from "../lib/dayGrid";
@@ -122,9 +122,11 @@ function DayView({
   // L'éditeur prend la droite : le sélecteur, qui l'occupait, lui laisse la place.
   const openSlot = useOpenSlotAction("day", () => onComposingChange(false));
   const removeSlot = useRemoveSlot();
+  const closeEditorOf = useCloseEditorOf("day");
   // Glisser (files, sélecteur) ou assigner sur une plage tracée, même règle : une action
   // reçoit ses dates, une sous-tâche le temps du créneau, cochée par le serveur sur une heure passée.
   const place = async (item: CompactDropItem, startAt: number, endAt: number) => {
+    closeEditorOf(item.actionId);
     const { declared } = await move.mutateAsync(dropRequest(item, startAt, endAt));
     toast.success(t(declared ? "grid.placedDone" : "grid.placed", undefined, { name: item.name }));
   };
@@ -338,13 +340,21 @@ function DayView({
                   days={[date]}
                   slots={slots.data}
                   // Les créneaux d'un coéquipier se regardent, ils ne se déplacent pas.
-                  onMove={viewed ? undefined : (slot, startAt, endAt) => move.mutateAsync({ slot, startAt, endAt })}
+                  onMove={
+                    viewed
+                      ? undefined
+                      : (slot, startAt, endAt) => {
+                          closeEditorOf(slot.actionId);
+                          return move.mutateAsync({ slot, startAt, endAt });
+                        }
+                  }
                   onOpenSlot={openSlot}
                   activeActionId={editingId}
                   onRemove={
                     viewed
                       ? undefined
                       : async (slot) => {
+                          closeEditorOf(slot.actionId);
                           await removeSlot.mutateAsync(slot);
                           toast.success(t("grid.removed", undefined, { name: slot.name }));
                         }
@@ -376,6 +386,7 @@ function DayView({
                       : async (item, startAt, endAt) => {
                           // Files et sélecteur : une action reçoit ses dates, une sous-tâche le temps
                           // du créneau, cochée par le serveur sur une heure passée.
+                          closeEditorOf(item.actionId);
                           const { declared } = await move.mutateAsync(dropRequest(item, startAt, endAt));
                           toast.success(t(declared ? "grid.placedDone" : "grid.placed", undefined, { name: item.name }));
                         }

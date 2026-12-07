@@ -82,7 +82,7 @@ function QueueRow({ action, status, onDragItem }: { action: CompactQueueAction; 
                 // Firefox ne lance pas le glisser sans donnée ; la grille lit l'action par onDragItem.
                 e.dataTransfer.setData("text/plain", action.name);
                 e.dataTransfer.effectAllowed = "move";
-                onDragItem({ actionId: action.actionId, name: action.name, parentName: action.parentName, status, kind: "queue" });
+                onDragItem({ actionId: action.actionId, name: action.name, parentName: action.parentName, parentType: action.parentType, status, kind: "queue" });
               }
             : undefined
         }
@@ -167,7 +167,7 @@ function QueueSubtasks({ action, status, onDragItem }: { action: CompactQueueAct
               ? (e) => {
                   e.dataTransfer.setData("text/plain", task.task);
                   e.dataTransfer.effectAllowed = "move";
-                  onDragItem({ actionId: action.actionId, taskId: task.taskId, name: task.task, parentName: action.name, status, kind: "queue" });
+                  onDragItem({ actionId: action.actionId, taskId: task.taskId, name: task.task, parentName: action.name, parentType: action.parentType, status, kind: "queue" });
                 }
               : undefined
           }

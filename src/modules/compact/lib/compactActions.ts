@@ -1,5 +1,6 @@
 import type { CompactAction, CompactActionFilter, CompactModal, CompactProject } from "../types";
 import { field } from "./apiResponse";
+import { isPersonalParent } from "./compactContext";
 
 /** Une action compte comme faite seulement au statut `done` (règle du legacy). */
 export function isDone(action: CompactAction): boolean {
@@ -69,16 +70,24 @@ export function completeErrorCode(error: unknown): string | null {
   return typeof code === "string" && COMPLETE_ERRORS.includes(code) ? code : null;
 }
 
-/** Vue « Avancement » d'une action ; `null` hors action de projet (seules celles-ci se chargent). */
-export function progressModal({
-  projectId,
-  parentType,
-  actionId,
-}: {
+/** Action désignée par son parent, telle que la vue « Avancement » la charge. */
+interface ProgressTarget {
   projectId: string;
   parentType: string;
   actionId: string;
-}): CompactModal | null {
-  if (!projectId || !actionId || parentType !== "projects") return null;
+}
+
+/**
+ * Fiche d'une action : la vue « Avancement » pour une action de projet, la fiche personnelle
+ * pour une action personnelle ; `null` pour une action d'organisation, qu'aucune ne charge
+ * (la fiche d'action passe par le projet parent).
+ */
+export function progressModal({ projectId, parentType, actionId }: ProgressTarget): CompactModal | null {
+  if (!actionId) return null;
+  if (isPersonalParent(parentType)) return { kind: "personalAction", actionId };
+  if (!projectId || parentType !== "projects") return null;
   return { kind: "editAction", projectId, actionId, view: "progress" };
 }
+
+/** L'action s'ouvre dans une fiche (cf. `progressModal`). */
+export const opensInEditor = (target: ProgressTarget) => progressModal(target) !== null;

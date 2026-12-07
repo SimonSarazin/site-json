@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
-import { useCalendarDock, useCompactModal, useOpenSlotAction } from "../contexts/CompactModalContext";
+import { useCalendarDock, useCloseEditorOf, useCompactModal, useOpenSlotAction } from "../contexts/CompactModalContext";
 import { useMoveSlot, useTeamSlots } from "../hooks/useCompactHeader";
 import { periodBounds, periodDays, type CalendarView } from "../lib/calendarRange";
 import { DOCKED_CALENDAR } from "../lib/dockedDialogs";
@@ -81,10 +81,15 @@ function CalendarView({
   const move = useMoveSlot();
   const openSlot = useOpenSlotAction("calendar");
   const openModal = useCompactModal();
-  const onMove = (slot: Parameters<typeof move.mutateAsync>[0]["slot"], startAt: number, endAt: number) => move.mutateAsync({ slot, startAt, endAt });
+  const closeEditorOf = useCloseEditorOf("calendar");
+  const onMove = (slot: Parameters<typeof move.mutateAsync>[0]["slot"], startAt: number, endAt: number) => {
+    closeEditorOf(slot.actionId);
+    return move.mutateAsync({ slot, startAt, endAt });
+  };
   // Calendrier d'équipe, comme le legacy : on place le créneau, sans toucher au statut ni au temps passé.
   const assign = async (item: CompactDropItem, startAt: number, endAt: number) => {
-    await move.mutateAsync({ slot: { actionId: item.actionId, taskId: item.taskId ?? "" }, startAt, endAt, place: true });
+    closeEditorOf(item.actionId);
+    await move.mutateAsync({ slot: { actionId: item.actionId, taskId: item.taskId ?? "", parentType: item.parentType }, startAt, endAt, place: true });
     toast.success(t("grid.placed", undefined, { name: item.name }));
   };
   const openDay = (day: Date) => {
