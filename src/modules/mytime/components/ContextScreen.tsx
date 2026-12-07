@@ -9,7 +9,7 @@ import { useLocalization } from "@/hooks/useLocalization";
 import { useT } from "@/hooks/useT";
 import { getServerData } from "@/modules/cagnotte/utils/dataTransform";
 import { useMyTimeContext } from "../contexts/MyTimeContext";
-import { useMyActions, useMyPeriod, useOrgDashboard } from "../hooks/useMyTime";
+import { useContextDashboard, useMyActions, useMyPeriod } from "../hooks/useMyTime";
 import { formatDuration, shortWeekday } from "../lib/format";
 import { lastDays, minutesPerDay, minutesPerProject, toEntries } from "../lib/period";
 import { inScope } from "../lib/selection";
@@ -19,8 +19,11 @@ export default function ContextScreen() {
   const t = useT("modules/mytime");
   const { currentLocale } = useLocalization();
   const { me } = useCocolight();
-  const { org, orgs, orgsLoading, setOrgId, scope, projects, projectsLoading, navigate, openProject } = useMyTimeContext();
-  const dashboard = useOrgDashboard(org?.id ?? null);
+  const { org, orgs, orgsLoading, orgLocked, project, projectLocked, setOrgId, scope, projects, projectsLoading, navigate, openProject } = useMyTimeContext();
+  // Site d'un projet : l'écran parle du projet (sa communauté), son organisation en sous-titre.
+  const focusProject = projectLocked ? project : null;
+  const subject = focusProject ?? org;
+  const dashboard = useContextDashboard(focusProject?.id ?? org?.id ?? null, focusProject ? "projects" : "organizations");
   const period = useMyPeriod(30);
   const actions = useMyActions("all");
 
@@ -38,16 +41,20 @@ export default function ContextScreen() {
     <div className="space-y-5 pb-6">
       <Card>
         <div className="flex items-start gap-3">
-          <EntityBadge name={org?.name ?? meName} image={org?.image ?? null} className="size-12 rounded-2xl text-2xl" />
+          <EntityBadge name={subject?.name ?? meName} image={subject?.image ?? null} className="size-12 rounded-2xl text-2xl" />
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{org ? t("context.organization") : t("context.personal")}</p>
-            <h1 className="truncate text-2xl font-bold leading-tight">{org?.name ?? t("header.allContexts")}</h1>
-            {!org && <p className="mt-1 text-sm text-muted-foreground">{t("context.allDesc")}</p>}
+            <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
+              {focusProject ? t("context.project") : org ? t("context.organization") : t("context.personal")}
+            </p>
+            <h1 className="truncate text-2xl font-bold leading-tight">{subject?.name ?? t("header.allContexts")}</h1>
+            {focusProject && org?.name && <p className="mt-1 truncate text-sm text-muted-foreground">{org.name}</p>}
+            {!subject && <p className="mt-1 text-sm text-muted-foreground">{t("context.allDesc")}</p>}
           </div>
         </div>
       </Card>
 
-      {orgs.length > 0 && (
+      {/* Organisation fixée par le site : pas d'autre contexte à proposer. */}
+      {!orgLocked && orgs.length > 0 && (
         <div className="mt-scrollbar-none -mx-1 flex gap-1.5 overflow-x-auto px-1">
           {[{ id: null, name: t("header.allContexts"), starred: false }, ...orgs].map((o) => (
             <button
@@ -66,7 +73,7 @@ export default function ContextScreen() {
 
       <section className="grid grid-cols-2 gap-3">
         <StatTile icon={<Clock className="size-4" />} label={t("context.time30")} value={formatDuration(total)} loading={period.isLoading} />
-        {org ? (
+        {subject ? (
           <StatTile icon={<Users className="size-4" />} label={t("context.members")} value={String(dashboard.data?.community.members.length ?? "—")} loading={dashboard.isLoading} />
         ) : (
           <StatTile icon={<Building2 className="size-4" />} label={t("context.organizations")} value={String(orgs.length)} loading={orgsLoading} />
@@ -91,7 +98,7 @@ export default function ContextScreen() {
         </div>
       </Card>
 
-      {org && active.length > 0 && (
+      {subject && active.length > 0 && (
         <Card>
           <div className="mb-3 flex items-center gap-2">
             <Users className="size-4 text-primary" />
@@ -111,8 +118,9 @@ export default function ContextScreen() {
         </Card>
       )}
 
-      {/* Les projets sont ceux d'une organisation : sous « Tous les contextes », pas de liste. */}
-      {org && (
+      {/* Les projets sont ceux d'une organisation : sous « Tous les contextes », pas de liste.
+          Site d'un projet : la carte du haut, c'est déjà lui. */}
+      {org && !focusProject && (
         <Card>
           <div className="mb-3 flex items-center gap-2">
             <Folder className="size-4 text-primary" />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MyTimeAction, MyTimeProject } from "../types";
-import { contextFromParents, cycleProject, directContext, inScope, inSelection, isPersonalAction, toOrg, withSiteOrg } from "./selection";
+import { contextFromParents, cycleProject, directContext, inScope, inSelection, isPersonalAction, parentOrgOf, toOrg, toProject } from "./selection";
 
 function action(over: Partial<MyTimeAction>): MyTimeAction {
   return { actionId: "a", name: "A", parentId: "p1", parentType: "projects", parentName: "Projet 1", milestoneId: "", milestoneName: "", minutes: 0, tasks: [], ...over };
@@ -23,16 +23,16 @@ describe("organisations", () => {
     expect(toOrg({ name: "Site" }, "forced").id).toBe("forced");
   });
 
-  it("met l'organisation du site en tête, complétée par la liste", () => {
-    const list = [
-      { id: "b", name: "B", image: null },
-      { id: "site", name: "Site", image: "/s.png" },
-    ];
-    expect(withSiteOrg(list, { id: "site", name: "", image: null })).toEqual([
-      { id: "site", name: "Site", image: "/s.png" },
-      { id: "b", name: "B", image: null },
-    ]);
-    expect(withSiteOrg(list, null)).toEqual(list);
+  it("lit un projet comme une organisation, typé projet", () => {
+    expect(toProject({ id: "p1", name: "Jardin" })).toEqual({ id: "p1", type: "projects", name: "Jardin", image: null });
+  });
+
+  it("trouve l'organisation parente d'un projet", () => {
+    const entity = { serverData: { parent: { u1: { type: "citoyens", name: "Moi" }, o1: { type: "organizations", name: "Asso" } } } };
+    expect(parentOrgOf(entity)).toEqual({ id: "o1", name: "Asso", image: null });
+    expect(parentOrgOf({ serverData: { parent: { u1: { type: "citoyens" } } } })).toBeNull();
+    expect(parentOrgOf({ serverData: {} })).toBeNull();
+    expect(parentOrgOf(null)).toBeNull();
   });
 });
 

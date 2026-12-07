@@ -642,6 +642,8 @@ export const BLOCK_NOTES: Record<string, string[]> = {
   ],
   "section:myTime": [
     "Aucune entité à configurer : les données sont celles de l'utilisateur connecté (endpoints compact) ; déconnecté, la section ouvre la modale de connexion globale.",
+    "Sur le site d'une organisation (entité porteuse organizations), MyTime est fixé sur elle seule : ni « Tous les contextes » ni autre organisation. Ailleurs, tous les contextes du membre.",
+    "Sur le site d'un projet (entité porteuse projects), MyTime est fixé sur ce projet seul : ni projets voisins ni actions de l'organisation hors projet ; seuls ses jalons restent à choisir.",
     "Page conseillée : hideFooter: true — la barre de navigation de MyTime est fixée en bas de l'écran et passerait sur le pied de page.",
     "Application seule (site myTime) : l'entrée sites.json porte carrier: false, le slug est vidé au rendu (aucune entité porteuse à charger).",
   ],

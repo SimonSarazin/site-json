@@ -19,7 +19,7 @@ const PERIODS = [7, 30, 90] as const;
 export default function StatsScreen() {
   const t = useT("modules/mytime");
   const { currentLocale } = useLocalization();
-  const { org, project, scope } = useMyTimeContext();
+  const { org, project, projectLocked, scope } = useMyTimeContext();
   const [mode, setMode] = useState<"project" | "context">("project");
   const [days, setDays] = useState<(typeof PERIODS)[number]>(7);
   const period = useMyPeriod(days);
@@ -54,7 +54,8 @@ export default function StatsScreen() {
       </header>
 
       <div className="space-y-2">
-        {project && (
+        {/* Projet fixé par le site : le contexte, c'est lui ; les deux choix compteraient pareil. */}
+        {project && !projectLocked && (
           <Chips
             label={t("stats.scope")}
             value={mode}

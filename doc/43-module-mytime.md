@@ -67,6 +67,24 @@ Sous « Tous les contextes », il n'y a pas de liste de projets : la page Projet
 organisation. La sélection n'est pas mémorisée : chaque visite repart de « Tous les contextes ».
 La règle de filtrage est `inSelection` (`lib/selection.ts`).
 
+**Sur le site d'une organisation** (entité porteuse `organizations`, ex. open-atlas `/mytime`),
+MyTime est **centré sur elle seule** : l'organisation est fixée (`orgLocked`), le niveau
+Organisation disparaît du sélecteur, la rangée d'organisations de l'écran Contexte aussi, et la
+liste des organisations du membre n'est pas lue. Le sélecteur part directement des projets
+(« Sans projet » en tête).
+
+**Sur le site d'un projet** (entité porteuse `projects`), MyTime est **centré sur ce projet seul**
+(`projectLocked`) : ni ses projets voisins ni les actions de son organisation hors projet
+(contexte = le projet). Le sélecteur ne garde que les jalons ; sans jalon ouvert, il devient une
+simple étiquette. Son organisation parente (première de type `organizations` dans
+`serverData.parent`, `parentOrgOf`) reste le contexte compact des écritures et s'affiche en
+sous-titre de l'écran Contexte, qui montre le projet et sa propre communauté
+(`useContextDashboard` en `contextType: "projects"`). Le choix projet/contexte de Stats disparaît.
+Un projet porté par une personne reste fixé, sans organisation.
+
+Les autres cas gardent « Tous les contextes » : app seule (`carrier: false`) et site porté par
+une autre entité. Rien à configurer, la règle vient de l'entité du site (`MyTimeProvider`).
+
 **Favoris** : les organisations et projets étoilés passent en tête, avec une étoile
 (`lib/favorites.ts`). Deux sources : les favoris Communecter du profil (`collections.favorites`,
 servis par `/api/cocolight/me`) et les favoris de projets de compact (`isFavorite` du tableau de
@@ -161,7 +179,7 @@ Calculs dans `lib/calendar.ts`.
 | Hook | Endpoint | Query key |
 |---|---|---|
 | `useMyOrganizations` | `me.getOrganizations()` (entité SDK), toutes les pages de 100 (`lib/pages.ts`) | `ORGANIZATIONS(userId)` |
-| `useOrgDashboard` | `compactDashboard` | `DASHBOARD(userId, orgId)` |
+| `useContextDashboard` | `compactDashboard` (organisation, ou projet sur le site d'un projet) | `DASHBOARD(userId, contextId)` |
 | `useMyActions` | `getMyInProgressActions` (`all` : actions non terminées où il contribue, qu'il a créées ou écrites) | `ACTIONS(userId, filter)` |
 | `useMyPeriod` | `getTodayTimeSpent` | `PERIOD(userId, from, to)` |
 | `useProjectMilestones` | `compactMilestones` | `MILESTONES(userId, contextId, projectId)` |

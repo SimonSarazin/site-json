@@ -10,6 +10,10 @@ export interface MyTimeContextValue {
   orgs: MyTimeOrg[];
   orgsLoading: boolean;
   org: MyTimeOrg | null;
+  /** Organisation fixée par le site qui porte la section (celle du site, ou la parente de son projet). */
+  orgLocked: boolean;
+  /** Projet fixé par le site qui porte la section : ni autre projet ni « Sans projet ». */
+  projectLocked: boolean;
   setOrgId: (id: string | null) => void;
   /** Projets de l'organisation choisie ; aucun sous « Tous les contextes ». */
   projects: MyTimeProject[];

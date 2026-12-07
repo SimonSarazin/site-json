@@ -23,15 +23,23 @@ export function toOrg(entity: unknown, id?: string): MyTimeOrg {
   };
 }
 
+/** Projet lu sur une entité du SDK (même lecture qu'une organisation, cf. `toOrg`). */
+export function toProject(entity: unknown, id?: string): MyTimeProject {
+  return { ...toOrg(entity, id), type: "projects" };
+}
+
 /**
- * Organisations du sélecteur : celle du site en tête, même si `getOrganizations` ne la
- * renvoie pas (super admin, pagination) ; son nom et son image complétés par la liste.
+ * Organisation parente d'un projet, lue sur son `serverData.parent` (`{ [id]: { type, name } }`) :
+ * la première de type `organizations`, ou `null` (projet porté par une personne). Sert de
+ * contexte compact au site d'un projet, sans lire la liste des organisations du membre.
  */
-export function withSiteOrg(list: readonly MyTimeOrg[], siteOrg: MyTimeOrg | null): MyTimeOrg[] {
-  if (!siteOrg) return [...list];
-  const listed = list.find((o) => o.id === siteOrg.id);
-  const head = { ...siteOrg, name: siteOrg.name || listed?.name || "", image: siteOrg.image ?? listed?.image ?? null };
-  return [head, ...list.filter((o) => o.id !== siteOrg.id)];
+export function parentOrgOf(entity: unknown): MyTimeOrg | null {
+  const parents = record(getServerData(entity).parent);
+  for (const [id, value] of Object.entries(parents)) {
+    const parent = record(value);
+    if (id && str(parent.type) === "organizations") return { id, name: str(parent.name), image: null };
+  }
+  return null;
 }
 
 /**

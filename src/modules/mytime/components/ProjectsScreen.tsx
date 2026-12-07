@@ -10,7 +10,7 @@ import { EntityBadge, Shimmer, StarMark } from "./parts";
 
 export default function ProjectsScreen() {
   const t = useT("modules/mytime");
-  const { org, projects, projectsLoading, project: current, setProjectId, openProject } = useMyTimeContext();
+  const { org, projects, projectsLoading, projectLocked, project: current, setProjectId, openProject } = useMyTimeContext();
   const hours = useMyProjectHours();
   const actions = useMyActions("all");
 
@@ -30,13 +30,14 @@ export default function ProjectsScreen() {
             <>
               {t("projects.inContext")} <span className="font-medium text-foreground">{org.name}</span>
             </>
-          ) : (
+          ) : projectLocked ? null : (
             t("projects.allContexts")
           )}
         </p>
       </header>
 
-      {!org ? (
+      {/* Projet fixé par le site, même sans organisation parente : sa fiche reste dans la liste. */}
+      {!org && !projectLocked ? (
         <div className="mt-glass rounded-2xl p-6 text-center text-sm text-muted-foreground">{t("projects.chooseOrganization")}</div>
       ) : projectsLoading ? (
         <div role="status" aria-label={t("loading.projects")} className="space-y-2">

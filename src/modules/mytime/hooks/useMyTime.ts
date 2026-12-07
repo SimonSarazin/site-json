@@ -32,8 +32,9 @@ function useSession() {
 /**
  * Organisations dont l'utilisateur est membre (les « contextes »), TOUTES : pages de 100 suivies
  * jusqu'au bout (`allPages`). Dédoublonnées par id, au cas où deux pages se chevauchent.
+ * `enabled: false` sur le site d'une organisation : MyTime y est fixé, la liste ne sert pas.
  */
-export function useMyOrganizations() {
+export function useMyOrganizations({ enabled = true }: { enabled?: boolean } = {}) {
   const { me, userId, ready } = useSession();
   return useQuery({
     queryKey: MYTIME_QUERY_KEYS.ORGANIZATIONS(userId),
@@ -42,23 +43,26 @@ export function useMyOrganizations() {
       const byId = new Map(all.map((org) => toOrg(org)).filter((org) => org.id).map((org) => [org.id, org]));
       return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
     },
-    enabled: ready,
+    enabled: ready && enabled,
     staleTime: 5 * 60_000,
   });
 }
 
-/** Tableau de bord compact d'une organisation : ses projets actifs, sa communauté. */
-export function useOrgDashboard(orgId: string | null) {
+/**
+ * Tableau de bord compact d'un contexte : ses projets actifs, sa communauté. Une organisation
+ * d'ordinaire ; le projet lui-même sur le site d'un projet (MyTime y est centré sur lui).
+ */
+export function useContextDashboard(contextId: string | null, contextType: "organizations" | "projects" = "organizations") {
   const { api, userId, ready } = useSession();
   return useQuery({
-    queryKey: MYTIME_QUERY_KEYS.DASHBOARD(userId, orgId),
+    queryKey: MYTIME_QUERY_KEYS.DASHBOARD(userId, contextId),
     queryFn: async () => {
-      const raw = await api!.endpointApi.compactDashboard({ contextId: orgId!, contextType: "organizations" });
-      const res = okOrThrow(raw, "Organization unavailable");
+      const raw = await api!.endpointApi.compactDashboard({ contextId: contextId!, contextType });
+      const res = okOrThrow(raw, "Context unavailable");
       if (!isCompactDashboard(res)) throw new Error("Unexpected compact dashboard");
       return res;
     },
-    enabled: ready && !!orgId,
+    enabled: ready && !!contextId,
     staleTime: 60_000,
   });
 }

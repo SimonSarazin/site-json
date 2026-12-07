@@ -166,6 +166,7 @@
   "context": {
     "personal": "Personal space",
     "organization": "Organization",
+    "project": "Project",
     "allDesc": "Your time and actions across all your organizations.",
     "time30": "Time (30 d)",
     "members": "Members",

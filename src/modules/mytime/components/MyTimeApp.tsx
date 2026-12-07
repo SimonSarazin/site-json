@@ -307,7 +307,7 @@ const SEARCH_THRESHOLD = 7;
  */
 function ContextPicker() {
   const t = useT("modules/mytime");
-  const { orgs, orgsLoading, org, setOrgId, projects, projectsLoading, project, setProjectId, milestones, milestonesLoading, milestone, setMilestoneId, navigate } =
+  const { orgs, orgsLoading, org, orgLocked, projectLocked, setOrgId, projects, projectsLoading, project, setProjectId, milestones, milestonesLoading, milestone, setMilestoneId, navigate } =
     useMyTimeContext();
   const [open, setOpen] = useState(false);
   const [level, setLevel] = useState<Level | null>(null);
@@ -347,18 +347,21 @@ function ContextPicker() {
     empty: string;
     pick: (id: string | null) => void;
     clear?: () => void;
-  }[] = [
-    {
+  }[] = [];
+  // Organisation fixée par le site : pas de ligne à choisir, le sélecteur part des projets.
+  if (!orgLocked) {
+    rows.push({
       level: "organization",
       current: org ?? { id: null, name: t("header.allContexts") },
       options: [{ id: null, name: t("header.allContexts") }, ...orgs],
       loading: orgsLoading,
       empty: t("header.noOrganization"),
       pick: (id) => setOrgId(id),
-    },
-  ];
+    });
+  }
   // Les projets sont ceux d'une organisation : leur ligne n'apparaît qu'une fois celle-ci choisie.
-  if (org) {
+  // Projet fixé par le site : pas de ligne non plus, seuls ses jalons restent à choisir.
+  if (org && !projectLocked) {
     // « Sans projet » d'abord : les actions posées sur l'organisation elle-même.
     const noProject: Option = { id: null, name: t("header.withoutProject"), icon: Building2 };
     rows.push({
@@ -387,6 +390,25 @@ function ContextPicker() {
   const deepestLabel = milestone ? `${project?.name} · ${milestone.name}` : (project?.name ?? org?.name ?? t("header.allContexts"));
   // Ce même niveau, mis en avant sur le fil : c'est lui qui filtre l'écran.
   const deepestIndex = rows.reduce((last, row, i) => (row.current ? i : last), 0);
+  const badge = project ? (
+    <EntityBadge name={project.name} image={project.image} className="size-6 rounded-full text-[10px]" />
+  ) : org ? (
+    <EntityBadge name={org.name} image={org.image} className="size-6 rounded-full text-[10px]" />
+  ) : (
+    <span className="grid size-6 place-items-center rounded-full bg-[var(--mt-surface)]">
+      <Globe className="size-3.5" />
+    </span>
+  );
+
+  // Rien à choisir (projet fixé par le site, sans jalon ouvert) : le contexte s'affiche, sans menu.
+  if (rows.length === 0) {
+    return (
+      <div className="mt-elevated flex min-w-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 text-xs font-medium">
+        {badge}
+        <span className="max-w-[9.5rem] truncate">{deepestLabel}</span>
+      </div>
+    );
+  }
 
   return (
     <div ref={root} data-header-open={open || undefined} className="relative min-w-0">
@@ -402,15 +424,7 @@ function ContextPicker() {
           open && "ring-primary/60",
         )}
       >
-        {project ? (
-          <EntityBadge name={project.name} image={project.image} className="size-6 rounded-full text-[10px]" />
-        ) : org ? (
-          <EntityBadge name={org.name} image={org.image} className="size-6 rounded-full text-[10px]" />
-        ) : (
-          <span className="grid size-6 place-items-center rounded-full bg-[var(--mt-surface)]">
-            <Globe className="size-3.5" />
-          </span>
-        )}
+        {badge}
         <span className="max-w-[9.5rem] truncate">{deepestLabel}</span>
         <ChevronDown className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>

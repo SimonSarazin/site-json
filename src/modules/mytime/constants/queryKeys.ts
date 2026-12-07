@@ -24,8 +24,8 @@ export const MYTIME_QUERY_KEYS = {
 
   /** Producteur : `useMyOrganizations` (organisations dont l'utilisateur est membre). */
   ORGANIZATIONS: (viewerId: string) => ["mytime", "orgs", viewerId] as const,
-  /** Producteur : `useOrgDashboard` (projets et communauté d'une organisation). */
-  DASHBOARD: (viewerId: string, orgId: string | null) => ["mytime", "dashboard", viewerId, orgId] as const,
+  /** Producteur : `useContextDashboard` (projets et communauté d'une organisation, ou d'un projet). Les ids ne se recoupent pas entre types. */
+  DASHBOARD: (viewerId: string, contextId: string | null) => ["mytime", "dashboard", viewerId, contextId] as const,
   /** Producteur : `useMyActions` (actions ouvertes : toutes, ou la file « Next »). */
   ACTIONS: (viewerId: string, filter: "all" | "next") => ["mytime", "actions", viewerId, filter] as const,
   /** Producteur : `useMyPeriod` (temps déclaré entre deux bornes, en secondes). */

@@ -166,6 +166,7 @@
   "context": {
     "personal": "Espace personnel",
     "organization": "Organisation",
+    "project": "Projet",
     "allDesc": "Ton temps et tes actions dans toutes tes organisations.",
     "time30": "Temps (30 j)",
     "members": "Membres",

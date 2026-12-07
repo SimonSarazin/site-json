@@ -3,37 +3,50 @@
  * projet courant et l'un de ses jalons (null = tous), l'écran affiché. Les
  * projets ne se proposent qu'une organisation choisie : ce sont les siens. Projet
  * null : toutes les actions sous « Tous les contextes », celles posées sur
- * l'organisation même (hors projet) sinon. Chaque visite s'ouvre sur « Tous les
- * contextes » sans projet : tout ce que l'utilisateur a d'ouvert, d'où qu'il
- * vienne, puis il resserre. L'organisation du site reste en tête de liste.
+ * l'organisation même (hors projet) sinon.
+ *
+ * Trois cas selon le site qui porte la section :
+ * - site d'une organisation (entité porteuse `organizations`) : MyTime est CENTRÉ sur elle,
+ *   et seulement elle. Pas de « Tous les contextes », pas d'autre organisation ;
+ * - site d'un projet (entité porteuse `projects`) : centré sur ce projet seul. Son organisation
+ *   parente (`serverData.parent`) reste le contexte (écritures compact, écran Contexte), mais
+ *   ni ses autres projets ni ses actions hors projet ne sont montrés ;
+ * - app seule (`carrier: false`) ou autre entité : chaque visite s'ouvre sur « Tous les
+ *   contextes » sans projet, tout ce que l'utilisateur a d'ouvert, puis il resserre.
+ * Dans les deux premiers cas, la liste des organisations du membre n'est même pas lue.
  */
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useCocolight } from "@/hooks/useCocolight";
 import { getServerData } from "@/modules/cagnotte/utils/dataTransform";
-import { useMyOrganizations, useOrgDashboard, useProjectMilestones } from "../hooks/useMyTime";
+import { useContextDashboard, useMyOrganizations, useProjectMilestones } from "../hooks/useMyTime";
 import { favoriteIds, starredFirst } from "../lib/favorites";
-import { toOrg, withSiteOrg } from "../lib/selection";
+import { parentOrgOf, toOrg, toProject } from "../lib/selection";
 import type { MyTimeOrg, MyTimeProject, MyTimeTab } from "../types";
 import { MyTimeContext, type MyTimeContextValue, type MyTimeSlotEdit } from "./MyTimeContext";
 
 export function MyTimeProvider({ children }: { children: ReactNode }) {
   const { contextId, contextType, entity, me } = useCocolight();
-  const orgsQuery = useMyOrganizations();
 
-  // L'organisation du site, connue dès le chargement (entité du site) : en tête de liste,
-  // même si `getOrganizations` ne la renvoie pas (super admin, pagination).
+  // L'entité du site, connue dès le chargement : une organisation ou un projet y fixe MyTime.
+  const siteProject = useMemo<MyTimeProject | null>(
+    () => (contextType === "projects" && contextId ? toProject(entity, contextId) : null),
+    [contextType, contextId, entity],
+  );
   const siteOrg = useMemo<MyTimeOrg | null>(() => {
-    if (contextType !== "organizations" || !contextId) return null;
-    return toOrg(entity, contextId);
-  }, [contextType, contextId, entity]);
+    if (contextType === "organizations" && contextId) return toOrg(entity, contextId);
+    return siteProject ? parentOrgOf(entity) : null;
+  }, [contextType, contextId, entity, siteProject]);
+  const projectLocked = siteProject !== null;
+  const orgLocked = siteOrg !== null || projectLocked;
+  const orgsQuery = useMyOrganizations({ enabled: !orgLocked });
   // Les étoilés en tête de chaque liste, signalés par l'étoile ; l'ordre reçu est gardé.
   const favorites = useMemo(() => {
     const person = getServerData(me);
     return { organizations: favoriteIds(person, "organizations"), projects: favoriteIds(person, "projects") };
   }, [me]);
   const orgs = useMemo(
-    () => starredFirst(withSiteOrg(orgsQuery.data ?? [], siteOrg).map((o) => ({ ...o, starred: favorites.organizations.has(o.id) }))),
-    [orgsQuery.data, siteOrg, favorites],
+    () => (orgLocked ? (siteOrg ? [siteOrg] : []) : starredFirst((orgsQuery.data ?? []).map((o) => ({ ...o, starred: favorites.organizations.has(o.id) })))),
+    [orgLocked, orgsQuery.data, siteOrg, favorites],
   );
 
   const [orgChoice, setOrgChoice] = useState<string | null>(null);
@@ -45,38 +58,54 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
   // enfermerait un panneau `fixed` dans leur boîte.
   const [slot, setSlot] = useState<MyTimeSlotEdit | null>(null);
 
-  const org = useMemo(() => orgs.find((o) => o.id === orgChoice) ?? null, [orgChoice, orgs]);
+  const org = useMemo(() => (orgLocked ? siteOrg : (orgs.find((o) => o.id === orgChoice) ?? null)), [orgLocked, siteOrg, orgChoice, orgs]);
 
-  const dashboard = useOrgDashboard(org?.id ?? null);
+  // Projet fixé : la liste des projets de l'organisation ne sert pas.
+  const dashboard = useContextDashboard(projectLocked ? null : (org?.id ?? null));
 
   // Sans l'organisation elle-même, que compact liste parmi ses projets : ses actions sont
   // celles de « Sans projet » (`project` null), pas un projet de plus.
   const projects = useMemo<MyTimeProject[]>(() => {
+    if (siteProject) return [siteProject];
     if (!org) return [];
     const all = (dashboard.data?.projects ?? []).map((p) => ({ id: p.id, type: p.type, name: p.name, image: p.image, starred: p.isFavorite || favorites.projects.has(p.id) }));
     return starredFirst(all.filter((p) => p.type !== "organizations"));
-  }, [org, dashboard.data, favorites]);
+  }, [siteProject, org, dashboard.data, favorites]);
 
-  const project = projects.find((p) => p.id === projectChoice) ?? null;
+  const project = siteProject ?? projects.find((p) => p.id === projectChoice) ?? null;
 
   const milestonesQuery = useProjectMilestones(org?.id ?? null, project);
   const milestones = useMemo(() => (project ? (milestonesQuery.data ?? []) : []), [project, milestonesQuery.data]);
   const milestone = milestones.find((m) => m.id === milestoneChoice) ?? null;
 
-  const scope = useMemo(() => (org ? new Set([org.id, ...projects.map((p) => p.id)]) : null), [org, projects]);
+  // Projet fixé : ses seules actions, pas celles de l'organisation parente hors projet.
+  const scope = useMemo(() => {
+    if (siteProject) return new Set([siteProject.id]);
+    return org ? new Set([org.id, ...projects.map((p) => p.id)]) : null;
+  }, [siteProject, org, projects]);
 
   // Changer d'organisation revient à « Sans projet » : un projet ne vaut que dans la sienne.
-  const setOrgId = useCallback((id: string | null) => {
-    setOrgChoice(id);
-    setProjectChoice(null);
-    setMilestoneChoice(null);
-  }, []);
+  // Organisation fixée par le site : rien à changer (ni le projet choisi à perdre).
+  const setOrgId = useCallback(
+    (id: string | null) => {
+      if (orgLocked) return;
+      setOrgChoice(id);
+      setProjectChoice(null);
+      setMilestoneChoice(null);
+    },
+    [orgLocked],
+  );
 
   // Changer de projet revient à « tous les jalons » : un jalon ne vaut que dans son projet.
-  const setProjectId = useCallback((id: string | null) => {
-    setProjectChoice(id);
-    setMilestoneChoice(null);
-  }, []);
+  // Projet fixé par le site : rien à changer (ni le jalon choisi à perdre).
+  const setProjectId = useCallback(
+    (id: string | null) => {
+      if (projectLocked) return;
+      setProjectChoice(id);
+      setMilestoneChoice(null);
+    },
+    [projectLocked],
+  );
 
   const setMilestoneId = useCallback((id: string | null) => setMilestoneChoice(id), []);
 
@@ -92,8 +121,8 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
     window.scrollTo({ top: 0 });
   }, []);
 
-  const orgsLoading = orgsQuery.isLoading;
-  const projectsLoading = !!org && dashboard.isLoading;
+  const orgsLoading = !orgLocked && orgsQuery.isLoading;
+  const projectsLoading = !projectLocked && !!org && dashboard.isLoading;
   const milestonesLoading = milestonesQuery.isLoading;
   // Référence stable : tous les écrans lisent ce contexte, un objet neuf à chaque rendu du
   // provider les ferait tous re-rendre.
@@ -102,6 +131,8 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
       orgs,
       orgsLoading,
       org,
+      orgLocked,
+      projectLocked,
       setOrgId,
       projects,
       projectsLoading,
@@ -119,7 +150,7 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
       slot,
       openSlot: setSlot,
     }),
-    [orgs, orgsLoading, org, setOrgId, projects, projectsLoading, project, setProjectId, milestones, milestonesLoading, milestone, setMilestoneId, scope, tab, detailId, navigate, openProject, slot],
+    [orgs, orgsLoading, org, orgLocked, projectLocked, setOrgId, projects, projectsLoading, project, setProjectId, milestones, milestonesLoading, milestone, setMilestoneId, scope, tab, detailId, navigate, openProject, slot],
   );
 
   return <MyTimeContext.Provider value={value}>{children}</MyTimeContext.Provider>;
