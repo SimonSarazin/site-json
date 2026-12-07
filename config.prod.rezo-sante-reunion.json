@@ -16,7 +16,7 @@
       "en"
     ],
     "favicon": "",
-    "themeColor": "#3d8b4a",
+    "themeColor": "#51669c",
     "keywords": [
       "santé globale",
       "prévention",
@@ -36,97 +36,100 @@
     "defaultMode": "light",
     "colors": {
       "light": {
-        "background": "oklch(0.985 0.008 95)",
-        "foreground": "oklch(0.22 0.025 150)",
+        "background": "oklch(0.985 0.004 277)",
+        "foreground": "oklch(0.27 0.05 267)",
         "card": "oklch(1 0 0)",
-        "cardForeground": "oklch(0.22 0.025 150)",
+        "cardForeground": "oklch(0.27 0.05 267)",
         "popover": "oklch(1 0 0)",
-        "popoverForeground": "oklch(0.22 0.025 150)",
-        "primary": "oklch(0.52 0.13 145)",
-        "primaryForeground": "oklch(0.99 0.005 95)",
-        "secondary": "oklch(0.94 0.02 120)",
-        "secondaryForeground": "oklch(0.28 0.04 150)",
-        "muted": "oklch(0.955 0.012 100)",
-        "mutedForeground": "oklch(0.48 0.02 140)",
-        "accent": "oklch(0.78 0.13 80)",
-        "accentForeground": "oklch(0.26 0.05 70)",
-        "destructive": "oklch(0.58 0.19 25)",
+        "popoverForeground": "oklch(0.27 0.05 267)",
+        "primary": "oklch(0.517 0.090 267)",
+        "primaryForeground": "oklch(0.99 0.003 277)",
+        "secondary": "oklch(0.94 0.018 232)",
+        "secondaryForeground": "oklch(0.33 0.07 267)",
+        "muted": "oklch(0.968 0.007 277)",
+        "mutedForeground": "oklch(0.48 0.035 267)",
+        "accent": "oklch(0.673 0.170 30)",
+        "accentForeground": "oklch(0.22 0.05 267)",
+        "destructive": "oklch(0.55 0.20 25)",
         "destructiveForeground": "oklch(0.99 0 0)",
-        "border": "oklch(0.90 0.015 110)",
-        "input": "oklch(0.90 0.015 110)",
-        "ring": "oklch(0.52 0.13 145)",
-        "warning": "oklch(0.75 0.15 70)",
-        "warningForeground": "oklch(0.24 0.04 70)",
-        "success": "oklch(0.60 0.14 150)",
+        "border": "oklch(0.91 0.014 270)",
+        "input": "oklch(0.91 0.014 270)",
+        "ring": "oklch(0.517 0.090 267)",
+        "warning": "oklch(0.796 0.107 76)",
+        "warningForeground": "oklch(0.25 0.05 70)",
+        "success": "oklch(0.58 0.10 180)",
         "successForeground": "oklch(0.99 0 0)",
-        "info": "oklch(0.58 0.11 230)",
+        "info": "oklch(0.58 0.08 232)",
         "infoForeground": "oklch(0.99 0 0)",
-        "error": "oklch(0.55 0.19 25)",
+        "error": "oklch(0.55 0.20 25)",
         "errorForeground": "oklch(0.99 0 0)",
-        "chart1": "oklch(0.70 0.15 65)",
-        "chart2": "oklch(0.62 0.17 25)",
-        "chart3": "oklch(0.55 0.13 265)",
-        "chart4": "oklch(0.55 0.14 320)",
-        "chart5": "oklch(0.62 0.11 195)",
-        "sidebar": "oklch(0.975 0.010 100)",
-        "sidebarForeground": "oklch(0.26 0.03 150)",
-        "sidebarPrimary": "oklch(0.52 0.13 145)",
-        "sidebarPrimaryForeground": "oklch(0.99 0.005 95)",
-        "sidebarAccent": "oklch(0.93 0.02 110)",
-        "sidebarAccentForeground": "oklch(0.26 0.03 150)",
-        "sidebarBorder": "oklch(0.90 0.015 110)",
-        "sidebarRing": "oklch(0.52 0.13 145)"
+        "chart1": "oklch(0.517 0.090 267)",
+        "chart2": "oklch(0.673 0.170 30)",
+        "chart3": "oklch(0.754 0.065 202)",
+        "chart4": "oklch(0.796 0.107 76)",
+        "chart5": "oklch(0.70 0.05 178)",
+        "sidebar": "oklch(0.975 0.006 277)",
+        "sidebarForeground": "oklch(0.27 0.05 267)",
+        "sidebarPrimary": "oklch(0.517 0.090 267)",
+        "sidebarPrimaryForeground": "oklch(0.99 0.003 277)",
+        "sidebarAccent": "oklch(0.94 0.018 232)",
+        "sidebarAccentForeground": "oklch(0.27 0.05 267)",
+        "sidebarBorder": "oklch(0.91 0.014 270)",
+        "sidebarRing": "oklch(0.517 0.090 267)"
       },
       "dark": {
-        "background": "oklch(0.19 0.02 150)",
-        "foreground": "oklch(0.94 0.01 100)",
-        "card": "oklch(0.23 0.022 150)",
-        "cardForeground": "oklch(0.94 0.01 100)",
-        "popover": "oklch(0.23 0.022 150)",
-        "popoverForeground": "oklch(0.94 0.01 100)",
-        "primary": "oklch(0.72 0.14 145)",
-        "primaryForeground": "oklch(0.18 0.03 150)",
-        "secondary": "oklch(0.28 0.03 150)",
-        "secondaryForeground": "oklch(0.94 0.01 100)",
-        "muted": "oklch(0.26 0.02 150)",
-        "mutedForeground": "oklch(0.72 0.02 120)",
-        "accent": "oklch(0.80 0.13 80)",
-        "accentForeground": "oklch(0.20 0.04 70)",
-        "destructive": "oklch(0.65 0.18 25)",
+        "background": "oklch(0.19 0.03 267)",
+        "foreground": "oklch(0.95 0.008 277)",
+        "card": "oklch(0.235 0.035 267)",
+        "cardForeground": "oklch(0.95 0.008 277)",
+        "popover": "oklch(0.235 0.035 267)",
+        "popoverForeground": "oklch(0.95 0.008 277)",
+        "primary": "oklch(0.74 0.075 262)",
+        "primaryForeground": "oklch(0.18 0.04 267)",
+        "secondary": "oklch(0.30 0.04 250)",
+        "secondaryForeground": "oklch(0.95 0.008 277)",
+        "muted": "oklch(0.255 0.035 267)",
+        "mutedForeground": "oklch(0.74 0.03 260)",
+        "accent": "oklch(0.72 0.150 30)",
+        "accentForeground": "oklch(0.18 0.04 267)",
+        "destructive": "oklch(0.66 0.18 25)",
         "destructiveForeground": "oklch(0.16 0.02 25)",
-        "border": "oklch(0.32 0.02 150)",
-        "input": "oklch(0.32 0.02 150)",
-        "ring": "oklch(0.72 0.14 145)",
-        "warning": "oklch(0.80 0.14 70)",
+        "border": "oklch(0.33 0.035 267)",
+        "input": "oklch(0.33 0.035 267)",
+        "ring": "oklch(0.74 0.075 262)",
+        "warning": "oklch(0.80 0.107 76)",
         "warningForeground": "oklch(0.20 0.04 70)",
-        "success": "oklch(0.70 0.14 150)",
-        "successForeground": "oklch(0.16 0.03 150)",
-        "info": "oklch(0.68 0.11 230)",
-        "infoForeground": "oklch(0.16 0.03 230)",
-        "error": "oklch(0.65 0.18 25)",
+        "success": "oklch(0.75 0.07 190)",
+        "successForeground": "oklch(0.16 0.03 200)",
+        "info": "oklch(0.75 0.06 232)",
+        "infoForeground": "oklch(0.16 0.03 232)",
+        "error": "oklch(0.66 0.18 25)",
         "errorForeground": "oklch(0.16 0.02 25)",
-        "chart1": "oklch(0.78 0.14 65)",
-        "chart2": "oklch(0.70 0.16 25)",
-        "chart3": "oklch(0.66 0.13 265)",
-        "chart4": "oklch(0.66 0.14 320)",
-        "chart5": "oklch(0.70 0.11 195)",
-        "sidebar": "oklch(0.21 0.022 150)",
-        "sidebarForeground": "oklch(0.92 0.01 100)",
-        "sidebarPrimary": "oklch(0.72 0.14 145)",
-        "sidebarPrimaryForeground": "oklch(0.18 0.03 150)",
-        "sidebarAccent": "oklch(0.30 0.03 150)",
-        "sidebarAccentForeground": "oklch(0.92 0.01 100)",
-        "sidebarBorder": "oklch(0.32 0.02 150)",
-        "sidebarRing": "oklch(0.72 0.14 145)"
+        "chart1": "oklch(0.74 0.075 262)",
+        "chart2": "oklch(0.72 0.150 30)",
+        "chart3": "oklch(0.77 0.065 202)",
+        "chart4": "oklch(0.80 0.107 76)",
+        "chart5": "oklch(0.80 0.045 178)",
+        "sidebar": "oklch(0.215 0.033 267)",
+        "sidebarForeground": "oklch(0.93 0.008 277)",
+        "sidebarPrimary": "oklch(0.74 0.075 262)",
+        "sidebarPrimaryForeground": "oklch(0.18 0.04 267)",
+        "sidebarAccent": "oklch(0.30 0.04 250)",
+        "sidebarAccentForeground": "oklch(0.93 0.008 277)",
+        "sidebarBorder": "oklch(0.33 0.035 267)",
+        "sidebarRing": "oklch(0.74 0.075 262)"
       }
     },
     "typography": {
       "fontFamily": {
         "sans": [
-          "Inter"
+          "DM Sans",
+          "Barlow Condensed",
+          "sans-serif"
         ],
         "serif": [
-          "Roboto Slab"
+          "Josefin Sans",
+          "sans-serif"
         ],
         "mono": [
           "Roboto Mono"
@@ -162,21 +165,19 @@
         "shadow2xl": "0px 1px 4px 0px hsl(0.00 0.00% 0.00% / 0.63)"
       }
     },
-    "customCSS": "/* Voile des héros plein écran. Le repli générique de shared.css:86 est un noir à\n   45 % : correct, mais neutre. On pose ici la teinte VERTE du site, pour que le\n   voile appartienne à l'identité plutôt que d'être un simple assombrissement. */\n:root { --hero-tint: oklch(0.22 0.025 150 / 0.45); }\n.dark { --hero-tint: oklch(0.14 0.02 150 / 0.55); }\n"
+    "customCSS": "/* Voile des héros plein écran. Le repli générique de shared.css:86 est un noir à\n   45 % : correct, mais neutre. On pose ici la teinte INDIGO de la charte Culture & Santé, pour que le\n   voile appartienne à l'identité plutôt que d'être un simple assombrissement. */\n:root { --hero-tint: oklch(0.28 0.07 267 / 0.50); }\n.dark { --hero-tint: oklch(0.14 0.04 267 / 0.60); }\n\n/* ── Pages /theme/* — structure commune (héros, bande d'intro, recherche + liste), dessinée d'après la\n   page culture-sante mais aux COULEURS DU THÈME (tokens) ; culture-sante surcharge ensuite avec la\n   charte du label. Sélecteurs ancrés sur les ids `theme-<slug>-titre|-intro|-label|-recherche|-liste`. */\n:root { --wave-mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='55.62 579.56 62.29 15.57'%3E%3Cpath d='M116.91 581.79l-1.84 6.51s-4.91-.91-9.1.72c-4.2 1.63-15.83 5.11-21.7 3.19-5.87-1.92-9.56-3.6-9.56-3.6s-2.95-2.67-7.08-.31l-4.13 2.36-6.87-4.56s8.43-5.54 13-5.23c4.56.3 7.83.91 14.44 4.06 6.6 3.15 15.16-.9 15.16-.9s7.3-3.42 17.7-2.24'/%3E%3C/svg%3E\"); }\n\n/* Héros : hauteur réduite, surtitre espacé, titre en capitales, vague sous le titre (voile indigo de la charte). */\n[id^=\"theme-\"][id$=\"-titre\"] { min-height: 460px; }\n@media (min-width: 640px) { [id^=\"theme-\"][id$=\"-titre\"] { min-height: 520px; } }\n[id^=\"theme-\"][id$=\"-titre\"] picture img { min-height: 0 !important; }\n[id^=\"theme-\"][id$=\"-titre\"] > div.relative { gap: 0; padding-block: 5rem; }\n[id^=\"theme-\"][id$=\"-titre\"] > div.relative > div:first-child { margin: 0; }\n[id^=\"theme-\"][id$=\"-titre\"] > div.relative > div:first-child > span { background: none; border: 0; box-shadow: none; padding: 0; color: var(--cs-sky); font-family: \"Barlow Condensed\", var(--font-sans); text-transform: uppercase; letter-spacing: .28em; font-weight: 400; }\n[id^=\"theme-\"][id$=\"-titre\"] h1 { margin: 1rem 0 0; font-family: var(--font-serif); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; line-height: 1.05; }\n[id^=\"theme-\"][id$=\"-titre\"] h1::after { content: \"\"; display: block; margin: 1.25rem auto 0; width: 3.5rem; height: .875rem; background-color: var(--accent); -webkit-mask: var(--wave-mask) center / contain no-repeat; mask: var(--wave-mask) center / contain no-repeat; }\n[id^=\"theme-\"][id$=\"-titre\"] h1 + div { margin: 1.5rem auto 0; max-width: 42rem; font-size: 1.125rem; line-height: 1.65; font-weight: 400; }\n\n/* Bande d'intro (logo du label sur culture-sante, icône de la thématique ailleurs). */\n:is([id^=\"theme-\"][id$=\"-intro\"], #theme-culture-sante-label) .cs-title { font-family: var(--font-serif); color: var(--foreground); }\n:is([id^=\"theme-\"][id$=\"-intro\"], #theme-culture-sante-label) .cs-wave { display: block; width: 2.75rem; height: .7rem; background-color: var(--primary); -webkit-mask: var(--wave-mask) center / contain no-repeat; mask: var(--wave-mask) center / contain no-repeat; }\n\n/* Recherche + liste sur un aplat léger. */\n[id^=\"theme-\"][id$=\"-recherche\"] { background: var(--muted); padding-top: 1rem; }\n[id^=\"theme-\"][id$=\"-recherche\"] > .pointer-events-none { display: none; }\n[id^=\"theme-\"][id$=\"-recherche\"] input[type=\"search\"] { background: var(--card); border-radius: .875rem; height: 3.25rem; }\n[id^=\"theme-\"][id$=\"-liste\"] { max-width: none; background: var(--muted); padding-bottom: 3rem; }\n[id^=\"theme-\"][id$=\"-liste\"] > div { max-width: 72rem; margin-inline: auto; }\n[id^=\"theme-\"][id$=\"-liste\"] h2 { font-family: var(--font-serif); font-weight: 700; color: var(--foreground); }\n[id^=\"theme-\"][id$=\"-liste\"] h2::after { content: \"\"; display: block; margin-top: .6rem; width: 2.5rem; height: .65rem; background-color: var(--primary); -webkit-mask: var(--wave-mask) left center / contain no-repeat; mask: var(--wave-mask) left center / contain no-repeat; }\n[id^=\"theme-\"][id$=\"-liste\"] h2 > span { display: inline-flex; vertical-align: middle; margin-left: .5rem; padding: 0 .55rem; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: .8rem; font-weight: 600; line-height: 1.5rem; }\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) [data-slot=\"card\"] { border-radius: 1rem; }\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) h3 { font-family: var(--font-sans); font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }\n\n/* ── Charte du label Culture & Santé (guide juin 2024), étendue à TOUT le site : la palette vit dans\n   theme.colors (light + dark) ; ici seulement les teintes fixes (voile du héros, pastilles des cartes).\n   Palette : indigo #51669c, corail #ec6654, turquoise #7dbcc1, ocre #e4b36a, ciel #bad3e1, vert d'eau #accec5, brume #f3f4f9. */\n:root { --cs-indigo: #51669c; --cs-indigo-deep: #34477a; --cs-coral: #ec6654; --cs-teal: #7dbcc1; --cs-ochre: #e4b36a; --cs-sky: #bad3e1; --cs-mint: #accec5; --cs-mist: #f3f4f9; }\n#theme-culture-sante-titre .bg-hero-tint { background: linear-gradient(180deg, rgb(52 71 122 / .55) 0%, rgb(52 71 122 / .70) 100%); }\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) [data-item-id]:nth-child(4n+1) [data-slot=\"avatar-fallback\"] { background: var(--cs-teal); color: var(--cs-indigo-deep); }\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) [data-item-id]:nth-child(4n+2) [data-slot=\"avatar-fallback\"] { background: var(--cs-indigo); color: #fff; }\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) [data-item-id]:nth-child(4n+3) [data-slot=\"avatar-fallback\"] { background: var(--cs-ochre); color: var(--cs-indigo-deep); }\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) [data-item-id]:nth-child(4n+4) [data-slot=\"avatar-fallback\"] { background: var(--cs-coral); color: #fff; }\n\n/* Pages /theme/* /lieux-sante, /annuaire et /projets : cartes d'une même ligne à hauteur égale (plus de blanc sous une carte courte).\n   La cellule de grille [data-item-id] est étirée par la grille ; la carte la remplit. */\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) [data-item-id] > [data-slot=\"card\"] { height: 100%; }\n/* Pages /theme/* /lieux-sante, /annuaire et /projets : pied de carte (nb de projets + étiquettes) calé en bas, sous un séparateur,\n   sur toute la largeur de la carte (-3.75rem = pastille 3rem + écart .75rem) ; survol soulevé. */\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) [data-slot=\"card\"] { padding-block: 0; gap: 0; transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) [data-slot=\"card\"]:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -10px color-mix(in oklab, var(--foreground) 28%, transparent); border-color: color-mix(in oklab, var(--primary) 35%, transparent); }\n@media (prefers-reduced-motion: reduce) { :is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) [data-slot=\"card\"]:hover { transform: none; } }\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) [data-slot=\"card-content\"] { flex: 1; display: flex; flex-direction: column; padding: 1.25rem; }\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) [data-slot=\"card-content\"] > .flex.items-start { flex: 1; }\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) [data-slot=\"card-content\"] > .flex.items-start > .flex-1 { display: flex; flex-direction: column; align-self: stretch; }\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) .flex-1 > div.space-x-1,\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) .flex-1:not(:has(> div.space-x-1)) > div.flex-wrap { margin-top: auto; border-top: 1px solid var(--border); padding-top: .85rem; }\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) .flex-1 > div.space-x-1,\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) .flex-1 > div.flex-wrap { margin-left: -3.75rem; }\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) .flex-1 > div.space-x-1 { margin-bottom: .6rem; }\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) .flex-1 > p:last-of-type { margin-bottom: 1rem; }\n/* Carte sans adresse ni description : le pied suivrait le titre et passerait sur la pastille. */\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) .flex-1 > h3:has(+ div.space-x-1),\n:is([id^=\"theme-\"][id$=\"-liste\"], #lieux-sante-list, #annuaire-list, #projets-list) .flex-1 > h3:has(+ div.flex-wrap) { min-height: 3.75rem; }\n/* Section profil `profile-fields` (seul composant à poser ce <dd>) : garder les retours à la ligne\n   des réponses longues de l'appel à projets (calendrier, objectifs, artistes…). */\ndd.text-sm.break-words { white-space: pre-line; }\n/* Accueil, section « Six portes d'entrée » : logo officiel du label sur la tuile Culture & Santé, selon le guide\n   (juin 2024) : en couleurs sur le fond très clair de la tuile (mode clair), MONOCHROME BLANC sur fond foncé\n   (mode sombre) ; jamais recoloré ; taille minimale 100 × 70 px (ici 120 × 90). */\n#home-thematiques a[href=\"/theme/culture-sante\"] div:has(> svg > image) { width: 7.5rem; height: auto; aspect-ratio: 2000 / 1501; }\n#home-thematiques a[href=\"/theme/culture-sante\"] div:has(> svg > image) > svg { width: 100%; height: 100%; }\n#home-thematiques a[href=\"/theme/culture-sante\"] .cs-logo-blanc { display: none; }\n.dark #home-thematiques a[href=\"/theme/culture-sante\"] .cs-logo-couleur { display: none; }\n.dark #home-thematiques a[href=\"/theme/culture-sante\"] .cs-logo-blanc { display: inline; }\n\n/* ══ Accueil — maquette Lovable « Culture & Santé » (déc. 2026). Bannière photo et pied de page conservés.\n   Tout est ancré sur les ids des sections de la page « / » ; couleurs en jetons du thème (mode sombre). */\n/* Titres de section : capitales Josefin, vague corail dessous, surtitre espacé au-dessus. */\n:is(#home-thematiques, #home-passer-a-laction, #home-communaute) h2 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 1.25rem; }\n:is(#home-thematiques, #home-passer-a-laction, #home-communaute) h2::after { content: \"\"; display: block; margin: 1rem auto 0; width: 5rem; height: 1rem; background-color: var(--accent); -webkit-mask: var(--wave-mask) center / contain no-repeat; mask: var(--wave-mask) center / contain no-repeat; }\n:is(#home-thematiques, #home-communaute) h2::before { display: block; margin-bottom: .6rem; font-family: \"Barlow Condensed\", var(--font-sans); font-size: .85rem; font-weight: 500; letter-spacing: .28em; color: var(--accent); }\n#home-thematiques h2::before { content: \"Thématiques\"; }\nhtml[lang=\"en\"] #home-thematiques h2::before { content: \"Themes\"; }\n#home-communaute h2::before { content: \"Communauté\"; }\nhtml[lang=\"en\"] #home-communaute h2::before { content: \"Community\"; }\n\n/* Héros : titre en capitales indigo (jeton primary, lisible en sombre), trois barres corail, boutons pilules. */\n#home-hero > div.absolute > div.absolute { background: linear-gradient(90deg, color-mix(in oklab, var(--background) 94%, transparent) 0%, color-mix(in oklab, var(--background) 86%, transparent) 38%, color-mix(in oklab, var(--background) 35%, transparent) 62%, transparent 85%) !important; }\n@media (max-width: 1023px) { #home-hero > div.absolute > div.absolute { background: color-mix(in oklab, var(--background) 82%, transparent) !important; } }\n#home-hero h1 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .04em; line-height: 1.08; color: var(--primary); }\n#home-hero h1::after { content: \"\"; display: block; margin-top: 1.75rem; width: 13rem; height: .5rem; background: linear-gradient(to right, var(--accent) 0 4rem, transparent 4rem 4.5rem, var(--accent) 4.5rem 8.5rem, transparent 8.5rem 9rem, var(--accent) 9rem 13rem); border-radius: 999px; }\n#home-hero .space-y-8 > div:first-child > div { background: var(--card); border: 0; box-shadow: none; padding: .3rem 1rem; }\n#home-hero .space-y-8 > div:first-child > div > span:first-child { display: none; }\n#home-hero .space-y-8 > div:first-child > div > span:last-child { font-family: \"Barlow Condensed\", var(--font-sans); text-transform: uppercase; letter-spacing: .2em; font-size: .78rem; color: var(--muted-foreground); }\n#home-hero .space-y-8 > div.flex a { border-radius: 999px; font-family: \"Barlow Condensed\", var(--font-sans); text-transform: uppercase; letter-spacing: .06em; font-size: 1.05rem; padding: .8rem 1.6rem; }\n#home-hero .space-y-8 > div.flex a + a { background: transparent; border: 2px solid var(--primary); color: var(--primary); backdrop-filter: none; }\n#home-hero h2 { font-family: \"Barlow Condensed\", var(--font-sans); text-transform: uppercase; letter-spacing: .28em; font-size: .9rem; font-weight: 500; color: var(--primary); }\n/* Accès rapide : cartes blanches arrondies, liseré gauche teal / corail / ocre, flèche corail. */\n#home-hero .access-card { background: var(--card); color: var(--card-foreground); border: 0; border-left: 6px solid var(--cs-teal); border-radius: 1.25rem; box-shadow: 0 10px 30px -14px color-mix(in oklab, var(--foreground) 35%, transparent); padding: 1.1rem 1.4rem; }\n#home-hero a:nth-child(2) .access-card { border-left-color: var(--cs-coral); }\n#home-hero a:nth-child(3) .access-card { border-left-color: var(--cs-ochre); }\n#home-hero .access-card h3 { font-family: var(--font-serif); font-size: 1.2rem; color: var(--card-foreground); }\n#home-hero .access-card p { color: var(--muted-foreground); opacity: 1; }\n#home-hero .access-card .space-y-2 > div:first-child span:last-child { font-family: \"Barlow Condensed\", var(--font-sans); text-transform: uppercase; letter-spacing: .14em; font-size: .78rem; color: var(--muted-foreground); }\n#home-hero .access-card .space-y-2 > div:first-child svg { color: var(--primary); }\n#home-hero .access-card > div > svg { color: var(--accent); width: 1.25rem; height: 1.25rem; align-self: center; }\n\n/* Raison d'être : surtitre corail, citation en Josefin, vague turquoise. */\n#home-vision span:first-child { background: none; padding: 0; font-family: \"Barlow Condensed\", var(--font-sans); text-transform: uppercase; letter-spacing: .28em; font-weight: 500; font-size: .85rem; color: var(--accent); }\n#home-vision p:first-of-type { font-family: var(--font-serif); color: var(--foreground); }\n#home-vision p:first-of-type::after { content: \"\"; display: block; margin: 1.5rem auto 0; width: 5rem; height: 1rem; background-color: var(--cs-teal); -webkit-mask: var(--wave-mask) center / contain no-repeat; mask: var(--wave-mask) center / contain no-repeat; }\n\n/* Six portes : tuiles « brume » alignées à gauche, pastille ronde colorée par thème. */\n#home-thematiques { background: var(--background); }\n#home-thematiques > div { max-width: 72rem; }\n#home-thematiques a button { align-items: flex-start; text-align: left; background: var(--muted); border: 0; border-radius: 1.25rem; padding: 1.25rem; gap: .5rem; justify-content: flex-start; transition: transform .25s ease, box-shadow .25s ease; }\n#home-thematiques a button:hover { background: var(--muted); transform: translateY(-4px); box-shadow: 0 14px 30px -12px color-mix(in oklab, var(--foreground) 25%, transparent); }\n#home-thematiques a button > svg.lucide { width: 3rem !important; height: 3rem !important; padding: .75rem; border-radius: 999px; color: #fff; background: var(--cs-ochre); margin-bottom: .75rem; }\n#home-thematiques a:nth-child(2) button > svg.lucide { background: var(--cs-coral); }\n#home-thematiques a:nth-child(3) button > svg.lucide { background: var(--cs-sky); }\n#home-thematiques a:nth-child(4) button > svg.lucide { background: var(--cs-teal); }\n#home-thematiques a:nth-child(5) button > svg.lucide { background: var(--cs-mint); }\n#home-thematiques a button > span:first-of-type { font-family: var(--font-serif); font-size: 1.05rem; font-weight: 700; }\n#home-thematiques a button > span:last-of-type { font-size: .82rem; }\n#home-thematiques a[href=\"/theme/culture-sante\"] div:has(> svg > image) { margin-bottom: .5rem; }\n\n/* Passez à l'action : bande indigo, titre blanc, vague ocre, cartes blanches à icône colorée. */\n#home-passer-a-laction { background: var(--cs-indigo); }\n.dark #home-passer-a-laction { background: oklch(0.32 0.07 267); }\n#home-passer-a-laction > div { max-width: 72rem; }\n#home-passer-a-laction h2 { color: #fff; }\n#home-passer-a-laction h2::after { background-color: var(--cs-ochre); }\n#home-passer-a-laction h2 + p { color: rgb(255 255 255 / .8); }\n#home-passer-a-laction a button { align-items: flex-start; text-align: left; background: var(--card); border: 0; border-radius: 1.25rem; padding: 1.5rem; gap: .6rem; justify-content: flex-start; transition: transform .25s ease, box-shadow .25s ease; }\n#home-passer-a-laction a button:hover { background: var(--card); transform: translateY(-4px); box-shadow: 0 16px 34px -12px rgb(0 0 0 / .35); }\n#home-passer-a-laction a button > svg { width: 2rem !important; height: 2rem !important; color: var(--cs-teal); margin-bottom: .4rem; }\n#home-passer-a-laction a:nth-child(2) button > svg { color: var(--cs-coral); }\n#home-passer-a-laction a:nth-child(3) button > svg { color: var(--cs-ochre); }\n#home-passer-a-laction a:nth-child(4) button > svg { color: var(--primary); }\n#home-passer-a-laction a button > span:first-of-type { font-family: var(--font-serif); font-size: 1.05rem; font-weight: 700; color: var(--card-foreground); }\n#home-passer-a-laction a button > span:last-of-type { font-family: \"Barlow Condensed\", var(--font-sans); text-transform: uppercase; letter-spacing: .08em; font-size: .85rem; }\n\n/* Rejoignez-nous : cartes blanches bordées, lien corail en capitales au lieu d'un bouton. */\n#home-communaute > div.absolute { display: none; }\n#home-communaute [data-slot=\"card\"], #home-communaute .grid > div { background: var(--card); border: 1px solid var(--border); border-radius: 1.25rem; box-shadow: none; backdrop-filter: none; }\n#home-communaute .grid > div:hover { box-shadow: 0 14px 30px -14px color-mix(in oklab, var(--foreground) 25%, transparent); }\n#home-communaute .grid h3 { font-family: var(--font-serif); font-weight: 700; }\n#home-communaute .grid a.mt-auto button { background: none; border: 0; box-shadow: none; width: auto; margin-inline: auto; font-family: \"Barlow Condensed\", var(--font-sans); text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }\n#home-communaute .grid a.mt-auto button::after { content: \" →\"; white-space: pre; }\n#home-communaute .grid a.mt-auto button:hover { text-decoration: underline; background: none; }\n\n/* Appel final : carte corail arrondie, titre blanc en capitales, boutons pilules. */\n#home-cta { background: var(--background) !important; }\n#home-cta .max-w-4xl { position: relative; max-width: 64rem; background: var(--cs-coral); border-radius: 1.5rem; padding: 3.5rem 2rem; overflow: hidden; }\n#home-cta .max-w-4xl::before { content: \"\"; position: absolute; top: 1.75rem; left: 1.5rem; width: 8rem; height: 1.25rem; background-color: rgb(255 255 255 / .3); -webkit-mask: var(--wave-mask) center / contain no-repeat; mask: var(--wave-mask) center / contain no-repeat; }\n#home-cta h2 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .04em; color: #fff; font-size: clamp(1.6rem, 3.2vw, 2.4rem); }\n#home-cta h2 + p { color: #fff; opacity: .95; font-size: 1.05rem; max-width: 38rem; margin-inline: auto; }\n#home-cta .max-w-4xl button { border-radius: 999px; font-family: \"Barlow Condensed\", var(--font-sans); text-transform: uppercase; letter-spacing: .06em; font-size: 1.05rem; padding: .7rem 1.5rem; height: auto; }\n#home-cta .max-w-4xl button:first-child { background: #fff; color: var(--cs-indigo); border: 0; }\n#home-cta .max-w-4xl button:last-child { background: transparent; color: #fff; border: 2px solid #fff; }\n\n/* ══ /thematiques — charte Culture & Santé (déc. 2026). */\n/* Carrousel : sans ombre portée sur le texte ; titres comme les héros /theme/* (capitales, vague corail). */\n#thematiques-carrousel h2, #thematiques-carrousel p { filter: none; text-shadow: none; }\n#thematiques-carrousel h2 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }\n#thematiques-carrousel h2::after { content: \"\"; display: block; margin: 1.25rem auto 0; width: 3.5rem; height: .875rem; background-color: var(--accent); -webkit-mask: var(--wave-mask) center / contain no-repeat; mask: var(--wave-mask) center / contain no-repeat; }\n#thematiques-carrousel span.rounded-full { background: none; border: 0; box-shadow: none; padding: 0; color: var(--cs-sky); font-family: \"Barlow Condensed\", var(--font-sans); text-transform: uppercase; letter-spacing: .28em; font-weight: 400; }\n#thematiques-carrousel a { border-radius: 999px; font-family: \"Barlow Condensed\", var(--font-sans); text-transform: uppercase; letter-spacing: .06em; }\n\n/* Titres de section : capitales Josefin + vague corail. */\n:is(#thematiques-titre, #thematiques-grille, #thematiques-explorer) h2 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; font-size: clamp(1.8rem, 3.4vw, 2.6rem); }\n:is(#thematiques-titre, #thematiques-grille, #thematiques-explorer) h2::after { content: \"\"; display: block; margin: 1rem auto 0; width: 5rem; height: 1rem; background-color: var(--accent); -webkit-mask: var(--wave-mask) center / contain no-repeat; mask: var(--wave-mask) center / contain no-repeat; }\n#thematiques-titre { padding-top: 4rem; }\n#thematiques-grille h2::before { content: \"Thématiques\"; display: block; margin-bottom: .6rem; font-family: \"Barlow Condensed\", var(--font-sans); font-size: .85rem; font-weight: 500; letter-spacing: .28em; color: var(--accent); }\nhtml[lang=\"en\"] #thematiques-grille h2::before { content: \"Themes\"; }\n#thematiques-explorer { background: var(--muted); }\n#thematiques-explorer h2::after { background-color: var(--cs-teal); }\n:is(#thematiques-grille, #thematiques-explorer) > div.pointer-events-none, :is(#thematiques-grille, #thematiques-explorer) > div.absolute { display: none; }\n:is(#thematiques-grille, #thematiques-explorer) > div.container { max-width: 72rem; }\n\n/* Cartes : pleine hauteur de la rangée, fond carte, pastille ronde colorée, hover soulevé. */\n:is(#thematiques-grille, #thematiques-explorer) a > div.group { height: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 1.25rem; backdrop-filter: none; box-shadow: none; padding: 1.75rem 1rem; justify-content: flex-start; transition: transform .25s ease, box-shadow .25s ease; }\n:is(#thematiques-grille, #thematiques-explorer) a > div.group:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -12px color-mix(in oklab, var(--foreground) 25%, transparent); }\n@media (prefers-reduced-motion: reduce) { :is(#thematiques-grille, #thematiques-explorer) a > div.group:hover { transform: none; } }\n:is(#thematiques-grille, #thematiques-explorer) a > div.group > div:first-child { width: 4rem; height: 4rem; border-radius: 999px; box-shadow: none; background: var(--cs-ochre); }\n:is(#thematiques-grille, #thematiques-explorer) a > div.group > div:first-child svg { width: 1.9rem; height: 1.9rem; color: #fff; }\n:is(#thematiques-grille, #thematiques-explorer) a:nth-child(2) > div.group > div:first-child { background: var(--cs-coral); }\n:is(#thematiques-grille, #thematiques-explorer) a:nth-child(3) > div.group > div:first-child { background: var(--cs-sky); }\n:is(#thematiques-grille, #thematiques-explorer) a:nth-child(4) > div.group > div:first-child { background: var(--cs-teal); }\n:is(#thematiques-grille, #thematiques-explorer) a:nth-child(5) > div.group > div:first-child { background: var(--cs-mint); }\n:is(#thematiques-grille, #thematiques-explorer) a span:first-child { font-family: var(--font-serif); color: var(--foreground); letter-spacing: .04em; }\n:is(#thematiques-grille, #thematiques-explorer) a span:last-child { font-size: .9rem; }\n/* Tuile Culture & Santé : logo officiel du label (guide juin 2024) — en couleurs sur fond clair, monochrome\n   blanc en mode sombre, jamais recoloré, 120 × 90 px (minimum 100 × 70). */\n#thematiques-grille a[href=\"/theme/culture-sante\"] > div.group > div:first-child { width: 7.5rem; height: 5.63rem; border-radius: 0; background: url(\"/images/rezoSanteReunion/cultureSante/logo-CS-fd.png\") center / contain no-repeat; }\n.dark #thematiques-grille a[href=\"/theme/culture-sante\"] > div.group > div:first-child { background-image: url(\"/images/rezoSanteReunion/cultureSante/logo-CS-blanc.png\"); }\n#thematiques-grille a[href=\"/theme/culture-sante\"] > div.group > div:first-child svg { display: none; }\n\n/* ══ /a-propos — mêmes codes couleur que l'accueil (déc. 2026). */\n/* Bannière : capitales indigo + trois barres corail (comme le héros d'accueil), surtitre corail. */\n#apropos-hero { background: var(--muted); padding-block: 5rem 4rem; }\n#apropos-hero h2 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .04em; line-height: 1.1; color: var(--primary); font-size: clamp(2rem, 4.6vw, 3.6rem); margin-bottom: 1.5rem; }\n#apropos-hero h2::before { content: \"À propos\"; display: block; margin-bottom: .9rem; font-family: \"Barlow Condensed\", var(--font-sans); font-size: .9rem; font-weight: 500; letter-spacing: .28em; color: var(--accent); }\nhtml[lang=\"en\"] #apropos-hero h2::before { content: \"About\"; }\n#apropos-hero h2::after { content: \"\"; display: block; margin: 1.5rem auto 0; width: 13rem; height: .5rem; background: linear-gradient(to right, var(--accent) 0 4rem, transparent 4rem 4.5rem, var(--accent) 4.5rem 8.5rem, transparent 8.5rem 9rem, var(--accent) 9rem 13rem); border-radius: 999px; }\n\n/* Genèse : cartes arrondies à liseré turquoise / corail / ocre (cartes « Accès rapide »), pastilles corail. */\n#apropos-genese .absolute.w-0\\.5 { background: color-mix(in oklab, var(--accent) 35%, var(--border)); }\n#apropos-genese .relative.flex > div.bg-card { border: 0; border-left: 6px solid var(--cs-teal); border-radius: 1.25rem; box-shadow: 0 10px 30px -16px color-mix(in oklab, var(--foreground) 35%, transparent); }\n#apropos-genese .relative.flex:nth-child(3n+3) > div.bg-card { border-left-color: var(--cs-coral); }\n#apropos-genese .relative.flex:nth-child(3n+4) > div.bg-card { border-left-color: var(--cs-ochre); }\n#apropos-genese .relative.flex > div.rounded-full { background: var(--accent); }\n#apropos-genese h3 { font-family: var(--font-serif); }\n\n/* Mission : surtitre corail, titre capitales + vague, chiffres et étiquettes aux couleurs des six portes. */\n#apropos-mission > div > p:first-child { font-family: \"Barlow Condensed\", var(--font-sans); text-transform: uppercase; letter-spacing: .28em; color: var(--accent); }\n#apropos-mission h2 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .04em; font-size: clamp(1.7rem, 3.2vw, 2.4rem); }\n#apropos-mission h2::after { content: \"\"; display: block; margin-top: 1rem; width: 5rem; height: 1rem; background-color: var(--accent); -webkit-mask: var(--wave-mask) left center / contain no-repeat; mask: var(--wave-mask) left center / contain no-repeat; }\n#apropos-mission .gap-x-10 > div > div:first-child { font-family: var(--font-serif); font-size: 2.6rem; color: var(--cs-ochre); }\n#apropos-mission .gap-x-10 > div:nth-child(2) > div:first-child { color: var(--cs-coral); }\n#apropos-mission .gap-x-10 > div:nth-child(3) > div:first-child { color: var(--cs-teal); }\n#apropos-mission .gap-3 > span { color: #fff; font-weight: 600; background: var(--cs-ochre); }\n#apropos-mission .gap-3 > span:nth-child(2) { background: var(--cs-coral); }\n#apropos-mission .gap-3 > span:nth-child(3) { background: var(--cs-sky); color: var(--cs-indigo-deep); }\n#apropos-mission .gap-3 > span:nth-child(4) { background: var(--cs-teal); color: var(--cs-indigo-deep); }\n#apropos-mission .gap-3 > span:nth-child(5) { background: var(--cs-mint); color: var(--cs-indigo-deep); }\n#apropos-mission .gap-3 > span:nth-child(6) { background: var(--cs-indigo); }\n#apropos-mission .gap-3 > span:hover { filter: brightness(.95); }\n#apropos-mission .items-start > div.bg-card { border-radius: 1.25rem; border-left: 6px solid var(--accent); box-shadow: 0 10px 30px -16px color-mix(in oklab, var(--foreground) 35%, transparent); }\n\n/* Ce que le réseau met en commun : bande indigo comme « Passez à l'action », cartes blanches, icônes colorées. */\n#apropos-fonctionnement { background: var(--cs-indigo); }\n.dark #apropos-fonctionnement { background: oklch(0.32 0.07 267); }\n#apropos-fonctionnement h2 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .05em; color: #fff; }\n#apropos-fonctionnement h2::after { content: \"\"; display: block; margin: 1rem auto 0; width: 5rem; height: 1rem; background-color: var(--cs-ochre); -webkit-mask: var(--wave-mask) center / contain no-repeat; mask: var(--wave-mask) center / contain no-repeat; }\n#apropos-fonctionnement h2 + p { color: rgb(255 255 255 / .82); }\n#apropos-fonctionnement .grid > div, #apropos-fonctionnement .grid a > div { height: 100%; background: var(--card); border: 0; border-radius: 1.25rem; backdrop-filter: none; transition: transform .25s ease, box-shadow .25s ease; }\n#apropos-fonctionnement .grid a > div:hover { background: var(--card); transform: translateY(-4px); box-shadow: 0 16px 34px -12px rgb(0 0 0 / .35); }\n@media (prefers-reduced-motion: reduce) { #apropos-fonctionnement .grid a > div:hover { transform: none; } }\n#apropos-fonctionnement .grid a { display: block; height: 100%; }\n#apropos-fonctionnement .grid a > div > svg { color: var(--cs-teal); width: 2.5rem; height: 2.5rem; margin-bottom: 0; }\n#apropos-fonctionnement .grid a:nth-child(6n+2) > div > svg { color: var(--cs-coral); }\n#apropos-fonctionnement .grid a:nth-child(6n+3) > div > svg { color: var(--cs-ochre); }\n#apropos-fonctionnement .grid a:nth-child(6n+4) > div > svg { color: var(--primary); }\n#apropos-fonctionnement .grid a:nth-child(6n+5) > div > svg { color: var(--cs-mint); }\n#apropos-fonctionnement .grid a:nth-child(6n+6) > div > svg { color: var(--cs-sky); }\n#apropos-fonctionnement .grid > div:nth-child(6n+6) > svg { color: var(--cs-sky); width: 2.5rem; height: 2.5rem; margin-bottom: 0; }\n#apropos-fonctionnement .grid h3 { font-family: var(--font-serif); font-weight: 700; color: var(--card-foreground); }\n\n/* FAQ : cartes arrondies, questions en Josefin, chevron corail. */\n#apropos-faq { background: var(--background); }\n#apropos-faq .space-y-4 > div { border-radius: 1.25rem; background: var(--card); }\n#apropos-faq button > span { font-family: var(--font-serif); font-size: 1.02rem; }\n#apropos-faq button > svg { color: var(--accent); }\n\n/* Appel final : carte corail (comme l'accueil). */\n#apropos-cta { background: var(--background) !important; }\n#apropos-cta .max-w-4xl { position: relative; max-width: 64rem; background: var(--cs-coral); border-radius: 1.5rem; padding: 3.5rem 2rem; overflow: hidden; }\n#apropos-cta .max-w-4xl::before { content: \"\"; position: absolute; top: 1.75rem; left: 1.5rem; width: 8rem; height: 1.25rem; background-color: rgb(255 255 255 / .3); -webkit-mask: var(--wave-mask) center / contain no-repeat; mask: var(--wave-mask) center / contain no-repeat; }\n#apropos-cta h2 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .04em; color: #fff; font-size: clamp(1.5rem, 3vw, 2.3rem); }\n#apropos-cta h2 + p { color: #fff; opacity: .95; font-size: 1.05rem; max-width: 40rem; margin-inline: auto; }\n#apropos-cta .max-w-4xl button { border-radius: 999px; font-family: \"Barlow Condensed\", var(--font-sans); text-transform: uppercase; letter-spacing: .06em; font-size: 1.05rem; padding: .7rem 1.5rem; height: auto; }\n#apropos-cta .max-w-4xl button:first-child { background: #fff; color: var(--cs-indigo); border: 0; }\n#apropos-cta .max-w-4xl button:last-child:not(:first-child) { background: transparent; color: #fff; border: 2px solid #fff; }\n\n/* ══ Tour du site — guide Culture & Santé appliqué aux pages restantes (déc. 2026). */\n/* Bandeaux de recherche (annuaire, lieux de santé, projets, ressources, agenda) : aplat brume, titre en\n   capitales Josefin indigo + vague corail, champ et filtres arrondis ; taches floues du thème vert retirées. */\n:is(#annuaire-header, #lieux-sante-header, #projets-header, #ressources-header, #agenda-header) { background: var(--muted); }\n:is(#annuaire-header, #lieux-sante-header, #projets-header, #ressources-header, #agenda-header) > .pointer-events-none { display: none; }\n:is(#annuaire-header, #lieux-sante-header, #projets-header, #ressources-header, #agenda-header) h1 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .05em; color: var(--primary); font-size: clamp(2rem, 4.4vw, 3.4rem); line-height: 1.1; }\n:is(#annuaire-header, #lieux-sante-header, #projets-header, #ressources-header, #agenda-header) h1::after { content: \"\"; display: block; margin: 1.1rem auto 0; width: 5rem; height: 1rem; background-color: var(--accent); -webkit-mask: var(--wave-mask) center / contain no-repeat; mask: var(--wave-mask) center / contain no-repeat; }\n:is(#annuaire-header, #lieux-sante-header, #projets-header, #ressources-header, #agenda-header) h1 + p { color: var(--muted-foreground); font-size: 1.1rem; }\n:is(#annuaire-header, #lieux-sante-header, #projets-header, #ressources-header, #agenda-header) input[type=\"search\"], :is(#annuaire-header, #lieux-sante-header, #projets-header, #ressources-header, #agenda-header) input[type=\"text\"] { background: var(--card) !important; border-radius: .875rem; height: 3.25rem; }\n:is(#annuaire-header, #lieux-sante-header, #projets-header, #ressources-header, #agenda-header) .lg\\:flex > button, :is(#annuaire-header, #lieux-sante-header, #projets-header, #ressources-header, #agenda-header) .lg\\:hidden > button, :is(#annuaire-header, #lieux-sante-header, #projets-header, #ressources-header, #agenda-header) [data-filter-buttons] button { border-radius: 999px; }\n:is(#annuaire-header, #lieux-sante-header, #projets-header, #ressources-header, #agenda-header) .mt-8 a, :is(#annuaire-header, #lieux-sante-header, #projets-header, #ressources-header, #agenda-header) .mt-8 button { border-radius: 999px; font-family: \"Barlow Condensed\", var(--font-sans); text-transform: uppercase; letter-spacing: .06em; }\n\n/* /ressources : cartes arrondies, image collée en haut (le py-6 shadcn la décollait), titre Josefin, survol soulevé. */\n#ressources-grille [data-slot=\"card\"] { padding-block: 0 .25rem; gap: 0; border-radius: 1.25rem; transition: transform .25s ease, box-shadow .25s ease; }\n#ressources-grille [data-slot=\"card\"]:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -12px color-mix(in oklab, var(--foreground) 28%, transparent); }\n@media (prefers-reduced-motion: reduce) { #ressources-grille [data-slot=\"card\"]:hover { transform: none; } }\n#ressources-grille h3 { font-family: var(--font-serif); font-weight: 700; }\n#ressources-grille .text-xl.font-semibold { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .04em; }\n\n/* /agenda : onglets et bascules de vue en pilules, onglet actif indigo. */\n#agenda-rezo-sante [role=\"tablist\"] { border-radius: 999px; padding: 4px; height: auto; }\n#agenda-rezo-sante [role=\"tab\"] { border-radius: 999px; padding: .35rem 1rem; }\n#agenda-rezo-sante [role=\"tab\"][data-state=\"active\"] { background: var(--primary); color: var(--primary-foreground); }\n#agenda-rezo-sante .flex.gap-1 > button { border-radius: 999px; }\n#agenda-rezo-sante input[type=\"search\"], #agenda-rezo-sante input[type=\"text\"] { border-radius: .875rem; height: 3rem; background: var(--card); }\n\n/* Mentions légales / confidentialité : titres Josefin, vague corail, liens indigo, encadré à liseré corail. */\n:is(#mentions-legales, #confidentialite) h1 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .05em; color: var(--primary); }\n:is(#mentions-legales, #confidentialite) h1::after { content: \"\"; display: block; margin-top: 1rem; width: 4rem; height: .9rem; background-color: var(--accent); -webkit-mask: var(--wave-mask) left center / contain no-repeat; mask: var(--wave-mask) left center / contain no-repeat; }\n:is(#mentions-legales, #confidentialite) h2, :is(#mentions-legales, #confidentialite) h3 { font-family: var(--font-serif); color: var(--foreground); }\n:is(#mentions-legales, #confidentialite) a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }\n:is(#mentions-legales, #confidentialite) .rounded-lg.border { border: 0; border-left: 5px solid var(--accent); border-radius: 1rem; background: var(--muted); }\n\n/* Fiches profil (toutes les entités) — portée : la page qui porte l'onglet « À propos ».\n   Bannière vide en dégradé indigo → turquoise, pastille indigo, nom en capitales, onglets pilules,\n   cartes arrondies à liseré turquoise / corail / ocre, titres de carte en Josefin + vague. */\nmain:has([id$=\"-trigger-about\"]) > div.relative.h-96 { background: linear-gradient(135deg, var(--cs-indigo) 0%, var(--cs-teal) 100%); border: 0; border-radius: 1.25rem; }\nmain:has([id$=\"-trigger-about\"]) > div.relative.h-96 > div.absolute a, main:has([id$=\"-trigger-about\"]) > div.relative.h-96 > div.absolute button { border-radius: 999px; }\nmain:has([id$=\"-trigger-about\"]) h1 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .04em; font-size: clamp(1.25rem, 2.6vw, 1.9rem); line-height: 1.25; }\nmain:has([id$=\"-trigger-about\"]) .rounded-full.border-4 .bg-gradient-to-br { background: var(--primary); color: var(--primary-foreground); font-family: var(--font-serif); }\nmain:has([id$=\"-trigger-about\"]) [role=\"tablist\"] { border: 0; background: var(--muted); border-radius: 999px; padding: 4px; height: auto; }\nmain:has([id$=\"-trigger-about\"]) [role=\"tab\"] { border-radius: 999px; padding: .4rem 1rem; border: 0; }\nmain:has([id$=\"-trigger-about\"]) [role=\"tab\"][data-state=\"active\"] { background: var(--primary); color: var(--primary-foreground); box-shadow: none; }\nmain:has([id$=\"-trigger-about\"]) [data-slot=\"card\"] { border-radius: 1.25rem; border-left: 5px solid var(--cs-teal); box-shadow: 0 10px 30px -18px color-mix(in oklab, var(--foreground) 35%, transparent); }\nmain:has([id$=\"-trigger-about\"]) .min-w-0 > [data-slot=\"card\"]:nth-child(3n+2), main:has([id$=\"-trigger-about\"]) .min-w-0 > div:nth-child(3n+2) > [data-slot=\"card\"] { border-left-color: var(--cs-coral); }\nmain:has([id$=\"-trigger-about\"]) .min-w-0 > [data-slot=\"card\"]:nth-child(3n+3), main:has([id$=\"-trigger-about\"]) .min-w-0 > div:nth-child(3n+3) > [data-slot=\"card\"] { border-left-color: var(--cs-ochre); }\nmain:has([id$=\"-trigger-about\"]) [data-slot=\"card-title\"] { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .05em; font-size: 1rem; }\nmain:has([id$=\"-trigger-about\"]) [data-slot=\"card-title\"]::after { content: \"\"; display: block; margin-top: .55rem; width: 2.75rem; height: .65rem; background-color: var(--accent); -webkit-mask: var(--wave-mask) left center / contain no-repeat; mask: var(--wave-mask) left center / contain no-repeat; }\nmain:has([id$=\"-trigger-about\"]) div.bg-card.rounded-lg.border:has(> h3) { border-radius: 1.25rem; border-top: 5px solid var(--accent); }\nmain:has([id$=\"-trigger-about\"]) div.bg-card.rounded-lg.border > h3 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: .05em; font-size: 1.05rem; }\nmain:has([id$=\"-trigger-about\"]) div.bg-card.rounded-lg.border > h3::after { content: \"\"; display: block; margin-top: .55rem; width: 2.75rem; height: .65rem; background-color: var(--accent); -webkit-mask: var(--wave-mask) left center / contain no-repeat; mask: var(--wave-mask) left center / contain no-repeat; }\n\n/* /projets : panneau de filtres à gauche (gridLayout) — carte arrondie, titres de groupe en Josefin alignés à gauche\n   (les libellés longs « Domaine(s) culturel(s)… » passaient centrés sur deux lignes). */\n#projets-filtres { border-radius: 1.25rem; }\n#projets-filtres button[aria-expanded] { text-align: left; justify-content: space-between; gap: .75rem; }\n#projets-filtres button[aria-expanded] > :first-child { text-align: left; font-family: var(--font-serif); font-weight: 700; }\n"
   },
   "header": {
     "type": "transparent-scroll",
     "path": "/",
-    "logoIcon": "leaf",
-    "logoIconTone": "primary",
-    "logoTitle": {
-      "fr": "Écosystème Santé de la Réunion",
-      "en": "Réunion Health Ecosystem"
+    "logo": "/images/rezoSanteReunion/logo_transparent_recadre.png",
+    "logoAlt": {
+      "fr": "Écosystème Santé — La Réunion",
+      "en": "Écosystème Santé — Réunion"
     },
-    "logoSubtitle": {
-      "fr": "Santé globale à La Réunion",
-      "en": "Whole-person health in Réunion"
-    },
+    "logoDark": "/images/rezoSanteReunion/logo_transparent_recadre_blanc.png",
+    "logoSize": "xl",
+    "logoClass": "h-[70px] sm:h-[72px] w-auto shrink-0 object-contain",
     "sticky": true,
     "transparent": true,
     "transparentMode": "auto",
@@ -806,7 +807,7 @@
                 "color": "chart-5"
               },
               {
-                "icon": "palette",
+                "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 2000 1501\" role=\"img\" aria-label=\"Label Culture & Santé\"><image class=\"cs-logo-couleur\" href=\"/images/rezoSanteReunion/cultureSante/logo-CS-fd.png\" width=\"2000\" height=\"1501\"/><image class=\"cs-logo-blanc\" href=\"/images/rezoSanteReunion/cultureSante/logo-CS-blanc.png\" width=\"2000\" height=\"1501\"/></svg>",
                 "title": {
                   "fr": "Culture & Santé",
                   "en": "Culture & Health"
@@ -1387,6 +1388,10 @@
           "type": "hero-tinted-overlay",
           "id": "theme-nutrition-titre",
           "props": {
+            "badge": {
+              "fr": "Santé globale · La Réunion",
+              "en": "Whole-person health · Réunion"
+            },
             "headline": {
               "fr": "Nutrition",
               "en": "Nutrition"
@@ -1404,9 +1409,52 @@
           }
         },
         {
+          "type": "html",
+          "id": "theme-nutrition-intro",
+          "props": {
+            "html": {
+              "fr": "<section class=\"relative overflow-hidden bg-background px-4 py-14 sm:py-16\"><div class=\"relative container mx-auto max-w-5xl flex flex-col md:flex-row items-center gap-8 md:gap-14\"><div class=\"shrink-0 flex items-center justify-center rounded-3xl bg-muted text-primary p-10 sm:p-12\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"h-20 w-20 sm:h-24 sm:w-24\"><path d=\"M7 21h10\"/><path d=\"M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z\"/><path d=\"M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1\"/><path d=\"m13 12 4-4\"/><path d=\"M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2\"/></svg></div><div class=\"space-y-5 text-center md:text-left\"><h2 class=\"cs-title text-2xl sm:text-3xl font-bold leading-snug\">Bien manger au quotidien, à son rythme et à son budget.</h2><span class=\"cs-wave mx-auto md:mx-0\"></span><p class=\"leading-relaxed text-muted-foreground\">Associations, professionnels et projets réunionnais qui agissent pour une alimentation accessible, savoureuse et partagée.</p></div></div></section>",
+              "en": "<section class=\"relative overflow-hidden bg-background px-4 py-14 sm:py-16\"><div class=\"relative container mx-auto max-w-5xl flex flex-col md:flex-row items-center gap-8 md:gap-14\"><div class=\"shrink-0 flex items-center justify-center rounded-3xl bg-muted text-primary p-10 sm:p-12\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"h-20 w-20 sm:h-24 sm:w-24\"><path d=\"M7 21h10\"/><path d=\"M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z\"/><path d=\"M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1\"/><path d=\"m13 12 4-4\"/><path d=\"M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2\"/></svg></div><div class=\"space-y-5 text-center md:text-left\"><h2 class=\"cs-title text-2xl sm:text-3xl font-bold leading-snug\">Eating well every day, at your own pace and budget.</h2><span class=\"cs-wave mx-auto md:mx-0\"></span><p class=\"leading-relaxed text-muted-foreground\">Réunion associations, professionals and projects working for food that is affordable, tasty and shared.</p></div></div></section>"
+            }
+          }
+        },
+        {
           "type": "searchHeader",
           "id": "theme-nutrition-recherche",
           "props": {
+            "dropdownFilters": [
+              {
+                "id": "type",
+                "label": {
+                  "fr": "Type",
+                  "en": "Type"
+                },
+                "field": "collection",
+                "display": "buttons",
+                "allLabel": {
+                  "fr": "Tous",
+                  "en": "All"
+                },
+                "options": [
+                  {
+                    "id": "acteurs",
+                    "value": "organizations",
+                    "label": {
+                      "fr": "Acteurs",
+                      "en": "Actors"
+                    }
+                  },
+                  {
+                    "id": "projets",
+                    "value": "projects",
+                    "label": {
+                      "fr": "Projets",
+                      "en": "Projects"
+                    }
+                  }
+                ]
+              }
+            ],
             "showSearch": true,
             "searchPlaceholder": {
               "fr": "Rechercher une association, un professionnel, un projet…",
@@ -1580,6 +1628,10 @@
           "type": "hero-tinted-overlay",
           "id": "theme-activite-physique-titre",
           "props": {
+            "badge": {
+              "fr": "Santé globale · La Réunion",
+              "en": "Whole-person health · Réunion"
+            },
             "headline": {
               "fr": "Activité physique",
               "en": "Physical activity"
@@ -1597,9 +1649,52 @@
           }
         },
         {
+          "type": "html",
+          "id": "theme-activite-physique-intro",
+          "props": {
+            "html": {
+              "fr": "<section class=\"relative overflow-hidden bg-background px-4 py-14 sm:py-16\"><div class=\"relative container mx-auto max-w-5xl flex flex-col md:flex-row items-center gap-8 md:gap-14\"><div class=\"shrink-0 flex items-center justify-center rounded-3xl bg-muted text-primary p-10 sm:p-12\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"h-20 w-20 sm:h-24 sm:w-24\"><path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z\"/><path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z\"/><path d=\"M16 17h4\"/><path d=\"M4 13h4\"/></svg></div><div class=\"space-y-5 text-center md:text-left\"><h2 class=\"cs-title text-2xl sm:text-3xl font-bold leading-snug\">Bouger un peu, souvent, à tout âge.</h2><span class=\"cs-wave mx-auto md:mx-0\"></span><p class=\"leading-relaxed text-muted-foreground\">Associations, professionnels et projets réunionnais qui remettent le mouvement à portée de tous, au quotidien.</p></div></div></section>",
+              "en": "<section class=\"relative overflow-hidden bg-background px-4 py-14 sm:py-16\"><div class=\"relative container mx-auto max-w-5xl flex flex-col md:flex-row items-center gap-8 md:gap-14\"><div class=\"shrink-0 flex items-center justify-center rounded-3xl bg-muted text-primary p-10 sm:p-12\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"h-20 w-20 sm:h-24 sm:w-24\"><path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z\"/><path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z\"/><path d=\"M16 17h4\"/><path d=\"M4 13h4\"/></svg></div><div class=\"space-y-5 text-center md:text-left\"><h2 class=\"cs-title text-2xl sm:text-3xl font-bold leading-snug\">Moving a little, often, at any age.</h2><span class=\"cs-wave mx-auto md:mx-0\"></span><p class=\"leading-relaxed text-muted-foreground\">Réunion associations, professionals and projects putting movement within everyone's reach, every day.</p></div></div></section>"
+            }
+          }
+        },
+        {
           "type": "searchHeader",
           "id": "theme-activite-physique-recherche",
           "props": {
+            "dropdownFilters": [
+              {
+                "id": "type",
+                "label": {
+                  "fr": "Type",
+                  "en": "Type"
+                },
+                "field": "collection",
+                "display": "buttons",
+                "allLabel": {
+                  "fr": "Tous",
+                  "en": "All"
+                },
+                "options": [
+                  {
+                    "id": "acteurs",
+                    "value": "organizations",
+                    "label": {
+                      "fr": "Acteurs",
+                      "en": "Actors"
+                    }
+                  },
+                  {
+                    "id": "projets",
+                    "value": "projects",
+                    "label": {
+                      "fr": "Projets",
+                      "en": "Projects"
+                    }
+                  }
+                ]
+              }
+            ],
             "showSearch": true,
             "searchPlaceholder": {
               "fr": "Rechercher une association, un professionnel, un projet…",
@@ -1773,6 +1868,10 @@
           "type": "hero-tinted-overlay",
           "id": "theme-sommeil-titre",
           "props": {
+            "badge": {
+              "fr": "Santé globale · La Réunion",
+              "en": "Whole-person health · Réunion"
+            },
             "headline": {
               "fr": "Sommeil",
               "en": "Sleep"
@@ -1790,9 +1889,52 @@
           }
         },
         {
+          "type": "html",
+          "id": "theme-sommeil-intro",
+          "props": {
+            "html": {
+              "fr": "<section class=\"relative overflow-hidden bg-background px-4 py-14 sm:py-16\"><div class=\"relative container mx-auto max-w-5xl flex flex-col md:flex-row items-center gap-8 md:gap-14\"><div class=\"shrink-0 flex items-center justify-center rounded-3xl bg-muted text-primary p-10 sm:p-12\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"h-20 w-20 sm:h-24 sm:w-24\"><path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/></svg></div><div class=\"space-y-5 text-center md:text-left\"><h2 class=\"cs-title text-2xl sm:text-3xl font-bold leading-snug\">Retrouver des nuits qui reposent vraiment.</h2><span class=\"cs-wave mx-auto md:mx-0\"></span><p class=\"leading-relaxed text-muted-foreground\">Associations, professionnels et projets réunionnais qui aident à retrouver des nuits qui reposent vraiment.</p></div></div></section>",
+              "en": "<section class=\"relative overflow-hidden bg-background px-4 py-14 sm:py-16\"><div class=\"relative container mx-auto max-w-5xl flex flex-col md:flex-row items-center gap-8 md:gap-14\"><div class=\"shrink-0 flex items-center justify-center rounded-3xl bg-muted text-primary p-10 sm:p-12\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"h-20 w-20 sm:h-24 sm:w-24\"><path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/></svg></div><div class=\"space-y-5 text-center md:text-left\"><h2 class=\"cs-title text-2xl sm:text-3xl font-bold leading-snug\">Getting back nights that truly restore you.</h2><span class=\"cs-wave mx-auto md:mx-0\"></span><p class=\"leading-relaxed text-muted-foreground\">Réunion associations, professionals and projects helping people find nights that truly rest them.</p></div></div></section>"
+            }
+          }
+        },
+        {
           "type": "searchHeader",
           "id": "theme-sommeil-recherche",
           "props": {
+            "dropdownFilters": [
+              {
+                "id": "type",
+                "label": {
+                  "fr": "Type",
+                  "en": "Type"
+                },
+                "field": "collection",
+                "display": "buttons",
+                "allLabel": {
+                  "fr": "Tous",
+                  "en": "All"
+                },
+                "options": [
+                  {
+                    "id": "acteurs",
+                    "value": "organizations",
+                    "label": {
+                      "fr": "Acteurs",
+                      "en": "Actors"
+                    }
+                  },
+                  {
+                    "id": "projets",
+                    "value": "projects",
+                    "label": {
+                      "fr": "Projets",
+                      "en": "Projects"
+                    }
+                  }
+                ]
+              }
+            ],
             "showSearch": true,
             "searchPlaceholder": {
               "fr": "Rechercher une association, un professionnel, un projet…",
@@ -1964,6 +2106,10 @@
           "type": "hero-tinted-overlay",
           "id": "theme-addictions-titre",
           "props": {
+            "badge": {
+              "fr": "Santé globale · La Réunion",
+              "en": "Whole-person health · Réunion"
+            },
             "headline": {
               "fr": "Addictions",
               "en": "Addiction"
@@ -1981,9 +2127,52 @@
           }
         },
         {
+          "type": "html",
+          "id": "theme-addictions-intro",
+          "props": {
+            "html": {
+              "fr": "<section class=\"relative overflow-hidden bg-background px-4 py-14 sm:py-16\"><div class=\"relative container mx-auto max-w-5xl flex flex-col md:flex-row items-center gap-8 md:gap-14\"><div class=\"shrink-0 flex items-center justify-center rounded-3xl bg-muted text-primary p-10 sm:p-12\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"h-20 w-20 sm:h-24 sm:w-24\"><path d=\"M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16\"/><path d=\"m14.45 13.39 5.05-4.694C20.196 8 21 6.85 21 5.75a2.75 2.75 0 0 0-4.797-1.837.276.276 0 0 1-.406 0A2.75 2.75 0 0 0 11 5.75c0 1.2.802 2.248 1.5 2.946L16 11.95\"/><path d=\"m2 15 6 6\"/><path d=\"m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a1 1 0 0 0-2.75-2.91\"/></svg></div><div class=\"space-y-5 text-center md:text-left\"><h2 class=\"cs-title text-2xl sm:text-3xl font-bold leading-snug\">Écoute et accompagnement, sans jugement.</h2><span class=\"cs-wave mx-auto md:mx-0\"></span><p class=\"leading-relaxed text-muted-foreground\">Associations, professionnels et projets réunionnais de prévention et d'accompagnement des addictions.</p></div></div></section>",
+              "en": "<section class=\"relative overflow-hidden bg-background px-4 py-14 sm:py-16\"><div class=\"relative container mx-auto max-w-5xl flex flex-col md:flex-row items-center gap-8 md:gap-14\"><div class=\"shrink-0 flex items-center justify-center rounded-3xl bg-muted text-primary p-10 sm:p-12\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"h-20 w-20 sm:h-24 sm:w-24\"><path d=\"M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16\"/><path d=\"m14.45 13.39 5.05-4.694C20.196 8 21 6.85 21 5.75a2.75 2.75 0 0 0-4.797-1.837.276.276 0 0 1-.406 0A2.75 2.75 0 0 0 11 5.75c0 1.2.802 2.248 1.5 2.946L16 11.95\"/><path d=\"m2 15 6 6\"/><path d=\"m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a1 1 0 0 0-2.75-2.91\"/></svg></div><div class=\"space-y-5 text-center md:text-left\"><h2 class=\"cs-title text-2xl sm:text-3xl font-bold leading-snug\">Listening and support, without judgement.</h2><span class=\"cs-wave mx-auto md:mx-0\"></span><p class=\"leading-relaxed text-muted-foreground\">Réunion associations, professionals and projects for addiction prevention and support.</p></div></div></section>"
+            }
+          }
+        },
+        {
           "type": "searchHeader",
           "id": "theme-addictions-recherche",
           "props": {
+            "dropdownFilters": [
+              {
+                "id": "type",
+                "label": {
+                  "fr": "Type",
+                  "en": "Type"
+                },
+                "field": "collection",
+                "display": "buttons",
+                "allLabel": {
+                  "fr": "Tous",
+                  "en": "All"
+                },
+                "options": [
+                  {
+                    "id": "acteurs",
+                    "value": "organizations",
+                    "label": {
+                      "fr": "Acteurs",
+                      "en": "Actors"
+                    }
+                  },
+                  {
+                    "id": "projets",
+                    "value": "projects",
+                    "label": {
+                      "fr": "Projets",
+                      "en": "Projects"
+                    }
+                  }
+                ]
+              }
+            ],
             "showSearch": true,
             "searchPlaceholder": {
               "fr": "Rechercher une association, un professionnel, un projet…",
@@ -2157,6 +2346,10 @@
           "type": "hero-tinted-overlay",
           "id": "theme-bien-etre-mental-titre",
           "props": {
+            "badge": {
+              "fr": "Santé globale · La Réunion",
+              "en": "Whole-person health · Réunion"
+            },
             "headline": {
               "fr": "Bien-être mental",
               "en": "Mental wellbeing"
@@ -2174,9 +2367,52 @@
           }
         },
         {
+          "type": "html",
+          "id": "theme-bien-etre-mental-intro",
+          "props": {
+            "html": {
+              "fr": "<section class=\"relative overflow-hidden bg-background px-4 py-14 sm:py-16\"><div class=\"relative container mx-auto max-w-5xl flex flex-col md:flex-row items-center gap-8 md:gap-14\"><div class=\"shrink-0 flex items-center justify-center rounded-3xl bg-muted text-primary p-10 sm:p-12\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"h-20 w-20 sm:h-24 sm:w-24\"><path d=\"M12 18V5\"/><path d=\"M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4\"/><path d=\"M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5\"/><path d=\"M17.997 5.125a4 4 0 0 1 2.526 5.77\"/><path d=\"M18 18a4 4 0 0 0 2-7.464\"/><path d=\"M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517\"/><path d=\"M6 18a4 4 0 0 1-2-7.464\"/><path d=\"M6.003 5.125a4 4 0 0 0-2.526 5.77\"/></svg></div><div class=\"space-y-5 text-center md:text-left\"><h2 class=\"cs-title text-2xl sm:text-3xl font-bold leading-snug\">Prendre soin du moral autant que du corps.</h2><span class=\"cs-wave mx-auto md:mx-0\"></span><p class=\"leading-relaxed text-muted-foreground\">Associations, professionnels et projets réunionnais qui écoutent, relient et soutiennent le moral au quotidien.</p></div></div></section>",
+              "en": "<section class=\"relative overflow-hidden bg-background px-4 py-14 sm:py-16\"><div class=\"relative container mx-auto max-w-5xl flex flex-col md:flex-row items-center gap-8 md:gap-14\"><div class=\"shrink-0 flex items-center justify-center rounded-3xl bg-muted text-primary p-10 sm:p-12\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"h-20 w-20 sm:h-24 sm:w-24\"><path d=\"M12 18V5\"/><path d=\"M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4\"/><path d=\"M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5\"/><path d=\"M17.997 5.125a4 4 0 0 1 2.526 5.77\"/><path d=\"M18 18a4 4 0 0 0 2-7.464\"/><path d=\"M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517\"/><path d=\"M6 18a4 4 0 0 1-2-7.464\"/><path d=\"M6.003 5.125a4 4 0 0 0-2.526 5.77\"/></svg></div><div class=\"space-y-5 text-center md:text-left\"><h2 class=\"cs-title text-2xl sm:text-3xl font-bold leading-snug\">Caring for your mind as much as your body.</h2><span class=\"cs-wave mx-auto md:mx-0\"></span><p class=\"leading-relaxed text-muted-foreground\">Réunion associations, professionals and projects that listen, connect and support morale every day.</p></div></div></section>"
+            }
+          }
+        },
+        {
           "type": "searchHeader",
           "id": "theme-bien-etre-mental-recherche",
           "props": {
+            "dropdownFilters": [
+              {
+                "id": "type",
+                "label": {
+                  "fr": "Type",
+                  "en": "Type"
+                },
+                "field": "collection",
+                "display": "buttons",
+                "allLabel": {
+                  "fr": "Tous",
+                  "en": "All"
+                },
+                "options": [
+                  {
+                    "id": "acteurs",
+                    "value": "organizations",
+                    "label": {
+                      "fr": "Acteurs",
+                      "en": "Actors"
+                    }
+                  },
+                  {
+                    "id": "projets",
+                    "value": "projects",
+                    "label": {
+                      "fr": "Projets",
+                      "en": "Projects"
+                    }
+                  }
+                ]
+              }
+            ],
             "showSearch": true,
             "searchPlaceholder": {
               "fr": "Rechercher une association, un professionnel, un projet…",
@@ -2350,6 +2586,10 @@
           "type": "hero-tinted-overlay",
           "id": "theme-culture-sante-titre",
           "props": {
+            "badge": {
+              "fr": "Label Culture & Santé · La Réunion",
+              "en": "Culture & Health label · Réunion"
+            },
             "headline": {
               "fr": "Culture & Santé",
               "en": "Culture & Health"
@@ -2367,9 +2607,52 @@
           }
         },
         {
+          "type": "html",
+          "id": "theme-culture-sante-label",
+          "props": {
+            "html": {
+              "fr": "<section class=\"relative overflow-hidden bg-background px-4 py-14 sm:py-16\"><svg aria-hidden=\"true\" viewBox=\"0 0 300 320\" class=\"pointer-events-none absolute -right-10 top-4 hidden h-80 w-72 opacity-25 md:block\" fill=\"none\"><polygon points=\"130,20 20,300 290,300\" stroke=\"#bad3e1\" stroke-width=\"18\"/></svg><div class=\"relative container mx-auto max-w-5xl flex flex-col md:flex-row items-center gap-8 md:gap-14\"><div class=\"shrink-0 rounded-3xl p-8 sm:p-10\" style=\"background:#f3f4f9\"><img src=\"/images/rezoSanteReunion/cultureSante/logo-CS-fd.png\" alt=\"Label Culture &amp; Santé La Réunion\" width=\"220\" height=\"165\" class=\"block h-auto w-[180px] md:w-[220px]\"></div><div class=\"space-y-5 text-center md:text-left\"><h2 class=\"cs-title text-2xl sm:text-3xl font-bold leading-snug\">Un label qui relie la création artistique et le prendre-soin.</h2><span class=\"cs-wave mx-auto md:mx-0\"></span><p class=\"leading-relaxed text-muted-foreground\">Danse, théâtre, musique, arts plastiques : les acteurs réunis ici font de la pratique culturelle un levier de bien-être, au plus près des habitants de La Réunion.</p></div></div></section>",
+              "en": "<section class=\"relative overflow-hidden bg-background px-4 py-14 sm:py-16\"><svg aria-hidden=\"true\" viewBox=\"0 0 300 320\" class=\"pointer-events-none absolute -right-10 top-4 hidden h-80 w-72 opacity-25 md:block\" fill=\"none\"><polygon points=\"130,20 20,300 290,300\" stroke=\"#bad3e1\" stroke-width=\"18\"/></svg><div class=\"relative container mx-auto max-w-5xl flex flex-col md:flex-row items-center gap-8 md:gap-14\"><div class=\"shrink-0 rounded-3xl p-8 sm:p-10\" style=\"background:#f3f4f9\"><img src=\"/images/rezoSanteReunion/cultureSante/logo-CS-fd.png\" alt=\"Culture &amp; Santé La Réunion label\" width=\"220\" height=\"165\" class=\"block h-auto w-[180px] md:w-[220px]\"></div><div class=\"space-y-5 text-center md:text-left\"><h2 class=\"cs-title text-2xl sm:text-3xl font-bold leading-snug\">A label linking artistic creation and care.</h2><span class=\"cs-wave mx-auto md:mx-0\"></span><p class=\"leading-relaxed text-muted-foreground\">Dance, theatre, music, visual arts: the actors gathered here make cultural practice a lever for wellbeing, close to the people of Réunion.</p></div></div></section>"
+            }
+          }
+        },
+        {
           "type": "searchHeader",
           "id": "theme-culture-sante-recherche",
           "props": {
+            "dropdownFilters": [
+              {
+                "id": "type",
+                "label": {
+                  "fr": "Type",
+                  "en": "Type"
+                },
+                "field": "collection",
+                "display": "buttons",
+                "allLabel": {
+                  "fr": "Tous",
+                  "en": "All"
+                },
+                "options": [
+                  {
+                    "id": "acteurs",
+                    "value": "organizations",
+                    "label": {
+                      "fr": "Acteurs",
+                      "en": "Actors"
+                    }
+                  },
+                  {
+                    "id": "projets",
+                    "value": "projects",
+                    "label": {
+                      "fr": "Projets",
+                      "en": "Projects"
+                    }
+                  }
+                ]
+              }
+            ],
             "showSearch": true,
             "searchPlaceholder": {
               "fr": "Rechercher une association, un professionnel, un projet…",
@@ -2419,12 +2702,7 @@
               "defaultFilters": {
                 "tags": {
                   "$in": [
-                    "Culture & Santé",
-                    "Culture et Santé",
-                    "Culture",
-                    "culture",
-                    "Santé",
-                    "santé"
+                    "Culture & Santé"
                   ],
                   "$nin": [
                     "lieux-sante"
@@ -2484,8 +2762,8 @@
                     "addictions": "var(--chart-4)",
                     "Bien-être mental": "var(--chart-5)",
                     "bien-etre-mental": "var(--chart-5)",
-                    "Culture & Santé": "var(--accent)",
-                    "culture-sante": "var(--accent)"
+                    "Culture & Santé": "#ec6654",
+                    "culture-sante": "#ec6654"
                   }
                 }
               },
@@ -2990,6 +3268,10 @@
                   "Bien-être mental": {
                     "fr": "Bien-être mental",
                     "en": "Mental wellbeing"
+                  },
+                  "Culture & Santé": {
+                    "fr": "Culture & Santé",
+                    "en": "Culture & Health"
                   }
                 },
                 "previewVisible": true,
@@ -3036,12 +3318,19 @@
               },
               "previewParam": "preview",
               "card": {
-                "type": "profile",
-                "variant": "profile",
+                "type": "default",
+                "detailsMode": "drawer",
                 "showDescription": true,
                 "showAddress": true,
-                "showStats": false,
-                "detailsMode": "drawer"
+                "tagLimit": 4,
+                "tagColors": {
+                  "mapping": {
+                    "Culture & Santé": "#ec6654"
+                  },
+                  "hideTags": [
+                    "lieux-sante"
+                  ]
+                }
               },
               "preview": {
                 "type": "default"
@@ -3206,14 +3495,16 @@
                 "xl": 3
               },
               "card": {
-                "type": "profile",
-                "variant": "profile",
+                "type": "default",
+                "showActions": false,
+                "detailsMode": "drawer",
                 "showDescription": true,
                 "showAddress": true,
-                "showStats": false,
-                "showActions": false,
+                "tagLimit": 4,
                 "tagColors": {
-                  "mapping": {},
+                  "mapping": {
+                    "Culture & Santé": "#ec6654"
+                  },
                   "hideTags": [
                     "lieux-sante"
                   ]
@@ -3287,412 +3578,488 @@
                 "action": "add-project",
                 "variant": "primary"
               }
-            ],
-            "dropdownFilters": [
-              {
-                "id": "thematique",
-                "label": {
-                  "fr": "Thématique",
-                  "en": "Topic"
-                },
-                "field": "tags",
-                "multiple": true,
-                "allLabel": {
-                  "fr": "Toutes les thématiques",
-                  "en": "All topics"
-                },
-                "options": [
-                  {
-                    "id": "nutrition",
-                    "value": "Nutrition",
-                    "label": {
-                      "fr": "Nutrition",
-                      "en": "Nutrition"
-                    },
-                    "icon": "salad"
-                  },
-                  {
-                    "id": "activite-physique",
-                    "value": "Activité physique",
-                    "label": {
-                      "fr": "Activité physique",
-                      "en": "Physical activity"
-                    },
-                    "icon": "footprints"
-                  },
-                  {
-                    "id": "sommeil",
-                    "value": "Sommeil",
-                    "label": {
-                      "fr": "Sommeil",
-                      "en": "Sleep"
-                    },
-                    "icon": "moon"
-                  },
-                  {
-                    "id": "addictions",
-                    "value": "Addictions",
-                    "label": {
-                      "fr": "Addictions",
-                      "en": "Addiction"
-                    },
-                    "icon": "heart-pulse"
-                  },
-                  {
-                    "id": "bien-etre-mental",
-                    "value": "Bien-être mental",
-                    "label": {
-                      "fr": "Bien-être mental",
-                      "en": "Mental wellbeing"
-                    },
-                    "icon": "brain"
-                  },
-                  {
-                    "id": "culture-sante",
-                    "value": "Culture & Santé",
-                    "label": {
-                      "fr": "Culture & Santé",
-                      "en": "Culture & Health"
-                    },
-                    "icon": "palette"
-                  }
-                ]
-              },
-              {
-                "id": "commune",
-                "label": {
-                  "fr": "Commune",
-                  "en": "Town"
-                },
-                "field": "address.addressLocality",
-                "multiple": true,
-                "allLabel": {
-                  "fr": "Toutes les communes",
-                  "en": "All towns"
-                },
-                "options": [
-                  {
-                    "id": "bras-panon",
-                    "value": "Bras-Panon",
-                    "label": {
-                      "fr": "Bras-Panon",
-                      "en": "Bras-Panon"
-                    }
-                  },
-                  {
-                    "id": "cilaos",
-                    "value": "Cilaos",
-                    "label": {
-                      "fr": "Cilaos",
-                      "en": "Cilaos"
-                    }
-                  },
-                  {
-                    "id": "entre-deux",
-                    "value": "Entre-Deux",
-                    "label": {
-                      "fr": "Entre-Deux",
-                      "en": "Entre-Deux"
-                    }
-                  },
-                  {
-                    "id": "la-plaine-des-palmistes",
-                    "value": "La Plaine-des-Palmistes",
-                    "label": {
-                      "fr": "La Plaine-des-Palmistes",
-                      "en": "La Plaine-des-Palmistes"
-                    }
-                  },
-                  {
-                    "id": "la-possession",
-                    "value": "La Possession",
-                    "label": {
-                      "fr": "La Possession",
-                      "en": "La Possession"
-                    }
-                  },
-                  {
-                    "id": "l-etang-sale",
-                    "value": "L'Étang-Salé",
-                    "label": {
-                      "fr": "L'Étang-Salé",
-                      "en": "L'Étang-Salé"
-                    }
-                  },
-                  {
-                    "id": "le-port",
-                    "value": "Le Port",
-                    "label": {
-                      "fr": "Le Port",
-                      "en": "Le Port"
-                    }
-                  },
-                  {
-                    "id": "le-tampon",
-                    "value": "Le Tampon",
-                    "label": {
-                      "fr": "Le Tampon",
-                      "en": "Le Tampon"
-                    }
-                  },
-                  {
-                    "id": "les-avirons",
-                    "value": "Les Avirons",
-                    "label": {
-                      "fr": "Les Avirons",
-                      "en": "Les Avirons"
-                    }
-                  },
-                  {
-                    "id": "petite-ile",
-                    "value": "Petite-Île",
-                    "label": {
-                      "fr": "Petite-Île",
-                      "en": "Petite-Île"
-                    }
-                  },
-                  {
-                    "id": "saint-andre",
-                    "value": "Saint-André",
-                    "label": {
-                      "fr": "Saint-André",
-                      "en": "Saint-André"
-                    }
-                  },
-                  {
-                    "id": "saint-benoit",
-                    "value": "Saint-Benoît",
-                    "label": {
-                      "fr": "Saint-Benoît",
-                      "en": "Saint-Benoît"
-                    }
-                  },
-                  {
-                    "id": "saint-denis",
-                    "value": "Saint-Denis",
-                    "label": {
-                      "fr": "Saint-Denis",
-                      "en": "Saint-Denis"
-                    }
-                  },
-                  {
-                    "id": "saint-joseph",
-                    "value": "Saint-Joseph",
-                    "label": {
-                      "fr": "Saint-Joseph",
-                      "en": "Saint-Joseph"
-                    }
-                  },
-                  {
-                    "id": "saint-leu",
-                    "value": "Saint-Leu",
-                    "label": {
-                      "fr": "Saint-Leu",
-                      "en": "Saint-Leu"
-                    }
-                  },
-                  {
-                    "id": "saint-louis",
-                    "value": "Saint-Louis",
-                    "label": {
-                      "fr": "Saint-Louis",
-                      "en": "Saint-Louis"
-                    }
-                  },
-                  {
-                    "id": "saint-paul",
-                    "value": "Saint-Paul",
-                    "label": {
-                      "fr": "Saint-Paul",
-                      "en": "Saint-Paul"
-                    }
-                  },
-                  {
-                    "id": "saint-philippe",
-                    "value": "Saint-Philippe",
-                    "label": {
-                      "fr": "Saint-Philippe",
-                      "en": "Saint-Philippe"
-                    }
-                  },
-                  {
-                    "id": "saint-pierre",
-                    "value": "Saint-Pierre",
-                    "label": {
-                      "fr": "Saint-Pierre",
-                      "en": "Saint-Pierre"
-                    }
-                  },
-                  {
-                    "id": "sainte-marie",
-                    "value": "Sainte-Marie",
-                    "label": {
-                      "fr": "Sainte-Marie",
-                      "en": "Sainte-Marie"
-                    }
-                  },
-                  {
-                    "id": "sainte-rose",
-                    "value": "Sainte-Rose",
-                    "label": {
-                      "fr": "Sainte-Rose",
-                      "en": "Sainte-Rose"
-                    }
-                  },
-                  {
-                    "id": "sainte-suzanne",
-                    "value": "Sainte-Suzanne",
-                    "label": {
-                      "fr": "Sainte-Suzanne",
-                      "en": "Sainte-Suzanne"
-                    }
-                  },
-                  {
-                    "id": "salazie",
-                    "value": "Salazie",
-                    "label": {
-                      "fr": "Salazie",
-                      "en": "Salazie"
-                    }
-                  },
-                  {
-                    "id": "trois-bassins",
-                    "value": "Trois-Bassins",
-                    "label": {
-                      "fr": "Trois-Bassins",
-                      "en": "Trois-Bassins"
-                    }
-                  }
-                ]
-              }
             ]
           }
         },
         {
-          "type": "searchProStatic",
-          "id": "projets-list",
+          "type": "gridLayout",
+          "id": "projets-grid",
           "props": {
-            "customHeader": {
-              "title": {
-                "fr": "Tous les projets",
-                "en": "All projects"
+            "leftColumns": 1,
+            "rightColumns": 3,
+            "gap": 4,
+            "leftSection": {
+              "type": "filters",
+              "id": "projets-filtres",
+              "props": {
+                "hideSearch": true,
+                "title": {
+                  "fr": "Affiner la recherche",
+                  "en": "Refine your search"
+                },
+                "defaultOpenGroups": [
+                  "thematique"
+                ],
+                "filterGroups": [
+                  {
+                    "id": "thematique",
+                    "label": {
+                      "fr": "Thématique",
+                      "en": "Topic"
+                    },
+                    "type": "filters",
+                    "field": "tags",
+                    "optionStyle": "check",
+                    "order": 1,
+                    "options": [
+                      {
+                        "id": "nutrition",
+                        "name": "Nutrition",
+                        "label": {
+                          "fr": "Nutrition",
+                          "en": "Nutrition"
+                        }
+                      },
+                      {
+                        "id": "activite-physique",
+                        "name": "Activité physique",
+                        "label": {
+                          "fr": "Activité physique",
+                          "en": "Physical activity"
+                        }
+                      },
+                      {
+                        "id": "sommeil",
+                        "name": "Sommeil",
+                        "label": {
+                          "fr": "Sommeil",
+                          "en": "Sleep"
+                        }
+                      },
+                      {
+                        "id": "addictions",
+                        "name": "Addictions",
+                        "label": {
+                          "fr": "Addictions",
+                          "en": "Addiction"
+                        }
+                      },
+                      {
+                        "id": "bien-etre-mental",
+                        "name": "Bien-être mental",
+                        "label": {
+                          "fr": "Bien-être mental",
+                          "en": "Mental wellbeing"
+                        }
+                      },
+                      {
+                        "id": "culture-sante",
+                        "name": "Culture & Santé",
+                        "label": {
+                          "fr": "Culture & Santé",
+                          "en": "Culture & Health"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "commune",
+                    "label": {
+                      "fr": "Commune",
+                      "en": "Town"
+                    },
+                    "type": "filters",
+                    "field": "address.addressLocality",
+                    "optionStyle": "check",
+                    "order": 2,
+                    "options": [
+                      {
+                        "id": "bras-panon",
+                        "name": "Bras-Panon",
+                        "label": {
+                          "fr": "Bras-Panon",
+                          "en": "Bras-Panon"
+                        }
+                      },
+                      {
+                        "id": "cilaos",
+                        "name": "Cilaos",
+                        "label": {
+                          "fr": "Cilaos",
+                          "en": "Cilaos"
+                        }
+                      },
+                      {
+                        "id": "entre-deux",
+                        "name": "Entre-Deux",
+                        "label": {
+                          "fr": "Entre-Deux",
+                          "en": "Entre-Deux"
+                        }
+                      },
+                      {
+                        "id": "la-plaine-des-palmistes",
+                        "name": "La Plaine-des-Palmistes",
+                        "label": {
+                          "fr": "La Plaine-des-Palmistes",
+                          "en": "La Plaine-des-Palmistes"
+                        }
+                      },
+                      {
+                        "id": "la-possession",
+                        "name": "La Possession",
+                        "label": {
+                          "fr": "La Possession",
+                          "en": "La Possession"
+                        }
+                      },
+                      {
+                        "id": "l-etang-sale",
+                        "name": "L'Étang-Salé",
+                        "label": {
+                          "fr": "L'Étang-Salé",
+                          "en": "L'Étang-Salé"
+                        }
+                      },
+                      {
+                        "id": "le-port",
+                        "name": "Le Port",
+                        "label": {
+                          "fr": "Le Port",
+                          "en": "Le Port"
+                        }
+                      },
+                      {
+                        "id": "le-tampon",
+                        "name": "Le Tampon",
+                        "label": {
+                          "fr": "Le Tampon",
+                          "en": "Le Tampon"
+                        }
+                      },
+                      {
+                        "id": "les-avirons",
+                        "name": "Les Avirons",
+                        "label": {
+                          "fr": "Les Avirons",
+                          "en": "Les Avirons"
+                        }
+                      },
+                      {
+                        "id": "petite-ile",
+                        "name": "Petite-Île",
+                        "label": {
+                          "fr": "Petite-Île",
+                          "en": "Petite-Île"
+                        }
+                      },
+                      {
+                        "id": "saint-andre",
+                        "name": "Saint-André",
+                        "label": {
+                          "fr": "Saint-André",
+                          "en": "Saint-André"
+                        }
+                      },
+                      {
+                        "id": "saint-benoit",
+                        "name": "Saint-Benoît",
+                        "label": {
+                          "fr": "Saint-Benoît",
+                          "en": "Saint-Benoît"
+                        }
+                      },
+                      {
+                        "id": "saint-denis",
+                        "name": "Saint-Denis",
+                        "label": {
+                          "fr": "Saint-Denis",
+                          "en": "Saint-Denis"
+                        }
+                      },
+                      {
+                        "id": "saint-joseph",
+                        "name": "Saint-Joseph",
+                        "label": {
+                          "fr": "Saint-Joseph",
+                          "en": "Saint-Joseph"
+                        }
+                      },
+                      {
+                        "id": "saint-leu",
+                        "name": "Saint-Leu",
+                        "label": {
+                          "fr": "Saint-Leu",
+                          "en": "Saint-Leu"
+                        }
+                      },
+                      {
+                        "id": "saint-louis",
+                        "name": "Saint-Louis",
+                        "label": {
+                          "fr": "Saint-Louis",
+                          "en": "Saint-Louis"
+                        }
+                      },
+                      {
+                        "id": "saint-paul",
+                        "name": "Saint-Paul",
+                        "label": {
+                          "fr": "Saint-Paul",
+                          "en": "Saint-Paul"
+                        }
+                      },
+                      {
+                        "id": "saint-philippe",
+                        "name": "Saint-Philippe",
+                        "label": {
+                          "fr": "Saint-Philippe",
+                          "en": "Saint-Philippe"
+                        }
+                      },
+                      {
+                        "id": "saint-pierre",
+                        "name": "Saint-Pierre",
+                        "label": {
+                          "fr": "Saint-Pierre",
+                          "en": "Saint-Pierre"
+                        }
+                      },
+                      {
+                        "id": "sainte-marie",
+                        "name": "Sainte-Marie",
+                        "label": {
+                          "fr": "Sainte-Marie",
+                          "en": "Sainte-Marie"
+                        }
+                      },
+                      {
+                        "id": "sainte-rose",
+                        "name": "Sainte-Rose",
+                        "label": {
+                          "fr": "Sainte-Rose",
+                          "en": "Sainte-Rose"
+                        }
+                      },
+                      {
+                        "id": "sainte-suzanne",
+                        "name": "Sainte-Suzanne",
+                        "label": {
+                          "fr": "Sainte-Suzanne",
+                          "en": "Sainte-Suzanne"
+                        }
+                      },
+                      {
+                        "id": "salazie",
+                        "name": "Salazie",
+                        "label": {
+                          "fr": "Salazie",
+                          "en": "Salazie"
+                        }
+                      },
+                      {
+                        "id": "trois-bassins",
+                        "name": "Trois-Bassins",
+                        "label": {
+                          "fr": "Trois-Bassins",
+                          "en": "Trois-Bassins"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "publics",
+                    "label": {
+                      "fr": "Publics concernés",
+                      "en": "Target audiences"
+                    },
+                    "type": "filters",
+                    "field": "publicCible",
+                    "optionStyle": "check",
+                    "order": 3,
+                    "optionsFrom": {
+                      "list": "projetPublics"
+                    },
+                    "options": []
+                  },
+                  {
+                    "id": "domaine",
+                    "label": {
+                      "fr": "Domaine culturel et artistique principal",
+                      "en": "Main cultural and artistic field"
+                    },
+                    "type": "filters",
+                    "field": "domains",
+                    "optionStyle": "check",
+                    "order": 4,
+                    "optionsFrom": {
+                      "list": "projetDomaines"
+                    },
+                    "options": []
+                  },
+                  {
+                    "id": "domaine-secondaire",
+                    "label": {
+                      "fr": "Domaine(s) culturel(s) et artistique(s) secondaire(s)",
+                      "en": "Secondary cultural and artistic field(s)"
+                    },
+                    "type": "filters",
+                    "field": "domainsSecondary",
+                    "optionStyle": "check",
+                    "order": 5,
+                    "optionsFrom": {
+                      "list": "projetDomainesSecondaires"
+                    },
+                    "options": []
+                  },
+                  {
+                    "id": "type-action",
+                    "label": {
+                      "fr": "Type d'action",
+                      "en": "Type of action"
+                    },
+                    "type": "filters",
+                    "field": "typeAction",
+                    "optionStyle": "check",
+                    "order": 6,
+                    "optionsFrom": {
+                      "list": "projetTypesAction"
+                    },
+                    "options": []
+                  }
+                ]
               }
             },
-            "showSearch": false,
-            "useFilter": true,
-            "showMap": false,
-            "enableMap": false,
-            "defaultViewMode": "list",
-            "enableRegions": false,
-            "enableGraph": false,
-            "graphDetailsMode": "drawer",
-            "showActiveFiltersTypes": false,
-            "showActiveFiltersTags": false,
-            "disableInfiniteScroll": false,
-            "showDetailedViewToggle": false,
-            "defaultDetailedView": false,
-            "bg": "default",
-            "baseParams": {
-              "sourceKey": [
-                "EcosystemeSanteReunion"
-              ],
-              "costumSlug": "EcosystemeSanteReunion",
-              "defaultTypes": [
-                "projects"
-              ],
-              "defaultFields": [
-                "name",
-                "slug",
-                "collection",
-                "type",
-                "source",
-                "category",
-                "description",
-                "shortDescription",
-                "profilImageUrl",
-                "profilMediumImageUrl",
-                "medias",
-                "urls",
-                "address",
-                "tags",
-                "links"
-              ],
-              "defaultSortBy": {
-                "name": 1
-              },
-              "searchBy": [
-                "name",
-                "shortDescription",
-                "description",
-                "tags"
-              ],
-              "indexStepList": 12
-            },
-            "filters": {
-              "thematique": {
-                "type": "tags",
-                "name": {
-                  "fr": "Thématique",
-                  "en": "Topic"
+            "rightSection": {
+              "type": "searchProStatic",
+              "id": "projets-list",
+              "props": {
+                "customHeader": {
+                  "title": {
+                    "fr": "Tous les projets",
+                    "en": "All projects"
+                  }
+                },
+                "showSearch": false,
+                "useFilter": true,
+                "showMap": false,
+                "enableMap": false,
+                "defaultViewMode": "list",
+                "enableRegions": false,
+                "enableGraph": false,
+                "graphDetailsMode": "drawer",
+                "showActiveFiltersTypes": false,
+                "showActiveFiltersTags": false,
+                "disableInfiniteScroll": false,
+                "showDetailedViewToggle": false,
+                "defaultDetailedView": false,
+                "bg": "default",
+                "baseParams": {
+                  "sourceKey": [
+                    "EcosystemeSanteReunion"
+                  ],
+                  "costumSlug": "EcosystemeSanteReunion",
+                  "defaultTypes": [
+                    "projects"
+                  ],
+                  "defaultFields": [
+                    "name",
+                    "slug",
+                    "collection",
+                    "type",
+                    "source",
+                    "category",
+                    "description",
+                    "shortDescription",
+                    "profilImageUrl",
+                    "profilMediumImageUrl",
+                    "medias",
+                    "urls",
+                    "address",
+                    "tags",
+                    "links"
+                  ],
+                  "defaultSortBy": {
+                    "name": 1
+                  },
+                  "searchBy": [
+                    "name",
+                    "shortDescription",
+                    "description",
+                    "tags"
+                  ],
+                  "indexStepList": 12
+                },
+                "filters": {
+                  "thematique": {
+                    "type": "tags",
+                    "name": {
+                      "fr": "Thématique",
+                      "en": "Topic"
+                    },
+                    "list": {
+                      "Nutrition": {
+                        "fr": "Nutrition",
+                        "en": "Nutrition"
+                      },
+                      "Activité physique": {
+                        "fr": "Activité physique",
+                        "en": "Physical activity"
+                      },
+                      "Sommeil": {
+                        "fr": "Sommeil",
+                        "en": "Sleep"
+                      },
+                      "Addictions": {
+                        "fr": "Addictions",
+                        "en": "Addiction"
+                      },
+                      "Bien-être mental": {
+                        "fr": "Bien-être mental",
+                        "en": "Mental wellbeing"
+                      },
+                      "Culture & Santé": {
+                        "fr": "Culture & Santé",
+                        "en": "Culture & Health"
+                      }
+                    },
+                    "previewVisible": true,
+                    "previewIcon": "leaf"
+                  }
                 },
                 "list": {
-                  "Nutrition": {
-                    "fr": "Nutrition",
-                    "en": "Nutrition"
+                  "columns": {
+                    "sm": 1,
+                    "md": 2,
+                    "lg": 2,
+                    "xl": 3
                   },
-                  "Activité physique": {
-                    "fr": "Activité physique",
-                    "en": "Physical activity"
+                  "previewParam": "preview",
+                  "card": {
+                    "type": "default",
+                    "variant": "default",
+                    "showDescription": true,
+                    "showAddress": true,
+                    "tagLimit": 4,
+                    "tagColors": {
+                      "mapping": {
+                        "Nutrition": "var(--chart-1)",
+                        "Activité physique": "var(--chart-2)",
+                        "Sommeil": "var(--chart-3)",
+                        "Addictions": "var(--chart-4)",
+                        "Bien-être mental": "var(--chart-5)",
+                        "Culture & Santé": "var(--accent)"
+                      }
+                    },
+                    "detailsMode": "drawer"
                   },
-                  "Sommeil": {
-                    "fr": "Sommeil",
-                    "en": "Sleep"
+                  "preview": {
+                    "type": "default"
                   },
-                  "Addictions": {
-                    "fr": "Addictions",
-                    "en": "Addiction"
-                  },
-                  "Bien-être mental": {
-                    "fr": "Bien-être mental",
-                    "en": "Mental wellbeing"
+                  "itemAction": {
+                    "kind": "preview"
                   }
-                },
-                "previewVisible": true,
-                "previewIcon": "leaf"
-              }
-            },
-            "list": {
-              "columns": {
-                "sm": 1,
-                "md": 2,
-                "lg": 3,
-                "xl": 3
-              },
-              "previewParam": "preview",
-              "card": {
-                "type": "default",
-                "variant": "default",
-                "showDescription": true,
-                "showAddress": true,
-                "tagLimit": 4,
-                "tagColors": {
-                  "mapping": {
-                    "Nutrition": "var(--chart-1)",
-                    "Activité physique": "var(--chart-2)",
-                    "Sommeil": "var(--chart-3)",
-                    "Addictions": "var(--chart-4)",
-                    "Bien-être mental": "var(--chart-5)",
-                    "Culture & Santé": "var(--accent)"
-                  }
-                },
-                "detailsMode": "dialog"
-              },
-              "preview": {
-                "type": "default",
-                "width": "3xl"
-              },
-              "itemAction": {
-                "kind": "preview"
+                }
               }
             }
           }
@@ -4704,7 +5071,8 @@
       "costumSlug": "EcosystemeSanteReunion",
       "icon": "building-2",
       "layout": {
-        "kind": "flat"
+        "kind": "wizard",
+        "validatePerStep": true
       },
       "serializeGroups": {
         "address": {
@@ -4754,6 +5122,85 @@
                 "email",
                 "telephone",
                 "url"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "representant",
+          "label": {
+            "fr": "Représentant légal",
+            "en": "Legal representative"
+          },
+          "icon": "user-round",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "representativeFirstName",
+                "representativeName",
+                "representativeFunction",
+                "representativeEmail",
+                "representativeTelephone"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "suivi",
+          "label": {
+            "fr": "Suivi du dossier",
+            "en": "Application follow-up"
+          },
+          "icon": "clipboard-list",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "personInCharge",
+                "personInChargeFirstName",
+                "personInChargeName",
+                "personInChargeFunction",
+                "personInChargeEmail",
+                "personInChargeTelephone"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "direction-artistique",
+          "label": {
+            "fr": "Direction artistique",
+            "en": "Artistic direction"
+          },
+          "icon": "palette",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "artisticDirector",
+                "artisticDirectorFirstName",
+                "artisticDirectorName",
+                "artisticDirectorEmail",
+                "artisticDirectorTelephone"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "demande",
+          "label": {
+            "fr": "Demande et réseaux",
+            "en": "Application and networks"
+          },
+          "icon": "network",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "recurrence",
+                "affilieReseau",
+                "reseaux"
               ]
             }
           ]
@@ -5062,6 +5509,283 @@
           "type": "object",
           "writeOnly": true,
           "write": "geoPosition:write"
+        },
+        "representativeFirstName": {
+          "widget": "text",
+          "label": {
+            "fr": "Prénom — représentant légal",
+            "en": "First name — legal representative"
+          }
+        },
+        "representativeName": {
+          "widget": "text",
+          "label": {
+            "fr": "Nom — représentant légal",
+            "en": "Last name — legal representative"
+          }
+        },
+        "representativeFunction": {
+          "widget": "text",
+          "label": {
+            "fr": "Fonction — représentant légal",
+            "en": "Role — legal representative"
+          }
+        },
+        "representativeEmail": {
+          "widget": "email",
+          "label": {
+            "fr": "E-mail — représentant légal",
+            "en": "Email — legal representative"
+          },
+          "write": "omitEmpty"
+        },
+        "representativeTelephone": {
+          "widget": "tel",
+          "label": {
+            "fr": "Téléphone — représentant légal",
+            "en": "Phone — legal representative"
+          }
+        },
+        "personInCharge": {
+          "widget": "select",
+          "label": {
+            "fr": "Personne chargée du suivi du dossier",
+            "en": "Person following up the application"
+          },
+          "placeholder": {
+            "fr": "Choisir…",
+            "en": "Choose…"
+          },
+          "enum": [
+            {
+              "value": "Le représentant légal de la structure",
+              "label": {
+                "fr": "Le représentant légal de la structure",
+                "en": "The organisation's legal representative"
+              }
+            },
+            {
+              "value": "Une autre personne",
+              "label": {
+                "fr": "Une autre personne",
+                "en": "Someone else"
+              }
+            }
+          ]
+        },
+        "personInChargeFirstName": {
+          "widget": "text",
+          "label": {
+            "fr": "Prénom — personne chargée du suivi",
+            "en": "First name — follow-up contact"
+          },
+          "visibleIf": {
+            "field": "personInCharge",
+            "op": "eq",
+            "value": "Une autre personne"
+          }
+        },
+        "personInChargeName": {
+          "widget": "text",
+          "label": {
+            "fr": "Nom — personne chargée du suivi",
+            "en": "Last name — follow-up contact"
+          },
+          "visibleIf": {
+            "field": "personInCharge",
+            "op": "eq",
+            "value": "Une autre personne"
+          }
+        },
+        "personInChargeFunction": {
+          "widget": "text",
+          "label": {
+            "fr": "Fonction — personne chargée du suivi",
+            "en": "Role — follow-up contact"
+          },
+          "visibleIf": {
+            "field": "personInCharge",
+            "op": "eq",
+            "value": "Une autre personne"
+          }
+        },
+        "personInChargeEmail": {
+          "widget": "email",
+          "label": {
+            "fr": "E-mail — personne chargée du suivi",
+            "en": "Email — follow-up contact"
+          },
+          "write": "omitEmpty",
+          "visibleIf": {
+            "field": "personInCharge",
+            "op": "eq",
+            "value": "Une autre personne"
+          }
+        },
+        "personInChargeTelephone": {
+          "widget": "tel",
+          "label": {
+            "fr": "Téléphone — personne chargée du suivi",
+            "en": "Phone — follow-up contact"
+          },
+          "visibleIf": {
+            "field": "personInCharge",
+            "op": "eq",
+            "value": "Une autre personne"
+          }
+        },
+        "artisticDirector": {
+          "widget": "select",
+          "label": {
+            "fr": "Directeur ou directrice artistique",
+            "en": "Artistic director"
+          },
+          "placeholder": {
+            "fr": "Choisir…",
+            "en": "Choose…"
+          },
+          "enum": [
+            {
+              "value": "Le représentant légal de la structure",
+              "label": {
+                "fr": "Le représentant légal de la structure",
+                "en": "The organisation's legal representative"
+              }
+            },
+            {
+              "value": "La personne chargée du suivi du présent dossier",
+              "label": {
+                "fr": "La personne chargée du suivi du présent dossier",
+                "en": "The person following up this application"
+              }
+            },
+            {
+              "value": "Une autre personne",
+              "label": {
+                "fr": "Une autre personne",
+                "en": "Someone else"
+              }
+            }
+          ]
+        },
+        "artisticDirectorFirstName": {
+          "widget": "text",
+          "label": {
+            "fr": "Prénom — direction artistique",
+            "en": "First name — artistic director"
+          },
+          "visibleIf": {
+            "field": "artisticDirector",
+            "op": "eq",
+            "value": "Une autre personne"
+          }
+        },
+        "artisticDirectorName": {
+          "widget": "text",
+          "label": {
+            "fr": "Nom — direction artistique",
+            "en": "Last name — artistic director"
+          },
+          "visibleIf": {
+            "field": "artisticDirector",
+            "op": "eq",
+            "value": "Une autre personne"
+          }
+        },
+        "artisticDirectorEmail": {
+          "widget": "email",
+          "label": {
+            "fr": "E-mail — direction artistique",
+            "en": "Email — artistic director"
+          },
+          "write": "omitEmpty",
+          "visibleIf": {
+            "field": "artisticDirector",
+            "op": "eq",
+            "value": "Une autre personne"
+          }
+        },
+        "artisticDirectorTelephone": {
+          "widget": "tel",
+          "label": {
+            "fr": "Téléphone — direction artistique",
+            "en": "Phone — artistic director"
+          },
+          "visibleIf": {
+            "field": "artisticDirector",
+            "op": "eq",
+            "value": "Une autre personne"
+          }
+        },
+        "recurrence": {
+          "widget": "select",
+          "label": {
+            "fr": "Type de demande",
+            "en": "Type of application"
+          },
+          "placeholder": {
+            "fr": "Choisir…",
+            "en": "Choose…"
+          },
+          "enum": [
+            {
+              "value": "Première demande",
+              "label": {
+                "fr": "Première demande",
+                "en": "First application"
+              }
+            },
+            {
+              "value": "Renouvellement (ou poursuite)",
+              "label": {
+                "fr": "Renouvellement (ou poursuite)",
+                "en": "Renewal (or continuation)"
+              }
+            }
+          ]
+        },
+        "affilieReseau": {
+          "widget": "select",
+          "label": {
+            "fr": "La structure est affiliée à un réseau",
+            "en": "The organisation belongs to a network"
+          },
+          "placeholder": {
+            "fr": "Choisir…",
+            "en": "Choose…"
+          },
+          "enum": [
+            {
+              "value": "Oui",
+              "label": {
+                "fr": "Oui",
+                "en": "Yes"
+              }
+            },
+            {
+              "value": "Non",
+              "label": {
+                "fr": "Non",
+                "en": "No"
+              }
+            }
+          ]
+        },
+        "reseaux": {
+          "widget": "text",
+          "label": {
+            "fr": "Réseaux",
+            "en": "Networks"
+          },
+          "placeholder": {
+            "fr": "ex. Sacem ; SYNDEAC",
+            "en": "e.g. Sacem; SYNDEAC"
+          },
+          "visibleIf": {
+            "field": "affilieReseau",
+            "op": "eq",
+            "value": "Oui"
+          }
         }
       },
       "chrome": {
@@ -5187,6 +5911,26 @@
               "fields": [
                 "email",
                 "telephone"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "structure",
+          "label": {
+            "fr": "Structure et représentant",
+            "en": "Organisation and representative"
+          },
+          "icon": "landmark",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "legalStatus",
+                "representativeFirstName",
+                "representativeName",
+                "representativeEmail",
+                "representativeTelephone"
               ]
             }
           ]
@@ -5333,6 +6077,90 @@
           "type": "object",
           "writeOnly": true,
           "write": "geoPosition:write"
+        },
+        "legalStatus": {
+          "widget": "select",
+          "label": {
+            "fr": "Statut juridique",
+            "en": "Legal status"
+          },
+          "placeholder": {
+            "fr": "Choisir…",
+            "en": "Choose…"
+          },
+          "enum": [
+            {
+              "value": "Association",
+              "label": {
+                "fr": "Association",
+                "en": "Non-profit"
+              }
+            },
+            {
+              "value": "Fondation",
+              "label": {
+                "fr": "Fondation",
+                "en": "Foundation"
+              }
+            },
+            {
+              "value": "SAS",
+              "label": {
+                "fr": "SAS",
+                "en": "SAS (simplified joint-stock company)"
+              }
+            },
+            {
+              "value": "SISA (Société interprofessionnelle de soins ambulatoires)",
+              "label": {
+                "fr": "SISA (Société interprofessionnelle de soins ambulatoires)",
+                "en": "SISA (interprofessional outpatient care company)"
+              }
+            },
+            {
+              "value": "Établissement public administratif",
+              "label": {
+                "fr": "Établissement public administratif",
+                "en": "Public administrative body"
+              }
+            },
+            {
+              "value": "Établissement public de santé",
+              "label": {
+                "fr": "Établissement public de santé",
+                "en": "Public health establishment"
+              }
+            }
+          ]
+        },
+        "representativeFirstName": {
+          "widget": "text",
+          "label": {
+            "fr": "Prénom — représentant",
+            "en": "First name — representative"
+          }
+        },
+        "representativeName": {
+          "widget": "text",
+          "label": {
+            "fr": "Nom — représentant",
+            "en": "Last name — representative"
+          }
+        },
+        "representativeEmail": {
+          "widget": "email",
+          "label": {
+            "fr": "E-mail — représentant",
+            "en": "Email — representative"
+          },
+          "write": "omitEmpty"
+        },
+        "representativeTelephone": {
+          "widget": "tel",
+          "label": {
+            "fr": "Téléphone — représentant",
+            "en": "Phone — representative"
+          }
         }
       },
       "chrome": {
@@ -5407,7 +6235,8 @@
       "costumSlug": "EcosystemeSanteReunion",
       "icon": "sprout",
       "layout": {
-        "kind": "flat"
+        "kind": "wizard",
+        "validatePerStep": true
       },
       "serializeGroups": {
         "address": {
@@ -5451,6 +6280,120 @@
                 "thematic",
                 "beneficiaires",
                 "tags"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "projet-culturel",
+          "label": {
+            "fr": "Le projet culturel",
+            "en": "The cultural project"
+          },
+          "icon": "palette",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "domains",
+                "domainsSecondary",
+                "typeAction",
+                "objective1",
+                "objective2",
+                "objective3"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "publics",
+          "label": {
+            "fr": "Les publics",
+            "en": "Audiences"
+          },
+          "icon": "users",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "publicCible",
+                "intergenerationalAudience",
+                "projectAimed",
+                "descriptionBeneficiaries"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "deroulement",
+          "label": {
+            "fr": "Déroulement et évaluation",
+            "en": "Schedule and evaluation"
+          },
+          "icon": "calendar",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "duration",
+                "detailedProjectedTimeline",
+                "evaluationIndicatorsMethods",
+                "communicationStrategy"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "territoire",
+          "label": {
+            "fr": "Territoire",
+            "en": "Area"
+          },
+          "icon": "map",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "mainMunicipalityInvolved",
+                "otherMunicipalities",
+                "projectTakingPlaceRural",
+                "qpvInvolved",
+                "priorityNeighborhood",
+                "AdditionalInformationProjectArea"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "equipe",
+          "label": {
+            "fr": "Équipe artistique",
+            "en": "Artistic team"
+          },
+          "icon": "handshake",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "artistsInvolved",
+                "otherCollaborators",
+                "teamInvolved"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "commission",
+          "label": {
+            "fr": "Commission",
+            "en": "Committee"
+          },
+          "icon": "badge-euro",
+          "groups": [
+            {
+              "columns": 1,
+              "fields": [
+                "amountApprovedCommitteeJune26"
               ]
             }
           ]
@@ -5728,6 +6671,278 @@
           "type": "object",
           "writeOnly": true,
           "write": "geoPosition:write"
+        },
+        "domains": {
+          "widget": "valueSelect",
+          "label": {
+            "fr": "Domaine culturel et artistique principal",
+            "en": "Main cultural and artistic field"
+          },
+          "placeholder": {
+            "fr": "Rechercher ou saisir…",
+            "en": "Search or type…"
+          },
+          "widgetProps": {
+            "list": "projetDomaines"
+          }
+        },
+        "domainsSecondary": {
+          "widget": "valueSelect",
+          "label": {
+            "fr": "Domaine(s) culturel(s) et artistique(s) secondaire(s)",
+            "en": "Secondary cultural and artistic field(s)"
+          },
+          "placeholder": {
+            "fr": "Rechercher ou saisir…",
+            "en": "Search or type…"
+          },
+          "widgetProps": {
+            "list": "projetDomainesSecondaires"
+          }
+        },
+        "typeAction": {
+          "widget": "valueSelect",
+          "label": {
+            "fr": "Type d'action",
+            "en": "Type of action"
+          },
+          "placeholder": {
+            "fr": "Rechercher ou saisir…",
+            "en": "Search or type…"
+          },
+          "widgetProps": {
+            "list": "projetTypesAction"
+          }
+        },
+        "objective1": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Objectif 1",
+            "en": "Objective 1"
+          }
+        },
+        "objective2": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Objectif 2",
+            "en": "Objective 2"
+          }
+        },
+        "objective3": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Objectif 3",
+            "en": "Objective 3"
+          }
+        },
+        "publicCible": {
+          "widget": "valueSelect",
+          "label": {
+            "fr": "Publics concernés",
+            "en": "Target audiences"
+          },
+          "placeholder": {
+            "fr": "Rechercher ou saisir…",
+            "en": "Search or type…"
+          },
+          "widgetProps": {
+            "list": "projetPublics"
+          }
+        },
+        "intergenerationalAudience": {
+          "widget": "select",
+          "label": {
+            "fr": "Public intergénérationnel",
+            "en": "Intergenerational audience"
+          },
+          "enum": [
+            {
+              "value": "Oui",
+              "label": {
+                "fr": "Oui",
+                "en": "Yes"
+              }
+            },
+            {
+              "value": "Non",
+              "label": {
+                "fr": "Non",
+                "en": "No"
+              }
+            }
+          ],
+          "placeholder": {
+            "fr": "Choisir…",
+            "en": "Choose…"
+          }
+        },
+        "projectAimed": {
+          "widget": "tags",
+          "label": {
+            "fr": "Le projet s'adresse à",
+            "en": "The project is aimed at"
+          },
+          "info": {
+            "fr": "Une entrée par catégorie (ex. « Des personnes en structures de santé/médico-sociales »).",
+            "en": "One entry per category."
+          }
+        },
+        "descriptionBeneficiaries": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Description des bénéficiaires",
+            "en": "Beneficiaries description"
+          }
+        },
+        "duration": {
+          "widget": "text",
+          "label": {
+            "fr": "Durée",
+            "en": "Duration"
+          },
+          "placeholder": {
+            "fr": "ex. 24 heures (8 séances de 3 heures)",
+            "en": "e.g. 24 hours (8 sessions of 3 hours)"
+          }
+        },
+        "detailedProjectedTimeline": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Calendrier prévisionnel détaillé",
+            "en": "Detailed projected timeline"
+          }
+        },
+        "evaluationIndicatorsMethods": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Indicateurs et méthodes d'évaluation",
+            "en": "Evaluation indicators and methods"
+          }
+        },
+        "communicationStrategy": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Stratégie de communication",
+            "en": "Communication strategy"
+          }
+        },
+        "mainMunicipalityInvolved": {
+          "widget": "text",
+          "label": {
+            "fr": "Commune principale (code INSEE)",
+            "en": "Main municipality (INSEE code)"
+          },
+          "placeholder": {
+            "fr": "ex. 97416",
+            "en": "e.g. 97416"
+          }
+        },
+        "otherMunicipalities": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Autres communes concernées",
+            "en": "Other municipalities"
+          }
+        },
+        "projectTakingPlaceRural": {
+          "widget": "select",
+          "label": {
+            "fr": "Le projet se déroule en milieu rural",
+            "en": "The project takes place in a rural area"
+          },
+          "enum": [
+            {
+              "value": "Oui",
+              "label": {
+                "fr": "Oui",
+                "en": "Yes"
+              }
+            },
+            {
+              "value": "Non",
+              "label": {
+                "fr": "Non",
+                "en": "No"
+              }
+            }
+          ],
+          "placeholder": {
+            "fr": "Choisir…",
+            "en": "Choose…"
+          }
+        },
+        "qpvInvolved": {
+          "widget": "select",
+          "label": {
+            "fr": "Un quartier prioritaire (QPV) est concerné",
+            "en": "A priority neighbourhood (QPV) is involved"
+          },
+          "enum": [
+            {
+              "value": "Oui",
+              "label": {
+                "fr": "Oui",
+                "en": "Yes"
+              }
+            },
+            {
+              "value": "Non",
+              "label": {
+                "fr": "Non",
+                "en": "No"
+              }
+            }
+          ],
+          "placeholder": {
+            "fr": "Choisir…",
+            "en": "Choose…"
+          }
+        },
+        "priorityNeighborhood": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Quartiers prioritaires concernés",
+            "en": "Priority neighbourhoods involved"
+          }
+        },
+        "AdditionalInformationProjectArea": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Informations complémentaires sur le territoire du projet",
+            "en": "Additional information on the project area"
+          }
+        },
+        "artistsInvolved": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Artistes impliqués",
+            "en": "Artists involved"
+          }
+        },
+        "otherCollaborators": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Autres collaborateurs",
+            "en": "Other collaborators"
+          }
+        },
+        "teamInvolved": {
+          "widget": "textarea",
+          "label": {
+            "fr": "Implication de l'équipe de l'établissement",
+            "en": "Involvement of the facility team"
+          }
+        },
+        "amountApprovedCommitteeJune26": {
+          "widget": "number",
+          "write": "coerce:numString",
+          "label": {
+            "fr": "Montant validé en commission du 26 juin 2026 (€)",
+            "en": "Amount approved by the committee of 26 June 2026 (€)"
+          },
+          "rules": {
+            "min": 0
+          }
         }
       },
       "chrome": {
@@ -6381,6 +7596,8 @@
         {
           "type": "profile-header",
           "variant": "complete",
+          "showDeleteButton": true,
+          "deleteRedirectPath": "/annuaire",
           "showBackButton": true,
           "showShareButton": true,
           "showEditButton": true,
@@ -6431,6 +7648,56 @@
                   "layout": "column"
                 },
                 {
+                  "type": "profile-fields",
+                  "title": {
+                    "fr": "La structure",
+                    "en": "The organisation"
+                  },
+                  "columns": 2,
+                  "fields": [
+                    {
+                      "field": "legalStatus",
+                      "label": {
+                        "fr": "Forme juridique",
+                        "en": "Legal form"
+                      },
+                      "icon": "landmark"
+                    },
+                    {
+                      "field": "thematic",
+                      "label": {
+                        "fr": "Thématique",
+                        "en": "Theme"
+                      },
+                      "icon": "palette"
+                    },
+                    {
+                      "field": "recurrence",
+                      "label": {
+                        "fr": "Fréquence / récurrence",
+                        "en": "Frequency / recurrence"
+                      },
+                      "icon": "repeat"
+                    },
+                    {
+                      "field": "affilieReseau",
+                      "label": {
+                        "fr": "Affiliée à un réseau",
+                        "en": "Member of a network"
+                      },
+                      "icon": "network"
+                    },
+                    {
+                      "field": "reseaux",
+                      "label": {
+                        "fr": "Réseaux",
+                        "en": "Networks"
+                      },
+                      "icon": "share-2"
+                    }
+                  ]
+                },
+                {
                   "type": "profile-badges",
                   "title": {
                     "fr": "Labels et reconnaissances",
@@ -6461,6 +7728,200 @@
                   },
                   "format": "table",
                   "showCurrentStatus": true
+                }
+              ],
+              "rightSections": [
+                {
+                  "type": "profile-info",
+                  "variant": "sidebar",
+                  "sticky": true,
+                  "showUsername": true,
+                  "showEmail": true,
+                  "showPhone": true,
+                  "showWebsite": true,
+                  "showAddress": true,
+                  "showDates": false,
+                  "showOpeningDate": true,
+                  "showOrganizer": false,
+                  "showAttendees": false,
+                  "showCounts": true,
+                  "showRegistrationButton": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dossier",
+          "label": {
+            "fr": "Dossier",
+            "en": "Application"
+          },
+          "condition": {
+            "entityTypes": [
+              "organizations"
+            ],
+            "access": "admin"
+          },
+          "sections": [
+            {
+              "type": "profile-tab-layout",
+              "leftSections": [
+                {
+                  "type": "profile-fields",
+                  "title": {
+                    "fr": "Représentant·e légal·e",
+                    "en": "Legal representative"
+                  },
+                  "columns": 2,
+                  "fields": [
+                    {
+                      "field": "representativeFirstName",
+                      "label": {
+                        "fr": "Prénom",
+                        "en": "First name"
+                      },
+                      "icon": "user-round"
+                    },
+                    {
+                      "field": "representativeName",
+                      "label": {
+                        "fr": "Nom",
+                        "en": "Last name"
+                      },
+                      "icon": "user-round"
+                    },
+                    {
+                      "field": "representativeFunction",
+                      "label": {
+                        "fr": "Fonction",
+                        "en": "Role"
+                      },
+                      "icon": "briefcase"
+                    },
+                    {
+                      "field": "representativeTelephone",
+                      "label": {
+                        "fr": "Numéro de téléphone",
+                        "en": "Phone number"
+                      },
+                      "icon": "phone",
+                      "format": "tel"
+                    },
+                    {
+                      "field": "representativeEmail",
+                      "label": {
+                        "fr": "Adresse électronique",
+                        "en": "Email address"
+                      },
+                      "icon": "mail",
+                      "format": "email"
+                    }
+                  ]
+                },
+                {
+                  "type": "profile-fields",
+                  "title": {
+                    "fr": "Suivi du dossier",
+                    "en": "Application follow-up"
+                  },
+                  "columns": 2,
+                  "fields": [
+                    {
+                      "field": "personInCharge",
+                      "label": {
+                        "fr": "La personne en charge du suivi du dossier est",
+                        "en": "The person in charge of the application is"
+                      },
+                      "icon": "user-check"
+                    },
+                    {
+                      "field": "personInChargeFirstName",
+                      "label": {
+                        "fr": "Prénom",
+                        "en": "First name"
+                      },
+                      "icon": "user-round"
+                    },
+                    {
+                      "field": "personInChargeName",
+                      "label": {
+                        "fr": "Nom",
+                        "en": "Last name"
+                      },
+                      "icon": "user-round"
+                    },
+                    {
+                      "field": "personInChargeFunction",
+                      "label": {
+                        "fr": "Fonction",
+                        "en": "Role"
+                      },
+                      "icon": "briefcase"
+                    },
+                    {
+                      "field": "personInChargeTelephone",
+                      "label": {
+                        "fr": "Numéro de téléphone",
+                        "en": "Phone number"
+                      },
+                      "icon": "phone",
+                      "format": "tel"
+                    },
+                    {
+                      "field": "personInChargeEmail",
+                      "label": {
+                        "fr": "Adresse électronique",
+                        "en": "Email address"
+                      },
+                      "icon": "mail",
+                      "format": "email"
+                    }
+                  ]
+                },
+                {
+                  "type": "profile-fields",
+                  "title": {
+                    "fr": "Responsable artistique",
+                    "en": "Artistic lead"
+                  },
+                  "columns": 2,
+                  "fields": [
+                    {
+                      "field": "artisticDirectorFirstName",
+                      "label": {
+                        "fr": "Prénom",
+                        "en": "First name"
+                      },
+                      "icon": "user-round"
+                    },
+                    {
+                      "field": "artisticDirectorName",
+                      "label": {
+                        "fr": "Nom",
+                        "en": "Last name"
+                      },
+                      "icon": "user-round"
+                    },
+                    {
+                      "field": "artisticDirectorEmail",
+                      "label": {
+                        "fr": "Adresse électronique",
+                        "en": "Email address"
+                      },
+                      "icon": "mail",
+                      "format": "email"
+                    },
+                    {
+                      "field": "artisticDirectorTelephone",
+                      "label": {
+                        "fr": "Numéro de téléphone",
+                        "en": "Phone number"
+                      },
+                      "icon": "phone",
+                      "format": "tel"
+                    }
+                  ]
                 }
               ],
               "rightSections": [
@@ -6752,6 +8213,8 @@
         {
           "type": "profile-header",
           "variant": "complete",
+          "showDeleteButton": true,
+          "deleteRedirectPath": "/projets",
           "showBackButton": true,
           "showShareButton": true,
           "showEditButton": true,
@@ -6802,6 +8265,250 @@
                   "layout": "column"
                 },
                 {
+                  "type": "profile-fields",
+                  "title": {
+                    "fr": "Le projet",
+                    "en": "The project"
+                  },
+                  "columns": 1,
+                  "fields": [
+                    {
+                      "field": "domains",
+                      "label": {
+                        "fr": "Domaine culturel et artistique principal",
+                        "en": "Main cultural and artistic field"
+                      },
+                      "icon": "palette"
+                    },
+                    {
+                      "field": "domainsSecondary",
+                      "label": {
+                        "fr": "Domaine(s) culturel(s) et artistique(s) secondaire(s)",
+                        "en": "Secondary cultural and artistic field(s)"
+                      },
+                      "icon": "shapes"
+                    },
+                    {
+                      "field": "typeAction",
+                      "label": {
+                        "fr": "Type d'action",
+                        "en": "Type of action"
+                      },
+                      "icon": "zap"
+                    },
+                    {
+                      "field": "objective1",
+                      "label": {
+                        "fr": "Objectif 1",
+                        "en": "Objective 1"
+                      },
+                      "icon": "target"
+                    },
+                    {
+                      "field": "objective2",
+                      "label": {
+                        "fr": "Objectif 2",
+                        "en": "Objective 2"
+                      },
+                      "icon": "target"
+                    },
+                    {
+                      "field": "objective3",
+                      "label": {
+                        "fr": "Objectif 3",
+                        "en": "Objective 3"
+                      },
+                      "icon": "target"
+                    }
+                  ]
+                },
+                {
+                  "type": "profile-fields",
+                  "title": {
+                    "fr": "Les publics",
+                    "en": "Audiences"
+                  },
+                  "columns": 1,
+                  "fields": [
+                    {
+                      "field": "publicCible",
+                      "label": {
+                        "fr": "Quels sont les publics concernés par votre projet ?",
+                        "en": "Which audiences does your project concern?"
+                      },
+                      "icon": "users"
+                    },
+                    {
+                      "field": "intergenerationalAudience",
+                      "label": {
+                        "fr": "Le public de votre projet est-il intergénérationnel ?",
+                        "en": "Is your project's audience intergenerational?"
+                      },
+                      "icon": "users-round"
+                    },
+                    {
+                      "field": "projectAimed",
+                      "label": {
+                        "fr": "Votre projet s'adresse à",
+                        "en": "Your project is aimed at"
+                      },
+                      "icon": "hand-heart"
+                    },
+                    {
+                      "field": "descriptionBeneficiaries",
+                      "label": {
+                        "fr": "Description détaillée des bénéficiaires du projet",
+                        "en": "Detailed description of the beneficiaries"
+                      },
+                      "icon": "file-text"
+                    }
+                  ]
+                },
+                {
+                  "type": "profile-fields",
+                  "title": {
+                    "fr": "Déroulement et évaluation",
+                    "en": "Schedule and evaluation"
+                  },
+                  "columns": 1,
+                  "fields": [
+                    {
+                      "field": "duration",
+                      "label": {
+                        "fr": "Durée de l'action",
+                        "en": "Duration of the action"
+                      },
+                      "icon": "hourglass"
+                    },
+                    {
+                      "field": "detailedProjectedTimeline",
+                      "label": {
+                        "fr": "Calendrier prévisionnel détaillé de réalisation",
+                        "en": "Detailed provisional schedule"
+                      },
+                      "icon": "calendar-range"
+                    },
+                    {
+                      "field": "evaluationIndicatorsMethods",
+                      "label": {
+                        "fr": "Indicateurs et méthodes d'évaluation",
+                        "en": "Evaluation indicators and methods"
+                      },
+                      "icon": "chart-column"
+                    },
+                    {
+                      "field": "communicationStrategy",
+                      "label": {
+                        "fr": "Modalités de communication au grand public",
+                        "en": "Public communication"
+                      },
+                      "icon": "megaphone"
+                    }
+                  ]
+                },
+                {
+                  "type": "profile-fields",
+                  "title": {
+                    "fr": "Territoire",
+                    "en": "Area"
+                  },
+                  "columns": 1,
+                  "fields": [
+                    {
+                      "field": "mainMunicipalityInvolved",
+                      "label": {
+                        "fr": "Commune principale concernée par le projet (Code INSEE)",
+                        "en": "Main municipality concerned (INSEE code)"
+                      },
+                      "icon": "map-pin"
+                    },
+                    {
+                      "field": "otherMunicipalities",
+                      "label": {
+                        "fr": "D'autres communes sont-elles concernées par votre projet ?",
+                        "en": "Are other municipalities concerned?"
+                      },
+                      "icon": "map"
+                    },
+                    {
+                      "field": "projectTakingPlaceRural",
+                      "label": {
+                        "fr": "Votre projet se déroule-t-il en zone rurale ?",
+                        "en": "Does your project take place in a rural area?"
+                      },
+                      "icon": "trees"
+                    },
+                    {
+                      "field": "qpvInvolved",
+                      "label": {
+                        "fr": "Votre projet se déroule-t-il en quartier(s) prioritaire(s) de la politique de la ville (QPV) ?",
+                        "en": "Does your project take place in priority neighbourhood(s) (QPV)?"
+                      },
+                      "icon": "building-2"
+                    },
+                    {
+                      "field": "priorityNeighborhood",
+                      "label": {
+                        "fr": "Quartier(s) prioritaire(s) de la politique de la ville concerné(s) par le projet",
+                        "en": "Priority neighbourhood(s) concerned"
+                      },
+                      "icon": "building"
+                    },
+                    {
+                      "field": "AdditionalInformationProjectArea",
+                      "label": {
+                        "fr": "Informations complémentaires sur le territoire du projet",
+                        "en": "Additional information on the project area"
+                      },
+                      "icon": "info"
+                    }
+                  ]
+                },
+                {
+                  "type": "profile-fields",
+                  "title": {
+                    "fr": "Équipe artistique",
+                    "en": "Artistic team"
+                  },
+                  "columns": 1,
+                  "fields": [
+                    {
+                      "field": "artistsInvolved",
+                      "label": {
+                        "fr": "Artistes impliqués",
+                        "en": "Artists involved"
+                      },
+                      "icon": "drama"
+                    },
+                    {
+                      "field": "otherCollaborators",
+                      "label": {
+                        "fr": "Autres collaborateurs techniques, artistiques et/ou culturels",
+                        "en": "Other technical, artistic and/or cultural collaborators"
+                      },
+                      "icon": "handshake"
+                    }
+                  ]
+                },
+                {
+                  "type": "profile-fields",
+                  "title": {
+                    "fr": "Financement",
+                    "en": "Funding"
+                  },
+                  "columns": 1,
+                  "fields": [
+                    {
+                      "field": "amountApprovedCommitteeJune26",
+                      "label": {
+                        "fr": "Montant validé en commission du 26 juin 2026 (€)",
+                        "en": "Amount approved by the committee of 26 June 2026 (€)"
+                      },
+                      "icon": "euro"
+                    }
+                  ]
+                },
+                {
                   "type": "profile-organizer",
                   "title": {
                     "fr": "Porté par",
@@ -6842,7 +8549,23 @@
                   "showOrganizer": true,
                   "showAttendees": false,
                   "showCounts": true,
-                  "showRegistrationButton": false
+                  "showRegistrationButton": false,
+                  "linkedEntities": [
+                    {
+                      "label": { "fr": "Porteur du projet", "en": "Project holder" },
+                      "icon": "flag",
+                      "searchType": "organizations",
+                      "linkField": "links.projects",
+                      "onlyParent": true
+                    },
+                    {
+                      "label": { "fr": "Lieu de santé", "en": "Health facility" },
+                      "icon": "hospital",
+                      "searchType": "organizations",
+                      "linkField": "links.projects",
+                      "tags": ["lieux-sante"]
+                    }
+                  ]
                 }
               ]
             }

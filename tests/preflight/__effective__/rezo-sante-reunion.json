@@ -453,12 +453,7 @@
         "defaultFilters": {
           "tags": {
             "$in": [
-              "Culture & Santé",
-              "Culture et Santé",
-              "Culture",
-              "culture",
-              "Santé",
-              "santé"
+              "Culture & Santé"
             ],
             "$nin": [
               "lieux-sante"

@@ -4,6 +4,7 @@
  */
 import { useMemo } from "react";
 import type { Project } from "@communecter/cocolight-api-client";
+import { useNavigate } from "react-router";
 import { useT } from "@/hooks/useT";
 import { useProfilPermissions } from "../../hooks/useProfilPermissions";
 import { UserPlus, UserCheck } from "lucide-react";
@@ -17,18 +18,26 @@ import {
   useRejectInvitation,
   useRequestPromoteToAdmin,
 } from "../mutations/relationship";
+import { useDeleteEntity } from "../mutations/deleteEntity";
 import { buildEntityAction, buildPendingAction } from "../builders/buildEntityAction";
-import type { EntityAction, EntityActionsResult } from "../../types";
+import type { EntityAction, EntityActionsResult, EntityActionsOptions } from "../../types";
 
 /**
  * Hook pour les actions disponibles sur un profil de projet
  *
  * @param entity - Le projet (ou null si pas un Project)
+ * @param options - Actions que la SECTION autorise en plus (suppression de la fiche) — même règle
+ *   que pour une organisation (`useOrgEntityActions`) : jamais un défaut du moteur.
  * @returns Actions et layout pour le profil project
  */
-export function useProjectEntityActions(entity: Project | null): EntityActionsResult | null {
+export function useProjectEntityActions(
+  entity: Project | null,
+  options: EntityActionsOptions = {},
+): EntityActionsResult | null {
   const t = useT("modules/profil");
+  const navigate = useNavigate();
   const permissions = useProfilPermissions(entity);
+  const { allowDelete = false, deleteRedirectPath = "/" } = options;
 
   // Mutations
   const followMutation = useFollowEntity(entity);
@@ -39,6 +48,7 @@ export function useProjectEntityActions(entity: Project | null): EntityActionsRe
   const acceptInvitationMutation = useAcceptInvitation(entity);
   const rejectInvitationMutation = useRejectInvitation(entity);
   const requestPromotionMutation = useRequestPromoteToAdmin(entity);
+  const deleteMutation = useDeleteEntity(entity);
 
   return useMemo(() => {
     if (!entity) return null;
@@ -112,6 +122,23 @@ export function useProjectEntityActions(entity: Project | null): EntityActionsRe
       actions.push(buildEntityAction({ configKey: "leaveProject", t, mutation: leaveMutation }));
     }
 
+    // ============ SUPPRESSION DÉFINITIVE ============
+    // Mêmes deux conditions que pour une organisation : le site l'a ouverte (`allowDelete`) ET le
+    // compte est ADMIN du projet. Redirection en `onSuccess` : la page du projet n'existe plus.
+    if (allowDelete && permissions.isAdmin) {
+      actions.push(
+        buildEntityAction({
+          configKey: "deleteEntity",
+          t,
+          mutation: deleteMutation,
+          overrides: {
+            onClick: () =>
+              deleteMutation.mutate(undefined, { onSuccess: () => navigate(deleteRedirectPath) }),
+          },
+        }),
+      );
+    }
+
     return {
       actions,
       layout: "status-dropdown",
@@ -131,5 +158,9 @@ export function useProjectEntityActions(entity: Project | null): EntityActionsRe
     acceptInvitationMutation,
     rejectInvitationMutation,
     requestPromotionMutation,
+    deleteMutation,
+    allowDelete,
+    deleteRedirectPath,
+    navigate,
   ]);
 }
