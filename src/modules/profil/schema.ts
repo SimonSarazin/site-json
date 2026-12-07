@@ -80,6 +80,17 @@ export const ProfileHeaderSectionSchema = z.object({
   showAllPhotosButton: z.boolean().optional().default(true),
 });
 
+export const ProfileInfoLinkedEntitySchema = z.object({
+  label: LocalizedString,
+  icon: z.string().optional(),
+  searchType: z.enum(["organizations", "projects", "events"]).optional(),
+  /** Chemin du lien porté par la fiche LIÉE (déf. `links.projects`). */
+  linkField: z.string().optional(),
+  tags: z.array(z.string()).optional(),
+  onlyParent: z.boolean().optional(),
+});
+export type ProfileInfoLinkedEntity = z.infer<typeof ProfileInfoLinkedEntitySchema>;
+
 export const ProfileInfoSectionSchema = z.object({
   type: z.literal("profile-info"),
   variant: ProfileInfoVariantSchema.optional().default("sidebar"),
@@ -99,6 +110,10 @@ export const ProfileInfoSectionSchema = z.object({
   showCounts: z.boolean().optional().default(true),
   // Actions
   showRegistrationButton: z.boolean().optional().default(true),
+  /** Fiches LIÉES affichées en lignes « libellé : noms (liens) » — opt-in, absent = rien. Cherchées
+   *  côté lié : `<linkField>.<id de la fiche>` existe, bornées par `tags` ; `onlyParent` ne garde que
+   *  les fiches du `parent` (porteur). Cf. `ProfileInfoLinkedEntities.tsx`. */
+  linkedEntities: z.array(ProfileInfoLinkedEntitySchema).optional(),
 });
 
 export const ProfileTiersLieuxInfoSectionSchema = z.object({
@@ -420,6 +435,10 @@ export const ProfileTabConditionSchema = z.object({
   // ⚠️ Le filtre s'applique côté client après hydration de `me` pour éviter les
   // mismatches SSR (cf. ProfileTemplateDynamic).
   auth: z.enum(["required", "anonymous", "any"]).optional(),
+  // `admin` = visible uniquement pour un admin de la fiche affichée OU un admin du site (porteur du
+  // costum, super-admin compris). Opt-in, tranché après hydratation (masqué au SSR). Confort
+  // d'affichage seulement : la fiche entière reste dans les données de la page.
+  access: z.enum(["admin"]).optional(),
 }).optional();
 
 // Schema pour les sous-routes d'un tab

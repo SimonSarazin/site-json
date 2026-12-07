@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { formatDate } from "@/helpers/formatDate";
 import { useFormatProfileEntity } from "../../hooks/useFormatProfileEntity";
 import { useProfileSetup } from "../../hooks/useProfileSetup";
+import ProfileInfoLinkedEntities from "./ProfileInfoLinkedEntities";
 import type { ProfileInfoSection } from "../../schema";
 
 interface ProfileInfoProps {
@@ -185,6 +186,8 @@ export default function ProfileInfo({ section }: ProfileInfoProps) {
               </div>
             </div>
           )}
+
+        <ProfileInfoLinkedEntities entries={section.linkedEntities} />
 
         {/* Organizer (for events) */}
         {section.showOrganizer !== false &&

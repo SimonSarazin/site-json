@@ -191,15 +191,17 @@ Tous les fichiers doivent être conformes au `SiteConfigSchema` défini dans `sr
 
 #### Taille du logo (`header.logoSize`)
 
-`header.logoSize` (enum `"sm"` | `"md"` | `"lg"`, optionnel, défaut `"sm"`) contrôle la taille du logo dans la barre. Le défaut `"sm"` reproduit le comportement historique de chaque header. Les classes responsive (toujours plus compactes en mobile, taille pleine dès `sm:`) sont centralisées dans `src/components/layout/header/logoSize.ts` et honorées par les 6 variantes de header (`HeaderMegaMenu`, `HeaderMinimal`, `HeaderStandard`, `HeaderTransparentDark`, `HeaderTransparentScroll`, `HeaderUnderlineNav`).
+`header.logoSize` (enum `"sm"` | `"md"` | `"lg"` | `"xl"`, optionnel, défaut `"sm"`) contrôle la taille du logo dans la barre. Le défaut `"sm"` reproduit le comportement historique de chaque header. Les classes responsive (toujours plus compactes en mobile, taille pleine dès `sm:`) sont centralisées dans `src/components/layout/header/logoSize.ts` et honorées par les 6 variantes de header (`HeaderMegaMenu`, `HeaderMinimal`, `HeaderStandard`, `HeaderTransparentDark`, `HeaderTransparentScroll`, `HeaderUnderlineNav`).
 
 | Valeur | Hauteur desktop (hint px optimiseur) |
 | ------ | ------------------------------------ |
 | `sm` | 32 px |
 | `md` | 40 px |
 | `lg` | 48 px |
+| `xl` | 72 px (56 px en mobile) |
 
 > Sur `HeaderStandard`, un logo `"lg"` (48 px) suppose `header.height: "md"` ou `"lg"` (la barre `"sm"` fait 48 px).
+> `"xl"` sert une charte qui impose une hauteur minimale de logo (ex. 70 px) : l'optimiseur d'images sert alors une image de 72 px, nette, au lieu d'étirer celle de 48 px. Il suppose une barre d'au moins 80 px (`transparent-scroll`, `h-20`) — à vérifier dans le navigateur sur les autres variantes.
 
 #### Taille du texte de nav du header `stacked` (`header.navFontSize`)
 

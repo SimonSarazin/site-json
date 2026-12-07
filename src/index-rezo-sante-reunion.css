@@ -5,10 +5,11 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ==========================================
-   RéseauSanté — réseau réunionnais de la santé globale
-   Direction « Lumière du matin » : fond papier chaud, vert végétal en ancre,
-   accents pastel par thématique (nutrition/activité/sommeil/addictions/mental).
-   Titres Fraunces (serif douce, taille optique), corps Hanken Grotesk.
+   Écosystème Santé de la Réunion — réseau réunionnais de la santé globale
+   Charte du label Culture & Santé (guide d'utilisation graphique, juin 2024), étendue
+   à tout le site en décembre 2026 : indigo en ancre, corail en accent, turquoise / ocre /
+   ciel / vert d'eau en appoint, fond « brume ». Titres Josefin Sans, corps DM Sans,
+   surtitres Barlow Condensed — substituts Google Fonts des polices du guide.
 
    Ce fichier ne porte AUCUN token de thème : la palette, les polices, le rayon,
    les ombres et l'espacement vivent dans `config.theme`
@@ -102,11 +103,10 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Titres : la police `serif` de la config — ici Fraunces, serif douce à taille
-   optique : chaleureuse sans être puérile, et qui tient les pages sensibles
-   (addictions, santé mentale) comme la crédibilité face aux partenaires
-   institutionnels. Aucune section n'applique `font-serif` elle-même, tout passe
-   par cette règle et par l'alias `--font-display`. */
+/* Titres : la police `serif` de la config — ici Josefin Sans, substitut Google Fonts de
+   la « P22 FLW Exhibition » du guide de la charte (géométrique, capitales espacées).
+   Aucune section n'applique `font-serif` elle-même, tout passe par cette règle et par
+   l'alias `--font-display`. */
 h1, h2, h3, h4 { font-family: var(--font-serif); }
 h1, h2 { letter-spacing: -0.015em; }
 
@@ -154,7 +154,7 @@ h1, h2 { letter-spacing: -0.015em; }
 
 /* Bandeau searchHeader (et cta-newsletter) : le token partagé par défaut de
    shared.css est un dégradé primary→accent plein pot — trop criard pour une
-   page d'annuaire. Lavis pastel vert→miel, obtenu en diluant les deux tokens
+   page d'annuaire. Lavis pastel indigo→corail, obtenu en diluant les deux tokens
    dans le fond, donc il suit tout seul le mode clair/sombre. */
 :root {
   --gradient-section: linear-gradient(135deg,

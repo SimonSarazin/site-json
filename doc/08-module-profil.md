@@ -489,7 +489,20 @@ export const ProfileTabConditionSchema = z.object({
   entityTypes: z.array(ProfileTypeSchema).optional(), // Types d'entités compatibles
   permissions: z.array(z.string()).optional(),         // Permissions requises
   userContext: z.enum(["own", "other", "any"]).optional(), // Contexte utilisateur
+  auth: z.enum(["required", "anonymous", "any"]).optional(), // Connecté / déconnecté
+  access: z.enum(["admin"]).optional(),                // Admin de la fiche OU du site (opt-in)
 }).optional();
+```
+
+**`condition.access: "admin"`** — onglet visible seulement pour un admin de la fiche affichée ou un
+admin du site (admin du porteur du costum, super-admin compris : `isProfileOrSiteAdmin` dans
+`lib/tabVisibility.ts`, même gate que `/admin`). Masqué avant hydratation : rien n'en est rendu au
+SSR. **Confort d'affichage, pas une protection** : la fiche entière (`serverData`) est sérialisée
+dans la page pour tout visiteur ; une donnée qui doit rester privée se restreint côté API. Premier
+usage : onglet « Dossier » des organisations de rezo-sante-reunion (coordonnées du représentant
+légal, du suivi de dossier et de la direction artistique).
+
+```ts
 
 // Configuration d'un type de profil
 export const ProfileConfigSchema = z.object({
@@ -754,6 +767,26 @@ Le module profil propose **22 types de sections** configurables:
 | `profile-template-dynamic` | ProfileTemplateDynamicSchema | —                                              | Template dynamique basé sur config        |
 | `profile-tools`            | ProfileToolsSectionSchema    | title, sticky                                  | « Nos outils » générique (`ourTools`), éditable par les admins — équivalent sans vocabulaire tiers-lieux du bloc de `profile-info-tl` |
 
+### Fiches liées dans la carte Informations (`profile-info.linkedEntities`)
+
+Option **opt-in** (absente = aucun rendu) : des lignes « libellé : noms » sous l'adresse et les dates de
+la carte `profile-info`, chaque nom renvoyant vers la fiche liée (`/profil/<slug>`, nom seul sans slug).
+
+```json
+"linkedEntities": [
+  { "label": { "fr": "Porteur du projet" }, "icon": "flag", "linkField": "links.projects", "onlyParent": true },
+  { "label": { "fr": "Lieu de santé" }, "icon": "hospital", "linkField": "links.projects", "tags": ["lieux-sante"] }
+]
+```
+
+Les fiches sont cherchées **du côté lié** (`searchCostum` via `useLinkedEntitiesQuery`) : celles dont
+`<linkField>.<id de la fiche affichée>` existe (défaut `links.projects`), bornées par `tags`. Pourquoi
+pas depuis la fiche affichée : un lien de contribution ne dit rien de la NATURE de l'organisation liée
+(lieu de santé, porteur…), son étiquette si. `onlyParent` ne garde que les fiches déclarées dans
+`parent` (le porteur) — sans parent, aucune requête n'est envoyée. `searchType` : `organizations`
+(défaut), `projects` ou `events`. Une ligne sans résultat ne s'affiche pas. Logique pure :
+`lib/linkedEntities.ts` (filtre, activation, lignes).
+
 ### Compteurs de l'encart « Réserver en ligne » (`profile-info-tl`)
 
 `roomPath`, `coworkingPath` et `bedRoomPath` décrivent chacun une ressource réservable :
@@ -860,12 +893,13 @@ envoyée telle quelle, une photo d'appareil (15,8 Mo, 6875×4544) dépassait la 
 ### Supprimer une fiche depuis son profil
 
 `showDeleteButton: true` ajoute « Supprimer cette fiche » **en dernier** dans le menu d'actions de
-l'en-tête, derrière un séparateur, avec un dialogue de confirmation. Deux conditions, jamais une
+l'en-tête d'une **organisation ou d'un projet**, derrière un séparateur, avec un dialogue de
+confirmation. Deux conditions, jamais une
 seule : l'option posée par le site ET `permissions.isAdmin` sur CETTE fiche. `deleteRedirectPath`
 (défaut `/`) dit où atterrir, la page de la fiche n'existant plus après coup.
 
 ⚠️ **Ce n'est pas le « retrait » du référencement.** L'action appelle `element/delete` via
-`Organization.delete()` : la fiche quitte Communecter en entier, pour tous les sites, pas seulement
+`Organization.delete()` / `Project.delete()` : la fiche quitte Communecter en entier, pour tous les sites, pas seulement
 celui qui l'affichait. Pour détacher une fiche d'un costum en la laissant vivre, c'est l'onglet
 « Référencement » de l'admin qu'il faut (`reference.costum`).
 
@@ -876,7 +910,7 @@ recherche — sans quoi le lieu supprimé resterait affiché dans l'annuaire.
 
 Sentinelle de parc : `tests/preflight/profile-delete-button.test.ts` liste les sites qui l'ouvrent,
 vérifie que la destination est une page réelle et que l'option ne vit que sur un profil
-d'organisation (les autres types n'ont pas d'« admin de la fiche »).
+d'organisation ou de projet (les autres types n'ont pas d'« admin de la fiche »).
 
 ## ProfileRenderer
 

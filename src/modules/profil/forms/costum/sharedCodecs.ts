@@ -328,7 +328,7 @@ registerTransform("multiCsv:write", (_v, all, p) => {
 });
 
 // fixedTags : champ `tags` dont certains mots-clés sont IMPOSÉS par le formulaire (le marqueur d'annuaire
-// « lieux-sante » de RéseauSanté). Lecture : le widget ne montre que les mots-clés LIBRES ; écriture : les
+// « lieux-sante » de Écosystème Santé de la Réunion). Lecture : le widget ne montre que les mots-clés LIBRES ; écriture : les
 // imposés reviennent toujours, en tête, sans doublon. params {field, fixed[]}.
 // Codec de GROUPE, pas de champ : seul un groupe reçoit des `params`, la liste des tags imposés reste donc
 // en config (un codec de champ l'aurait figée en code, un fichier par site — cf. `rezo-sante/fns.ts`).
