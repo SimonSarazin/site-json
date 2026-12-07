@@ -82,10 +82,10 @@ export function getScopeFn(key: string): ScopeFn | undefined {
 }
 
 // ── Slots UI (id → composant, reçoit le ctx) ──────────────────────────────────
-/** `spec` : la spec du formulaire qui monte le slot — un slot GÉNÉRIQUE y lit ses paramètres (ex.
- *  `spec.duplicateCheck`). Optionnel : les slots métier l'ignorent. ⚠ Appelée dans un `useMemo`
- *  d'`EntityFormModal` : AUCUN hook ici, les hooks vivent dans le composant créé. */
-export type SlotFn = (ctx: EntityModalCtx, spec?: EntityModalSpec) => ReactNode;
+/** `spec` : ce qu'un slot GÉNÉRIQUE lit de la spec du formulaire qui le monte (`duplicateCheck`).
+ *  Optionnel : les slots métier l'ignorent. ⚠ Appelée dans un `useMemo` d'`EntityFormModal` : AUCUN
+ *  hook ici, les hooks vivent dans le composant créé. */
+export type SlotFn = (ctx: EntityModalCtx, spec?: Pick<EntityModalSpec, "duplicateCheck">) => ReactNode;
 const slotFns = new Map<string, SlotFn>();
 export function registerSlotFn(id: string, fn: SlotFn): void {
   slotFns.set(id, fn);

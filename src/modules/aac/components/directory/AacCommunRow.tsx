@@ -41,6 +41,9 @@ interface AacCommunRowProps {
  * puis la collecte (sous `sm`). Le nom, ce que c'est, et la traction restent
  * toujours — ce sont eux qui permettent de choisir.
  *
+ * Toute la ligne mène à la fiche (lien étiré, comme la carte). Actions et
+ * infobulles passent au-dessus (`relative z-10`).
+ *
  * Divergence assumée avec la carte : la bordure est NEUTRE au repos (la carte la
  * met en `primary`). Une trentaine de bordures colorées empilées feraient un
  * mur ; la couleur est gardée pour le survol et pour l'état « en attente », les
@@ -56,11 +59,14 @@ export function AacCommunRow({ commun, onRequestDelete, isDeleting, className }:
   // étape d'évaluation n'est PAS ce cas-là : l'absence d'entrée vaut « non
   // sélectionné », donc `false` (cf. `parseAacAnswer`).
   const isPending = commun.isSelected === false;
+  const fullText = [commun.description, commun.tags.slice(0, AAC_VISIBLE_TAGS).join(", ")]
+    .filter(Boolean)
+    .join("\n");
 
   return (
     <article
       className={cn(
-        "flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3 transition-colors sm:flex-nowrap sm:gap-4",
+        "group relative flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3 transition-colors sm:flex-nowrap sm:gap-4",
         isPending ? "border-accent" : "border-border hover:border-primary",
         className
       )}
@@ -82,8 +88,13 @@ export function AacCommunRow({ commun, onRequestDelete, isDeleting, className }:
           base à 0 et les colonnes ne passeraient jamais à la ligne en étroit. */}
       <div className="min-w-0 grow basis-48">
         <div className="flex items-center gap-2">
-          <Link to={communPath(commun.id)} className="min-w-0">
-            <h3 className="truncate text-sm font-bold tracking-wide uppercase transition-colors hover:text-primary">
+          <Link
+            to={communPath(commun.id)}
+            // Le lien recouvre la description et les tags, tronqués : il porte leur infobulle.
+            title={fullText || undefined}
+            className="min-w-0 outline-none after:absolute after:inset-0 after:rounded-lg after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          >
+            <h3 className="truncate text-sm font-bold tracking-wide uppercase transition-colors group-hover:text-primary">
               {commun.hasTitle ? commun.title : String(t("directory.card.untitled"))}
             </h3>
           </Link>
@@ -99,10 +110,7 @@ export function AacCommunRow({ commun, onRequestDelete, isDeleting, className }:
           <AacCommunProjectLink project={commun.project} className="max-w-48 text-primary" />
         </div>
 
-        <p
-          className="truncate text-[13px] leading-5 text-muted-foreground"
-          title={commun.description || undefined}
-        >
+        <p className="truncate text-[13px] leading-5 text-muted-foreground">
           {commun.description || String(t("directory.card.noDescription"))}
         </p>
       </div>
@@ -114,12 +122,11 @@ export function AacCommunRow({ commun, onRequestDelete, isDeleting, className }:
           <span
             key={tag}
             className="max-w-28 truncate rounded-lg border border-accent bg-accent px-1.5 py-px text-[11px] text-accent-foreground"
-            title={tag}
           >
             {tag}
           </span>
         ))}
-        <AacHiddenTagsBadge tags={hiddenTags} className="px-1.5 py-px text-[11px]" />
+        <AacHiddenTagsBadge tags={hiddenTags} className="relative z-10 px-1.5 py-px text-[11px]" />
       </div>
 
       {/* Collecte. Largeur FIXE : c'est ce qui aligne les montants en colonne. */}
@@ -131,7 +138,7 @@ export function AacCommunRow({ commun, onRequestDelete, isDeleting, className }:
               <span aria-hidden="true">€</span>
             </span>
             <div
-              className="mt-1 h-1.5 overflow-hidden rounded bg-muted"
+              className="relative z-10 mt-1 h-1.5 overflow-hidden rounded bg-muted"
               role="progressbar"
               aria-valuenow={commun.progressPercent}
               aria-valuemin={0}
@@ -148,11 +155,10 @@ export function AacCommunRow({ commun, onRequestDelete, isDeleting, className }:
         ) : (
           // Le tiret tient la colonne : sans lui, les lignes sans cofinancement
           // remonteraient et la colonne de montants ne se lirait plus d'un trait.
-          <span
-            className="block text-right text-sm text-muted-foreground"
-            title={String(t("directory.card.noFunding"))}
-          >
-            —
+          <span className="block text-right text-sm text-muted-foreground">
+            <span className="relative z-10" title={String(t("directory.card.noFunding"))}>
+              —
+            </span>
           </span>
         )}
       </div>
@@ -177,7 +183,7 @@ export function AacCommunRow({ commun, onRequestDelete, isDeleting, className }:
       {onRequestDelete && (
         // Frère du bloc `ml-auto`, donc toujours en BOUT de ligne : la colonne
         // de chiffres garde son alignement d'une ligne à l'autre.
-        <div className="shrink-0">
+        <div className="relative z-10 shrink-0">
           <AacCommunDeleteButton
             communTitle={commun.title}
             onClick={() => onRequestDelete(commun)}

@@ -17,7 +17,7 @@
  *   wt/mr-<iid>/               le worktree, sur la branche locale mr/<iid>
  *
  * Usage :
- *   npm run mr:review -- list                      mes MR ouvertes en reviewer, relues ou pas
+ *   npm run mr:review -- list [--all]              mes MR ouvertes en reviewer, relues ou pas (--all : toutes les MR ouvertes)
  *   npm run mr:review -- info 76 [--full]
  *   npm run mr:review -- prepare 76 [--merge-main] [--install|--no-install]
  *   npm run mr:review -- gates 76 [--only lint,typecheck] [--skip preflight] [--build]
@@ -41,6 +41,7 @@ import {
   GitlabError,
   mergeRequest,
   mesMergeRequests,
+  mergeRequestsOuvertes,
   moi,
   notes as notesDeLaMr,
   posterNote,
@@ -76,7 +77,7 @@ const cmd = analyserArgv(process.argv.slice(2), {
   aValeur: new Set(["--only", "--skip"]),
   booleennes: new Set([
     "--json", "--merge-main", "--install", "--no-install", "--force", "--dry-run",
-    "--offline", "--purge", "--stale", "--yes", "--no-cache", "--full", "--build",
+    "--offline", "--purge", "--stale", "--yes", "--no-cache", "--full", "--build", "--all",
   ]),
 });
 const commande = cmd.commande as Commande | undefined;
@@ -86,7 +87,7 @@ function usage(): never {
   console.error(`Usage : npm run mr:review -- <commande> [options]
 
 Commandes :
-  list                         mes MR ouvertes en reviewer : relue (✓) / à relire (✗) / branche a bougé (⚠)
+  list [--all]                 mes MR ouvertes en reviewer : relue (✓) / à relire (✗) / branche a bougé (⚠) ; --all : toutes les MR ouvertes, « non assignée » si je n'y suis pas relecteur
   info <iid> [--full]          fiche de la MR (auteur, branches, head, conflits, ma note) ; description coupée à 40 lignes sans --full
   prepare <iid>                fetch + worktree .mr-review/wt/mr-<iid> (branche mr/<iid>), .env, node_modules
   gates <iid> [--build]        lint, typecheck, preflight, tests modifiés, config:validate (+ build et plafond du bundle) → gates.md
@@ -218,9 +219,13 @@ const sha7 = (sha: string) => sha.slice(0, 7);
 
 async function list(): Promise<number> {
   const ctx = await contexte();
-  const mrs = await mesMergeRequests(ctx.projet.id, ctx.moi.id);
-  const lignes: { iid: number; auteur: string; branche: string; sha: string; etat: "relue" | "a-relire" | "perimee"; titre: string }[] = [];
+  // Par défaut, GitLab ne rend que les MR où je suis relecteur désigné : une MR ouverte sans relecteur
+  // est invisible. `--all` lève le filtre et marque celles qui ne me sont pas assignées.
+  const toutes = cmd.bool("--all");
+  const mrs = toutes ? await mergeRequestsOuvertes(ctx.projet.id) : await mesMergeRequests(ctx.projet.id, ctx.moi.id);
+  const lignes: { iid: number; auteur: string; branche: string; sha: string; etat: "relue" | "a-relire" | "perimee"; assignee: boolean; titre: string }[] = [];
   for (const mr of mrs) {
+    const assignee = !toutes || (mr.reviewers ?? []).some((r) => r.id === ctx.moi.id);
     // L'archive locale (posted.json) d'abord : zéro appel HTTP pour une MR
     // postée par l'outil ; l'API `notes` seulement pour celles qu'on n'a pas.
     const local = lireJson<{ sha: string }>(path.join(dossierMr(mr.iid), "posted.json"));
@@ -230,15 +235,16 @@ async function list(): Promise<number> {
       const existante = noteExistante(await notesDeLaMr(ctx.projet.id, mr.iid), ctx.moi.id, mr.sha);
       etat = !existante ? "a-relire" : existante.perimee ? "perimee" : "relue";
     }
-    lignes.push({ iid: mr.iid, auteur: mr.author.username, branche: mr.source_branch, sha: mr.sha, etat, titre: mr.title });
+    lignes.push({ iid: mr.iid, auteur: mr.author.username, branche: mr.source_branch, sha: mr.sha, etat, assignee, titre: mr.title });
   }
   if (JSON_OUT) {
     console.log(JSON.stringify(lignes, null, 2));
   } else {
-    if (lignes.length === 0) console.log(`✓ Aucune MR ouverte en attente de ma review (${ctx.moi.username}).`);
+    if (lignes.length === 0) console.log(toutes ? "✓ Aucune MR ouverte sur le projet." : `✓ Aucune MR ouverte en attente de ma review (${ctx.moi.username}). (\`list --all\` : toutes les MR ouvertes, relecteur assigné ou non)`);
     for (const l of lignes) {
       const marque = l.etat === "relue" ? `✓ relue @${sha7(l.sha)}` : l.etat === "perimee" ? `⚠ relue sur un SHA ancien, branche a bougé (${sha7(l.sha)})` : "✗ à relire";
-      console.log(`!${l.iid}  ${l.auteur.padEnd(18)} ${l.branche.padEnd(34)} ${marque}\n      ${l.titre}`);
+      const assignation = l.assignee ? "" : "  (non assignée)";
+      console.log(`!${l.iid}  ${l.auteur.padEnd(18)} ${l.branche.padEnd(34)} ${marque}${assignation}\n      ${l.titre}`);
     }
   }
   return lignes.some((l) => l.etat !== "relue") ? 1 : 0;

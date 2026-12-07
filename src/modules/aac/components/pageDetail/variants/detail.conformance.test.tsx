@@ -193,6 +193,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe.each(AAC_DETAIL_VARIANTS.keys())("interface de fiche « %s »", (key) => {
+  it("l'adresse externe du commun est rendue, ou confiée au héros", async () => {
+    const externalLink = { href: "https://opaga.fr", label: "opaga.fr" };
+    await renderVariant(key, makeVM({ hero: { externalLink } as never }));
+
+    const link = screen.queryByRole("link", { name: /opaga\.fr/ });
+    const hero = received["hero"] as { externalLink?: unknown } | undefined;
+    expect(link?.getAttribute("href") ?? hero?.externalLink).toEqual(link ? externalLink.href : externalLink);
+  });
+
   it("la barre d'actions reçoit les props du contrôleur", async () => {
     const vm = makeVM();
     await renderVariant(key, vm);

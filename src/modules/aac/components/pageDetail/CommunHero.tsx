@@ -8,6 +8,8 @@ import { ProseContent } from "@/components/shared/ProseContent";
 import { DEFAULT_AAC_STEP } from "@/modules/cagnotte/lib/actionMilestonePathUpdates";
 import { useAacDirectoryContext } from "../../hooks/useAacDirectoryContext";
 import { CommunOtherDirectoriesLine } from "./CommunOtherDirectoriesLine";
+import { CommunExternalLink } from "./CommunExternalLink";
+import type { CommunLink } from "../../lib/communLink";
 import type { AacCardFieldRef } from "../../lib/resolveAacCardFields";
 
 interface CommunHeroProps {
@@ -23,9 +25,11 @@ interface CommunHeroProps {
     depositedOnName?: string | null;
     /** Noms des autres appels qui publient ce commun dans leur annuaire. */
     alsoListedIn?: string[];
+    /** Adresse externe du commun (`config.aac.detail.link`), `null` sans adresse valable. */
+    externalLink?: CommunLink | null;
 }
 
-export function CommunHero({formData: _formData, answerData, aacConfig, depositedOnName, alsoListedIn = []}: CommunHeroProps) {
+export function CommunHero({formData: _formData, answerData, aacConfig, depositedOnName, alsoListedIn = [], externalLink = null}: CommunHeroProps) {
     useLoadNamespace("modules/aac");
     const t = useT("modules/aac");
 
@@ -76,7 +80,7 @@ export function CommunHero({formData: _formData, answerData, aacConfig, deposite
     }, [longDesc, isExpanded]);
 
     return (
-        <div className="lg:col-span-7 space-y-6 border-b pb-4">
+        <div className="min-w-0 lg:col-span-7 space-y-6 border-b pb-4">
             {depositedOnName ? (
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Layers className="size-3.5 shrink-0" />
@@ -96,12 +100,15 @@ export function CommunHero({formData: _formData, answerData, aacConfig, deposite
                 )) : null}
             </div>
 
-            <h1 className="text-4xl font-display font-bold leading-[0.98] tracking-tight text-balance">
-                {title}
-            <span className="block text-muted-foreground font-medium mt-2 text-2xl md:text-2xl">
-                {String(shortDesc)}
-            </span>
-            </h1>
+            <div>
+                <h1 className="text-4xl font-display font-bold leading-[0.98] tracking-tight text-balance">
+                    {title}
+                </h1>
+                <CommunExternalLink link={externalLink} className="mt-3" />
+                <p className="mt-2 font-display text-2xl font-medium leading-[0.98] tracking-tight text-balance text-muted-foreground">
+                    {String(shortDesc)}
+                </p>
+            </div>
 
             <p className="text-lg text-muted-foreground max-w-[60ch] leading-relaxed">
                 {Array.isArray(tags) ? tags.map(tag => "#"+tag).join(" "): ""}

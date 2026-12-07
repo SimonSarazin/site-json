@@ -8,6 +8,7 @@ import { useT } from "@/hooks/useT";
 import { classifyHref } from "@/lib/linkKind";
 import NavLink from "@/components/layout/NavLink";
 import { formatCurrency } from "@/modules/cagnotte/utils/format";
+import { LinkRow } from "./LinkRow";
 import { SectionHeader } from "./SectionHeader";
 import { useCommunInfo } from "../hooks/useCommunInfo";
 import { normalizeToolHref } from "../utils/toolHref";
@@ -17,6 +18,8 @@ interface CommunInfoSectionProps {
   communId: string;
   /** Id du form AAP des communs (verrou de périmètre anti-IDOR, requis). */
   communFormId?: string;
+  /** Lien de la fiche du commun, rappelé en fin de bloc ; vide, pas de rappel. */
+  communHref?: string;
 }
 
 /** Ligne de contact (icône + lien externe), rendue seulement si `href` non vide. */
@@ -50,11 +53,11 @@ function ContactRow({
 /**
  * Bloc « Informations liées au commun » de la modale détail : contact / canal /
  * site + tags + description du commun (réponse AAP) et ses besoins financiers
- * (postes recalculés serveur, fournis par la même requête). Monté SEULEMENT pour
- * les outils qui référencent un commun (item.communId non vide) ; s'efface
- * silencieusement si le commun est hors périmètre, introuvable, ou sans contenu.
+ * (postes recalculés serveur, fournis par la même requête), puis le lien de sa fiche.
+ * Monté SEULEMENT pour les outils qui référencent un commun (item.communId non vide) ;
+ * s'efface silencieusement si le commun est hors périmètre, introuvable, ou sans contenu.
  */
-export function CommunInfoSection({ communId, communFormId }: CommunInfoSectionProps) {
+export function CommunInfoSection({ communId, communFormId, communHref }: CommunInfoSectionProps) {
   const t = useT("modules/toolsCatalog");
   const { commun, isPending, error } = useCommunInfo({ communId, communFormId });
 
@@ -136,6 +139,10 @@ export function CommunInfoSection({ communId, communFormId }: CommunInfoSectionP
             })}
           </ul>
         </div>
+      )}
+
+      {communHref && (
+        <LinkRow label={t("detail.communLink")} href={communHref} cta={t("detail.openCommun")} />
       )}
     </section>
   );

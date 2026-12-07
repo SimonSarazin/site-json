@@ -34,14 +34,14 @@ export interface EntityModalCtx {
 /**
  * Détection de doublons À LA CRÉATION — bloc `duplicateCheck` d'un formulaire costum. Source UNIQUE
  * des paramètres pour ses deux consommateurs : le slot `slot:entityDuplicates` (alerte non bloquante
- * pendant la saisie) et la garde de soumission d'`EntityFormModal` (confirmation avant création).
- * Inerte en édition.
+ * pendant la saisie) et la garde de soumission d'`EntityFormModal` (vérification avant création).
+ * Inerte en édition. Un formulaire d'organisation sans bloc reçoit `ORGANIZATION_DUPLICATE_CHECK`.
  */
 export interface DuplicateCheckSpec {
   /** Champ du formulaire portant le NOM saisi. */
   nameField: string;
   /** Champ portant le code postal (champ plat écrit par le widget `location`). Sans lui, le niveau
-   *  « même nom, même code postal » n'existe pas, et la confirmation de soumission non plus. */
+   *  « même nom, même code postal » n'existe pas, et la vérification à la soumission non plus. */
   postalCodeField?: string;
   /** Caractères UTILES (nom replié) avant de chercher. Défaut 3. */
   minChars?: number;
@@ -49,7 +49,7 @@ export interface DuplicateCheckSpec {
   limit?: number;
   /** Correspondances demandées au serveur avant classement. Défaut 50. */
   fetchLimit?: number;
-  /** Demander confirmation à la soumission quand nom ET code postal coïncident. Défaut false. */
+  /** Vérifier à la soumission qu'aucune fiche ne porte le même nom (règle : `checkAtSubmit`). Défaut false. */
   confirmOnSubmit?: boolean;
   /** Conteneur de l'aperçu d'une correspondance. Défaut `dialog` : la modale du formulaire est un
    *  Dialog Radix modal, un second Dialog s'y empile proprement — un tiroir hors Radix non. */

@@ -92,7 +92,7 @@ vi.mock("@tanstack/react-query", () => ({
       refetch: reponse ? refetchAnswer : vi.fn(),
     };
   },
-  useQueryClient: () => ({ invalidateQueries }),
+  useQueryClient: () => ({ invalidateQueries, cancelQueries: async () => {}, getQueryState: () => undefined }),
 }));
 
 /** Un objet STABLE par test : `permData` est mémoïsé sur `gates` et `roles.financementStepKey`. */
@@ -173,9 +173,11 @@ const CONTEXTE_SECTION: AacDetailSection = {
   field: { stepKey: "aapStep1", id: "contexte", path: "answers.aapStep1.contexte", label: "Contexte", options: [] },
 };
 let detailSections: AacDetailSection[] = [];
+vi.mock("../hooks/useCommunDeclaredPlaces", () => ({ useCommunDeclaredPlaces: () => [] }));
 vi.mock("../hooks/useAacDetailSections", () => ({
   useAacDetailSections: () => ({ sections: detailSections, isLoading: isDetailSectionsLoading }),
   useAacGallerySubKey: () => null,
+  useAacLinkField: () => null,
   useAacDemoBlocks: () => false,
   useAacPlanningEnabled: () => false,
 }));

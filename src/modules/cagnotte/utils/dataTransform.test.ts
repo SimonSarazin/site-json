@@ -788,4 +788,12 @@ describe("toTimestampMs", () => {
     expect(toTimestampMs("pas une date")).toBeUndefined();
     expect(toTimestampMs(new Date("invalide"))).toBeUndefined();
   });
+
+  it("zéro, négatif ou chaîne de chiffres : absent, pas 1970", () => {
+    expect(toTimestampMs(0)).toBeUndefined();
+    expect(toTimestampMs(-5)).toBeUndefined();
+    expect(toTimestampMs("12")).toBeUndefined();
+    expect(toTimestampMs({ sec: 0, usec: 0 })).toBeUndefined();
+    expect(toTimestampMs({ $date: 0 })).toBeUndefined();
+  });
 });

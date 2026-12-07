@@ -33,6 +33,8 @@
     "description": "Places that reported this tool, with their satisfaction.",
     "description_cae": "Cooperatives that reported this tool, with their satisfaction.",
     "infoTitle": "Information",
+    "communLink": "Commons page",
+    "openCommun": "View the page",
     "toolLink": "Tool link",
     "noLink": "No link",
     "openSourceYes": "This tool is open source",

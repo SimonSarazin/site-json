@@ -219,6 +219,15 @@ describe("calculateAacPermissions — lecture, édition, financement", () => {
     expect(anonyme.canManageVisibility({ authorId: "u" })).toBe(false);
   });
 
+  it("commun déposé sur un autre appel : l'admin de l'annuaire qui le publie n'en change pas la visibilité, son auteur si", () => {
+    const admin = calculateAacPermissions(makeEntity(true), makeMe("a"), { gates: {} });
+    expect(admin.canManageVisibility({ authorId: "u", isForeign: true })).toBe(false);
+    expect(admin.canDeleteCommun({ authorId: "u", isForeign: true })).toBe(true);
+
+    const auteur = calculateAacPermissions(NON_ADMIN(), makeMe("u"), { gates: {} });
+    expect(auteur.canManageVisibility({ authorId: "u", isForeign: true })).toBe(true);
+  });
+
   /**
    * Le garde qui sépare la suppression de l'édition : brancher la suppression sur
    * `anyOnewithLinkCanAnswer` donnerait à tout connecté un bouton irréversible sur le commun
