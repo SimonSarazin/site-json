@@ -55,6 +55,12 @@ describe("filterActions / countActions", () => {
     expect(filterActions(actions, "all")).toHaveLength(3);
   });
 
+  it("urgentes seules : en plus du filtre d'avancement", () => {
+    expect(filterActions(actions, "all", true).map((a) => a.id)).toEqual(["2"]);
+    expect(filterActions(actions, "todo", true).map((a) => a.id)).toEqual(["2"]);
+    expect(filterActions(actions, "done", true)).toEqual([]);
+  });
+
   it("compte à finir, terminées et urgentes", () => {
     expect(countActions(actions)).toEqual({ todo: 2, done: 1, urgent: 1 });
   });

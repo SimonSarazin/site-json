@@ -7,10 +7,13 @@ export function isDone(action: CompactAction): boolean {
   return action.status === "done";
 }
 
-export function filterActions(actions: CompactAction[], filter: CompactActionFilter): CompactAction[] {
-  if (filter === "done") return actions.filter(isDone);
-  if (filter === "todo") return actions.filter((a) => !isDone(a));
-  return actions;
+/** Priorité « Urgente » posée sur l'action. */
+export const isUrgent = (action: CompactAction) => action.importance === "urgent";
+
+/** Filtre d'avancement, et en plus les urgentes seules (compteur « urgentes » du pied, enfoncé). */
+export function filterActions(actions: CompactAction[], filter: CompactActionFilter, urgentOnly = false): CompactAction[] {
+  const byStatus = filter === "done" ? actions.filter(isDone) : filter === "todo" ? actions.filter((a) => !isDone(a)) : actions;
+  return urgentOnly ? byStatus.filter(isUrgent) : byStatus;
 }
 
 /** Compteurs du pied de panneau, calculés sur la liste NON filtrée. */
@@ -21,7 +24,7 @@ export function countActions(actions: CompactAction[]) {
   for (const action of actions) {
     if (isDone(action)) done += 1;
     else todo += 1;
-    if (action.importance === "urgent") urgent += 1;
+    if (isUrgent(action)) urgent += 1;
   }
   return { todo, done, urgent };
 }
