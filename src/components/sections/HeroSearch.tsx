@@ -346,11 +346,11 @@ export function HeroSearch({ id, props }: HeroSearchProps) {
         style={overlapStyle}
         className={cn("relative min-h-112.5 md:min-h-125 flex flex-col -mt-10", overlapClass)}
       >
-        <div className="relative z-10 flex-1 flex items-center justify-center">
+        <div className="relative z-10 flex-1 flex items-center justify-center pointer-events-none">
           <div className="container mx-auto px-4 sm:px-6">
             <div className="max-w-6xl mx-auto">
               <div
-                className="bg-card/80 backdrop-blur-md rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-6 md:p-8 border border-border"
+                className="bg-card/80 backdrop-blur-md rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-6 md:p-8 border border-border pointer-events-auto"
                 style={{
                   backdropFilter: 'blur(12px)',
                   WebkitBackdropFilter: 'blur(12px)'
@@ -498,11 +498,11 @@ export function HeroSearch({ id, props }: HeroSearchProps) {
         props.backgroundImage && (overlapClass || "mb-10"),
       )}
     >
-      <div className="relative z-10 flex-1 flex items-center justify-center">
+      <div className="relative z-10 flex-1 flex items-center justify-center pointer-events-none">
         <div className="container mx-auto px-4 sm:px-6">
           <div className="max-w-6xl mx-auto">
             <div
-              className="bg-card/80 backdrop-blur-md rounded-2xl sm:rounded-3xl shadow-2xl p-2 sm:p-3 md:p-4 border border-border"
+              className="bg-card/80 backdrop-blur-md rounded-2xl sm:rounded-3xl shadow-2xl p-2 sm:p-3 md:p-4 border border-border pointer-events-auto"
               style={{
                 backdropFilter: 'blur(12px)',
                 WebkitBackdropFilter: 'blur(12px)'
@@ -616,7 +616,7 @@ export function HeroSearch({ id, props }: HeroSearchProps) {
         overlapNext ? (
           <OverlapIllustration src={props.backgroundImage} />
         ) : (
-          <div className="absolute -bottom-10 left-0 right-0 h-64 overflow-hidden">
+          <div className="absolute -bottom-10 left-0 right-0 h-64 overflow-hidden pointer-events-none">
             <HeroBackgroundImage
               src={props.backgroundImage}
               position="top"
