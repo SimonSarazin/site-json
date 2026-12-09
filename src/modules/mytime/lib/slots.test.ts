@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CompactSlot } from "@/modules/compact/types";
-import { clampDuration, clock, crossesMidnight, dayBlocks, dayRange, findOverlap, fitDuration, latestPlacements, monthBounds, monthCells, placementBounds, placementLabel, resizeDuration, slotDays, toTimestamp } from "./slots";
+import { clampDuration, clock, completionAt, crossesMidnight, dayBlocks, dayRange, findOverlap, fitDuration, latestPlacements, monthBounds, monthCells, placementBounds, placementLabel, resizeDuration, slotDays, toTimestamp } from "./slots";
 
 const at = (day: number, hour: number, minute = 0) => Math.floor(new Date(2026, 10, day, hour, minute).getTime() / 1000);
 
@@ -157,5 +157,21 @@ describe("placementBounds", () => {
   it("ne change pas dans la journée (clé de requête stable jusqu'à minuit)", () => {
     expect(placementBounds(new Date(2026, 11, 2, 0, 1))).toEqual(bounds);
     expect(placementBounds(new Date(2026, 11, 2, 23, 59))).toEqual(bounds);
+  });
+});
+
+describe("completionAt", () => {
+  const now = new Date(2026, 11, 9, 15).getTime();
+  const sec = (d: Date) => Math.floor(d.getTime() / 1000);
+
+  it("créneau passé : la clôture prend la fin du créneau", () => {
+    const end = sec(new Date(2026, 11, 8, 11));
+    expect(completionAt({ endAt: end }, now)).toBe(end);
+  });
+
+  it("sans créneau, créneau à venir ou vieux de plus d'un an : le serveur date à maintenant", () => {
+    expect(completionAt(null, now)).toBeUndefined();
+    expect(completionAt({ endAt: sec(new Date(2026, 11, 10, 9)) }, now)).toBeUndefined();
+    expect(completionAt({ endAt: sec(new Date(2025, 10, 1, 9)) }, now)).toBeUndefined();
   });
 });

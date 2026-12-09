@@ -3,6 +3,7 @@
  * Les créneaux viennent de getdayslots (`toSlots` de compact) ; minutes comptées depuis
  * minuit, jour local, comme la grille « Ma journée » de compact.
  */
+import { closingDeclarationAt } from "@/modules/cagnotte/lib/actionClosingGuard";
 import { hourSpan, minutesOfDay, SNAP_MIN, slotKey } from "@/modules/compact/lib/dayGrid";
 import type { CompactSlot } from "@/modules/compact/types";
 import { dayKey, shortWeekday } from "./format";
@@ -134,6 +135,17 @@ export function dayBlocks(slots: readonly CompactSlot[], day: Date, excludeKey: 
 export function dayRange(bounds: readonly { start: number; end: number }[]): { first: number; last: number } {
   const { start, end } = hourSpan(bounds);
   return { first: start * 60, last: end * 60 };
+}
+
+/**
+ * Date de clôture d'une action terminée depuis Track (`at` de `compact/done`, en secondes) : la
+ * fin de son créneau s'il est passé (moins d'un an), sinon `undefined`, le serveur date à
+ * maintenant. Même règle que la fiche d'action de compact (`closingDeclarationAt` sur la date
+ * de fin, que `compact/slot` écrit) : une action placée hier et terminée aujourd'hui compte dans
+ * les heures d'hier, dans MyTime comme dans compact.
+ */
+export function completionAt(placement: Pick<CompactSlot, "endAt"> | null | undefined, now = Date.now()): number | undefined {
+  return placement ? closingDeclarationAt(placement.endAt * 1000, now) : undefined;
 }
 
 /** Premier créneau que chevaucherait la plage [start, start + duration[, sinon null. */

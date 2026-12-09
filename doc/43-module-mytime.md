@@ -136,7 +136,11 @@ l'organisation depuis laquelle il a été posé.
   sur le code déployé : une sonde anonyme ne distingue pas l'ancien code du nouveau.
 - « Terminer » passe par `compact/done`, qui exige un contexte compact : l'action d'organisation
   y va directement, sinon l'organisation choisie, sinon celle de l'utilisateur qui porte le projet
-  (`directContext` / `contextFromParents`, `lib/selection.ts`).
+  (`directContext` / `contextFromParents`, `lib/selection.ts`). La clôture est **datée de la fin
+  du créneau** de l'action s'il est passé (moins d'un an ; `completionAt`, `lib/slots.ts`, même
+  règle que la fiche d'action de compact) : placée hier et terminée aujourd'hui, elle compte dans
+  les heures d'hier. Sans créneau ou avec un créneau à venir, le serveur date à maintenant. Les
+  sous-actions cochées, elles, comptent toujours le jour où elles ont été cochées.
 - Création, renommage, durée, sous-actions et suppression réutilisent les mutations du module
   cagnotte (`useCreateAction`, `useEditAction`, `useActionTasks`, `useDeleteAction`). Elles
   passent par l'entité SDK du projet parent, lue **à la demande** (`hooks/useActionWrites.ts`) :

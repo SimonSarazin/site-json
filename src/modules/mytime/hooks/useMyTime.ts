@@ -216,10 +216,11 @@ export function useCompleteMyAction(selectedOrgId: string | null, orgIds: readon
   const { api } = useSession();
   const contextOf = useCompactContext(selectedOrgId, orgIds);
 
-  return useMutationWithToast<void, { action: Pick<MyTimeAction, "actionId" | "parentId" | "parentType"> }>({
-    mutationFn: async ({ action }) => {
+  // `at` : date de la clôture (fin du créneau passé, cf. `completionAt`) ; absent, maintenant.
+  return useMutationWithToast<void, { action: Pick<MyTimeAction, "actionId" | "parentId" | "parentType">; at?: number }>({
+    mutationFn: async ({ action, at }) => {
       const context = await contextOf(action);
-      const raw = await api!.endpointApi.compactDone({ ...context, actionId: action.actionId, pageUrl: window.location.href });
+      const raw = await api!.endpointApi.compactDone({ ...context, actionId: action.actionId, pageUrl: window.location.href, ...(at !== undefined ? { at } : {}) });
       if (isOkResponse(raw)) return;
       const refusal = record(raw);
       const code = str(refusal.code) || null;

@@ -26,7 +26,7 @@ import { record, str } from "../lib/coerce";
 import { completionBlocker } from "../lib/completion";
 import { formatDuration, greetingKey } from "../lib/format";
 import { withActionMinutes, withoutAction, withoutTask, withTask } from "../lib/optimistic";
-import { latestPlacements, placementBounds, placementLabel } from "../lib/slots";
+import { completionAt, latestPlacements, placementBounds, placementLabel } from "../lib/slots";
 import { inDaySelection, inSelection, isPersonalAction } from "../lib/selection";
 import type { MyTimeAction, MyTimeSlotTarget, MyTimeTask } from "../types";
 import { ActionCardSkeleton, DurationEdit, Shimmer } from "./parts";
@@ -337,7 +337,8 @@ function ActionCard({ action, placements, showParent }: { action: MyTimeAction; 
     const reason = completionBlocker(action);
     setTriedToFinish(true);
     if (!reason) {
-      complete.mutate({ action });
+      // Placée sur un créneau passé : la clôture prend sa date, comme dans compact.
+      complete.mutate({ action, at: completionAt(placements.get(slotKey({ actionId: action.actionId, taskId: "" }))) });
       return;
     }
     // Les sous-tâches en cause sont dans la carte repliée : on la déplie.
