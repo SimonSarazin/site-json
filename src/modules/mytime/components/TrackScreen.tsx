@@ -27,7 +27,7 @@ import { completionBlocker } from "../lib/completion";
 import { formatDuration, greetingKey } from "../lib/format";
 import { withActionMinutes, withoutAction, withoutTask, withTask } from "../lib/optimistic";
 import { latestPlacements, placementBounds, placementLabel } from "../lib/slots";
-import { inScope, inSelection, isPersonalAction } from "../lib/selection";
+import { inDaySelection, inSelection, isPersonalAction } from "../lib/selection";
 import type { MyTimeAction, MyTimeSlotTarget, MyTimeTask } from "../types";
 import { ActionCardSkeleton, DurationEdit, Shimmer } from "./parts";
 
@@ -36,7 +36,7 @@ const ConfirmDialog = lazy(() => import("./ConfirmDialog"));
 
 export default function TrackScreen() {
   const t = useT("modules/mytime");
-  const { org, project, milestone, scope } = useMyTimeContext();
+  const { org, project, milestone } = useMyTimeContext();
   const today = useMyPeriod(1);
   const actions = useMyActions("all");
   // L'heure locale n'est connue que côté navigateur.
@@ -46,17 +46,11 @@ export default function TrackScreen() {
   const [order, setOrder] = useState<AddedOrder>("newest");
   const todoId = useId();
   const doneId = useId();
-  const todo = useMemo(() => {
-    const selection = { orgId: org?.id ?? null, projectId: project?.id ?? null, milestoneId: milestone?.id ?? null };
-    return sortByAdded(
-      (actions.data ?? []).filter((a) => inSelection(a, selection)),
-      order,
-    );
-  }, [actions.data, org, project, milestone, order]);
-  const done = useMemo(
-    () => (today.data?.actions ?? []).filter((a) => a.doneAt !== null && inScope(scope, a.projectId)).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
-    [today.data, scope],
-  );
+  // Une seule sélection pour « À faire », « Terminées aujourd'hui » et le total « Aujourd'hui ».
+  const selection = useMemo(() => ({ orgId: org?.id ?? null, projectId: project?.id ?? null, milestoneId: milestone?.id ?? null }), [org, project, milestone]);
+  const todo = useMemo(() => sortByAdded((actions.data ?? []).filter((a) => inSelection(a, selection)), order), [actions.data, selection, order]);
+  const todayEntries = useMemo(() => (today.data?.actions ?? []).filter((a) => inDaySelection(a, selection)), [today.data, selection]);
+  const done = useMemo(() => todayEntries.filter((a) => a.doneAt !== null).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)), [todayEntries]);
   // Créneaux des deux mois passés et des six à venir : l'horaire affiché sur chaque tâche,
   // planifié compris (cf. `placementBounds`).
   const slotWindow = placementBounds();
@@ -64,10 +58,7 @@ export default function TrackScreen() {
   const placements = useMemo(() => latestPlacements(slots.data ?? []), [slots.data]);
   const doneMinutes = useMemo(() => done.reduce((sum, a) => sum + a.minutes, 0), [done]);
   const [sections, toggleSection] = useSectionsOpen();
-  const todayMinutes = useMemo(
-    () => (today.data?.actions ?? []).filter((a) => inScope(scope, a.projectId)).reduce((sum, a) => sum + a.minutes, 0),
-    [today.data, scope],
-  );
+  const todayMinutes = useMemo(() => todayEntries.reduce((sum, a) => sum + a.minutes, 0), [todayEntries]);
 
   return (
     <div className="space-y-5">

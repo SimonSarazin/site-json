@@ -71,6 +71,18 @@ export function inSelection(action: Pick<MyTimeAction, "parentId" | "parentType"
 }
 
 /**
+ * Même sélection que `inSelection`, pour une entrée du temps du jour (gettodaytimespent), qui
+ * ne porte que son parent (`projectId`) et son jalon : « Terminées aujourd'hui » et le total
+ * « Aujourd'hui » de Track suivent ainsi la liste « À faire » (projet et jalon choisis, ou ce
+ * qui est posé sur l'organisation même), au lieu de compter toute l'organisation.
+ */
+export function inDaySelection(entry: { projectId: string; milestoneId: string }, selection: MyTimeSelection): boolean {
+  if (selection.projectId) return entry.projectId === selection.projectId && (!selection.milestoneId || entry.milestoneId === selection.milestoneId);
+  if (selection.orgId) return entry.projectId === selection.orgId;
+  return true;
+}
+
+/**
  * Action rattachée à autre chose qu'une organisation ou un projet : l'utilisateur lui-même
  * (action personnelle, créée dans MyTime), un événement… Elle n'a pas de contexte compact :
  * on la termine et la planifie dans le contexte personnel (cf. `directContext`).

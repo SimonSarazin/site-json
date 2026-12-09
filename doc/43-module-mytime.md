@@ -105,6 +105,10 @@ l'organisation depuis laquelle il a été posé.
 - Les sections « À faire » et « Terminées aujourd'hui » se **replient** par leur en-tête (compteur,
   temps total des terminées) ; le choix est retenu sur l'appareil (`localStorage`,
   `mytime:track:sections`). « Nouvelle action » reste visible, section repliée ou non.
+- « À faire », « Terminées aujourd'hui » et le total « Aujourd'hui » de l'en-tête suivent la
+  **même sélection** : le projet et le jalon choisis ; sans projet, ce qui est posé sur
+  l'organisation même ; sans rien de choisi, tout (`inSelection`, `inDaySelection` pour le temps
+  du jour, `lib/selection.ts`).
 - Une carte donne toute sa largeur au **titre** (deux lignes, en entier une fois dépliée) ; dessous :
   durée, sous-actions cochées / total, parent et jalon, horaire. Elle s'ouvre **repliée** : toucher
   le titre déplie les sous-actions et le bouton « Supprimer l'action ». Le bouton « terminer » est

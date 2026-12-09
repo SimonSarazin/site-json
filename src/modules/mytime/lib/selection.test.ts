@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MyTimeAction, MyTimeProject } from "../types";
-import { contextFromParents, cycleProject, directContext, inScope, inSelection, isPersonalAction, parentOrgOf, toOrg, toProject } from "./selection";
+import { contextFromParents, cycleProject, directContext, inDaySelection, inScope, inSelection, isPersonalAction, parentOrgOf, toOrg, toProject } from "./selection";
 
 function action(over: Partial<MyTimeAction>): MyTimeAction {
   return { actionId: "a", name: "A", parentId: "p1", parentType: "projects", parentName: "Projet 1", milestoneId: "", milestoneName: "", minutes: 0, tasks: [], ...over };
@@ -48,6 +48,28 @@ describe("cycleProject", () => {
     expect(cycleProject(list, null, 1)?.id).toBe("a");
     expect(cycleProject(list, null, -1)?.id).toBe("c");
     expect(cycleProject(list, "inconnu", 1)?.id).toBe("a");
+  });
+});
+
+describe("inDaySelection", () => {
+  const onOrg = { projectId: "org", milestoneId: "" };
+  const onP1 = { projectId: "p1", milestoneId: "m1" };
+  const onP2 = { projectId: "p2", milestoneId: "" };
+
+  it("avec un projet : son temps seul, filtré par jalon s'il y en a un", () => {
+    expect(inDaySelection(onP1, { orgId: "org", projectId: "p1", milestoneId: null })).toBe(true);
+    expect(inDaySelection(onP2, { orgId: "org", projectId: "p1", milestoneId: null })).toBe(false);
+    expect(inDaySelection(onP1, { orgId: "org", projectId: "p1", milestoneId: "m2" })).toBe(false);
+  });
+
+  it("sans projet : le temps posé sur l'organisation même, comme « À faire »", () => {
+    const selection = { orgId: "org", projectId: null, milestoneId: null };
+    expect(inDaySelection(onOrg, selection)).toBe(true);
+    expect(inDaySelection(onP1, selection)).toBe(false);
+  });
+
+  it("sans rien de choisi : tout", () => {
+    expect(inDaySelection(onP2, { orgId: null, projectId: null, milestoneId: null })).toBe(true);
   });
 });
 
