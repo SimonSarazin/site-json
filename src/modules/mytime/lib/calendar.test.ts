@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CompactSlot } from "@/modules/compact/types";
-import { canRetime, dayLayout, gridHours, plannedMinutes, slotTarget } from "./calendar";
+import { canRetime, dayLayout, gridHours, periodSummary, plannedMinutes, slotTarget } from "./calendar";
 
 const DAY = new Date(2026, 11, 1);
 const at = (day: Date, h: number, m = 0) => Math.floor(new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m).getTime() / 1000);
@@ -58,6 +58,30 @@ describe("plannedMinutes", () => {
     const night = slot({ actionId: "night", startAt: at(DAY, 23), endAt: at(new Date(2026, 11, 2), 2) });
     expect(plannedMinutes([late, early, night], DAY)).toBe(90 + 45 + 60);
     expect(plannedMinutes([late, early, night], new Date(2026, 11, 2))).toBe(120);
+  });
+});
+
+describe("periodSummary", () => {
+  const NEXT = new Date(2026, 11, 2);
+  const night = slot({ actionId: "night", startAt: at(DAY, 23), endAt: at(NEXT, 1) });
+
+  it("un créneau sur minuit compte une fois sur les deux jours, avec toutes ses minutes", () => {
+    expect(periodSummary([night], [DAY, NEXT])).toEqual({ count: 1, minutes: 120 });
+  });
+
+  it("le lendemain seul, il compte avec sa part du jour (vue jour)", () => {
+    expect(periodSummary([night], [NEXT])).toEqual({ count: 1, minutes: 60 });
+  });
+
+  it("un créneau qui déborde du mois précédent compte dans le mois, ses seules minutes du mois", () => {
+    const lastOfNov = new Date(2026, 10, 30);
+    const spill = slot({ actionId: "spill", startAt: at(lastOfNov, 23), endAt: at(DAY, 0, 30) });
+    expect(periodSummary([spill], [DAY, NEXT])).toEqual({ count: 1, minutes: 30 });
+  });
+
+  it("ignore un créneau hors de la période", () => {
+    const before = slot({ actionId: "before", startAt: at(new Date(2026, 10, 30), 9), endAt: at(new Date(2026, 10, 30), 10) });
+    expect(periodSummary([before], [DAY, NEXT])).toEqual({ count: 0, minutes: 0 });
   });
 });
 

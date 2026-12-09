@@ -19,7 +19,7 @@ import { slotKey, statusClass } from "@/modules/compact/lib/dayGrid";
 import type { CompactSlot } from "@/modules/compact/types";
 import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { useMySlots } from "../hooks/useMyTime";
-import { canRetime, dayLayout, gridHours, plannedMinutes, slotTarget } from "../lib/calendar";
+import { canRetime, dayLayout, gridHours, periodSummary, plannedMinutes, slotTarget } from "../lib/calendar";
 import { dayKey, formatDuration, shortWeekday } from "../lib/format";
 import { inScope } from "../lib/selection";
 import { clock } from "../lib/slots";
@@ -68,9 +68,8 @@ export default function CalendarScreen() {
 
   // En vue mois, les jours des mois voisins ne comptent pas dans le total.
   const counted = view === "month" ? days.filter((d) => d.getMonth() === date.getMonth()) : days;
-  const countedKeys = new Set(counted.map(dayKey));
-  const count = slots.filter((s) => countedKeys.has(dayKey(new Date(s.startAt * 1000)))).length;
-  const total = counted.reduce((sum, d) => sum + plannedMinutes(slots, d), 0);
+  // Même règle pour le nombre et les minutes : tout créneau qui touche un jour compté.
+  const { count, minutes: total } = periodSummary(slots, counted);
   const showsToday = counted.some((d) => dayKey(d) === dayKey(now));
 
   const short = { day: "numeric", month: "short" } as const;

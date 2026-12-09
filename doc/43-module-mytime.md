@@ -186,6 +186,11 @@ Le code de compact n'est pas modifié : seules ses fonctions pures sont réutili
   nouvelle (`keepPrevious`).
 - **Contexte** : filtré comme l'historique (organisation choisie et ses projets ; tout sous « Tous
   les contextes », actions personnelles comprises).
+- **Résumé** (« N créneaux · durée ») : les créneaux qui touchent au moins un jour de la période
+  (hors mois voisins en vue mois) et leurs minutes rognées à ces jours (`periodSummary`). Un
+  créneau sur minuit compte une fois ; le lendemain seul (vue jour), ou le 1er du mois pour un
+  créneau commencé la veille, il compte avec sa part du jour. Le message « rien de planifié »
+  suit ce même compte.
 
 Calculs dans `lib/calendar.ts`.
 

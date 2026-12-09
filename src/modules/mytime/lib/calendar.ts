@@ -36,6 +36,28 @@ export function plannedMinutes(slots: readonly CompactSlot[], day: Date): number
 }
 
 /**
+ * Résumé d'une période : les créneaux qui en touchent au moins un jour, et leurs minutes
+ * rognées à ces jours. Compter et sommer sur la même règle : un créneau sur minuit reste « 1
+ * créneau » sur deux jours, et celui qui déborde du mois précédent compte dans le suivant
+ * (avec ses seules minutes du mois), au lieu d'un compte par jour de début.
+ */
+export function periodSummary(slots: readonly CompactSlot[], days: readonly Date[]): { count: number; minutes: number } {
+  let count = 0;
+  let minutes = 0;
+  for (const s of slots) {
+    const inPeriod = days.reduce((sum, d) => {
+      const c = clipped(s, d);
+      return sum + Math.max(0, c.endMin - c.startMin);
+    }, 0);
+    if (inPeriod > 0) {
+      count += 1;
+      minutes += inPeriod;
+    }
+  }
+  return { count, minutes };
+}
+
+/**
  * Un créneau se réhoraire depuis le calendrier (panneau d'horaire) s'il n'est pas terminé et
  * porte sa propre durée : le créneau d'une action à sous-tâches suit leur somme, il se règle
  * tâche par tâche (comme sur « Track »).
