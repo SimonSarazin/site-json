@@ -49,7 +49,10 @@ export function useActionWrites(action: Pick<MyTimeAction, "parentId" | "parentT
   const unresolved = isProject && armed && entity.isFetched && !entity.isFetching && entity.data === null;
 
   // Déclaré APRÈS les mutations : React joue les effets d'un composant dans l'ordre, et celui de
-  // `useMutation` (qui lui passe le contexte au parent enfin connu) doit précéder ce départ.
+  // `useMutation` (`observer.setOptions`, le contexte au parent enfin connu) passe avant ce départ.
+  // React Query 5 couvre aussi l'ordre inverse : `setOptions` met à jour une mutation en cours, et
+  // `mutationFn` ne part qu'après les `await` de `onMutate`. Le contrat (l'écriture différée part
+  // avec le parent lu) est verrouillé par useActionWrites.mutation.test.tsx, sur la vraie useMutation.
   useEffect(() => {
     if (pending.current.length === 0) return;
     if (parent) {
