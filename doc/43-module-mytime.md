@@ -68,19 +68,25 @@ organisation. La sélection n'est pas mémorisée : chaque visite repart de « T
 La règle de filtrage est `inSelection` (`lib/selection.ts`).
 
 **Sur le site d'une organisation** (entité porteuse `organizations`, ex. open-atlas `/mytime`),
-MyTime est **centré sur elle seule** : l'organisation est fixée (`orgLocked`), le niveau
-Organisation disparaît du sélecteur, la rangée d'organisations de l'écran Contexte aussi, et la
-liste des organisations du membre n'est pas lue. Le sélecteur part directement des projets
-(« Sans projet » en tête).
+MyTime est **centré sur elle seule** pour ses membres : l'organisation est fixée (`orgLocked`),
+le niveau Organisation disparaît du sélecteur, la rangée d'organisations de l'écran Contexte
+aussi. Le sélecteur part directement des projets (« Sans projet » en tête). La liste des
+organisations du connecté est lue pour vérifier l'adhésion : un connecté qui n'est **pas
+membre** retrouve « Tous les contextes » et ses propres organisations, compact lui refusant
+tout dans celle du site (`CompactPayload::accessError`). Tant que la liste n'est pas chargée,
+MyTime reste centré, pour que l'écran des membres ne bascule pas.
 
 **Sur le site d'un projet** (entité porteuse `projects`), MyTime est **centré sur ce projet seul**
 (`projectLocked`) : ni ses projets voisins ni les actions de son organisation hors projet
 (contexte = le projet). Le sélecteur ne garde que les jalons ; sans jalon ouvert, il devient une
 simple étiquette. Son organisation parente (première de type `organizations` dans
 `serverData.parent`, `parentOrgOf`) reste le contexte compact des écritures et s'affiche en
-sous-titre de l'écran Contexte, qui montre le projet et sa propre communauté
-(`useContextDashboard` en `contextType: "projects"`). Le choix projet/contexte de Stats disparaît.
-Un projet porté par une personne reste fixé, sans organisation.
+sous-titre de l'écran Contexte, **si l'utilisateur en est membre** : compact refuse un non-membre
+(`CompactPayload::accessError`), la liste de ses organisations est lue pour le savoir. Un simple
+contributeur du projet n'a pas d'organisation : ses écritures et ses jalons passent par le
+contexte du projet lui-même (`contextFromParents`), dont il est membre. L'écran Contexte montre
+le projet et sa propre communauté (`useContextDashboard` en `contextType: "projects"`). Le choix
+projet/contexte de Stats disparaît. Un projet porté par une personne reste fixé, sans organisation.
 
 Les autres cas gardent « Tous les contextes » : app seule (`carrier: false`) et site porté par
 une autre entité. Rien à configurer, la règle vient de l'entité du site (`MyTimeProvider`).

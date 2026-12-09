@@ -10,12 +10,16 @@ const MEMBER_ORGS = [
   { id: "o1", name: "Asso", image: null },
   { id: "o2", name: "Lab", image: null },
 ];
+const SITE_ORG = { id: "site", name: "Atlas", image: null };
+
+/** Organisations du connecté ; `undefined` : liste pas encore chargée. */
+let memberOrgs: typeof MEMBER_ORGS | undefined;
 
 /** Site simulé : son entité porteuse (`contextType`, `contextId`, `entity`). */
 let site: { contextType?: string; contextId?: string; entity: unknown };
 vi.mock("@/hooks/useCocolight", () => ({ useCocolight: () => ({ ...site, me: { id: "me" } }) }));
 vi.mock("../hooks/useMyTime", () => ({
-  useMyOrganizations: vi.fn(({ enabled = true }: { enabled?: boolean } = {}) => ({ data: enabled ? MEMBER_ORGS : undefined, isLoading: false })),
+  useMyOrganizations: vi.fn(({ enabled = true }: { enabled?: boolean } = {}) => ({ data: enabled ? memberOrgs : undefined, isLoading: enabled && !memberOrgs })),
   useContextDashboard: () => ({ data: { projects: [{ id: "p1", type: "projects", name: "Jardin", image: null }] }, isLoading: false }),
   useProjectMilestones: () => ({ data: [], isLoading: false }),
 }));
@@ -24,20 +28,41 @@ const wrapper = ({ children }: { children: ReactNode }) => <MyTimeProvider>{chil
 
 beforeEach(() => {
   vi.mocked(useMyOrganizations).mockClear();
+  memberOrgs = MEMBER_ORGS;
 });
 
 describe("MyTimeProvider — organisation du site", () => {
-  it("sur le site d'une organisation, se fixe sur elle seule, sans lire les autres", () => {
+  it("sur le site d'une organisation, se fixe sur elle seule pour un membre", () => {
+    memberOrgs = [...MEMBER_ORGS, SITE_ORG];
     site = { contextType: "organizations", contextId: "site", entity: { id: "site", name: "Atlas" } };
     const { result } = renderHook(() => useMyTimeContext(), { wrapper });
     expect(result.current.orgLocked).toBe(true);
-    expect(result.current.org).toEqual({ id: "site", name: "Atlas", image: null });
+    expect(result.current.org).toEqual(SITE_ORG);
     expect(result.current.orgs.map((o) => o.id)).toEqual(["site"]);
     expect(result.current.scope).toEqual(new Set(["site", "p1"]));
-    expect(vi.mocked(useMyOrganizations).mock.calls.every(([arg]) => arg?.enabled === false)).toBe(true);
+  });
+
+  it("reste fixé sur l'organisation du site tant que la liste du connecté n'est pas chargée", () => {
+    memberOrgs = undefined;
+    site = { contextType: "organizations", contextId: "site", entity: { id: "site", name: "Atlas" } };
+    const { result } = renderHook(() => useMyTimeContext(), { wrapper });
+    expect(result.current.orgLocked).toBe(true);
+    expect(result.current.org?.id).toBe("site");
+    expect(result.current.orgsLoading).toBe(false);
+  });
+
+  it("non-membre de l'organisation du site : retrouve tous les contextes, ses organisations à lui", () => {
+    site = { contextType: "organizations", contextId: "site", entity: { id: "site", name: "Atlas" } };
+    const { result } = renderHook(() => useMyTimeContext(), { wrapper });
+    expect(result.current.orgLocked).toBe(false);
+    expect(result.current.org).toBeNull();
+    expect(result.current.orgs.map((o) => o.id)).toEqual(["o1", "o2"]);
+    act(() => result.current.setOrgId("o1"));
+    expect(result.current.org?.id).toBe("o1");
   });
 
   it("ignore un changement d'organisation et garde le projet choisi", () => {
+    memberOrgs = [...MEMBER_ORGS, SITE_ORG];
     site = { contextType: "organizations", contextId: "site", entity: { id: "site", name: "Atlas" } };
     const { result } = renderHook(() => useMyTimeContext(), { wrapper });
     act(() => result.current.setProjectId("p1"));
@@ -65,7 +90,7 @@ describe("MyTimeProvider — projet du site", () => {
     entity: { id: "p9", name: "Potager", serverData: { parent: { u1: { type: "citoyens" }, o1: { type: "organizations", name: "Asso" } } } },
   };
 
-  it("se fixe sur le projet seul, son organisation parente en contexte, sans lire les autres", () => {
+  it("se fixe sur le projet seul, son organisation parente en contexte pour un membre", () => {
     site = PROJECT_SITE;
     const { result } = renderHook(() => useMyTimeContext(), { wrapper });
     expect(result.current.projectLocked).toBe(true);
@@ -73,9 +98,19 @@ describe("MyTimeProvider — projet du site", () => {
     expect(result.current.project).toEqual({ id: "p9", type: "projects", name: "Potager", image: null });
     expect(result.current.projects.map((p) => p.id)).toEqual(["p9"]);
     expect(result.current.org).toEqual({ id: "o1", name: "Asso", image: null });
+    // Seule l'organisation parente est proposée, pas les autres du membre.
+    expect(result.current.orgs.map((o) => o.id)).toEqual(["o1"]);
     // Ses seules actions : ni celles de l'organisation hors projet, ni ses autres projets.
     expect(result.current.scope).toEqual(new Set(["p9"]));
-    expect(vi.mocked(useMyOrganizations).mock.calls.every(([arg]) => arg?.enabled === false)).toBe(true);
+  });
+
+  it("contributeur non membre de l'organisation parente : pas d'organisation, le projet sert de contexte", () => {
+    site = { ...PROJECT_SITE, entity: { id: "p9", name: "Potager", serverData: { parent: { o9: { type: "organizations", name: "Fédé" } } } } };
+    const { result } = renderHook(() => useMyTimeContext(), { wrapper });
+    expect(result.current.project?.id).toBe("p9");
+    expect(result.current.org).toBeNull();
+    expect(result.current.orgs).toEqual([]);
+    expect(result.current.scope).toEqual(new Set(["p9"]));
   });
 
   it("ignore un changement de projet ou d'organisation", () => {
@@ -87,9 +122,10 @@ describe("MyTimeProvider — projet du site", () => {
     expect(result.current.org?.id).toBe("o1");
   });
 
-  it("projet porté par une personne : fixé quand même, sans organisation", () => {
+  it("projet porté par une personne : fixé quand même, sans organisation ni liste lue", () => {
     site = { contextType: "projects", contextId: "p9", entity: { id: "p9", name: "Potager", serverData: { parent: { u1: { type: "citoyens" } } } } };
     const { result } = renderHook(() => useMyTimeContext(), { wrapper });
+    expect(vi.mocked(useMyOrganizations).mock.calls.every(([arg]) => arg?.enabled === false)).toBe(true);
     expect(result.current.project?.id).toBe("p9");
     expect(result.current.org).toBeNull();
     expect(result.current.orgs).toEqual([]);

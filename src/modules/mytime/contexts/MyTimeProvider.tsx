@@ -7,13 +7,17 @@
  *
  * Trois cas selon le site qui porte la section :
  * - site d'une organisation (entité porteuse `organizations`) : MyTime est CENTRÉ sur elle,
- *   et seulement elle. Pas de « Tous les contextes », pas d'autre organisation ;
+ *   et seulement elle, pour ses membres. Pas de « Tous les contextes », pas d'autre
+ *   organisation. Un connecté qui n'en est pas membre retrouve « Tous les contextes » : compact
+ *   lui refuserait tout dans cette organisation ;
  * - site d'un projet (entité porteuse `projects`) : centré sur ce projet seul. Son organisation
- *   parente (`serverData.parent`) reste le contexte (écritures compact, écran Contexte), mais
- *   ni ses autres projets ni ses actions hors projet ne sont montrés ;
+ *   parente (`serverData.parent`) reste le contexte (écritures compact, écran Contexte) si
+ *   l'utilisateur en est membre — compact refuse un non-membre ; sinon le contexte est le
+ *   projet lui-même. Ni ses autres projets ni ses actions hors projet ne sont montrés ;
  * - app seule (`carrier: false`) ou autre entité : chaque visite s'ouvre sur « Tous les
  *   contextes » sans projet, tout ce que l'utilisateur a d'ouvert, puis il resserre.
- * Dans les deux premiers cas, la liste des organisations du membre n'est même pas lue.
+ * La liste des organisations du membre est lue partout sauf sur le site d'un projet porté par
+ * une personne : sur un site d'organisation ou de projet, pour savoir s'il est membre.
  */
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useCocolight } from "@/hooks/useCocolight";
@@ -32,13 +36,25 @@ export function MyTimeProvider({ children }: { children: ReactNode }) {
     () => (contextType === "projects" && contextId ? toProject(entity, contextId) : null),
     [contextType, contextId, entity],
   );
-  const siteOrg = useMemo<MyTimeOrg | null>(() => {
-    if (contextType === "organizations" && contextId) return toOrg(entity, contextId);
-    return siteProject ? parentOrgOf(entity) : null;
-  }, [contextType, contextId, entity, siteProject]);
+  const carrierOrg = useMemo<MyTimeOrg | null>(
+    () => (contextType === "organizations" && contextId ? toOrg(entity, contextId) : null),
+    [contextType, contextId, entity],
+  );
+  const parentOrg = useMemo(() => (siteProject ? parentOrgOf(entity) : null), [siteProject, entity]);
   const projectLocked = siteProject !== null;
-  const orgLocked = siteOrg !== null || projectLocked;
-  const orgsQuery = useMyOrganizations({ enabled: !orgLocked });
+  // Site d'un projet : la liste ne sert qu'à savoir si l'utilisateur est membre de l'organisation parente.
+  const orgsQuery = useMyOrganizations({ enabled: !projectLocked || parentOrg !== null });
+  const memberOf = (org: MyTimeOrg) => (orgsQuery.data ?? []).some((o) => o.id === org.id);
+  // Une organisation n'est le contexte compact que de ses membres : compact refuse les autres
+  // (CompactPayload::accessError).
+  // - Organisation du site : centrée tant que la liste n'a pas dit le contraire, sans quoi
+  //   l'écran de ses membres basculerait au chargement ; un non-membre retrouve ensuite
+  //   « Tous les contextes ».
+  // - Organisation parente du projet du site : seulement une fois l'adhésion confirmée. Un simple
+  //   contributeur du projet écrit dans le contexte du projet (`contextFromParents`, faute
+  //   d'organisation choisie), dont il est membre.
+  const siteOrg = carrierOrg && (orgsQuery.data === undefined || memberOf(carrierOrg)) ? carrierOrg : parentOrg && memberOf(parentOrg) ? parentOrg : null;
+  const orgLocked = (carrierOrg !== null && siteOrg !== null) || projectLocked;
   // Les étoilés en tête de chaque liste, signalés par l'étoile ; l'ordre reçu est gardé.
   const favorites = useMemo(() => {
     const person = getServerData(me);
