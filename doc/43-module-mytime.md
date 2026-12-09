@@ -124,7 +124,12 @@ l'organisation depuis laquelle il a été posé.
   terminent et se planifient dans le **contexte personnel** (`contextType=citoyens`,
   `contextId` = soi ; `isPersonalAction` et `directContext`, `lib/selection.ts`), sans crédits.
   Leur temps compte grâce à `getTodayTimeSpent` avec `personal` (nom de projet vide).
-  Exige le SDK ≥ 1.0.212 et le backend qui accepte ce contexte (`CompactPayload::isPersonalContext`).
+  Exige le SDK ≥ 1.0.212 et le backend qui accepte ce contexte : costum `092f3494e`
+  (`compact/done` et `compact/slot` en contexte personnel, `CompactPayload::isPersonalContext`) et
+  citizenToolKit `6c08b744` (`gettodaytimespent` avec `personal`), sur `master` depuis le
+  07/12/2026. Sans eux, « Terminer » et les créneaux d'une action personnelle échouent sur
+  « Invalid contextType. » (MyTime comme compact). Leur présence en production est à vérifier
+  sur le code déployé : une sonde anonyme ne distingue pas l'ancien code du nouveau.
 - « Terminer » passe par `compact/done`, qui exige un contexte compact : l'action d'organisation
   y va directement, sinon l'organisation choisie, sinon celle de l'utilisateur qui porte le projet
   (`directContext` / `contextFromParents`, `lib/selection.ts`).
