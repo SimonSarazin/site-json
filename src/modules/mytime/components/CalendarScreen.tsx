@@ -15,11 +15,11 @@ import { useLocalization } from "@/hooks/useLocalization";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
 import { periodBounds, periodDays, shiftPeriod, type CalendarView } from "@/modules/compact/lib/calendarRange";
-import { slotKey, statusClass } from "@/modules/compact/lib/dayGrid";
+import { statusClass } from "@/modules/compact/lib/dayGrid";
 import type { CompactSlot } from "@/modules/compact/types";
 import { useMyTimeContext } from "../contexts/MyTimeContext";
 import { useMySlots } from "../hooks/useMyTime";
-import { canRetime, dayLayout, gridHours, periodSummary, plannedMinutes, slotTarget } from "../lib/calendar";
+import { canRetime, dayLayout, gridHours, periodSummary, plannedMinutes, slotBlockKey, slotTarget } from "../lib/calendar";
 import { dayKey, formatDuration, shortWeekday } from "../lib/format";
 import { inScope } from "../lib/selection";
 import { clock } from "../lib/slots";
@@ -301,7 +301,7 @@ function WeekAgenda({
                 {placed.map((p) => {
                   const range = `${clock(p.startMin)}–${clock(p.endMin)}`;
                   return (
-                    <li key={slotKey(p.item)}>
+                    <li key={slotBlockKey(p.item)}>
                       <SlotShell slot={p.item} range={range} onOpen={onOpen} className="flex w-full items-start gap-3 rounded-xl px-3 py-2">
                         <span className="w-10 shrink-0 pt-0.5 font-mono text-[11px] leading-tight tabular-nums text-muted-foreground">
                           {clock(p.startMin)}
@@ -361,7 +361,7 @@ function DayTimeline({ day, slots, now, onOpen }: { day: Date; slots: CompactSlo
           const roomy = height >= 52;
           return (
             <SlotShell
-              key={slotKey(p.item)}
+              key={slotBlockKey(p.item)}
               slot={p.item}
               range={range}
               onOpen={onOpen}

@@ -3,7 +3,7 @@
  * getdayslots (`toSlots` de compact) ; les périodes (jour, semaine du lundi, semaines
  * entières du mois) sont celles du calendrier de l'équipe de compact (`calendarRange`).
  */
-import { canResize, hourSpan, minutesOfDay, packColumns, type Placed } from "@/modules/compact/lib/dayGrid";
+import { canResize, hourSpan, minutesOfDay, packColumns, slotKey, type Placed } from "@/modules/compact/lib/dayGrid";
 import type { CompactSlot } from "@/modules/compact/types";
 import type { MyTimeSlotTarget } from "../types";
 
@@ -21,6 +21,13 @@ function clipped(slot: CompactSlot, day: Date): { item: CompactSlot; startMin: n
 export function dayLayout(slots: readonly CompactSlot[], day: Date): Placed<CompactSlot>[] {
   return packColumns(slots.map((s) => clipped(s, day)).filter((c) => c.endMin > c.startMin));
 }
+
+/**
+ * Clé d'un bloc de créneau : la tâche (`slotKey`) et son début. Une même tâche peut avoir
+ * plusieurs créneaux le même jour (cf. `latestPlacements`) ; avec `slotKey` seul, React les
+ * confondait et perdait un bloc.
+ */
+export const slotBlockKey = (slot: CompactSlot): string => `${slotKey(slot)}-${slot.startAt}`;
 
 /** Heures affichées par la grille : 6 h – 22 h, élargies à l'heure près pour tout montrer. */
 export function gridHours(layouts: readonly Placed<CompactSlot>[][]): { start: number; end: number } {

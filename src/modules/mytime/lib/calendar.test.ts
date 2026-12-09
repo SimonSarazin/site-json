@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CompactSlot } from "@/modules/compact/types";
-import { canRetime, dayLayout, gridHours, periodSummary, plannedMinutes, slotTarget } from "./calendar";
+import { canRetime, dayLayout, gridHours, periodSummary, plannedMinutes, slotBlockKey, slotTarget } from "./calendar";
 
 const DAY = new Date(2026, 11, 1);
 const at = (day: Date, h: number, m = 0) => Math.floor(new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m).getTime() / 1000);
@@ -82,6 +82,15 @@ describe("periodSummary", () => {
   it("ignore un créneau hors de la période", () => {
     const before = slot({ actionId: "before", startAt: at(new Date(2026, 10, 30), 9), endAt: at(new Date(2026, 10, 30), 10) });
     expect(periodSummary([before], [DAY, NEXT])).toEqual({ count: 0, minutes: 0 });
+  });
+});
+
+describe("slotBlockKey", () => {
+  it("distingue deux créneaux de la même tâche le même jour", () => {
+    const morning = slot({ taskId: "t1", startAt: at(DAY, 9), endAt: at(DAY, 10) });
+    const evening = slot({ taskId: "t1", startAt: at(DAY, 18), endAt: at(DAY, 19) });
+    expect(slotBlockKey(morning)).not.toBe(slotBlockKey(evening));
+    expect(slotBlockKey(morning)).toBe(slotBlockKey({ ...morning }));
   });
 });
 
