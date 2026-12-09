@@ -62,7 +62,7 @@ l'écran d'accès correspondant.
 | `compactMilestones` | `/costum/compact/milestones` | Jalons du projet sélectionné. |
 | `compactNews` | `/costum/compact/news` | Fil : actions, paiements, financements. |
 | `compactDone` | `/costum/compact/done` | « Terminer » : statut, crédits et jalon côté serveur ; `at` date la clôture. |
-| `compactSlot` | `/costum/compact/slot` | Créneaux : déplacer, poser (`place`), déposer une sous-tâche (`declare`), retirer (`remove`). Une action personnelle s'écrit dans le contexte personnel (`citoyens`, `writeContext`) : envoyée dans celui du site, elle était refusée. |
+| `compactSlot` | `/costum/compact/slot` | Créneaux : déplacer, poser (`place`), déposer une sous-tâche (`declare`), retirer (`remove`). Une action personnelle (parent ni projet ni organisation : soi, un événement… — `isPersonalParent`, même règle que MyTime et le legacy) s'écrit dans le contexte personnel (`citoyens`, `writeContext`) : envoyée dans celui du site, elle était refusée. |
 
 ### `/co2/action/*` et autres (citizenToolKit, co2)
 
@@ -139,7 +139,7 @@ Sans `actionEditor.enabled`, la section est **en lecture seule** : aucune modale
 |---|---|
 | **Fiche d'action** (`editAction`) | Clic sur une action (panneau Actions, « À payer », actions d'un jalon dans « Coûts et financement »), clic sur un créneau de « Ma journée » ou du calendrier. La fenêtre se pose à droite de celle qui l'ouvre (`dock`). Déplacer, étirer, déposer ou retirer un créneau de l'action ouverte la ferme (`useCloseEditorOf`) : son formulaire aurait réécrit les dates et le temps d'avant. |
 | **Vue « Avancement »** (`editAction`, `view: "progress"`) | Case d'une action à sous-tâches ; « Terminer » refusé faute de temps déclaré (`noTime`). |
-| **Fiche personnelle** (`personalAction`) | Clic sur une action personnelle (parent : soi), d'un créneau ou d'une file de « Ma journée ». La fiche d'action passe par le projet parent, qu'elle n'a pas : celle-ci la lit et l'écrit par `me` (nom, temps passé) et la termine dans le contexte personnel (`citoyens`, sans crédits), comme MyTime. Une action d'organisation n'a pas de fiche : son créneau le dit au survol et au clic. |
+| **Fiche personnelle** (`personalAction`) | Clic sur une action personnelle (parent : soi, un événement…), d'un créneau ou d'une file de « Ma journée ». La fiche d'action passe par le projet parent, qu'elle n'a pas : celle-ci la lit et l'écrit par `me` (nom, temps passé) et la termine dans le contexte personnel (`citoyens`, sans crédits), comme MyTime. Une action d'organisation n'a pas de fiche : son créneau le dit au survol et au clic. |
 | **Création d'action** (`createAction`) | Bouton « Nouvelle action » (jalon et personne filtrés proposés) ; menu d'une plage tracée sur « Ma journée » ou le calendrier (dates de la plage, statut « À tester », « En cours » ou « Next » selon qu'elle est passée, en cours ou à venir). |
 | **Assigner une action existante** (menu de la plage, sans modale) | Même menu : une action ouverte de l'utilisateur, ou une de ses sous-tâches, posée sur la plage. |
 | **Jalon** (`createMilestone`, `editMilestone`) | Panneau Jalons, si `actionEditor.milestones` et un projet sélectionné. |

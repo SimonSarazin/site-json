@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compactContextType, isCompactContextType, writeContext } from "./compactContext";
+import { compactContextType, isCompactContextType, isPersonalParent, writeContext } from "./compactContext";
 
 describe("compactContext", () => {
   it("n'accepte que les organisations et les projets", () => {
@@ -26,6 +26,14 @@ describe("writeContext", () => {
 
   it("une action personnelle s'écrit dans le contexte personnel, quel que soit le site", () => {
     expect(writeContext("citoyens", site, "u1")).toEqual({ contextId: "u1", contextType: "citoyens" });
+  });
+
+  it("une action d'événement (ni projet ni organisation) est personnelle, comme dans MyTime et le legacy", () => {
+    expect(isPersonalParent("events")).toBe(true);
+    expect(isPersonalParent("projects")).toBe(false);
+    expect(isPersonalParent("organizations")).toBe(false);
+    expect(isPersonalParent(undefined)).toBe(false);
+    expect(writeContext("events", site, "u1")).toEqual({ contextId: "u1", contextType: "citoyens" });
   });
 
   it("refuse sans utilisateur (personnelle) ou sans contexte (site)", () => {

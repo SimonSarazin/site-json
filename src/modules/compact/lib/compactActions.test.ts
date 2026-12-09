@@ -123,6 +123,7 @@ describe("progressModal", () => {
     });
     expect(progressModal({ projectId: "o1", parentType: "organizations", actionId: "a1" })).toBeNull();
     expect(progressModal({ projectId: "u1", parentType: "citoyens", actionId: "a1" })).toEqual({ kind: "personalAction", actionId: "a1" });
+    expect(progressModal({ projectId: "e1", parentType: "events", actionId: "a1" })).toEqual({ kind: "personalAction", actionId: "a1" });
     expect(progressModal({ projectId: "u1", parentType: "citoyens", actionId: "" })).toBeNull();
     expect(progressModal({ projectId: "", parentType: "projects", actionId: "a1" })).toBeNull();
   });

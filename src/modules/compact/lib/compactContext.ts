@@ -16,8 +16,14 @@ export function compactContextType(value: string | undefined): CompactContextTyp
   return value;
 }
 
-/** Action personnelle : son parent est une personne, ni un projet ni une organisation. */
-export const isPersonalParent = (parentType: string | undefined) => parentType === "citoyens";
+/**
+ * Action personnelle : son parent n'est ni un projet ni une organisation — une personne, un
+ * événement… Même règle que MyTime (`isPersonalAction`) et le legacy
+ * (CompactPayload::isPersonalAction) : « Ma journée » lit les créneaux par utilisateur, une
+ * action d'événement y apparaît et seul le contexte personnel l'accepte. Un `parentType`
+ * absent vaut projet, comme côté serveur.
+ */
+export const isPersonalParent = (parentType: string | undefined) => !!parentType && !isCompactContextType(parentType);
 
 /** Contexte d'une écriture compact : celui du site, ou le contexte personnel. */
 export interface CompactWriteContext {
