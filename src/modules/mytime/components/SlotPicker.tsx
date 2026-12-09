@@ -10,7 +10,7 @@ import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, Minus, Plus, X
 import { useLocalization } from "@/hooks/useLocalization";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
-import { DEFAULT_END_HOUR, DEFAULT_START_HOUR, minutesOfDay, SNAP_MIN, slotKey } from "@/modules/compact/lib/dayGrid";
+import { minutesOfDay, SNAP_MIN, slotKey } from "@/modules/compact/lib/dayGrid";
 import { useMyTimeContext, type MyTimeSlotEdit } from "../contexts/MyTimeContext";
 import { useMySlots, useSetMySlot } from "../hooks/useMyTime";
 import { dayKey, formatDuration, shortWeekday } from "../lib/format";
@@ -18,7 +18,9 @@ import {
   addMonths,
   clampDuration,
   clock,
+  crossesMidnight,
   dayBlocks,
+  dayRange,
   findOverlap,
   fitDuration,
   HALF_HOUR,
@@ -36,11 +38,6 @@ import { Spinner } from "./parts";
 
 /** Hauteur d'une heure dans la journée : une demi-heure touchable fait 24 px. */
 const HOUR_PX = 48;
-const FIRST = DEFAULT_START_HOUR * 60;
-const LAST = DEFAULT_END_HOUR * 60;
-const px = (minutes: number) => ((minutes - FIRST) / 60) * HOUR_PX;
-const HOURS = Array.from({ length: DEFAULT_END_HOUR - DEFAULT_START_HOUR }, (_, i) => DEFAULT_START_HOUR + i);
-const HALVES = Array.from({ length: (LAST - FIRST) / HALF_HOUR }, (_, i) => FIRST + i * HALF_HOUR);
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -59,16 +56,15 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
   const [view, setView] = useState<"month" | "day">(placedAt ? "day" : "month");
   const [month, setMonth] = useState(() => startOfMonth(placedAt ?? now));
   const [day, setDay] = useState<Date | null>(() => (placedAt ? startOfDay(placedAt) : null));
-  const placedStart = placement && placedAt ? minutesOfDay(placement.startAt, placedAt) : null;
+  const placed = placement && placedAt ? { start: minutesOfDay(placement.startAt, placedAt), end: minutesOfDay(placement.endAt, placedAt) } : null;
+  const placedStart = placed?.start ?? null;
   const [start, setStart] = useState<number | null>(placedStart);
-  // Avec un début, la durée tient toujours dans la journée affichée (`fitDuration`), dès
-  // l'ouverture comme à chaque réglage : bloc, libellé et créneau enregistré disent la même.
-  const [duration, setDuration] = useState(() => {
-    const wanted = placement ? (placement.endAt - placement.startAt) / 60 : target.minutes || 30;
-    return placedStart === null ? clampDuration(wanted) : fitDuration(wanted, LAST - placedStart);
-  });
+  // À chaque réglage, la durée tient dans la journée affichée (`fitDuration`) : bloc, libellé
+  // et créneau enregistré disent la même. Un créneau rouvert garde la sienne : la journée de
+  // sa date le contient (`dayRange`), et s'il passe minuit il est refusé, pas raccourci.
+  const [duration, setDuration] = useState(() => clampDuration(placement ? (placement.endAt - placement.startAt) / 60 : target.minutes || 30));
   // Heure à amener en vue dans la journée ; un objet neuf à chaque jour choisi relance le défilement.
-  const [anchor, setAnchor] = useState<{ minutes: number } | null>(() => (placement && placedAt ? { minutes: minutesOfDay(placement.startAt, placedAt) } : null));
+  const [anchor, setAnchor] = useState<{ minutes: number } | null>(() => (placedStart === null ? null : { minutes: placedStart }));
 
   const bounds = useMemo(() => monthBounds(month), [month]);
   const slots = useMySlots(bounds.from, bounds.to);
@@ -81,9 +77,14 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
   const cells = useMemo(() => monthCells(month), [month]);
   const marked = useMemo(() => slotDays(slots.data ?? []), [slots.data]);
   const blocks = useMemo(
-    () => (day ? dayBlocks(slots.data ?? [], day, targetKey).filter((b) => b.end > FIRST && b.start < LAST) : []),
+    () => (day ? dayBlocks(slots.data ?? [], day, targetKey) : []),
     [slots.data, day, targetKey],
   );
+  // Journée affichée : 6 h–22 h, étendue aux créneaux du jour et au créneau rouvert sur sa date.
+  const { first, last } = dayRange(placed && sameDay(day, placedAt) ? [...blocks, placed] : blocks);
+  const px = (minutes: number) => ((minutes - first) / 60) * HOUR_PX;
+  const hours = Array.from({ length: (last - first) / 60 }, (_, i) => first / 60 + i);
+  const halves = Array.from({ length: (last - first) / HALF_HOUR }, (_, i) => first + i * HALF_HOUR);
 
   const dialog = useRef<HTMLElement>(null);
   const timeline = useRef<HTMLDivElement>(null);
@@ -99,8 +100,9 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
   }, [onClose]);
 
   useEffect(() => {
-    if (anchor) timeline.current?.scrollTo({ top: Math.max(0, px(anchor.minutes) - HOUR_PX) });
-  }, [anchor]);
+    // Recalé si la journée s'étend vers le matin (créneaux chargés) : l'heure visée a bougé.
+    if (anchor) timeline.current?.scrollTo({ top: Math.max(0, ((anchor.minutes - first) / 60) * HOUR_PX - HOUR_PX) });
+  }, [anchor, first]);
 
   const today = startOfDay(now);
   const isFuture = (date: Date) => date.getTime() > today.getTime();
@@ -119,15 +121,18 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
   const isToday = sameDay(day, now);
   const hasStart = start !== null;
   const overlap = hasStart ? findOverlap(blocks, start, duration) : null;
+  const pastMidnight = hasStart && crossesMidnight(start, duration);
+  const canSave = hasStart && !pastMidnight;
   const monthTitle = capitalize(month.toLocaleDateString(locale, { month: "long", year: "numeric" }));
   const dayTitle = day ? capitalize(day.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })) : "";
-  const range = hasStart ? `${clock(start)} → ${clock(start + duration)}` : "";
+  // Fin ramenée sur 24 h : « 23:30 → 1:30 » plutôt que « 25:30 » pour un créneau refusé.
+  const range = hasStart ? `${clock(start)} → ${clock((start + duration) % (24 * 60))}` : "";
 
   // Étirer le bloc par sa poignée : la durée suit le doigt, par pas de 15 min, jusqu'au bout de
   // la journée affichée. Le doigt est capturé, la liste ne défile pas pendant le geste.
   const resize = useRef<{ y: number; base: number } | null>(null);
   const [resizing, setResizing] = useState(false);
-  const room = hasStart ? LAST - start : 0;
+  const room = hasStart ? last - start : 0;
   const onResizeStart = (e: PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -151,12 +156,12 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
 
   const pickStart = (minutes: number) => {
     setStart(minutes);
-    setDuration((d) => fitDuration(d, LAST - minutes));
+    setDuration((d) => fitDuration(d, last - minutes));
   };
-  const stepDuration = (delta: number) => setDuration((d) => (start === null ? clampDuration(d + delta) : fitDuration(d + delta, LAST - start)));
+  const stepDuration = (delta: number) => setDuration((d) => (start === null ? clampDuration(d + delta) : fitDuration(d + delta, last - start)));
 
   const onSave = () => {
-    if (!day || start === null) return;
+    if (!day || start === null || !canSave) return;
     const startAt = toTimestamp(day, start);
     save.mutate({ target, startAt, endAt: startAt + duration * 60 }, { onSuccess: onClose });
   };
@@ -350,16 +355,16 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
                   <Spinner /> {t("slot.loading")}
                 </p>
               )}
-              <div className="relative my-2.5" style={{ height: px(LAST) }}>
-                {HOURS.map((h) => (
+              <div className="relative my-2.5" style={{ height: px(last) }}>
+                {hours.map((h) => (
                   <div key={h} aria-hidden className="absolute inset-x-0 flex items-start" style={{ top: px(h * 60) }}>
                     <span className="w-11 shrink-0 -translate-y-1.5 pr-2 text-right font-mono text-[10px] text-muted-foreground">{clock(h * 60)}</span>
                     <span className="flex-1 border-t border-[var(--border)]" />
                   </div>
                 ))}
 
-                {isToday && nowMinutes < LAST && (
-                  <div aria-hidden className="mt-hatch pointer-events-none absolute bottom-0 left-12 right-1.5 flex justify-end rounded-b-xl px-2.5 pt-2.5" style={{ top: px(Math.max(FIRST, nowMinutes)) }}>
+                {isToday && nowMinutes < last && (
+                  <div aria-hidden className="mt-hatch pointer-events-none absolute bottom-0 left-12 right-1.5 flex justify-end rounded-b-xl px-2.5 pt-2.5" style={{ top: px(Math.max(first, nowMinutes)) }}>
                     <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">{t("slot.upcoming")}</span>
                   </div>
                 )}
@@ -368,7 +373,7 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
                   <div
                     key={`${b.key}-${b.start}`}
                     className="absolute left-[52px] right-2.5 flex items-center gap-2 overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--mt-surface-elevated)] px-2.5 text-[11px] text-muted-foreground"
-                    style={{ top: px(Math.max(FIRST, b.start)), height: Math.max(((Math.min(LAST, b.end) - Math.max(FIRST, b.start)) / 60) * HOUR_PX - 2, 18) }}
+                    style={{ top: px(b.start), height: Math.max(((b.end - b.start) / 60) * HOUR_PX - 2, 18) }}
                   >
                     <span className="truncate font-semibold text-foreground/85">{b.name}</span>
                     <span className="shrink-0 font-mono">
@@ -377,7 +382,7 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
                   </div>
                 ))}
 
-                {HALVES.map((m) => (
+                {halves.map((m) => (
                   <button
                     key={m}
                     type="button"
@@ -389,7 +394,7 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
                   />
                 ))}
 
-                {isToday && nowMinutes >= FIRST && nowMinutes < LAST && (
+                {isToday && nowMinutes >= first && nowMinutes < last && (
                   <div aria-hidden className="pointer-events-none absolute inset-x-0 z-10 flex items-center" style={{ top: px(nowMinutes) - 4 }}>
                     <span className="ml-10 size-2 shrink-0 rounded-full bg-[var(--mt-success)]" />
                     <span className="h-0.5 flex-1 bg-[var(--mt-success)]" />
@@ -399,7 +404,7 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
                 {hasStart && (
                   <div
                     className="pointer-events-none absolute left-[52px] right-2.5 z-20"
-                    style={{ top: px(start), height: Math.max((duration / 60) * HOUR_PX - 2, 22) }}
+                    style={{ top: px(start), height: Math.max((Math.min(duration, last - start) / 60) * HOUR_PX - 2, 22) }}
                   >
                     <div
                       className={cn(
@@ -441,6 +446,12 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
             </div>
 
             <div className="space-y-2.5">
+              {pastMidnight && (
+                <p role="alert" className="flex items-center gap-1.5 text-xs text-destructive">
+                  <AlertTriangle className="size-3.5 shrink-0" />
+                  {t("slot.pastMidnight")}
+                </p>
+              )}
               {overlap && (
                 <p className="flex items-center gap-1.5 text-xs text-amber-300">
                   <AlertTriangle className="size-3.5 shrink-0" />
@@ -451,10 +462,10 @@ export default function SlotPicker({ edit, onClose }: { edit: MyTimeSlotEdit; on
               <button
                 type="button"
                 onClick={onSave}
-                disabled={!hasStart || save.isPending}
+                disabled={!canSave || save.isPending}
                 className={cn(
                   "flex h-13 w-full items-center justify-center gap-2 rounded-2xl text-[15px] font-bold outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]",
-                  hasStart ? "mt-gradient mt-glow" : "mt-elevated text-muted-foreground",
+                  canSave ? "mt-gradient mt-glow" : "mt-elevated text-muted-foreground",
                 )}
               >
                 {save.isPending && <Spinner className="text-current" />}

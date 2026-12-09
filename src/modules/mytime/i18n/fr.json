@@ -253,6 +253,7 @@
     "upcoming": "À venir",
     "now": "Maintenant",
     "overlap": "Chevauche « {{name}} » ({{range}})",
+    "pastMidnight": "Passe minuit : raccourcis le créneau ou commence-le plus tôt.",
     "hint": "Touche une demi-heure pour placer la tâche.",
     "durationNote": "La durée devient le temps déclaré de la tâche.",
     "save": "Enregistrer l'horaire",

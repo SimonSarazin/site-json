@@ -3,7 +3,7 @@
  * Les créneaux viennent de getdayslots (`toSlots` de compact) ; minutes comptées depuis
  * minuit, jour local, comme la grille « Ma journée » de compact.
  */
-import { minutesOfDay, SNAP_MIN, slotKey } from "@/modules/compact/lib/dayGrid";
+import { hourSpan, minutesOfDay, SNAP_MIN, slotKey } from "@/modules/compact/lib/dayGrid";
 import type { CompactSlot } from "@/modules/compact/types";
 import { dayKey, shortWeekday } from "./format";
 
@@ -13,6 +13,12 @@ export const HALF_HOUR = 30;
 export const MAX_SLOT_MINUTES = 12 * 60;
 
 const DAY_MINUTES = 24 * 60;
+
+/**
+ * Créneau qui finit après minuit : refusé. La journée affichée s'arrête à minuit et un créneau
+ * se pose sur un seul jour ; plutôt que de le raccourcir en silence, on demande de le régler.
+ */
+export const crossesMidnight = (start: number, duration: number): boolean => start + duration > DAY_MINUTES;
 
 /** Minutes depuis minuit → « 9:30 », « 14:05 ». */
 export function clock(minutes: number): string {
@@ -116,6 +122,18 @@ export function dayBlocks(slots: readonly CompactSlot[], day: Date, excludeKey: 
     .map((s) => ({ key: slotKey(s), name: s.name, start: Math.max(0, minutesOfDay(s.startAt, day)), end: Math.min(DAY_MINUTES, minutesOfDay(s.endAt, day)) }))
     .filter((b) => b.end > b.start && b.end > 0 && b.start < DAY_MINUTES)
     .sort((a, b) => a.start - b.start);
+}
+
+/**
+ * Plage affichée de la journée, en minutes : 6 h–22 h, étendue à l'heure pleine pour contenir
+ * les créneaux du jour et celui qu'on rouvre (`hourSpan`, la règle de la grille de compact).
+ * getdayslots rend aussi des créneaux hors de 6 h–22 h : bornée en dur, la journée ne les
+ * montrait pas, et un créneau rouvert à 22 h 30 n'avait plus de place, sa durée retombait
+ * à 15 min et « Enregistrer » écrivait ce raccourci.
+ */
+export function dayRange(bounds: readonly { start: number; end: number }[]): { first: number; last: number } {
+  const { start, end } = hourSpan(bounds);
+  return { first: start * 60, last: end * 60 };
 }
 
 /** Premier créneau que chevaucherait la plage [start, start + duration[, sinon null. */

@@ -253,6 +253,7 @@
     "upcoming": "Upcoming",
     "now": "Now",
     "overlap": "Overlaps “{{name}}” ({{range}})",
+    "pastMidnight": "Runs past midnight: shorten the slot or start it earlier.",
     "hint": "Tap a half hour to place the task.",
     "durationNote": "The duration becomes the task's declared time.",
     "save": "Save time",

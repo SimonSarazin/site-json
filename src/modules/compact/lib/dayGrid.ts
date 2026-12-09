@@ -61,7 +61,7 @@ export function hourRange(slots: CompactSlot[], day: Date): { start: number; end
 }
 
 /** Même règle, sur des bornes déjà en minutes de leur jour (grille de plusieurs jours). */
-export function hourSpan(bounds: { start: number; end: number }[]): { start: number; end: number } {
+export function hourSpan(bounds: readonly { start: number; end: number }[]): { start: number; end: number } {
   let start = DEFAULT_START_HOUR;
   let end = DEFAULT_END_HOUR;
   for (const b of bounds) {

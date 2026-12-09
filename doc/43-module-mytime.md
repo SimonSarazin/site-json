@@ -136,10 +136,14 @@ Sur une action sans sous-action, ou sur chaque sous-action, un bouton ouvre `Slo
 
 1. **Mois** : choisir le jour (raccourcis Hier / Aujourd'hui / Demain, points sur les jours qui
    ont déjà des créneaux). Passé comme futur se placent : on date du travail fait ou on planifie.
-2. **Journée** (6 h → 22 h) : toucher une demi-heure pour placer le bloc, l'**étirer** par sa poignée
-   (ou −/+) pour régler la durée par pas de 15 min. La durée est ramenée à ce qui tient avant
-   22 h (`fitDuration`) : le bloc, l'horaire affiché et le créneau enregistré restent d'accord. Les créneaux existants sont en gris, un
-   chevauchement est signalé.
+2. **Journée** (6 h → 22 h, élargie à l'heure pleine pour contenir les créneaux du jour et celui
+   qu'on rouvre : `dayRange`, la règle `hourSpan` de compact) : toucher une demi-heure pour placer
+   le bloc, l'**étirer** par sa poignée (ou −/+) pour régler la durée par pas de 15 min. La durée
+   est ramenée à ce qui tient avant la fin de la journée affichée (`fitDuration`) : le bloc,
+   l'horaire affiché et le créneau enregistré restent d'accord, et un créneau rouvert à 22 h 30
+   garde sa durée. Un créneau qui **passe minuit** est refusé (`crossesMidnight`) : rouvert, il
+   garde sa durée, un message le signale et « Enregistrer » reste inactif tant qu'il n'est pas
+   raccourci ou avancé. Les créneaux existants sont en gris, un chevauchement est signalé.
 3. **Enregistrer** → `compact/slot` sans `place` : les dates **et** la durée déclarée de la tâche
    sont écrites (12 h au plus).
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CompactSlot } from "@/modules/compact/types";
-import { clampDuration, clock, dayBlocks, findOverlap, fitDuration, latestPlacements, monthBounds, monthCells, placementBounds, placementLabel, resizeDuration, slotDays, toTimestamp } from "./slots";
+import { clampDuration, clock, crossesMidnight, dayBlocks, dayRange, findOverlap, fitDuration, latestPlacements, monthBounds, monthCells, placementBounds, placementLabel, resizeDuration, slotDays, toTimestamp } from "./slots";
 
 const at = (day: number, hour: number, minute = 0) => Math.floor(new Date(2026, 10, day, hour, minute).getTime() / 1000);
 
@@ -111,6 +111,25 @@ describe("journée", () => {
     expect(findOverlap(blocks, 555, 30)?.name).toBe("Daily");
     expect(findOverlap(blocks, 570, 30)).toBeNull();
     expect(findOverlap(blocks, 510, 30)).toBeNull();
+  });
+
+  it("étend la journée affichée aux créneaux hors de 6 h–22 h, à l'heure pleine", () => {
+    expect(dayRange([])).toEqual({ first: 360, last: 1320 });
+    expect(dayRange([{ start: 540, end: 600 }])).toEqual({ first: 360, last: 1320 });
+    expect(dayRange([{ start: 330, end: 420 }, { start: 1350, end: 1410 }])).toEqual({ first: 300, last: 1440 });
+    // Un créneau qui déborde sur le lendemain s'arrête à minuit.
+    expect(dayRange([{ start: 1380, end: 1500 }])).toEqual({ first: 360, last: 1440 });
+  });
+
+  it("refuse un créneau qui finit après minuit, pas celui qui finit à minuit", () => {
+    expect(crossesMidnight(1410, 30)).toBe(false);
+    expect(crossesMidnight(1410, 45)).toBe(true);
+    expect(crossesMidnight(1425, 15)).toBe(false);
+  });
+
+  it("un créneau rouvert à 22 h 30 garde sa durée dans la journée étendue", () => {
+    const placed = { start: 1350, end: 1410 };
+    expect(fitDuration(60, dayRange([placed]).last - placed.start)).toBe(60);
   });
 
   it("convertit un jour et une heure en timestamp, et l'inverse en libellé", () => {
