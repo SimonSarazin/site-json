@@ -186,11 +186,13 @@ async function createServer() {
 
       const cfgScript = `<script>window.__CONFIG__=${serialize(config, { isJSON: true })}</script>`;
 
-      // Même passerelle qu'en prod (prod-server.js) : en dev `import.meta.env`
-      // suffirait, mais laisser les deux serveurs injecter des jeux de clés
-      // différents fait diverger dev et prod sur le même drapeau.
-      // Injectée même sans slug (app sans entité porteuse, ex. MyTime seul). Seules les clés
-      // connues du serveur y figurent : une clé vide masquerait `.env.local` (cf. clientEnv).
+      // Même passerelle qu'en prod (prod-server.js), sur la même LISTE de clés (verrouillée par
+      // tests/preflight/runtime-env.test.ts) : en dev `import.meta.env` suffirait, mais deux
+      // listes différentes feraient diverger dev et prod sur le même drapeau.
+      // Les VALEURS vides, elles, divergent exprès : dev les omet (clientEnv), car `""` arrêterait
+      // `readEnv` avant `import.meta.env` et masquerait `.env.local` ; prod écrit `""`, sans effet
+      // là-bas puisque le build n'a aucune valeur pour ces clés (même repli dans les deux cas).
+      // Injectée même sans slug (app sans entité porteuse, ex. MyTime seul).
       const envScript = `<script>window.__ENV__=${serialize(clientEnv({
         VITE_SLUG: slug || process.env.VITE_SLUG,
         VITE_BASE_URL_BACKEND: process.env.VITE_BASE_URL_BACKEND,
