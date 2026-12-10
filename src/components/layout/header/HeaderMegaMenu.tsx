@@ -51,18 +51,44 @@ export default function HeaderMegaMenu({ header }: HeaderMegaMenuProps) {
                     </div>
 
                     {/* Menu desktop */}
-                    <div className="hidden xl:flex items-center space-x-1.5 text-sm font-medium ml-8 min-w-0">
+                    <div className="hidden xl:flex items-center gap-3 text-sm font-medium ml-8 min-w-0">
                         {nav.map((item, idx) => {
                             const hasChildren = !!item.children?.length;
+                            const itemTarget = item.path ?? item.href;
 
                             return (
                                 <div key={idx} className="relative group">
-                                    <button type="button" className="hover:text-primary text-foreground transition flex items-center gap-1.5 truncate w-auto cursor-pointer">
-                                        <NavIcon icon={item.icon} />
-                                        {t(item.label)}
-                                        {item.badge && <Badge className="text-xs px-2 py-0.5">{t(item.badge.text)}</Badge>}
-                                        {hasChildren && <ChevronDown className="w-3 h-3" />}
-                                    </button>
+                                    {hasChildren ? (
+                                        itemTarget && itemTarget !== "#" ? (
+                                            <div className="flex items-center gap-0.5">
+                                                <NavLink
+                                                    to={itemTarget}
+                                                    className="hover:text-primary text-foreground transition flex items-center gap-1.5 truncate w-auto"
+                                                >
+                                                    <NavIcon icon={item.icon} />
+                                                    {t(item.label)}
+                                                    {item.badge && <Badge className="text-xs px-2 py-0.5">{t(item.badge.text)}</Badge>}
+                                                </NavLink>
+                                                <ChevronDown className="w-3 h-3 text-foreground" />
+                                            </div>
+                                        ) : (
+                                            <button type="button" className="hover:text-primary text-foreground transition flex items-center gap-1.5 truncate w-auto cursor-pointer">
+                                                <NavIcon icon={item.icon} />
+                                                {t(item.label)}
+                                                {item.badge && <Badge className="text-xs px-2 py-0.5">{t(item.badge.text)}</Badge>}
+                                                <ChevronDown className="w-3 h-3" />
+                                            </button>
+                                        )
+                                    ) : (
+                                        <NavLink
+                                            to={itemTarget}
+                                            className="hover:text-primary text-foreground transition flex items-center gap-1.5 truncate w-auto"
+                                        >
+                                            <NavIcon icon={item.icon} />
+                                            {t(item.label)}
+                                            {item.badge && <Badge className="text-xs px-2 py-0.5">{t(item.badge.text)}</Badge>}
+                                        </NavLink>
+                                    )}
 
 
                                     {hasChildren && item.children && (

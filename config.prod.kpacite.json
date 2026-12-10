@@ -170,8 +170,8 @@
       },
       {
         "label": {
-          "fr": "Diagnostic collectif",
-          "en": "Diagnostic collectif"
+          "fr": "Auto-diagnostic",
+          "en": "Self-assessment"
         },
         "icon": "eye",
         "path": "/diagnostic-collectif"
@@ -196,6 +196,7 @@
               "fr": "Forum",
               "en": "Forum"
             },
+            "icon": "messages-square",
             "description": {
               "fr": "Échangez avec le réseau KPA-Cité.",
               "en": "Connect with the KPA-Cité network."
@@ -207,6 +208,7 @@
               "fr": "Le site KPA-Cité",
               "en": "The KPA-Cité website"
             },
+            "icon": "globe",
             "description": {
               "fr": "Accédez au site principal de KPA-Cité.",
               "en": "Visit the main KPA-Cité website."
@@ -218,6 +220,7 @@
               "fr": "Wiki",
               "en": "Wiki"
             },
+            "icon": "book-open",
             "description": {
               "fr": "Consultez la documentation et les ressources du réseau.",
               "en": "Browse the network's documentation and resources."
