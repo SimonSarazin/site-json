@@ -48,6 +48,9 @@
     "pending": "{{count}} à finir",
     "completed": "{{count}} terminées",
     "urgent": "{{count}} urgentes",
+    "urgentFilter": "N'afficher que les actions urgentes",
+    "urgentClear": "Afficher toutes les actions",
+    "emptyUrgent": "Aucune action urgente ici.",
     "clearFocus": "Revenir à toutes les actions",
     "paid": "Payé {{paid}} € sur {{credits}} €",
     "minutes": "{{count}} min",
@@ -288,6 +291,7 @@
     "keyboard": "Flèches haut et bas : déplacer le créneau d'un quart d'heure. Avec Maj : changer sa durée.",
     "keyboardWeek": "Flèches haut et bas : déplacer le créneau d'un quart d'heure. Avec Maj : changer sa durée. Flèches gauche et droite : changer de jour.",
     "keyboardOpen": "Entrée : ouvrir l'avancement.",
+    "notOpenable": "Action d'organisation : elle ne s'ouvre pas dans la modale d'édition.",
     "keyboardRemove": "Suppr : retirer le créneau.",
     "remove": "Retirer le créneau « {{name}} »",
     "removeTitle": "Retirer de la grille",
@@ -484,5 +488,12 @@
     "assignRule_day_past": "Plage écoulée : une sous-tâche prend sa durée en temps passé et se coche ; une action ne reçoit que les dates.",
     "assignRule_day": "Une sous-tâche prend la durée de la plage en temps passé ; une action ne reçoit que les dates.",
     "assignRule_calendar": "Calendrier d'équipe : seules les dates s'écrivent, sans toucher au statut ni au temps passé."
+  },
+  "personal": {
+    "overline": "Action personnelle",
+    "description": "Hors de tout projet : elle ne compte que pour toi, sans crédits.",
+    "notFound": "Action introuvable.",
+    "complete": "Terminer",
+    "done": "Terminée"
   }
 }

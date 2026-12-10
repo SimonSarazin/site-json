@@ -3,6 +3,7 @@ import { useEffect, useState, ReactNode, useMemo, useCallback } from "react";
 
 import { InitApiOptions } from "../lib/apiClient";
 import { getBaseUrl, getSlug } from "../lib/constant/common";
+import { isCarrierSlug } from "../lib/siteSlug";
 import { applySiteCostum } from "../lib/siteCostum";
 import { CocolightContext } from "./CocolightContext";
 import { useCocolightInit } from "@/hooks/useCocolightInit";
@@ -64,7 +65,7 @@ export function CocolightProvider({
         const slug = getSlug();
 
         // Résolution générique du slug via entityBySlug
-        if (slug) {
+        if (isCarrierSlug(slug)) {
           try {
             const resolvedEntity = await me.entityBySlug(slug);
 
@@ -95,6 +96,7 @@ export function CocolightProvider({
         const apiReset = new Cocolight.Api(null, userApiInstance.client);
         setApi(apiReset);
         const slug = getSlug();
+        if (!isCarrierSlug(slug)) return;
         const resolvedEntity = await apiReset.entitySlug(slug);
         setEntity(resolvedEntity as Organization | Project);
       }
@@ -191,7 +193,7 @@ export function CocolightProvider({
    */
   const refreshEntity = useCallback(async () => {
     const slug = getSlug();
-    if (!slug) return;
+    if (!isCarrierSlug(slug)) return;
     try {
       const resolved = me
         ? await me.entityBySlug(slug)

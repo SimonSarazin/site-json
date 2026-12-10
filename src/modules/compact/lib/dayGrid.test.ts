@@ -73,6 +73,10 @@ describe("dropRequest", () => {
     expect(dropRequest(item, 100, 1000)).toEqual({ slot: { actionId: "a1", taskId: "" }, startAt: 100, endAt: 1000, place: true });
   });
 
+  it("une action personnelle garde son parent : elle s'écrira dans le contexte personnel", () => {
+    expect(dropRequest({ ...item, parentType: "citoyens" }, 100, 1000).slot).toEqual({ actionId: "a1", taskId: "", parentType: "citoyens" });
+  });
+
   it("une sous-tâche prend la durée du créneau et se déclare (`declare`)", () => {
     const subtask = { ...item, taskId: "t1" };
     expect(dropRequest(subtask, 100, 1000)).toEqual({ slot: { actionId: "a1", taskId: "t1" }, startAt: 100, endAt: 1000, declare: true });

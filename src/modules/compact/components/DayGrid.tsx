@@ -6,6 +6,7 @@ import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
 import { dayIndexOf } from "../lib/calendarRange";
+import { opensInEditor } from "../lib/compactActions";
 import { applyGesture, canResize, dropMinutes, hourSpan, minutesOfDay, packColumns, secondsAt, slotKey, SNAP_MIN, statusClass } from "../lib/dayGrid";
 import type { CompactDropItem, CompactSlot } from "../types";
 
@@ -37,7 +38,11 @@ interface DayGridProps {
   incoming?: CompactDropItem | null;
   /** Pose l'élément glissé sur un créneau de sa durée (un quart d'heure par défaut) ; rejette en cas de refus. */
   onPlace?: (item: CompactDropItem, startAt: number, endAt: number) => Promise<void>;
-  /** Ouvre un créneau (vue « Avancement » de son action) : appui sans geste, Entrée ou clic en lecture seule. */
+  /**
+   * Ouvre un créneau (vue « Avancement » de son action) : appui sans geste, Entrée ou clic en
+   * lecture seule. Une action d'organisation n'a pas de fiche : le bloc le dit au survol, et
+   * l'appui l'annonce.
+   */
   onOpenSlot?: (slot: CompactSlot) => void;
   /** Retire un créneau modifiable (bouton, touche Suppr) ; rejette en cas de refus. */
   onRemove?: (slot: CompactSlot) => Promise<void>;
@@ -99,6 +104,15 @@ export function DayGrid({
         return next;
       });
     });
+  };
+  // Une action d'organisation n'a pas de fiche (cf. `progressModal`) : l'appui le dit au lieu
+  // de rester sans effet (le bloc avait l'air cliquable).
+  const notOpenable = (slot: CompactSlot) => (opensInEditor(slot) ? null : t("grid.notOpenable"));
+  const open = (slot: CompactSlot) => {
+    if (!onOpenSlot) return;
+    const reason = notOpenable(slot);
+    if (reason) toast.info(reason);
+    else onOpenSlot(slot);
   };
   const keyTimers = useRef<Record<string, number>>({});
   // Glisser depuis une file : le quart d'heure survolé, puis les poses en
@@ -185,7 +199,7 @@ export function DayGrid({
     // Un appui sans geste ouvre le créneau au lieu de le déplacer.
     const still = Math.abs(e.clientX - originX) < CLICK_SLOP && Math.abs(e.clientY - originY) < CLICK_SLOP;
     if (mode === "move" && still && onOpenSlot) {
-      onOpenSlot(slot);
+      open(slot);
       return;
     }
     commit(slot, to, from);
@@ -194,7 +208,7 @@ export function DayGrid({
   const onKey = (e: KeyboardEvent<HTMLElement>, slot: CompactSlot) => {
     if ((e.key === "Enter" || e.key === " ") && onOpenSlot) {
       e.preventDefault();
-      onOpenSlot(slot);
+      open(slot);
       return;
     }
     if ((e.key === "Delete" || e.key === "Backspace") && onRemove) {
@@ -445,7 +459,9 @@ export function DayGrid({
             const top = toY(startMin);
             const blockH = Math.max(toY(endMin) - top, 14);
             const width = colPct / cols;
-            const label = `${slot.name} · ${multi ? `${days[day].toLocaleDateString(currentLocale, { weekday: "long" })} ` : ""}${hhmm(startMin)}–${hhmm(endMin)}${slot.projectName ? ` · ${slot.projectName}` : ""}`;
+            const reason = onOpenSlot ? notOpenable(slot) : null;
+            const openable = !!onOpenSlot && !reason;
+            const label = `${slot.name} · ${multi ? `${days[day].toLocaleDateString(currentLocale, { weekday: "long" })} ` : ""}${hhmm(startMin)}–${hhmm(endMin)}${slot.projectName ? ` · ${slot.projectName}` : ""}${reason ? ` · ${reason}` : ""}`;
             const editable = onMove
               ? {
                   role: "button",
@@ -461,11 +477,11 @@ export function DayGrid({
                 ? {
                     role: "button",
                     tabIndex: 0,
-                    onClick: () => onOpenSlot(slot),
+                    onClick: () => open(slot),
                     onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
                       if (e.key !== "Enter" && e.key !== " ") return;
                       e.preventDefault();
-                      onOpenSlot(slot);
+                      open(slot);
                     },
                   }
                 : {};
@@ -478,7 +494,7 @@ export function DayGrid({
                 {...editable}
                 className={cn(
                   "group absolute touch-none select-none overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-sm transition-[box-shadow,opacity] focus-visible:outline-2 focus-visible:outline-ring",
-                  !onMove ? cn("z-10", onOpenSlot && "cursor-pointer hover:shadow-md") : dragging ? "z-30 cursor-grabbing shadow-lg" : cn("z-10 hover:shadow-md", onOpenSlot ? "cursor-pointer" : "cursor-grab"),
+                  !onMove ? cn("z-10", openable && "cursor-pointer hover:shadow-md") : dragging ? "z-30 cursor-grabbing shadow-lg" : cn("z-10 hover:shadow-md", openable ? "cursor-pointer" : "cursor-grab"),
                   saving && "opacity-60",
                   statusClass(slot),
                   slot.actionId === activeActionId && "ring-2 ring-primary ring-offset-1 ring-offset-background",

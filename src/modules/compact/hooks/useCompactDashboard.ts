@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useMutationWithToast } from "@/hooks/useMutationWithToast";
 import { aapRecord, accessRefusal, CompactAccessError, field, isRecord, okRecord, refusal, settle, textField, type JsonRecord } from "../lib/apiResponse";
-import { compactContextType } from "../lib/compactContext";
+import { compactContextType, writeContext } from "../lib/compactContext";
 import { actionsCriteria, isEmptyFocus } from "../lib/compactFocus";
 import { toFinance } from "../lib/compactFinance";
 import { toHoursRows } from "../lib/compactHours";
@@ -259,11 +259,11 @@ export function useCompleteAction() {
 
   return useMutation({
     // `at` : date de la clôture, en secondes ; absente : maintenant.
-    mutationFn: async ({ actionId, at }: { actionId: string; at?: number }) => {
+    // `parentType` : une action personnelle se termine dans le contexte personnel (cf. `writeContext`).
+    mutationFn: async ({ actionId, at, parentType }: { actionId: string; at?: number; parentType?: string }) => {
       const raw: unknown = await settle(
         api!.endpointApi.compactDone({
-          contextId: contextId!,
-          contextType: compactContextType(contextType),
+          ...writeContext(parentType, { contextId, contextType }, me?.id),
           actionId,
           pageUrl: window.location.href,
           ...(at !== undefined ? { at } : {}),

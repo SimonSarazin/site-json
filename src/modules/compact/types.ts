@@ -138,6 +138,9 @@ export type CompactModal =
       status?: "totest" | "tracking" | "next";
       dock?: "day" | "calendar";
     }
+  // Action personnelle (son parent : soi) : la fiche d'action la charge par son projet, qu'elle
+  // n'a pas ; une fiche dédiée l'édite par les mêmes routes que MyTime.
+  | { kind: "personalAction"; actionId: string; dock?: "list" | "day" | "calendar" | "finance" }
   | { kind: "editMilestone"; projectId: string; milestoneId: string }
   | { kind: "createMilestone"; projectId: string }
   | { kind: "batchActions"; projectId: string; milestoneId: string; milestoneName: string };
@@ -373,6 +376,8 @@ export interface CompactDropItem {
   kind: "queue" | "picker";
   /** Durée du bloc posé, en minutes (défaut : un quart d'heure). */
   minutes?: number;
+  /** Parent de l'action (`citoyens` : action personnelle, écrite dans le contexte personnel). */
+  parentType?: string;
   /** Sous-tâche déjà cochée : la reposer ne la redéclare pas. */
   checked?: boolean;
 }

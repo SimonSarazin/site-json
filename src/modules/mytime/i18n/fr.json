@@ -1,0 +1,278 @@
+{
+  "login": {
+    "title": "Connecte-toi pour suivre ton temps",
+    "text": "MyTime affiche tes actions, ton temps déclaré et tes projets : il faut être connecté.",
+    "button": "Se connecter"
+  },
+  "error": {
+    "title": "Chargement impossible",
+    "retry": "Réessayer"
+  },
+  "nav": {
+    "label": "Navigation MyTime",
+    "track": "Track",
+    "calendar": "Agenda",
+    "projects": "Projets",
+    "context": "Contexte",
+    "scrum": "Scrum",
+    "history": "Histo"
+  },
+  "header": {
+    "toStats": "Voir les statistiques",
+    "allContexts": "Tous les contextes",
+    "organization": "Organisation",
+    "noOrganization": "Tu n'es membre d'aucune organisation.",
+    "noProject": "Aucun projet",
+    "noProjectInContext": "Aucun projet dans ce contexte.",
+    "manageProjects": "Voir les projets",
+    "close": "Fermer",
+    "swipeHint": "Glisse vers la gauche ou la droite pour changer de projet.",
+    "context": "Contexte",
+    "changeContext": "Changer de contexte",
+    "levels": {
+      "organization": "Organisation",
+      "project": "Projet",
+      "milestone": "Jalon"
+    },
+    "choose": {
+      "organization": "Choisir une organisation",
+      "project": "Choisir un projet",
+      "milestone": "Choisir un jalon"
+    },
+    "change": {
+      "organization": "Changer d'organisation",
+      "project": "Changer de projet",
+      "milestone": "Changer de jalon"
+    },
+    "clear": {
+      "milestone": "Retirer le jalon"
+    },
+    "allMilestones": "Tous les jalons",
+    "search": {
+      "organization": "Rechercher une organisation…",
+      "project": "Rechercher un projet…",
+      "milestone": "Rechercher un jalon…"
+    },
+    "noResult": "Aucun résultat",
+    "withoutProject": "Sans projet"
+  },
+  "greeting": {
+    "morning": "Bonjour",
+    "afternoon": "Bel après-midi",
+    "evening": "Bonsoir"
+  },
+  "track": {
+    "personal": "Personnel",
+    "blocked": {
+      "uncheckedTasks": "Sous-tâches non cochées : {{count}}. Coche-les ou supprime-les pour terminer l'action.",
+      "noTime": "Aucun temps déclaré : touche la durée (0m) pour la saisir, puis termine.",
+      "noTaskTime": "Les sous-tâches cochées n'ont pas de temps : saisis leur durée pour terminer."
+    },
+    "today": "Aujourd'hui",
+    "todo": "À faire",
+    "newAction": "Nouvelle action…",
+    "newActionPersonal": "Nouvelle action personnelle…",
+    "newActionIn": "Nouvelle action dans {{project}}…",
+    "newActionNoProject": "Choisis un projet pour ajouter une action",
+    "add": "Ajouter",
+    "empty": "Aucune action en cours sur ce projet — ajoute une tâche ou consulte celles terminées plus bas.",
+    "doneToday": "Terminées aujourd'hui",
+    "complete": "Marquer comme terminée",
+    "completeTask": "Cocher la sous-action",
+    "uncompleteTask": "Décocher la sous-action",
+    "subtasks": "Sous-actions",
+    "addSubtask": "+ sous-action",
+    "delete": "Supprimer",
+    "deleteConfirm": "Supprimer l'action « {{name}} » ?",
+    "deleteTaskConfirm": "Supprimer la sous-action « {{name}} » ?",
+    "editDuration": "Modifier la durée",
+    "durationPlaceholder": "1h30, 1h30min, 90…",
+    "durationFromTasks": "Somme des sous-actions cochées",
+    "invalidDuration": "Durée illisible : essaie « 1h30 », « 1h30min », « 1,5h » ou « 90 ».",
+    "completed": "Action terminée",
+    "emptyNoProject": "Aucune action en cours sur l'organisation hors projet — choisis un projet en haut pour voir les siennes.",
+    "emptyAll": "Aucune action ouverte où tu contribues. Choisis une organisation puis un projet en haut pour en ajouter une.",
+    "sort": {
+      "newest": "Plus récentes",
+      "oldest": "Plus anciennes",
+      "newestLabel": "Triées par date d'ajout, les plus récentes d'abord. Inverser l'ordre",
+      "oldestLabel": "Triées par date d'ajout, les plus anciennes d'abord. Inverser l'ordre"
+    },
+    "details": "Détails et sous-actions",
+    "deleteAction": "Supprimer l'action"
+  },
+  "calendar": {
+    "title": "Agenda",
+    "views": "Échelle du calendrier",
+    "day": "Jour",
+    "week": "Semaine",
+    "month": "Mois",
+    "previous": {
+      "day": "Jour précédent",
+      "week": "Semaine précédente",
+      "month": "Mois précédent"
+    },
+    "next": {
+      "day": "Jour suivant",
+      "week": "Semaine suivante",
+      "month": "Mois suivant"
+    },
+    "today": "Aujourd'hui",
+    "summary": "{{count}} créneau(x) · {{duration}}",
+    "empty": {
+      "day": "Rien de planifié ce jour-là.",
+      "week": "Rien de planifié cette semaine.",
+      "month": "Rien de planifié ce mois-ci."
+    },
+    "emptyHint": "Pose un horaire depuis Track, avec l'horloge d'une tâche.",
+    "openDay": "Ouvrir le {{day}}",
+    "dayPlanned": "{{day}} : {{duration}} planifiées, ouvrir le jour",
+    "done": "Terminée",
+    "gauge": "Chaque case se remplit avec les heures planifiées ce jour-là (pleine à 8 h).",
+    "free": "Libre"
+  },
+  "errors": {
+    "noTime": "Déclare du temps sur l'action avant de la terminer.",
+    "alreadyDone": "Cette action est déjà terminée.",
+    "forbidden": "Tu ne travailles pas sur cette action.",
+    "outOfScope": "Cette action n'appartient pas à l'organisation choisie.",
+    "notFound": "Action introuvable.",
+    "generic": "L'action n'a pas pu être terminée.",
+    "parentUnavailable": "Le projet de cette action est introuvable : la modification n'est pas enregistrée."
+  },
+  "projects": {
+    "title": "Projets",
+    "inContext": "Contexte :",
+    "allContexts": "Aucune organisation choisie.",
+    "empty": "Aucun projet dans ce contexte.",
+    "open": "Ouvrir la fiche du projet",
+    "openActions": "{{count}} en cours",
+    "chooseOrganization": "Choisis une organisation en haut pour voir ses projets."
+  },
+  "project": {
+    "back": "Retour",
+    "label": "Projet",
+    "track": "Tracker",
+    "notFound": "Projet introuvable.",
+    "time7d": "7 jours",
+    "open": "En cours",
+    "validated": "Heures validées",
+    "doneActions": "Actions terminées",
+    "last7": "7 derniers jours",
+    "noActivity": "Pas encore d'activité.",
+    "actions": "Actions en cours ({{count}})",
+    "noActions": "Aucune action en cours."
+  },
+  "context": {
+    "personal": "Espace personnel",
+    "organization": "Organisation",
+    "project": "Projet",
+    "allDesc": "Ton temps et tes actions dans toutes tes organisations.",
+    "time30": "Temps (30 j)",
+    "members": "Membres",
+    "done": "Terminées (30 j)",
+    "open": "En cours",
+    "last7": "7 derniers jours",
+    "noActivity": "Pas encore d'activité.",
+    "detailedStats": "Stats détaillées →",
+    "community": "Personnes actives ({{count}})",
+    "me": "moi",
+    "projects": "Projets ({{count}})",
+    "noProjects": "Aucun projet pour ce contexte.",
+    "organizations": "Organisations"
+  },
+  "scrum": {
+    "title": "Scrum",
+    "regenerate": "Régénérer depuis mon tracking",
+    "done": "✅ Fait aujourd'hui",
+    "next": "➡️ Demain",
+    "blockers": "🚧 Blocages",
+    "nextPlaceholder": "Ce que tu prévois…",
+    "blockersPlaceholder": "Aucun ? Laisse vide.",
+    "nothingTracked": "Rien tracké aujourd'hui.",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copyFailed": "Copie impossible dans ce navigateur.",
+    "message": {
+      "title": "Scrum {{date}}",
+      "done": "Fait",
+      "next": "Demain",
+      "blockers": "Blocages"
+    }
+  },
+  "history": {
+    "title": "Historique",
+    "subtitle": "Tes journées des 30 derniers jours",
+    "empty": "Aucune activité ces 30 derniers jours. Reviens en fin de journée ✨",
+    "done": "terminée"
+  },
+  "stats": {
+    "overview": "Vue d'ensemble · {{scope}}",
+    "title": "Stats",
+    "scope": "Portée",
+    "period": "Période",
+    "all": "Tous",
+    "d7": "7 jours",
+    "d30": "30 jours",
+    "d90": "90 jours",
+    "total": "Temps total",
+    "done": "Terminées",
+    "open": "En cours",
+    "perDay": "Moy / jour",
+    "daily": "Activité quotidienne",
+    "noData": "Aucune donnée sur cette période.",
+    "perProject": "Répartition par projet",
+    "topTasks": "Top tâches"
+  },
+  "loading": {
+    "actions": "Chargement des actions…",
+    "projects": "Chargement des projets…",
+    "milestones": "Chargement des jalons…",
+    "organizations": "Chargement des organisations…",
+    "data": "Chargement des données…"
+  },
+  "slot": {
+    "set": "Définir l'horaire",
+    "setFor": "Définir l'horaire de « {{name}} »",
+    "changeFor": "Changer l'horaire de « {{name}} » : {{when}}",
+    "dialog": "Horaire de « {{name}} »",
+    "question": "Quand la places-tu ?",
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "prevMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "legendTime": "Créneau posé",
+    "legendToday": "Aujourd'hui",
+    "upcomingDay": "{{day}}, à venir",
+    "withSlots": "{{day}}, créneaux posés",
+    "backToMonth": "Retour au mois",
+    "duration": "Durée",
+    "less": "Retirer 15 minutes",
+    "more": "Ajouter 15 minutes",
+    "startAt": "Commencer à {{time}}",
+    "upcoming": "À venir",
+    "now": "Maintenant",
+    "overlap": "Chevauche « {{name}} » ({{range}})",
+    "pastMidnight": "Passe minuit : raccourcis le créneau ou commence-le plus tôt.",
+    "hint": "Touche une demi-heure pour placer la tâche.",
+    "durationNote": "La durée devient le temps déclaré de la tâche.",
+    "save": "Enregistrer l'horaire",
+    "saved": "Horaire enregistré",
+    "saveFailed": "L'horaire n'a pas été enregistré",
+    "close": "Fermer",
+    "loading": "Chargement des créneaux…",
+    "tomorrow": "Demain",
+    "resize": "Étirer pour changer la durée"
+  },
+  "settings": {
+    "title": "Réglages",
+    "open": "Réglages",
+    "signedIn": "Connecté",
+    "logout": "Se déconnecter"
+  },
+  "favorite": "Favori",
+  "confirm": {
+    "irreversible": "La suppression est définitive.",
+    "cancel": "Annuler"
+  }
+}

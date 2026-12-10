@@ -1,15 +1,19 @@
 import type { CompactAction, CompactActionFilter, CompactModal, CompactProject } from "../types";
 import { field } from "./apiResponse";
+import { isPersonalParent } from "./compactContext";
 
 /** Une action compte comme faite seulement au statut `done` (règle du legacy). */
 export function isDone(action: CompactAction): boolean {
   return action.status === "done";
 }
 
-export function filterActions(actions: CompactAction[], filter: CompactActionFilter): CompactAction[] {
-  if (filter === "done") return actions.filter(isDone);
-  if (filter === "todo") return actions.filter((a) => !isDone(a));
-  return actions;
+/** Priorité « Urgente » posée sur l'action. */
+export const isUrgent = (action: CompactAction) => action.importance === "urgent";
+
+/** Filtre d'avancement, et en plus les urgentes seules (compteur « urgentes » du pied, enfoncé). */
+export function filterActions(actions: CompactAction[], filter: CompactActionFilter, urgentOnly = false): CompactAction[] {
+  const byStatus = filter === "done" ? actions.filter(isDone) : filter === "todo" ? actions.filter((a) => !isDone(a)) : actions;
+  return urgentOnly ? byStatus.filter(isUrgent) : byStatus;
 }
 
 /** Compteurs du pied de panneau, calculés sur la liste NON filtrée. */
@@ -20,7 +24,7 @@ export function countActions(actions: CompactAction[]) {
   for (const action of actions) {
     if (isDone(action)) done += 1;
     else todo += 1;
-    if (action.importance === "urgent") urgent += 1;
+    if (isUrgent(action)) urgent += 1;
   }
   return { todo, done, urgent };
 }
@@ -69,16 +73,24 @@ export function completeErrorCode(error: unknown): string | null {
   return typeof code === "string" && COMPLETE_ERRORS.includes(code) ? code : null;
 }
 
-/** Vue « Avancement » d'une action ; `null` hors action de projet (seules celles-ci se chargent). */
-export function progressModal({
-  projectId,
-  parentType,
-  actionId,
-}: {
+/** Action désignée par son parent, telle que la vue « Avancement » la charge. */
+interface ProgressTarget {
   projectId: string;
   parentType: string;
   actionId: string;
-}): CompactModal | null {
-  if (!projectId || !actionId || parentType !== "projects") return null;
+}
+
+/**
+ * Fiche d'une action : la vue « Avancement » pour une action de projet, la fiche personnelle
+ * pour une action personnelle ; `null` pour une action d'organisation, qu'aucune ne charge
+ * (la fiche d'action passe par le projet parent).
+ */
+export function progressModal({ projectId, parentType, actionId }: ProgressTarget): CompactModal | null {
+  if (!actionId) return null;
+  if (isPersonalParent(parentType)) return { kind: "personalAction", actionId };
+  if (!projectId || parentType !== "projects") return null;
   return { kind: "editAction", projectId, actionId, view: "progress" };
 }
+
+/** L'action s'ouvre dans une fiche (cf. `progressModal`). */
+export const opensInEditor = (target: ProgressTarget) => progressModal(target) !== null;

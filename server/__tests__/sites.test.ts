@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { imageFolderForSlug, findSiteBySlug } from "../utils/sites.js";
+import { imageFolderForSlug, findSiteBySlug, renderSlug } from "../utils/sites.js";
 
 /**
  * Garde du découplage slug → dossier d'images (`sites.json` champ `images`). C'est ce que
@@ -50,5 +50,41 @@ describe("imageFolderForSlug — dossier d'images découplé du slug", () => {
   });
   it('slug vide → "default"', () => {
     expect(imageFolderForSlug("", root)).toBe("default");
+  });
+});
+
+/**
+ * Site sans entité porteuse (`carrier: false`, ex. MyTime seul) : le rendu tourne slug vide,
+ * comme le déploiement (`buildVars`). dev-server et prod-server l'appliquent avant de choisir la
+ * config, que celle-ci vienne du slug, de SITE_CONFIG_PATH ou de SITE_CONFIG_JSON.
+ */
+describe("renderSlug — slug exposé au rendu", () => {
+  let root: string;
+  beforeAll(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "sites-json-"));
+    fs.writeFileSync(
+      path.join(root, "sites.json"),
+      JSON.stringify([
+        { slug: "myTime", config: "config.prod.mytime.json", carrier: false },
+        { slug: "porteur", config: "config.prod.porteur.json" },
+        { slug: "explicite", config: "config.prod.explicite.json", carrier: true },
+      ]),
+    );
+  });
+  afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  it("carrier: false → slug vide", () => {
+    expect(renderSlug("myTime", root)).toBe("");
+  });
+  it("site porteur (carrier absent ou true) → slug inchangé", () => {
+    expect(renderSlug("porteur", root)).toBe("porteur");
+    expect(renderSlug("explicite", root)).toBe("explicite");
+  });
+  it("slug absent de sites.json, ou sites.json absent (image Docker) → slug inchangé", () => {
+    expect(renderSlug("inconnu", root)).toBe("inconnu");
+    expect(renderSlug("myTime", path.join(root, "nexiste-pas"))).toBe("myTime");
+  });
+  it("slug vide → vide", () => {
+    expect(renderSlug("", root)).toBe("");
   });
 });

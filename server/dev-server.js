@@ -10,17 +10,19 @@ import { helloassoCallbackRedirect } from "./api/helloasso-callback.js";
 import { createImageOptimizer } from "./middleware/imageOptimizer.js";
 import { createImageUpload } from "./middleware/imageUpload.js";
 import { normalizeSiteConfig } from "./utils/normalizeSiteConfig.js";
-import { findSiteBySlug, knownSlugs } from "./utils/sites.js";
+import { findSiteBySlug, knownSlugs, renderSlug } from "./utils/sites.js";
+import { clientEnv } from "./utils/clientEnv.js";
 import { registerSeoRoutes } from "./lib/sitemap.js";
+import { registerManifestRoute } from "./lib/webmanifest.js";
 
 dotenv.config();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-function resolveSiteConfigPath() {
+/** `slug` : le VITE_SLUG d'origine, lu avant que `loadSingleConfig` ne le vide (carrier: false). */
+function resolveSiteConfigPath(slug) {
   if (process.env.SITE_CONFIG_PATH) return process.env.SITE_CONFIG_PATH;
 
-  const slug = process.env.VITE_SLUG;
   if (!slug) return null;
 
   const site = findSiteBySlug(slug);
@@ -39,11 +41,18 @@ function resolveSiteConfigPath() {
 }
 
 async function loadSingleConfig() {
+  // Site sans entité porteuse (`carrier: false`) : slug vidé pour le rendu QUELLE QUE SOIT la
+  // source de la config. Appliqué seulement dans la branche « slug », il restait « myTime »
+  // dès que SITE_CONFIG_PATH était posé (le .env le pose souvent). Le thème CSS, lui, est déjà
+  // résolu : le serveur Vite est créé avant, avec le slug d'origine.
+  const slug = process.env.VITE_SLUG;
+  if (slug) process.env.VITE_SLUG = renderSlug(slug);
+
   if (process.env.SITE_CONFIG_JSON) {
     try { return JSON.parse(process.env.SITE_CONFIG_JSON); }
     catch (e) { throw new Error(`SITE_CONFIG_JSON invalide : ${e.message}`); }
   }
-  const configRelPath = resolveSiteConfigPath();
+  const configRelPath = resolveSiteConfigPath(slug);
   if (configRelPath) {
     try {
       const filePath = path.isAbsolute(configRelPath) ? configRelPath : path.resolve(process.cwd(), configRelPath);
@@ -110,8 +119,9 @@ async function createServer() {
   // ⚠️ Middleware Vite DOIT être après les routes API
   app.use(vite.middlewares);
 
-  const singleSlug = process.env.VITE_SLUG;
   let cachedConfig = await loadSingleConfig();
+  // Lu APRÈS le chargement : un site `carrier: false` vient d'y vider VITE_SLUG.
+  const singleSlug = process.env.VITE_SLUG;
   if (!cachedConfig) {
     console.log("Pas de config externe, chargement de demo-site.ts...");
     const { demoSiteConfig } = await vite.ssrLoadModule("/src/data/demo-site.ts");
@@ -147,6 +157,8 @@ async function createServer() {
   // middleware 404 ci-dessous (son regex 404-erait l'extension .txt) et avant le
   // fallback SSR. `() => cachedConfig` : lecture de la config vivante (watcher).
   registerSeoRoutes(app, () => cachedConfig);
+  // Manifeste PWA, seulement si la config déclare `meta.pwa` (sinon 404).
+  registerManifestRoute(app, () => cachedConfig);
 
   app.use((req, res, next) => {
     // Exclure les routes API
@@ -174,11 +186,22 @@ async function createServer() {
 
       const cfgScript = `<script>window.__CONFIG__=${serialize(config, { isJSON: true })}</script>`;
 
-      // Même passerelle qu'en prod (prod-server.js) : en dev `import.meta.env`
-      // suffirait, mais laisser les deux serveurs injecter des jeux de clés
-      // différents fait diverger dev et prod sur le même drapeau.
-      const envSlug = slug || process.env.VITE_SLUG || "";
-      const envScript = envSlug ? `<script>window.__ENV__={VITE_SLUG:${JSON.stringify(envSlug)},VITE_BASE_URL_BACKEND:${JSON.stringify(process.env.VITE_BASE_URL_BACKEND || "")},VITE_SERVER_URL:${JSON.stringify(process.env.VITE_SERVER_URL || "")},VITE_MAPTILER_API_KEY:${JSON.stringify(process.env.VITE_MAPTILER_API_KEY || "")},VITE_COSTUM_FORCE_LIVE:${JSON.stringify(process.env.VITE_COSTUM_FORCE_LIVE || "")},VITE_SITE_PUBLIC_URL:${JSON.stringify(process.env.VITE_SITE_PUBLIC_URL || "")},VITE_ROCKETCHAT_URL:${JSON.stringify(process.env.VITE_ROCKETCHAT_URL || "")}}</script>` : "";
+      // Même passerelle qu'en prod (prod-server.js), sur la même LISTE de clés (verrouillée par
+      // tests/preflight/runtime-env.test.ts) : en dev `import.meta.env` suffirait, mais deux
+      // listes différentes feraient diverger dev et prod sur le même drapeau.
+      // Les VALEURS vides, elles, divergent exprès : dev les omet (clientEnv), car `""` arrêterait
+      // `readEnv` avant `import.meta.env` et masquerait `.env.local` ; prod écrit `""`, sans effet
+      // là-bas puisque le build n'a aucune valeur pour ces clés (même repli dans les deux cas).
+      // Injectée même sans slug (app sans entité porteuse, ex. MyTime seul).
+      const envScript = `<script>window.__ENV__=${serialize(clientEnv({
+        VITE_SLUG: slug || process.env.VITE_SLUG,
+        VITE_BASE_URL_BACKEND: process.env.VITE_BASE_URL_BACKEND,
+        VITE_SERVER_URL: process.env.VITE_SERVER_URL,
+        VITE_MAPTILER_API_KEY: process.env.VITE_MAPTILER_API_KEY,
+        VITE_COSTUM_FORCE_LIVE: process.env.VITE_COSTUM_FORCE_LIVE,
+        VITE_SITE_PUBLIC_URL: process.env.VITE_SITE_PUBLIC_URL,
+        VITE_ROCKETCHAT_URL: process.env.VITE_ROCKETCHAT_URL,
+      }), { isJSON: true })}</script>`;
 
       const [headStart, rest] = template.split("<!--app-head-->");
       const [beforeBody, tail] = rest.split("<!--app-html-->");

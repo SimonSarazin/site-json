@@ -446,6 +446,7 @@ Un etat **non verifiable** (miroir prive sans credentials, reseau coupe, remote 
 | `coolifyProject` | idem pour le projet. |
 | `build` | surcharge du depot, de la branche, du moteur, du port ou de l'**App GitHub** pour ce site. Sert au site de recette sur une autre branche, ou repris d'un autre depot. `githubApp` y est un **nom**, jamais un uuid (meme raison que `coolifyApp`) ; `""` cree le site en source publique, `depot` devant alors etre une URL complete. |
 | `env` | surcharge, pour ce site, d'une variable deployee — uniquement les cles de `CONSTANTES`/`SECRETES` (`deploy-config.ts`), les autres sont ignorees en silence. Ex. `"env": { "VITE_COSTUM_FORCE_LIVE": "true" }`. |
+| `carrier` | `false` pour une **app sans entite porteuse** (ex. `myTime`, l'app MyTime seule). `VITE_SLUG` est alors deploye **vide** : le client ne resout aucune entite et n'estampille aucun costum (`src/lib/siteSlug.ts`) ; le `slug` ne sert plus qu'a nommer l'entree. dev-server et prod-server vident aussi `VITE_SLUG` quand ils trouvent ce site par son slug. Absent : le slug est celui de l'entite porteuse. |
 
 Les 6 variables derivees (`VITE_SLUG`, `SITE_CONFIG_PATH`, `SITE_CSS_PATH`, `SITE_IMAGES`, `SITE_EMBED`, `VITE_SITE_PUBLIC_URL`) ne sont stockees nulle part : elles sont **derivees** de la ligne. Les 3 constantes (`VITE_BASE_URL_BACKEND`, `VITE_SERVER_URL`, `VITE_COSTUM_FORCE_LIVE`) vivent dans `scripts/lib/deploy-config.ts`, surchargeables par entree (champ `env`). La cle MapTiler vient de `.env`. Soit **10 variables** par application. Le token Coolify reste dans `~/.config/coolify/config.json`, celui du CLI.
 
@@ -548,6 +549,32 @@ npm run deploy        -- monSlug --yes       # premier deploiement
 `create` ne passe jamais `instant_deploy` : deployer avant d'avoir pose les variables produirait le theme par defaut et une config non figee. L'ordre DNS → application → variables → deploiement n'est pas negociable.
 
 L'application est creee via `POST /applications/private-github-app`, avec l'App nommee par `BUILD_DEFAUT.githubApp` (resolue nom → uuid a chaud). **C'est le seul moment ou la source se choisit** : elle n'est pas modifiable ensuite par l'API. `create` relit donc l'application apres creation et **echoue** si le depot ou la source ne sont pas ceux demandes, en renvoyant vers l'UI — la version precedente tentait au contraire de corriger le depot par un PATCH, contournement ecrit pour la troncature des URLs GitLab et devenu nuisible avec un depot en `owner/repo`.
+
+## Site installable (PWA)
+
+Un site devient installable (ecran d'accueil, plein ecran) en declarant `meta.pwa` dans sa config :
+
+```json
+"meta": {
+  "title": { "fr": "My Time" },
+  "themeColor": "#0c111f",
+  "pwa": {
+    "shortName": "My Time",
+    "backgroundColor": "#0c111f",
+    "icons": [
+      { "src": "/images/myTime/icon-192.png", "sizes": "192x192" },
+      { "src": "/images/myTime/icon-512.png", "sizes": "512x512" },
+      { "src": "/images/myTime/icon-maskable-512.png", "sizes": "512x512", "purpose": "maskable" },
+      { "src": "/images/myTime/apple-touch-icon.png", "sizes": "180x180" }
+    ]
+  }
+}
+```
+
+- Le serveur sert `/manifest.webmanifest` depuis ce bloc (`server/lib/webmanifest.js`), en dev comme en prod ; sans `meta.pwa` ou sans icone valide (`src` et `sizes` en chaines), 404. Un fichier statique de `public/` ne conviendrait pas : il serait le meme pour tous les sites.
+- `Seo` pose le lien du manifeste, les metas `mobile-web-app-capable` / `apple-mobile-web-app-*` et l'`apple-touch-icon` (plus petite icone non `maskable` d'au moins 180 px : iOS ignore le manifeste pour l'icone).
+  Il ne les pose que si le manifeste sera servi (`installablePwa`, `src/lib/pwa.ts`, meme regle que le serveur). La config n'etant pas revalidee par Zod a l'execution, un bloc `meta.pwa` incomplet ne doit jamais faire tomber le SSR : `Seo` est rendu sur toutes les pages.
+- Il faut au moins une icone 192x192 et une 512x512 (exigence Chrome). Pas de cache hors ligne : `public/sw.js` ne sert qu'aux notifications push.
 
 ## Voir aussi
 

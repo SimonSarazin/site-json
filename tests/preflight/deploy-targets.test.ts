@@ -127,6 +127,10 @@ describe("Preflight — variables de build dérivées", () => {
   test("SITE_EMBED vaut toujours true", () => {
     for (const s of sites) expect(buildVars(s).SITE_EMBED).toBe("true");
   });
+
+  test("VITE_SLUG = slug, sauf pour un site sans entité porteuse (carrier: false) où il est vide", () => {
+    for (const s of sites) expect(buildVars(s).VITE_SLUG, s.slug).toBe(s.carrier === false ? "" : s.slug);
+  });
 });
 
 describe("Preflight — couverture du parc", () => {

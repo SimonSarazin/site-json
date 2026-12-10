@@ -27,7 +27,7 @@ const item = (actionId: string, actionName: string): CompactPayable => ({
 });
 const payables = { totalRemaining: 20, totalCredits: 20, totalPaid: 0, count: 2, days: 120, items: [item("a1", "Première"), item("a2", "Seconde")] };
 
-const mount = (open: ((modal: CompactModal) => void) | null, current: CompactModal | null = null, extra?: ReactNode) =>
+const mount = (open: ((modal: CompactModal | null) => void) | null, current: CompactModal | null = null, extra?: ReactNode) =>
   render(
     <CompactModalContext.Provider value={open}>
       <CompactCurrentModalContext.Provider value={current}>

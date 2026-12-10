@@ -41,7 +41,7 @@ const projects = [
 ];
 const future = Math.round(Date.now() / 1000) + 3600;
 
-const mount = (open: (modal: CompactModal) => void, props: Partial<SlotRangeMenuProps> = {}) => {
+const mount = (open: (modal: CompactModal | null) => void, props: Partial<SlotRangeMenuProps> = {}) => {
   const onClose = vi.fn();
   render(
     <CompactModalContext.Provider value={open}>

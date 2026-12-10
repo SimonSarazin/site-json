@@ -7,6 +7,7 @@ import { useCocolight } from "@/hooks/useCocolight";
 import { getSitePublicUrl } from "@/lib/constant/common";
 import { buildFaviconUrl } from "@/lib/imageUtils";
 import { isGatedPage } from "@/lib/pageAccess";
+import { appleTouchIcon, installablePwa } from "@/lib/pwa";
 
 interface SeoProps {
   page: {
@@ -50,6 +51,11 @@ export function Seo({ page }: SeoProps) {
   // Favicon servi via /img en PNG ~64px (≈70 Ko → ≈3 Ko) pour les sources locales raster ;
   // .ico/.svg/externes laissés bruts (cf. buildFaviconUrl).
   const faviconHref = buildFaviconUrl(favicon, 64);
+
+  // Site installable : `null` si le serveur ne servira pas le manifeste (bloc absent ou sans
+  // icône valide). La config n'est pas revalidée à l'exécution : cf. lib/pwa.
+  const pwa = installablePwa(meta.pwa, meta.title ? t(meta.title) : "");
+  const appleIcon = pwa ? appleTouchIcon(pwa.icons) : undefined;
 
   if(dataCostum?.transparentCommune) {
     isCity = true;
@@ -140,6 +146,14 @@ export function Seo({ page }: SeoProps) {
         favicon && (
           <link key="favicon" rel="icon" href={faviconHref} />
         ),
+
+        /* --- PWA (meta.pwa) : manifeste servi par le serveur, métas iOS ---- */
+        pwa && <link key="manifest" rel="manifest" href="/manifest.webmanifest" />,
+        pwa && <meta key="mwa-capable" name="mobile-web-app-capable" content="yes" />,
+        pwa && <meta key="apple-capable" name="apple-mobile-web-app-capable" content="yes" />,
+        pwa && <meta key="apple-title" name="apple-mobile-web-app-title" content={pwa.shortName} />,
+        pwa && <meta key="apple-status" name="apple-mobile-web-app-status-bar-style" content="black" />,
+        appleIcon && <link key="apple-icon" rel="apple-touch-icon" href={appleIcon} />,
         meta.author && (
           <meta key="author" name="author" content={t(meta.author)} />
         ),

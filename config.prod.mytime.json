@@ -1,0 +1,162 @@
+{
+  "version": "1.0.0",
+  "meta": {
+    "title": {
+      "fr": "My Time",
+      "en": "My Time"
+    },
+    "description": {
+      "fr": "Ton temps, tes actions et ton scrum du jour, sur tes organisations Communecter.",
+      "en": "Your time, your actions and your daily scrum, across your Communecter organizations."
+    },
+    "defaultLang": "fr",
+    "languages": [
+      "fr",
+      "en"
+    ],
+    "favicon": "/images/myTime/favicon.png",
+    "themeColor": "#0c111f",
+    "pwa": {
+      "shortName": "My Time",
+      "startUrl": "/",
+      "display": "standalone",
+      "backgroundColor": "#0c111f",
+      "icons": [
+        {
+          "src": "/images/myTime/icon-192.png",
+          "sizes": "192x192"
+        },
+        {
+          "src": "/images/myTime/icon-512.png",
+          "sizes": "512x512"
+        },
+        {
+          "src": "/images/myTime/icon-maskable-512.png",
+          "sizes": "512x512",
+          "purpose": "maskable"
+        },
+        {
+          "src": "/images/myTime/apple-touch-icon.png",
+          "sizes": "180x180"
+        }
+      ]
+    }
+  },
+  "header": {
+    "type": "minimal",
+    "path": "/",
+    "logoAlt": {
+      "fr": "My Time",
+      "en": "My Time"
+    },
+    "nav": [],
+    "utilities": {
+      "themeSwitch": false,
+      "langSwitch": true,
+      "search": false,
+      "auth": true,
+      "cart": false,
+      "notifications": false,
+      "piggyBank": false,
+      "pledge": false
+    }
+  },
+  "pages": [
+    {
+      "path": "/",
+      "title": {
+        "fr": "My Time",
+        "en": "My Time"
+      },
+      "layout": "fullwidth",
+      "hideHeader": true,
+      "hideFooter": true,
+      "sections": [
+        {
+          "type": "myTime",
+          "id": "mytime"
+        }
+      ]
+    }
+  ],
+  "footer": {
+    "type": "minimal-centered",
+    "copyright": {
+      "fr": "© My Time",
+      "en": "© My Time"
+    }
+  },
+  "theme": {
+    "defaultMode": "dark",
+    "colors": {
+      "light": {
+        "background": "oklch(18% 0.03 270)",
+        "foreground": "oklch(97% 0.01 270)",
+        "card": "oklch(23% 0.038 270)",
+        "cardForeground": "oklch(97% 0.01 270)",
+        "popover": "oklch(23% 0.038 270)",
+        "popoverForeground": "oklch(97% 0.01 270)",
+        "primary": "oklch(85% 0.19 130)",
+        "primaryForeground": "oklch(18% 0.04 270)",
+        "secondary": "oklch(30% 0.05 270)",
+        "secondaryForeground": "oklch(97% 0.01 270)",
+        "muted": "oklch(27% 0.03 270)",
+        "mutedForeground": "oklch(70% 0.02 270)",
+        "accent": "oklch(26% 0.04 268)",
+        "accentForeground": "oklch(97% 0.01 270)",
+        "destructive": "oklch(65% 0.22 25)",
+        "destructiveForeground": "oklch(98% 0 0)",
+        "border": "oklch(100% 0 0 / 0.08)",
+        "input": "oklch(100% 0 0 / 0.12)",
+        "ring": "oklch(85% 0.19 130)",
+        "chart1": "oklch(85% 0.19 130)",
+        "chart2": "oklch(78% 0.18 175)",
+        "chart3": "oklch(72% 0.15 300)",
+        "chart4": "oklch(80% 0.15 80)",
+        "chart5": "oklch(68% 0.2 20)",
+        "sidebar": "oklch(23% 0.038 270)",
+        "sidebarForeground": "oklch(97% 0.01 270)",
+        "sidebarPrimary": "oklch(85% 0.19 130)",
+        "sidebarPrimaryForeground": "oklch(18% 0.04 270)",
+        "sidebarAccent": "oklch(26% 0.04 268)",
+        "sidebarAccentForeground": "oklch(97% 0.01 270)",
+        "sidebarBorder": "oklch(100% 0 0 / 0.08)",
+        "sidebarRing": "oklch(85% 0.19 130)"
+      },
+      "dark": {
+        "background": "oklch(18% 0.03 270)",
+        "foreground": "oklch(97% 0.01 270)",
+        "card": "oklch(23% 0.038 270)",
+        "cardForeground": "oklch(97% 0.01 270)",
+        "popover": "oklch(23% 0.038 270)",
+        "popoverForeground": "oklch(97% 0.01 270)",
+        "primary": "oklch(85% 0.19 130)",
+        "primaryForeground": "oklch(18% 0.04 270)",
+        "secondary": "oklch(30% 0.05 270)",
+        "secondaryForeground": "oklch(97% 0.01 270)",
+        "muted": "oklch(27% 0.03 270)",
+        "mutedForeground": "oklch(70% 0.02 270)",
+        "accent": "oklch(26% 0.04 268)",
+        "accentForeground": "oklch(97% 0.01 270)",
+        "destructive": "oklch(65% 0.22 25)",
+        "destructiveForeground": "oklch(98% 0 0)",
+        "border": "oklch(100% 0 0 / 0.08)",
+        "input": "oklch(100% 0 0 / 0.12)",
+        "ring": "oklch(85% 0.19 130)",
+        "chart1": "oklch(85% 0.19 130)",
+        "chart2": "oklch(78% 0.18 175)",
+        "chart3": "oklch(72% 0.15 300)",
+        "chart4": "oklch(80% 0.15 80)",
+        "chart5": "oklch(68% 0.2 20)",
+        "sidebar": "oklch(23% 0.038 270)",
+        "sidebarForeground": "oklch(97% 0.01 270)",
+        "sidebarPrimary": "oklch(85% 0.19 130)",
+        "sidebarPrimaryForeground": "oklch(18% 0.04 270)",
+        "sidebarAccent": "oklch(26% 0.04 268)",
+        "sidebarAccentForeground": "oklch(97% 0.01 270)",
+        "sidebarBorder": "oklch(100% 0 0 / 0.08)",
+        "sidebarRing": "oklch(85% 0.19 130)"
+      }
+    }
+  }
+}
