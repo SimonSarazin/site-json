@@ -38,7 +38,12 @@ describe("CoFormEvaluationsDirectorySection", () => {
       data: [{ id: "form", answers: [{ id: "answer-1" }, { id: "answer-2" }] }],
       isLoading: false, error: null, refetch: mocks.retry,
     });
-    mocks.radar.mockReturnValue({ data: { steps: [{ stepKey: "s" }] }, isLoading: false, error: null, refetch: mocks.retry });
+    mocks.radar.mockReturnValue({
+      data: { steps: [{ stepKey: "s", datasets: [{ userId: "u", userName: "User", userSlug: "user", evaluatedAt: null, values: {} }] }] },
+      isLoading: false,
+      error: null,
+      refetch: mocks.retry,
+    });
   });
 
   it("recherche le slug configuré et affiche toutes les réponses du lieu", () => {
@@ -70,6 +75,21 @@ describe("CoFormEvaluationsDirectorySection", () => {
     show();
     expect(screen.getAllByRole("alert")).toHaveLength(2);
     expect(screen.queryByText("coform.evaluationsDirectory.noRadar")).toBeNull();
+  });
+
+  it("masque les étapes du radar qui ne contiennent aucune évaluation", () => {
+    mocks.radar.mockReturnValue({
+      data: {
+        steps: [
+          { stepKey: "empty", stepName: "Étape vide", axes: [], datasets: [] },
+        ],
+      },
+      isLoading: false,
+      error: null,
+      refetch: mocks.retry,
+    });
+    show();
+    expect(screen.getAllByText("coform.evaluationsDirectory.noRadar")).toHaveLength(2);
   });
 
   it("exige un slug, un formulaire et un finder non vides", () => {

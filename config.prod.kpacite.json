@@ -254,6 +254,44 @@
       "en": "© 2026 Réseau KPA-Cité"
     }
   },
+  "auth": {
+    "variant": "default",
+    "menu": {
+      "kanban": true
+    },
+    "hideHeader": false,
+    "hideFooter": false,
+    "login": {
+      "title": {
+        "fr": "Se connecter",
+        "en": "Sign in"
+      },
+      "subtitle": {
+        "fr": "Accédez au réseau KPA-Cité",
+        "en": "Access the KPA-Cité network"
+      }
+    },
+    "register": {
+      "title": {
+        "fr": "Créer un compte",
+        "en": "Create an account"
+      },
+      "subtitle": {
+        "fr": "Rejoignez le réseau KPA-Cité",
+        "en": "Join the KPA-Cité network"
+      }
+    },
+    "recover": {
+      "title": {
+        "fr": "Mot de passe oublié",
+        "en": "Forgot password"
+      },
+      "subtitle": {
+        "fr": "Saisissez votre adresse e-mail pour recevoir un lien de réinitialisation",
+        "en": "Enter your email to receive a reset link"
+      }
+    }
+  },
   "pages": [
     {
       "path": "/",
@@ -281,7 +319,7 @@
           "type": "cards",
           "id": "kpacite-home-links",
           "props": {
-            "columns": 2,
+            "columns": 3,
             "items": [
               {
                 "icon": "map",
@@ -294,6 +332,18 @@
                   "en": "Browse the network's KPA directory."
                 },
                 "href": "/kpas"
+              },
+              {
+                "icon": "activity",
+                "title": {
+                  "fr": "Diagnostics des lieux",
+                  "en": "Place assessments"
+                },
+                "text": {
+                  "fr": "Découvrez les diagnostics collectifs des lieux du réseau.",
+                  "en": "Explore collective assessments of places in the network."
+                },
+                "href": "/diagnostics"
               },
               {
                 "icon": "clipboard-check",
@@ -350,6 +400,15 @@
             "showActiveFiltersTypes": true,
             "showActiveFiltersTags": true,
             "disableInfiniteScroll": false,
+            "addButton": {
+              "show": true,
+              "adminOnly": false,
+              "organization": true,
+              "label": {
+                "fr": "Ajouter un KPA",
+                "en": "Add a KPA"
+              }
+            },
             "baseParams": {
               "defaultTypes": ["organizations"],
               "sourceKey": ["kpacite"],

@@ -16,6 +16,7 @@ type Props = CoFormEvaluationsDirectorySectionProps;
 function EvaluationRadar({ answerId }: { answerId: string | null }) {
   const t = useT("modules/coform");
   const { data, isLoading, error, refetch } = useMultiEvalData({ answerId, enabled: !!answerId });
+  const evaluatedSteps = data?.steps.filter((step) => step.datasets.length > 0) ?? [];
 
   if (!answerId) return <p role="alert">{t("coform.evaluationsDirectory.missingAnswerId")}</p>;
   if (error) {
@@ -27,8 +28,8 @@ function EvaluationRadar({ answerId }: { answerId: string | null }) {
     );
   }
   if (isLoading || !data) return <p>{t("coform.evaluationsDirectory.loadingRadar")}</p>;
-  if (data.steps.length === 0) return <p>{t("coform.evaluationsDirectory.noRadar")}</p>;
-  return <MultiEvalRadarTabs steps={data.steps} />;
+  if (evaluatedSteps.length === 0) return <p>{t("coform.evaluationsDirectory.noRadar")}</p>;
+  return <MultiEvalRadarTabs steps={evaluatedSteps} />;
 }
 
 function PlaceEvaluations({ place, formId, finder }: { place: SearchEntity; formId: string; finder: string }) {

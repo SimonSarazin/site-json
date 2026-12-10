@@ -48,7 +48,7 @@ export function MultiEvalChartDialog({
   );
   const RadarSection = radarMod?.RadarSection;
 
-  const steps = data?.steps ?? [];
+  const steps = data?.steps.filter((step) => step.datasets.length > 0) ?? [];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

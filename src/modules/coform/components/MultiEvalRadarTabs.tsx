@@ -29,10 +29,11 @@ export function MultiEvalRadarTabs({
   showStepTitle = true,
   className,
 }: MultiEvalRadarTabsProps) {
+  const evaluatedSteps = steps.filter((step) => step.datasets.length > 0);
   const [mounted, radarMod] = useClientModule(() => import("./MultiEvalRadarChart"));
   const RadarSection = radarMod?.RadarSection;
 
-  if (steps.length === 0) return null;
+  if (evaluatedSteps.length === 0) return null;
   if (!mounted || !RadarSection) {
     return (
       <div className={cn("h-[360px] w-full animate-pulse rounded-md bg-muted/40", className)} />
@@ -40,8 +41,8 @@ export function MultiEvalRadarTabs({
   }
 
   // Mono-step : pas d'onglet, on rend directement le radar.
-  if (steps.length === 1) {
-    const step = steps[0];
+  if (evaluatedSteps.length === 1) {
+    const step = evaluatedSteps[0];
     return (
       <div className={className}>
         {showStepTitle && (
@@ -61,9 +62,9 @@ export function MultiEvalRadarTabs({
   // ellipsis), et le nom COMPLET de la step est répété au-dessus du radar — le
   // libellé d'onglet pouvant être tronqué. `title` expose le nom complet au survol.
   return (
-    <Tabs defaultValue={steps[0].stepKey} className={cn("w-full", className)}>
+    <Tabs defaultValue={evaluatedSteps[0].stepKey} className={cn("w-full", className)}>
       <TabsList className="flex w-full">
-        {steps.map((step) => (
+        {evaluatedSteps.map((step) => (
           <TabsTrigger
             key={step.stepKey}
             value={step.stepKey}
@@ -74,7 +75,7 @@ export function MultiEvalRadarTabs({
           </TabsTrigger>
         ))}
       </TabsList>
-      {steps.map((step) => (
+      {evaluatedSteps.map((step) => (
         <TabsContent key={step.stepKey} value={step.stepKey} className="mt-2">
           {showStepTitle && (
             <h4 className="text-sm font-semibold mb-1">{step.stepName}</h4>
