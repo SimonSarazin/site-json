@@ -26,7 +26,7 @@ const item = (over: Partial<CompactToTest>): CompactToTest => ({
   ...over,
 });
 
-function renderQueue(items: CompactToTest[], openModal: ((modal: CompactModal) => void) | null, current: CompactModal | null = null) {
+function renderQueue(items: CompactToTest[], openModal: ((modal: CompactModal | null) => void) | null, current: CompactModal | null = null) {
   return render(
     <CompactModalContext.Provider value={openModal}>
       <CompactCurrentModalContext.Provider value={current}>

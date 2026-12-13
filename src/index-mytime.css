@@ -1,0 +1,5 @@
+/* Feuille de l'app My Time déployée seule (slug `myTime`, sans entité porteuse).
+   Base commune de src/index.css, rien de plus : les couleurs vivent dans `config.theme.colors`
+   (palette de la maquette, identique en clair et en sombre) et le thème propre à l'app est scopé
+   à `.mytime` dans src/modules/mytime/styles.css, chargé avec la section. */
+@import "./index.css";

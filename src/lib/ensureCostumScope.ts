@@ -1,4 +1,5 @@
 import { getSlug } from "@/lib/constant/common";
+import { isCarrierSlug } from "@/lib/siteSlug";
 
 /**
  * Force le scope costum du carrier sur le costum DU SITE (`getSlug()`) avant tout appel lib qui
@@ -45,7 +46,7 @@ export function ensureCostumScope(
 ): void {
   if (!entity || typeof entity !== "object") return;
   const slug = getSlug();
-  if (!slug || slug === "default" || !ctx.contextId || !ctx.contextType) return;
+  if (!isCarrierSlug(slug) || !ctx.contextId || !ctx.contextType) return;
   const holder = entity as {
     setCostumScope?: (slug: string, opts?: { costumId?: string; costumType?: string }) => void;
   };

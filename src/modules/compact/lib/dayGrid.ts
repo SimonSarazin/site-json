@@ -61,7 +61,7 @@ export function hourRange(slots: CompactSlot[], day: Date): { start: number; end
 }
 
 /** Même règle, sur des bornes déjà en minutes de leur jour (grille de plusieurs jours). */
-export function hourSpan(bounds: { start: number; end: number }[]): { start: number; end: number } {
+export function hourSpan(bounds: readonly { start: number; end: number }[]): { start: number; end: number } {
   let start = DEFAULT_START_HOUR;
   let end = DEFAULT_END_HOUR;
   for (const b of bounds) {
@@ -150,8 +150,9 @@ export function applyGesture(
  * créneau, `declare` : le serveur la coche si le créneau est écoulé).
  */
 export function dropRequest(item: CompactDropItem, startAt: number, endAt: number) {
+  const { parentType } = item;
   if (item.taskId) {
-    return { slot: { actionId: item.actionId, taskId: item.taskId }, startAt, endAt, declare: true };
+    return { slot: { actionId: item.actionId, taskId: item.taskId, parentType }, startAt, endAt, declare: true };
   }
-  return { slot: { actionId: item.actionId, taskId: "" }, startAt, endAt, place: true };
+  return { slot: { actionId: item.actionId, taskId: "", parentType }, startAt, endAt, place: true };
 }

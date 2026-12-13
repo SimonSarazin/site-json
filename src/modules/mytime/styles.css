@@ -1,0 +1,168 @@
+/* Module MyTime — thème de la maquette « My Time » (violet nuit, dégradé vert citron, verre),
+   limité à la section : les tokens shadcn sont redéfinis sur `.mytime`, donc `bg-background`,
+   `text-primary`, `border`… prennent ces couleurs à l'intérieur seulement. Les seules règles
+   ici sont celles que les utilitaires Tailwind ne peuvent pas porter (dégradés, verre). */
+
+.mytime {
+  --radius: 1rem;
+  --background: oklch(18% 0.03 270);
+  --foreground: oklch(97% 0.01 270);
+  --card: oklch(23% 0.038 270);
+  --card-foreground: oklch(97% 0.01 270);
+  --popover: oklch(23% 0.038 270);
+  --popover-foreground: oklch(97% 0.01 270);
+  --primary: oklch(85% 0.19 130);
+  --primary-foreground: oklch(18% 0.04 270);
+  --secondary: oklch(30% 0.05 270);
+  --secondary-foreground: oklch(97% 0.01 270);
+  --muted: oklch(27% 0.03 270);
+  --muted-foreground: oklch(70% 0.02 270);
+  --accent: oklch(26% 0.04 268);
+  --accent-foreground: oklch(97% 0.01 270);
+  --destructive: oklch(65% 0.22 25);
+  --destructive-foreground: oklch(98% 0 0);
+  --border: oklch(100% 0 0 / 0.08);
+  --input: oklch(100% 0 0 / 0.12);
+  --ring: oklch(85% 0.19 130);
+
+  --mt-surface: oklch(22% 0.035 270);
+  --mt-surface-elevated: oklch(26% 0.04 268);
+  --mt-success: oklch(78% 0.16 155);
+  --mt-gradient: linear-gradient(135deg, oklch(85% 0.19 130), oklch(78% 0.18 175));
+  --mt-shadow-card: 0 8px 24px -8px oklch(0% 0 0 / 0.4);
+  --mt-shadow-elevated: 0 20px 60px -15px oklch(0% 0 0 / 0.5);
+  --mt-shadow-glow: 0 0 40px -8px color-mix(in oklab, var(--primary) 50%, transparent);
+
+  color-scheme: dark;
+  background: radial-gradient(ellipse at top, oklch(32% 0.08 280) 0%, var(--background) 60%) var(--background);
+  color: var(--foreground);
+}
+
+.mytime .mt-glass {
+  background: color-mix(in oklab, var(--mt-surface) 70%, transparent);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  box-shadow: var(--mt-shadow-card);
+}
+
+.mytime .mt-elevated {
+  background: var(--mt-surface-elevated);
+}
+
+.mytime .mt-gradient {
+  background: var(--mt-gradient);
+  color: var(--primary-foreground);
+}
+
+.mytime .mt-glow {
+  box-shadow: var(--mt-shadow-glow);
+}
+
+.mytime .mt-shadow-elevated {
+  box-shadow: var(--mt-shadow-elevated);
+}
+
+/* Panneau posé AU-DESSUS du contenu (sélecteur de contexte) : opaque, contrairement au verre.
+   Un liseré clair en haut le décolle du fond nuit ; bord un peu plus marqué que `--border`. */
+.mytime .mt-sheet {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
+  box-shadow:
+    inset 0 1px 0 oklch(100% 0 0 / 0.06),
+    var(--mt-shadow-elevated);
+}
+
+/* Voile sous un panneau ouvert : la page recule, le panneau et son bouton restent nets. */
+.mytime .mt-scrim {
+  background: oklch(12% 0.03 270 / 0.6);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: mt-fade-in 160ms ease-out;
+}
+@keyframes mt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Heures à venir dans la journée du panneau d'horaire : hachurées pour les distinguer du passé,
+   mais on peut y placer une tâche (planifier). */
+.mytime .mt-hatch {
+  background: repeating-linear-gradient(-45deg, oklch(100% 0 0 / 0.03) 0 6px, transparent 6px 12px);
+}
+
+.mytime .mt-text-gradient {
+  background: var(--mt-gradient);
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.mytime .mt-scrollbar-none {
+  scrollbar-width: none;
+}
+.mytime .mt-scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Chargement : squelette au reflet glissant (plus lisible qu'un simple clignotement sur le fond
+   nuit) et barre de progression indéterminée sous l'en-tête. Mouvement réduit : reflet et barre
+   s'arrêtent, le squelette reste visible. */
+.mytime .mt-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: var(--mt-surface-elevated);
+}
+.mytime .mt-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, oklch(100% 0 0 / 0.07), transparent);
+  animation: mt-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes mt-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.mytime .mt-loading-bar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
+}
+.mytime .mt-loading-bar::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 35%;
+  background: var(--mt-gradient);
+  border-radius: 9999px;
+  animation: mt-loading-bar 1.1s ease-in-out infinite;
+}
+@keyframes mt-loading-bar {
+  from {
+    left: -35%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mytime .mt-shimmer::after,
+  .mytime .mt-loading-bar::before,
+  .mytime .mt-scrim {
+    animation: none;
+  }
+  .mytime .mt-loading-bar::before {
+    left: 0;
+    width: 100%;
+    opacity: 0.6;
+  }
+}

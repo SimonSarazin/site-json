@@ -34,7 +34,7 @@ function milestone(id: string, name: string): CompactFinanceMilestone {
 }
 const action = (id: string, name: string, status = "todo") => ({ id, name, status, tags: [], credits: 10, paid: status === "done" ? 10 : 0 });
 
-const mount = (open: ((modal: CompactModal) => void) | null, current: CompactModal | null = null) =>
+const mount = (open: ((modal: CompactModal | null) => void) | null, current: CompactModal | null = null) =>
   render(
     <CompactModalContext.Provider value={open}>
       <CompactCurrentModalContext.Provider value={current}>

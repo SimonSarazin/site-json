@@ -1,0 +1,278 @@
+{
+  "login": {
+    "title": "Sign in to track your time",
+    "text": "MyTime shows your actions, your declared time and your projects: you need to be signed in.",
+    "button": "Sign in"
+  },
+  "error": {
+    "title": "Could not load",
+    "retry": "Retry"
+  },
+  "nav": {
+    "label": "MyTime navigation",
+    "track": "Track",
+    "calendar": "Agenda",
+    "projects": "Projects",
+    "context": "Context",
+    "scrum": "Scrum",
+    "history": "History"
+  },
+  "header": {
+    "toStats": "See statistics",
+    "allContexts": "All contexts",
+    "organization": "Organization",
+    "noOrganization": "You are not a member of any organization.",
+    "noProject": "No project",
+    "noProjectInContext": "No project in this context.",
+    "manageProjects": "See projects",
+    "close": "Close",
+    "swipeHint": "Swipe left or right to switch project.",
+    "context": "Context",
+    "changeContext": "Change context",
+    "levels": {
+      "organization": "Organization",
+      "project": "Project",
+      "milestone": "Milestone"
+    },
+    "choose": {
+      "organization": "Pick an organization",
+      "project": "Pick a project",
+      "milestone": "Pick a milestone"
+    },
+    "change": {
+      "organization": "Change organization",
+      "project": "Change project",
+      "milestone": "Change milestone"
+    },
+    "clear": {
+      "milestone": "Remove the milestone"
+    },
+    "allMilestones": "All milestones",
+    "search": {
+      "organization": "Search an organization…",
+      "project": "Search a project…",
+      "milestone": "Search a milestone…"
+    },
+    "noResult": "No result",
+    "withoutProject": "No project"
+  },
+  "greeting": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
+  },
+  "track": {
+    "personal": "Personal",
+    "blocked": {
+      "uncheckedTasks": "Unchecked subtasks: {{count}}. Check or delete them to finish the action.",
+      "noTime": "No time declared: tap the duration (0m) to enter it, then finish.",
+      "noTaskTime": "The checked subtasks have no time: enter their duration to finish."
+    },
+    "today": "Today",
+    "todo": "To do",
+    "newAction": "New action…",
+    "newActionPersonal": "New personal action…",
+    "newActionIn": "New action in {{project}}…",
+    "newActionNoProject": "Pick a project to add an action",
+    "add": "Add",
+    "empty": "No action in progress on this project — add a task or check the finished ones below.",
+    "doneToday": "Done today",
+    "complete": "Mark as done",
+    "completeTask": "Check the sub-action",
+    "uncompleteTask": "Uncheck the sub-action",
+    "subtasks": "Sub-actions",
+    "addSubtask": "+ sub-action",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the action “{{name}}”?",
+    "deleteTaskConfirm": "Delete the sub-action “{{name}}”?",
+    "editDuration": "Edit duration",
+    "durationPlaceholder": "1h30, 1h30min, 90…",
+    "durationFromTasks": "Sum of checked sub-actions",
+    "invalidDuration": "Unreadable duration: try “1h30”, “1h30min”, “1.5h” or “90”.",
+    "completed": "Action done",
+    "emptyNoProject": "No open action on the organization outside projects — pick a project at the top to see its own.",
+    "emptyAll": "No open action you contribute to. Pick an organization, then a project at the top to add one.",
+    "sort": {
+      "newest": "Newest",
+      "oldest": "Oldest",
+      "newestLabel": "Sorted by date added, newest first. Reverse the order",
+      "oldestLabel": "Sorted by date added, oldest first. Reverse the order"
+    },
+    "details": "Details and sub-actions",
+    "deleteAction": "Delete action"
+  },
+  "calendar": {
+    "title": "Agenda",
+    "views": "Calendar scale",
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "previous": {
+      "day": "Previous day",
+      "week": "Previous week",
+      "month": "Previous month"
+    },
+    "next": {
+      "day": "Next day",
+      "week": "Next week",
+      "month": "Next month"
+    },
+    "today": "Today",
+    "summary": "{{count}} slot(s) · {{duration}}",
+    "empty": {
+      "day": "Nothing planned that day.",
+      "week": "Nothing planned this week.",
+      "month": "Nothing planned this month."
+    },
+    "emptyHint": "Set a time from Track, with a task's clock.",
+    "openDay": "Open {{day}}",
+    "dayPlanned": "{{day}}: {{duration}} planned, open the day",
+    "done": "Done",
+    "gauge": "Each day fills up with its planned hours (full at 8 h).",
+    "free": "Free"
+  },
+  "errors": {
+    "noTime": "Declare some time on the action before finishing it.",
+    "alreadyDone": "This action is already done.",
+    "forbidden": "You are not working on this action.",
+    "outOfScope": "This action does not belong to the selected organization.",
+    "notFound": "Action not found.",
+    "generic": "The action could not be finished.",
+    "parentUnavailable": "This action's project could not be found: the change was not saved."
+  },
+  "projects": {
+    "title": "Projects",
+    "inContext": "Context:",
+    "allContexts": "No organization selected.",
+    "empty": "No project in this context.",
+    "open": "Open the project page",
+    "openActions": "{{count}} in progress",
+    "chooseOrganization": "Pick an organization at the top to see its projects."
+  },
+  "project": {
+    "back": "Back",
+    "label": "Project",
+    "track": "Track",
+    "notFound": "Project not found.",
+    "time7d": "7 days",
+    "open": "In progress",
+    "validated": "Validated hours",
+    "doneActions": "Finished actions",
+    "last7": "Last 7 days",
+    "noActivity": "No activity yet.",
+    "actions": "Actions in progress ({{count}})",
+    "noActions": "No action in progress."
+  },
+  "context": {
+    "personal": "Personal space",
+    "organization": "Organization",
+    "project": "Project",
+    "allDesc": "Your time and actions across all your organizations.",
+    "time30": "Time (30 d)",
+    "members": "Members",
+    "done": "Done (30 d)",
+    "open": "In progress",
+    "last7": "Last 7 days",
+    "noActivity": "No activity yet.",
+    "detailedStats": "Detailed stats →",
+    "community": "Active people ({{count}})",
+    "me": "me",
+    "projects": "Projects ({{count}})",
+    "noProjects": "No project for this context.",
+    "organizations": "Organizations"
+  },
+  "scrum": {
+    "title": "Scrum",
+    "regenerate": "Regenerate from my tracking",
+    "done": "✅ Done today",
+    "next": "➡️ Tomorrow",
+    "blockers": "🚧 Blockers",
+    "nextPlaceholder": "What you plan…",
+    "blockersPlaceholder": "None? Leave empty.",
+    "nothingTracked": "Nothing tracked today.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy is not available in this browser.",
+    "message": {
+      "title": "Scrum {{date}}",
+      "done": "Done",
+      "next": "Tomorrow",
+      "blockers": "Blockers"
+    }
+  },
+  "history": {
+    "title": "History",
+    "subtitle": "Your days over the last 30 days",
+    "empty": "No activity over the last 30 days. Come back at the end of the day ✨",
+    "done": "done"
+  },
+  "stats": {
+    "overview": "Overview · {{scope}}",
+    "title": "Stats",
+    "scope": "Scope",
+    "period": "Period",
+    "all": "All",
+    "d7": "7 days",
+    "d30": "30 days",
+    "d90": "90 days",
+    "total": "Total time",
+    "done": "Done",
+    "open": "In progress",
+    "perDay": "Avg / day",
+    "daily": "Daily activity",
+    "noData": "No data for this period.",
+    "perProject": "Breakdown by project",
+    "topTasks": "Top tasks"
+  },
+  "loading": {
+    "actions": "Loading actions…",
+    "projects": "Loading projects…",
+    "milestones": "Loading milestones…",
+    "organizations": "Loading organizations…",
+    "data": "Loading data…"
+  },
+  "slot": {
+    "set": "Set the time",
+    "setFor": "Set the time of “{{name}}”",
+    "changeFor": "Change the time of “{{name}}”: {{when}}",
+    "dialog": "Time of “{{name}}”",
+    "question": "When does it go?",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "legendTime": "Time slot",
+    "legendToday": "Today",
+    "upcomingDay": "{{day}}, upcoming",
+    "withSlots": "{{day}}, has time slots",
+    "backToMonth": "Back to month",
+    "duration": "Duration",
+    "less": "Remove 15 minutes",
+    "more": "Add 15 minutes",
+    "startAt": "Start at {{time}}",
+    "upcoming": "Upcoming",
+    "now": "Now",
+    "overlap": "Overlaps “{{name}}” ({{range}})",
+    "pastMidnight": "Runs past midnight: shorten the slot or start it earlier.",
+    "hint": "Tap a half hour to place the task.",
+    "durationNote": "The duration becomes the task's declared time.",
+    "save": "Save time",
+    "saved": "Time saved",
+    "saveFailed": "The time was not saved",
+    "close": "Close",
+    "loading": "Loading time slots…",
+    "tomorrow": "Tomorrow",
+    "resize": "Drag to change the duration"
+  },
+  "settings": {
+    "title": "Settings",
+    "open": "Settings",
+    "signedIn": "Signed in",
+    "logout": "Log out"
+  },
+  "favorite": "Favorite",
+  "confirm": {
+    "irreversible": "Deleting can't be undone.",
+    "cancel": "Cancel"
+  }
+}

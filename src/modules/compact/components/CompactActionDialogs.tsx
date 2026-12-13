@@ -21,6 +21,7 @@ import { errorMessage } from "../lib/apiResponse";
 import { contributorsFromPerson } from "../lib/actionEditor";
 import { DOCKED_CALENDAR_EDITOR, DOCKED_DAY_EDITOR, DOCKED_EDITOR, DOCKED_FINANCE_EDITOR } from "../lib/dockedDialogs";
 import { MilestoneBatchDialog } from "./MilestoneBatchDialog";
+import { PersonalActionDialog } from "./PersonalActionDialog";
 import { completeErrorCode, mediaUrl } from "../lib/compactActions";
 import type { CompactModal, CompactPerson } from "../types";
 
@@ -67,11 +68,12 @@ export function CompactActionDialogs({ modal, onClose, fields, people, closingGu
 
   // Plage tracée sur un calendrier : ses dates, et le temps passé d'une plage écoulée.
   const iso = (seconds?: number) => (seconds ? new Date(seconds * 1000).toISOString() : undefined);
-  const dock = modal?.kind === "editAction" || modal?.kind === "createAction" ? modal.dock : undefined;
+  const dock = modal?.kind === "editAction" || modal?.kind === "createAction" || modal?.kind === "personalAction" ? modal.dock : undefined;
   // « Terminé » choisi dans la modale : la clôture de compact (crédits, jalon), comme « Terminer ».
-  const completeAction = async (actionId: string, options?: { at?: number }) => {
+  // `parentType` : une action personnelle se termine dans le contexte personnel.
+  const completeAs = (parentType?: string) => async (actionId: string, options?: { at?: number }) => {
     try {
-      const { myShare } = await complete.mutateAsync({ actionId, at: options?.at });
+      const { myShare } = await complete.mutateAsync({ actionId, at: options?.at, parentType });
       if (myShare > 0) toast.success(t("actions.creditsReceived", undefined, { credits: myShare }));
     } catch (error) {
       const code = completeErrorCode(error);
@@ -87,7 +89,7 @@ export function CompactActionDialogs({ modal, onClose, fields, people, closingGu
       <ActionEditorDialog
         open={isAction}
         onOpenChange={onOpenChange}
-        projectId={modal?.projectId ?? ""}
+        projectId={modal && modal.kind !== "personalAction" ? modal.projectId : ""}
         actionId={modal?.kind === "editAction" ? modal.actionId : null}
         defaultMilestoneId={creation?.milestoneId ?? ""}
         defaultContributors={contributorsFromPerson(filteredPerson)}
@@ -101,14 +103,23 @@ export function CompactActionDialogs({ modal, onClose, fields, people, closingGu
         contentClassName={dock ? DOCKED_EDITORS[dock] : undefined}
         docked={!!dock}
         closingGuard={closingGuard}
-        completeAction={completeAction}
+        completeAction={completeAs()}
         statusSource="compact"
         initialView={modal?.kind === "editAction" ? modal.view : undefined}
       />
+      {modal?.kind === "personalAction" && (
+        <PersonalActionDialog
+          actionId={modal.actionId}
+          onClose={onClose}
+          completeAction={completeAs("citoyens")}
+          docked={!!dock}
+          className={dock ? DOCKED_EDITORS[dock] : undefined}
+        />
+      )}
       <MilestoneEditorDialog
         open={isMilestone}
         onOpenChange={onOpenChange}
-        projectId={modal?.projectId ?? ""}
+        projectId={modal && modal.kind !== "personalAction" ? modal.projectId : ""}
         milestoneId={modal?.kind === "editMilestone" ? modal.milestoneId : null}
         extraInvalidate={COMPACT_INVALIDATE}
       />

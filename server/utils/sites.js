@@ -32,6 +32,18 @@ export function findSiteBySlug(slug, root = process.cwd()) {
   return loadSitesJson(root).find((s) => s.slug === slug) || null;
 }
 
+/**
+ * Le slug à exposer au rendu (`VITE_SLUG` du client) : vide pour une entrée de `sites.json`
+ * marquée `carrier: false` (site sans entité porteuse, ex. MyTime seul), comme le fait le
+ * déploiement (`buildVars`) — sinon le client chercherait une entité « myTime » qui n'existe
+ * pas et estampillerait ce costum. Ne dépend QUE du slug : la config peut venir d'ailleurs
+ * (`SITE_CONFIG_PATH`, `SITE_CONFIG_JSON`), la règle vaut quand même.
+ */
+export function renderSlug(slug, root = process.cwd()) {
+  if (!slug) return "";
+  return findSiteBySlug(slug, root)?.carrier === false ? "" : slug;
+}
+
 /** Les slugs connus, pour les messages d'erreur. */
 export function knownSlugs(root = process.cwd()) {
   return loadSitesJson(root).map((s) => s.slug);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CompactAction, CompactProject } from "../types";
-import { completeErrorCode, countActions, filterActions, formatAmount, mediaUrl, progressModal, visibleProjects } from "./compactActions";
+import { completeErrorCode, countActions, filterActions, formatAmount, mediaUrl, opensInEditor, progressModal, visibleProjects } from "./compactActions";
 
 const action = (over: Partial<CompactAction>): CompactAction => ({
   id: "a",
@@ -53,6 +53,12 @@ describe("filterActions / countActions", () => {
     expect(filterActions(actions, "todo").map((a) => a.id)).toEqual(["2", "3"]);
     expect(filterActions(actions, "done").map((a) => a.id)).toEqual(["1"]);
     expect(filterActions(actions, "all")).toHaveLength(3);
+  });
+
+  it("urgentes seules : en plus du filtre d'avancement", () => {
+    expect(filterActions(actions, "all", true).map((a) => a.id)).toEqual(["2"]);
+    expect(filterActions(actions, "todo", true).map((a) => a.id)).toEqual(["2"]);
+    expect(filterActions(actions, "done", true)).toEqual([]);
   });
 
   it("compte à finir, terminées et urgentes", () => {
@@ -116,6 +122,18 @@ describe("progressModal", () => {
       view: "progress",
     });
     expect(progressModal({ projectId: "o1", parentType: "organizations", actionId: "a1" })).toBeNull();
+    expect(progressModal({ projectId: "u1", parentType: "citoyens", actionId: "a1" })).toEqual({ kind: "personalAction", actionId: "a1" });
+    expect(progressModal({ projectId: "e1", parentType: "events", actionId: "a1" })).toEqual({ kind: "personalAction", actionId: "a1" });
+    expect(progressModal({ projectId: "u1", parentType: "citoyens", actionId: "" })).toBeNull();
     expect(progressModal({ projectId: "", parentType: "projects", actionId: "a1" })).toBeNull();
+  });
+});
+
+describe("opensInEditor", () => {
+  it("une action de projet ou personnelle s'ouvre ; pas une action d'organisation", () => {
+    expect(opensInEditor({ projectId: "p1", parentType: "projects", actionId: "a1" })).toBe(true);
+    expect(opensInEditor({ projectId: "u1", parentType: "citoyens", actionId: "a1" })).toBe(true);
+    expect(opensInEditor({ projectId: "o1", parentType: "organizations", actionId: "a1" })).toBe(false);
+    expect(opensInEditor({ projectId: "p1", parentType: "projects", actionId: "" })).toBe(false);
   });
 });

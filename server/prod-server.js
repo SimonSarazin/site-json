@@ -6,8 +6,9 @@ import { fileURLToPath } from "url";
 import serialize from "serialize-javascript";
 import { createImageOptimizer } from "./middleware/imageOptimizer.js";
 import { normalizeSiteConfig } from "./utils/normalizeSiteConfig.js";
-import { findSiteBySlug, knownSlugs } from "./utils/sites.js";
+import { findSiteBySlug, knownSlugs, renderSlug } from "./utils/sites.js";
 import { registerSeoRoutes } from "./lib/sitemap.js";
+import { registerManifestRoute } from "./lib/webmanifest.js";
 import { realtimeFluxHandler, realtimePushHandler } from "./api/realtime.js";
 import { helloassoCallbackRedirect } from "./api/helloasso-callback.js";
 import { canonicalHostRedirect, regleHoteCanonique } from "./lib/canonicalHost.js";
@@ -21,6 +22,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BUILT_CONFIG = path.resolve(__dirname, "../dist/site-config.json");
 
 function loadSiteConfig() {
+  // Site sans entité porteuse (`carrier: false`) : slug vidé pour le rendu quelle que soit la
+  // source de la config, comme dev-server et buildVars (cf. `renderSlug`).
+  const slug = process.env.VITE_SLUG;
+  if (slug) process.env.VITE_SLUG = renderSlug(slug);
+
   // 1. JSON inline (variable d'environnement complète)
   if (process.env.SITE_CONFIG_JSON) {
     try {
@@ -80,7 +86,6 @@ function loadSiteConfig() {
   // 4. VITE_SLUG → sites.json. Ne peut se déclencher qu'EN DEHORS d'un conteneur
   //    (`npm start` depuis le dépôt) : l'étape runner du Dockerfile ne copie ni
   //    sites.json ni les config.prod.*.json. Donne la parité avec dev-server.
-  const slug = process.env.VITE_SLUG;
   const site = findSiteBySlug(slug);
   if (site) {
     try {
@@ -173,6 +178,8 @@ app.get("/blog/feed.xml", async (req, res) => {
 // SEO : robots.txt + sitemap.xml générés depuis la config — avant les statiques
 // et le fallback SSR (sinon le SSR rendrait du HTML sur ces URLs).
 registerSeoRoutes(app, () => cachedConfig);
+// Manifeste PWA, seulement si la config déclare `meta.pwa` (sinon 404).
+registerManifestRoute(app, () => cachedConfig);
 
 // Cache long terme pour assets hashés Vite (1 an, immutable)
 app.use('/assets', (req, res, next) => {

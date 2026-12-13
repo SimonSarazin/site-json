@@ -80,6 +80,14 @@ export interface SiteEntry {
    * `"env": { "VITE_COSTUM_FORCE_LIVE": "true" }`
    */
   env?: Record<string, string>;
+  /**
+   * `false` : le site n'a PAS d'entité porteuse (app sans organisation, ex.
+   * MyTime déployé seul). `VITE_SLUG` est alors déployé VIDE : le client ne
+   * résout aucune entité et n'estampille aucun costum (cf. src/lib/siteSlug.ts).
+   * Le `slug` ne sert plus qu'à identifier l'entrée dans l'outillage.
+   * Absent : le slug EST celui de l'entité porteuse (cas de tous les autres sites).
+   */
+  carrier?: false;
 }
 
 /** Zone DNS d'amorce : la seule que l'outil ait le droit d'écrire. */
@@ -121,7 +129,7 @@ export const deployableSites = (root: string = ROOT): SiteEntry[] =>
  */
 export function buildVars(site: SiteEntry): BuildVars {
   return {
-    VITE_SLUG: site.slug,
+    VITE_SLUG: site.carrier === false ? "" : site.slug,
     SITE_CSS_PATH: `./src/${site.css}.css`,
     SITE_IMAGES: asList(site.images).join(","),
     SITE_CONFIG_PATH: `./${site.config}`,

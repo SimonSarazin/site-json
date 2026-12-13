@@ -12,7 +12,13 @@
 
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Action, ActionStatus, Api, Project } from "@communecter/cocolight-api-client";
+import type { Action, ActionStatus, Api, Project, User } from "@communecter/cocolight-api-client";
+
+/**
+ * Parent d'une action : un projet, ou l'utilisateur connecté pour une action personnelle
+ * (`me.action()`, hors de tout projet — MyTime). Les mutations n'en utilisent que `action()`.
+ */
+export type ActionParent = Project | User;
 import { useMutationWithToast } from "@/hooks/useMutationWithToast";
 import { CAGNOTTE_QUERY_KEYS } from "@/modules/cagnotte/constants/queryKeys";
 import type { ActionCommentDraft } from "@/modules/cagnotte/lib/actionCommentDrafts";
@@ -45,7 +51,7 @@ export interface ActionMutationContext {
    *  - `useCandidateAction` : `action.joinContributor()` (résolution userId backend)
    *  - `useDeleteAction` : `action.delete(reason)` (guard isAuthorOrAdmin)
    */
-  project: Project | null;
+  project: ActionParent | null;
   /**
    * Clés à invalider EN PLUS du défaut — caches de l'hôte qui relisent les actions par une
    * autre entrée que `funding-envelope` (même rôle que sur `MilestoneMutationContext`).
@@ -68,7 +74,7 @@ export interface ResolvedActionContext {
    * besoin (ex. `useCreateAction`) valident la non-nullité en début de leur
    * `action` callback.
    */
-  project: Project | null;
+  project: ActionParent | null;
   /** Exposé pour les actions composites qui en ont besoin (rétrocompat). */
   queryClient: QueryClient;
   /** Passthrough de `ActionMutationContext.statusSource`. */
@@ -577,7 +583,7 @@ export const useCreateAction = createActionMutation<CreateActionParams, CreateAc
  * appelant qui crée en série (ajout en lot sur un jalon, compact) l'enchaîne et rend compte
  * une seule fois.
  */
-export async function createProjectAction(project: Project, params: CreateActionParams): Promise<CreateActionResult> {
+export async function createProjectAction(project: ActionParent, params: CreateActionParams): Promise<CreateActionResult> {
   const startDateIso = toIsoOrNull(params.startDate);
   const endDateIso = toIsoOrNull(params.endDate);
   const milestoneId = params.milestoneId?.trim() ?? "";

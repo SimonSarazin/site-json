@@ -8,7 +8,7 @@ import { toFinIndex } from "../lib/compactFinance";
 import { toPayoutSheet, type PayoutSheet } from "../lib/compactPayables";
 import { toSlots } from "../lib/dayGrid";
 import { aapRecord, field, okRecord, records, refusal, settle, textField, toNumber, toText } from "../lib/apiResponse";
-import { compactContextType } from "../lib/compactContext";
+import { writeContext } from "../lib/compactContext";
 import { invalidateActionWrite } from "../lib/invalidateAction";
 import { dayBounds, toRendezVous } from "../lib/compactHeader";
 import type { CompactDayProject, CompactHeaderData, CompactHeaderWidget, CompactMyPayment, CompactMyPayments, CompactPayable, CompactPickerAction, CompactPromise, CompactQueueAction, CompactSlot, CompactToTest } from "../types";
@@ -328,7 +328,7 @@ export function useTeamSlots(open: boolean, bounds: { from: number; to: number }
  * silencieux. La relecture suit aussi un échec : un refus vient souvent d'une grille périmée.
  */
 export function useMoveSlot() {
-  const { api, contextId, contextType } = useCocolight();
+  const { api, contextId, contextType, me } = useCocolight();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -339,7 +339,8 @@ export function useMoveSlot() {
       place = false,
       declare = false,
     }: {
-      slot: Pick<CompactSlot, "actionId" | "taskId">;
+      /** `parentType` : une action personnelle s'écrit dans le contexte personnel (cf. `writeContext`). */
+      slot: Pick<CompactSlot, "actionId" | "taskId"> & { parentType?: string };
       startAt: number;
       endAt: number;
       place?: boolean;
@@ -347,8 +348,7 @@ export function useMoveSlot() {
     }): Promise<{ declared: boolean }> => {
       const raw = await settle(
         api!.endpointApi.compactSlot({
-          contextId: contextId!,
-          contextType: compactContextType(contextType),
+          ...writeContext(slot.parentType, { contextId, contextType }, me?.id),
           actionId: slot.actionId,
           ...(slot.taskId ? { taskId: slot.taskId } : {}),
           startAt,
@@ -371,15 +371,14 @@ export function useMoveSlot() {
  * comme `useMoveSlot` ; brut pour la même raison : `DayGrid` signale l'échec du retrait.
  */
 export function useRemoveSlot() {
-  const { api, contextId, contextType } = useCocolight();
+  const { api, contextId, contextType, me } = useCocolight();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (slot: Pick<CompactSlot, "actionId" | "taskId" | "startAt" | "endAt">) => {
+    mutationFn: async (slot: Pick<CompactSlot, "actionId" | "taskId" | "startAt" | "endAt" | "parentType">) => {
       const raw = await settle(
         api!.endpointApi.compactSlot({
-          contextId: contextId!,
-          contextType: compactContextType(contextType),
+          ...writeContext(slot.parentType, { contextId, contextType }, me?.id),
           actionId: slot.actionId,
           ...(slot.taskId ? { taskId: slot.taskId } : {}),
           // Exigées par le contrat, ignorées au retrait.

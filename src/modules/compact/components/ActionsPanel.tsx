@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/useT";
 import { useLocalization } from "@/hooks/useLocalization";
 import { cn } from "@/lib/utils";
-import { countActions, filterActions, isDone } from "../lib/compactActions";
+import { countActions, filterActions, isDone, isUrgent } from "../lib/compactActions";
 import type { CompactAction, CompactActionFilter } from "../types";
 import { Panel } from "./Panel";
 
@@ -73,7 +73,9 @@ export function ActionsPanel({
   const t = useT("modules/compact");
   const { currentLocale } = useLocalization();
   const counts = useMemo(() => countActions(actions), [actions]);
-  const shown = useMemo(() => filterActions(actions, filter), [actions, filter]);
+  // Compteur « urgentes » du pied, enfoncé : la liste ne garde que les urgentes, en plus du filtre.
+  const [urgentOnly, setUrgentOnly] = useState(false);
+  const shown = useMemo(() => filterActions(actions, filter, urgentOnly), [actions, filter, urgentOnly]);
 
   const formatDate = (iso: string | null) =>
     iso ? new Date(iso).toLocaleDateString(currentLocale, { day: "2-digit", month: "short" }) : "—";
@@ -110,10 +112,21 @@ export function ActionsPanel({
             <CircleCheck className="size-3.5" />
             {t("actions.completed", undefined, { count: counts.done })}
           </span>
-          <span className="flex items-center gap-1 text-primary">
-            <AlertCircle className="size-3.5" />
+          <button
+            type="button"
+            onClick={() => setUrgentOnly((on) => !on)}
+            aria-pressed={urgentOnly}
+            // Rien à filtrer : inactif, sauf pour relâcher un filtre resté enfoncé.
+            disabled={!urgentOnly && counts.urgent === 0}
+            title={t(urgentOnly ? "actions.urgentClear" : "actions.urgentFilter")}
+            className={cn(
+              "-mx-1.5 flex items-center gap-1 rounded px-1.5 py-0.5 text-primary transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-60",
+              urgentOnly ? "bg-primary text-primary-foreground" : "hover:bg-primary/10",
+            )}
+          >
+            <AlertCircle className="size-3.5" aria-hidden />
             {t("actions.urgent", undefined, { count: counts.urgent })}
-          </span>
+          </button>
           {footerAction}
         </div>
       }
@@ -125,7 +138,7 @@ export function ActionsPanel({
           ))}
         </div>
       ) : shown.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("actions.empty")}</p>
+        <p className="text-sm text-muted-foreground">{t(urgentOnly ? "actions.emptyUrgent" : "actions.empty")}</p>
       ) : (
         <ul className="space-y-1.5">
           {shown.map((action) => {
@@ -174,7 +187,7 @@ export function ActionsPanel({
                 )}
                 <div className="min-w-0 flex-1">
                   <p className={cn("text-[13px] font-medium leading-snug", done && "text-muted-foreground line-through")}>
-                    {action.importance === "urgent" && <AlertCircle className="mr-1 inline size-3.5 text-primary" aria-hidden />}
+                    {isUrgent(action) && <AlertCircle className="mr-1 inline size-3.5 text-primary" aria-hidden />}
                     {action.name}
                   </p>
                   {action.parentName && <p className="truncate text-xs text-muted-foreground">{action.parentName}</p>}

@@ -238,5 +238,17 @@
     "env": {
       "VITE_COSTUM_FORCE_LIVE": "true"
     }
+  },
+  {
+    "slug": "myTime",
+    "config": "config.prod.mytime.json",
+    "css": "index-mytime",
+    "images": "myTime",
+    "carrier": false,
+    "coolifyApp": "site-json-mytime",
+    "domain": "mytime.00.re",
+    "env": {
+      "VITE_COSTUM_FORCE_LIVE": "true"
+    }
   }
 ]

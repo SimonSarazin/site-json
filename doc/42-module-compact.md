@@ -22,12 +22,15 @@ Code : `src/modules/compact/` · section : `sections/CompactDashboardSection.tsx
 |---|---|
 | **Backend costum** : `/costum/compact/*` (costum MR 420 du legacy) | Données du tableau de bord, des actions, des jalons, du fil ; écritures « Terminer » et créneaux. |
 | **Backend citizenToolKit** : `/co2/action/*` de la section 2 (citizenToolKit MR 103 du legacy) | Pastilles d'en-tête, « Ma journée », calendrier, paiements, heures. Routes déclarées dans `co2/controllers/ActionController.php`, actions dans `citizenToolKit/controllers/action/`. |
-| **Client `@communecter/cocolight-api-client` ≥ 1.0.210** | Les méthodes `endpointApi.*` de la section 2 et les captures d'action (`Action.addCaptures`, `getCaptures`, `deleteCapture`) n'existent pas avant. |
+| **Backend : contexte personnel** — costum `092f3494e`, citizenToolKit `6c08b744` (sur `master` depuis le 07/12/2026) | Les actions personnelles (parent ni projet ni organisation) se terminent et se planifient en `contextType=citoyens` (`writeContext`). Sans costum `092f3494e`, `compact/done` et `compact/slot` les refusent (« Invalid contextType. ») ; citizenToolKit `6c08b744` ajoute `personal` à `gettodaytimespent` (MyTime). |
+| **Client `@communecter/cocolight-api-client` ≥ 1.0.212** | Les méthodes `endpointApi.*` de la section 2 et les captures d'action (`Action.addCaptures`, `getCaptures`, `deleteCapture`) depuis 1.0.210 ; le contexte `citoyens` de `compactSlot` / `compactDone` et `me.action()` (fiche personnelle) depuis 1.0.212. |
 | **Utilisateur connecté, membre de l'entité** | Les endpoints refusent les autres (`{ result: false, error }`). Un visiteur (ou une session expirée côté serveur) voit une invitation à se connecter, qui ouvre la modale globale sur place (`LoginButton`, jamais un lien vers `/login`) ; sur un site, `page.auth: { required: true, mode: "prompt" }` ouvre cette modale dès l'arrivée. Un connecté non membre voit l'écran « Tableau de bord réservé aux membres » (sans « Réessayer »). |
-| **Entité porteuse : organisation ou projet** | Les endpoints compact n'acceptent que `organizations` et `projects` (`lib/compactContext.ts` lève une erreur sinon). |
+| **Entité porteuse : organisation ou projet** | Les endpoints compact n'acceptent que `organizations` et `projects` comme contexte du site (`lib/compactContext.ts` lève une erreur sinon). Seuls `compact/done` et `compact/slot` acceptent en plus le contexte personnel, pour les actions personnelles. |
 
 **Avant de déployer un site qui a la section** : vérifier en production que les deux modules PHP
-contiennent ces MR. En local, sur `master` de `costum` et de `citizenToolKit`, tout répond 200.
+contiennent ces MR et les commits du contexte personnel (costum `092f3494e`, citizenToolKit
+`6c08b744`), sur le code déployé : une sonde anonyme ne distingue pas l'ancien code du nouveau.
+En local, sur `master` de `costum` et de `citizenToolKit`, tout répond 200.
 
 Mise en page conseillée (celle d'open-atlas) : page `layout: "fullwidth"` et `hideFooter: true`. À
 partir de `xl`, la section prend la hauteur de l'écran sous l'en-tête et seuls les panneaux défilent.
@@ -62,7 +65,7 @@ l'écran d'accès correspondant.
 | `compactMilestones` | `/costum/compact/milestones` | Jalons du projet sélectionné. |
 | `compactNews` | `/costum/compact/news` | Fil : actions, paiements, financements. |
 | `compactDone` | `/costum/compact/done` | « Terminer » : statut, crédits et jalon côté serveur ; `at` date la clôture. |
-| `compactSlot` | `/costum/compact/slot` | Créneaux : déplacer, poser (`place`), déposer une sous-tâche (`declare`), retirer (`remove`). |
+| `compactSlot` | `/costum/compact/slot` | Créneaux : déplacer, poser (`place`), déposer une sous-tâche (`declare`), retirer (`remove`). Une action personnelle (parent ni projet ni organisation : soi, un événement… — `isPersonalParent`, même règle que MyTime et le legacy) s'écrit dans le contexte personnel (`citoyens`, `writeContext`) : envoyée dans celui du site, elle était refusée. |
 
 ### `/co2/action/*` et autres (citizenToolKit, co2)
 
@@ -137,8 +140,9 @@ Sans `actionEditor.enabled`, la section est **en lecture seule** : aucune modale
 
 | Modale | Ouverte depuis |
 |---|---|
-| **Fiche d'action** (`editAction`) | Clic sur une action (panneau Actions, « À payer », actions d'un jalon dans « Coûts et financement »), clic sur un créneau de « Ma journée » ou du calendrier. La fenêtre se pose à droite de celle qui l'ouvre (`dock`). |
+| **Fiche d'action** (`editAction`) | Clic sur une action (panneau Actions, « À payer », actions d'un jalon dans « Coûts et financement »), clic sur un créneau de « Ma journée » ou du calendrier. La fenêtre se pose à droite de celle qui l'ouvre (`dock`). Déplacer, étirer, déposer ou retirer un créneau de l'action ouverte la ferme (`useCloseEditorOf`) : son formulaire aurait réécrit les dates et le temps d'avant. |
 | **Vue « Avancement »** (`editAction`, `view: "progress"`) | Case d'une action à sous-tâches ; « Terminer » refusé faute de temps déclaré (`noTime`). |
+| **Fiche personnelle** (`personalAction`) | Clic sur une action personnelle (parent : soi, un événement…), d'un créneau ou d'une file de « Ma journée ». La fiche d'action passe par le projet parent, qu'elle n'a pas : celle-ci la lit et l'écrit par `me` (nom, temps passé) et la termine dans le contexte personnel (`citoyens`, sans crédits), comme MyTime. Une action d'organisation n'a pas de fiche : son créneau le dit au survol et au clic. |
 | **Création d'action** (`createAction`) | Bouton « Nouvelle action » (jalon et personne filtrés proposés) ; menu d'une plage tracée sur « Ma journée » ou le calendrier (dates de la plage, statut « À tester », « En cours » ou « Next » selon qu'elle est passée, en cours ou à venir). |
 | **Assigner une action existante** (menu de la plage, sans modale) | Même menu : une action ouverte de l'utilisateur, ou une de ses sous-tâches, posée sur la plage. |
 | **Jalon** (`createMilestone`, `editMilestone`) | Panneau Jalons, si `actionEditor.milestones` et un projet sélectionné. |

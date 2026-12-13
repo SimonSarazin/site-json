@@ -77,6 +77,7 @@ describe("registre prop-descriptions ⇄ schéma (garde-fou)", () => {
     "section:data-observatory": 13,
     "section:filters": 10,
     "section:hero-carousel": 11,
+    "section:myTime": 1,
     "section:searchHeader": 10,
     "section:searchPro": 66,
     "section:searchProStatic": 85,

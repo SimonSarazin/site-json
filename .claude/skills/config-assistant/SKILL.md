@@ -418,6 +418,7 @@ l'ordre des règles et la présence des contrats. Exemple vivant :
 | `compact` | section `compactDashboard` (tableau de bord de pilotage : communauté, projets, actions ; modales d'action et de jalon du module cagnotte si `actionEditor`) | `props.defaultActionFilter`, `props.actionEditor` (`enabled`, `milestones`, `fields` — même vocabulaire que `cagnotteModuleConfig.actionFields`, défaut code `milestone`+`dates`+`contributors` ; `closingGuard` = garde de clôture) | endpoints `/costum/compact/*` + cocolight compact-dev ; réservé aux membres du contexte |
 | `profil` | `/profil/:slug`, section `member` | `config.profiles` (tabs, editModal — un champ réservé à un costum passe par un `costumForm` dédié `entityType:"citoyens"` + `profiles.citoyens.editModals` scopé, PAS par une clé générique ; champ costum ouvert nativement par `User._update()`, cf. doc/08) | types d'entités |
 | `auth` | `loginForm`/`registerForm`/`recoverPasswordForm`, `<AuthMenu>` (dont entrée « Kanban » : `/kanban` sans autre clé si le module `kanban` est activé sur le site, sinon opt-in `auth.menu.kanban: true` → vue actions de la plateforme pour les admins du costum ; et « Chat » via `auth.menu.rocketChat`, ACTIVE par défaut — lien nouvel onglet vers une instance Rocket.Chat séparée, `VITE_ROCKETCHAT_URL`, admins du costum seulement) | `config.auth`, `header.utilities.auth` | comptes/SSO Communecter |
+| `mytime` | section `myTime` (vue mobile « My Time » de l'utilisateur connecté : temps du jour, actions ouvertes et sous-actions, projets, stats, scrum, historique ; sélecteur parmi ses organisations) | aucune prop (`className`) ; page `layout: "fullwidth"` + `hideFooter: true` | endpoints `/costum/compact/*` et `co2/action/*` (temps déclaré, actions ouvertes) ; utilisateur connecté |
 | `notification` | cloche header, section `notifications` | `header.utilities.notifications` | notifications backend |
 | `commandPalette` | palette ⌘K | `config.commandPalette`, `header.utilities.search` | — |
 | `kanban` | routes `/kanban` (liste des kanbans de l'élément porteur), `/kanban/actions` et `/kanban/roles`, montées seulement si `config.kanban` active le module | `"kanban": {}` ou `true` (les deux kanbans) ou `"kanban": { "boards": ["actions"] }` (restreint et ordonne) ; absent ou `false` = pas de module (un seul site l'active : SSBE) | porteur du site = organisation ou projet ; routes `/costum/kanban-*` du backend ; CORS `*` depuis le 23/11/2026 (plus rien à déclarer par domaine, tant que la prod a bien ces commits legacy) — cf. doc/40 §4 |
@@ -436,8 +437,8 @@ l'ordre des règles et la présence des contrats. Exemple vivant :
 - **`.design-sync/previews/` — la ressource la plus utile, et elle est dans git** :
   154 stories portant des compositions de props RÉELLES (valeurs plausibles,
   commentaire d'usage : « Usage réel : home de Rézo la mer »). Le JSON Schema
-  donne la FORME, la story donne la COMPOSITION — **44 des 81 sections** en ont
-  une (les 37 sans sont surtout data-driven : search\*, agenda, cagnotte, blog,
+  donne la FORME, la story donne la COMPOSITION — **44 des 82 sections** en ont
+  une (les 38 sans sont surtout data-driven : search\*, agenda, cagnotte, blog,
   aac, coform — une composition statique n'y montrerait rien), ainsi que **les 7
   headers et les 4 footers**. Copie la story, ne réinvente pas le remplissage.
 - **Vérité versionnée : `.design-sync/`** — `config.json` (`componentSrcMap` :
