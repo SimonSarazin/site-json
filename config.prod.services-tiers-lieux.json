@@ -30,10 +30,10 @@
   },
   "header": {
     "type": "mega-menu",
-    "logo": "images/tiersLieux/Logo_Tl_Temp2.png",
+    "logo": "https://www.communecter.org/upload/communecter/projects/649ed498f93ee7202e6c8b12/album/TLServices.png",
     "logoAlt": {
-      "fr": "Tiers Lieux",
-      "en": "Tiers Lieux"
+      "fr": "Services des tiers-lieux",
+      "en": "Third-place services"
     },
     "path": "/",
     "nav": [
@@ -3026,10 +3026,10 @@
   ],
   "footer": {
     "type": "minimal-centered",
-    "logo": "images/tiersLieux/Logo_Tl_Temp2.png",
+    "logo": "https://www.communecter.org/upload/communecter/projects/649ed498f93ee7202e6c8b12/album/TLServices.png",
     "logoAlt": {
-      "fr": "Tiers Lieux",
-      "en": "Tiers Lieux"
+      "fr": "Services des tiers-lieux",
+      "en": "Third-place services"
     },
     "columns": [
       {
