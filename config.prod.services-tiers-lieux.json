@@ -39,8 +39,8 @@
     "nav": [
       {
         "label": {
-          "fr": "Services",
-          "en": "Services"
+          "fr": "Trouver un espace",
+          "en": "Find a space"
         },
         "icon": "building-2",
         "path": "/services",
@@ -112,8 +112,8 @@
       },
       {
         "label": {
-          "fr": "Lieux",
-          "en": "Places"
+          "fr": "Référencer un lieu",
+          "en": "Register a place"
         },
         "icon": "map",
         "path": "/lieux",
