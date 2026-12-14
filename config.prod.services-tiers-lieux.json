@@ -147,36 +147,15 @@
           },
           {
             "label": {
-              "fr": "Observatoire des données",
-              "en": "Data observatory"
+              "fr": "Ajouter un tiers-lieu",
+              "en": "Add a third place"
             },
             "description": {
-              "fr": "Explorez les données des tiers-lieux",
-              "en": "Explore third-place data"
+              "fr": "Créer la fiche d’un tiers-lieu",
+              "en": "Create a third-place profile"
             },
-            "path": "/observatoire"
-          },
-          {
-            "label": {
-              "fr": "Réseaux régionaux",
-              "en": "Regional networks"
-            },
-            "description": {
-              "fr": "Découvrez les lieux filtrés par réseaux régionaux",
-              "en": "Explore the regional networks observatory"
-            },
-            "path": "/reseaux-regionaux"
-          },
-          {
-            "label": {
-              "fr": "Réseaux thématiques",
-              "en": "Thematic networks"
-            },
-            "description": {
-              "fr": "Découvrez les lieux filtrés par réseaux thématiques",
-              "en": "Explore the thematic networks observatory"
-            },
-            "path": "/reseaux-thematiques"
+            "icon": "building-2",
+            "path": "/ajouter-un-lieu"
           },
           {
             "label": {
@@ -1044,6 +1023,65 @@
             "decorativeElements": {
               "type": "colored-squares"
             }
+          }
+        }
+      ]
+    },
+    {
+      "path": "/ajouter-un-lieu",
+      "title": {
+        "fr": "Ajouter un tiers-lieu",
+        "en": "Add a third place"
+      },
+      "layout": "fullwidth",
+      "seo": {
+        "description": {
+          "fr": "Créer la fiche d'un tiers-lieu sur le réseau.",
+          "en": "Create a third-place profile on the network."
+        }
+      },
+      "sections": [
+        {
+          "type": "expandable-actions",
+          "id": "ajouter-un-lieu",
+          "props": {
+            "brandTitle": {
+              "fr": "Référencer un tiers-lieu",
+              "en": "Register a third place"
+            },
+            "description": {
+              "fr": "Ajoutez la fiche de votre tiers-lieu pour le rendre visible sur le réseau.",
+              "en": "Add your third-place profile so it can be discovered on the network."
+            },
+            "highlightText": {
+              "fr": "Votre lieu peut rejoindre le réseau.",
+              "en": "Your place can join the network."
+            },
+            "items": [
+              {
+                "title": {
+                  "fr": "Ajouter un tiers-lieu",
+                  "en": "Add a third place"
+                },
+                "description": {
+                  "fr": "Renseignez les informations principales et ajoutez votre tiers-lieu au réseau.",
+                  "en": "Enter the main information and add your third place to the network."
+                },
+                "icon": "building-2",
+                "iconBg": "blue",
+                "buttons": [
+                  {
+                    "label": {
+                      "fr": "Ajouter un tiers-lieu",
+                      "en": "Add a third place"
+                    },
+                    "modal": "add-tiers-lieux",
+                    "variant": "primary",
+                    "requiresAuth": true
+                  }
+                ]
+              }
+            ]
           }
         }
       ]
