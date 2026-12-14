@@ -147,12 +147,12 @@
           },
           {
             "label": {
-              "fr": "Ajouter un tiers-lieu",
-              "en": "Add a third place"
+              "fr": "Ajouter un lieu et ses services",
+              "en": "Add a place and its services"
             },
             "description": {
-              "fr": "Créer la fiche d’un tiers-lieu",
-              "en": "Create a third-place profile"
+              "fr": "Créer la fiche d'un lieu et/ou ajouter ses services",
+              "en": "Create a place profile and/or add its services"
             },
             "icon": "building-2",
             "path": "/ajouter-un-lieu"
@@ -1030,8 +1030,8 @@
     {
       "path": "/ajouter-un-lieu",
       "title": {
-        "fr": "Ajouter un tiers-lieu",
-        "en": "Add a third place"
+        "fr": "Ajouter un lieu et ses services",
+        "en": "Add a place and its services"
       },
       "layout": "fullwidth",
       "seo": {
@@ -1046,15 +1046,16 @@
           "id": "ajouter-un-lieu-titre",
           "props": {
             "title": {
-              "fr": "Référencer un tiers-lieu",
-              "en": "Register a third place"
+              "fr": "Ajouter un lieu et ses services",
+              "en": "Add a place and its services"
             },
             "subtitle": {
               "fr": "Commencez par créer la fiche de votre tiers-lieu. Une fois celle-ci créée, vous pourrez renseigner les services proposés, comme les salles de réunion, les espaces de coworking ou les hébergements.",
               "en": "Start by creating your third-place profile. Once the profile exists, you can enter the services offered, such as meeting rooms, coworking spaces or accommodation."
             },
             "align": "center",
-            "size": "xl"
+            "size": "md",
+            "className": "py-2"
           }
         },
         {
@@ -1062,24 +1063,19 @@
           "id": "ajouter-un-lieu-action",
           "props": {
             "headline": {
-              "fr": "Créer la fiche de votre tiers-lieu",
-              "en": "Create your third-place profile"
-            },
-            "subhead": {
-              "fr": "Commencez par ajouter votre tiers-lieu au réseau.",
-              "en": "Start by adding your third place to the network."
+              "fr": "Ajouter un lieu",
+              "en": "Add a place"
             },
             "buttons": [
               {
-              "label": {
-                "fr": "Ajouter un tiers-lieu",
-                "en": "Add a third place"
-              },
-              "modal": "add-tiers-lieux",
-              "variant": "turquoise"
+                "label": {
+                  "fr": "Ajouter un lieu et ses services",
+                  "en": "Add a place and its services"
+                },
+                "modal": "add-tiers-lieux",
+                "variant": "turquoise"
               }
             ],
-            "variant": "primary",
             "showScrollIndicator": false
           }
         },
@@ -1088,8 +1084,8 @@
           "id": "ajouter-un-lieu-licoop",
           "props": {
             "headline": {
-              "fr": "Avant d’ajouter vos services",
-              "en": "Before adding your services"
+              "fr": "Un diagnostic pour passer la validation",
+              "en": "An assessment to complete validation"
             },
             "subhead": {
               "fr": "Pour ajouter des services à votre tiers-lieu, vous devez réaliser le diagnostic Licoop. Cet auto-diagnostic permet d’évaluer les pratiques collectives et les engagements du lieu.",
@@ -3339,7 +3335,7 @@
         "shadow2xl": "0px 20px 48px 0px hsl(0 0% 0% / 0.50)"
       }
     },
-    "customCSS": "#a-propos-licoop .prose > p:last-child { text-align: center; }\n@media (min-width: 640px) { footer > .container > div:last-child { justify-content: flex-end; } }"
+    "customCSS": "#a-propos-licoop .prose > p:last-child { text-align: center; }\n@media (min-width: 640px) { footer > .container > div:last-child { justify-content: flex-end; } }\n#ajouter-un-lieu-action { min-height: 0 !important; background: #fff !important; margin-top: 0.5rem; margin-bottom: 1rem; width: 100%; text-align: center; }\n#ajouter-un-lieu-action > div.relative { width: 100%; max-width: none; margin: 0 auto; padding: 1rem 1rem; text-align: center; }\n#ajouter-un-lieu-action > div.relative > div { width: 100%; max-width: none; margin: 0 auto; align-items: center; text-align: center; }\n#ajouter-un-lieu-action h1 { display: none; }\n#ajouter-un-lieu-action p { width: 100%; max-width: 760px; margin: 0 auto; text-align: center; font-size: 0.9rem; line-height: 1.35; }\n#ajouter-un-lieu-action [class*=\"justify-center\"] { width: 100%; display: flex; justify-content: center; padding-top: 0.5rem; text-align: center; }\n    #ajouter-un-lieu-action [class*=\"justify-center\"] > div { width: fit-content !important; max-width: fit-content !important; flex: 0 0 auto; margin: 0 auto; }\n#ajouter-un-lieu-action [class*=\"justify-center\"] > div > button { width: fit-content !important; min-width: 0; max-width: fit-content; min-height: 40px; height: 40px; margin: 0 auto; padding: 0 18px; border-radius: 6px; font-size: 0.875rem; }\n#ajouter-un-lieu-action button { width: fit-content !important; min-width: 0; max-width: fit-content; min-height: 40px; height: 40px; margin: 0 auto; padding: 0 18px; border-radius: 6px; font-size: 0.875rem; }\n#ajouter-un-lieu-titre { padding-top: 2.25rem; padding-bottom: 0.5rem; }\n#ajouter-un-lieu-titre h2 { margin-bottom: 0.15rem; font-size: 1.65rem; line-height: 1.15; }\n#ajouter-un-lieu-titre p { max-width: 760px; margin-left: auto; margin-right: auto; font-size: 0.9rem; line-height: 1.35; }\n#ajouter-un-lieu-licoop { margin-top: 1rem; padding-top: 1rem; padding-bottom: 1rem; }\n#ajouter-un-lieu-licoop h2 { margin-bottom: 0.35rem; font-size: 1.65rem; line-height: 1.15; }\n#ajouter-un-lieu-licoop p { margin-bottom: 0.5rem; font-size: 0.9rem; line-height: 1.35; }\n#ajouter-un-lieu-licoop button { min-height: 40px; height: 40px; padding: 0 18px; border-radius: 6px; font-size: 0.875rem; }"
   },
   "auth": {
     "variant": "default",
