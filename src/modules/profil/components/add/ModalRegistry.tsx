@@ -22,6 +22,7 @@ export interface ModalProps {
 }
 
 const modalRegistry: Record<string, () => Promise<{ default: ComponentType<ModalProps> }>> = {
+  "add-classified": () => import("./ClassifiedModal"),
   "add-organization": () => Promise.all([import("../../forms/EntityFormModal"), import("../../forms/configs/addStandard")]).then(([m, c]) => ({
     default: (props: ModalProps) => <m.EntityFormModal config={c.addOrganizationConfig} open={props.open} onOpenChange={props.onOpenChange} mode="add" parent={props.parent} createDefaults={props.createDefaults} onCreated={props.onCreated} />,
   })),

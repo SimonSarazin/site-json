@@ -371,7 +371,7 @@ export function Agenda({ props }: { props: AgendaSectionProps }) {
                 ) : (
                   <ArrowRight className="h-4 w-4 sm:mr-1" />
                 )}
-                <span className="hidden sm:inline">{tl(customHeader.linkText)}</span>
+                <span className="inline">{tl(customHeader.linkText)}</span>
               </Link>
             </Button>
           )}

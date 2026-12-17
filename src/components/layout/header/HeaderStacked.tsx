@@ -134,7 +134,7 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
   const marque = MARQUE_BANDEAU[header.height ?? "md"];
   const navFontSize = NAV_FONT_SIZE[header.navFontSize ?? "lg"];
   const navUtilityTone = stuck
-    ? THEME_BTN
+    ? "text-[#376268] hover:text-[#376268] hover:bg-[#376268]/10"
     : "text-[#376268] hover:text-[#376268] hover:bg-[#376268]/10";
   // `HeaderLogo` rend `null` sans image NI `logoIcon` — sans cette garde, sa boîte (44×44 + `gap`)
   // resterait quand même dans le flux : un trou vide avant le titre/sous-titre. Même condition que
@@ -267,10 +267,10 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
           )}
         >
           {stuck ? (
-            <>
-              <div className="absolute inset-0 bg-neutral-800 bg-cover bg-center shadow-deep" style={bgImageStyle} />
-              <div className="absolute inset-0 bg-black/35 dark:bg-background/90" />
-            </>
+            <div
+              className="absolute inset-0 shadow-deep"
+              style={{ backgroundColor: header.navBackground || "#e6c381" }}
+            />
           ) : (
             <div
               className="absolute inset-0 shadow-deep"
@@ -339,8 +339,8 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
                         "font-display transition-all relative inline-flex items-center gap-1.5 whitespace-nowrap font-serif",
                         stuck ? navFontSize.stuck : navFontSize.unstuck,
                         isActive
-                          ? (stuck ? "text-white" : "")
-                          : (stuck ? "text-white/90 hover:text-white" : "")
+                          ? ""
+                          : ""
                       )}
                     >
                       <NavIcon icon={item.icon} className={iconOnly ? (stuck ? "size-5 shrink-0" : "size-6 shrink-0") : undefined} />

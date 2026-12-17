@@ -43,7 +43,8 @@
       },
       {
         "label": {
-          "fr": "Acteurs"
+          "fr": "Acteurs",
+          "en": "Actors"
         },
         "path": "/lieux"
       },
@@ -252,6 +253,18 @@
                   ],
                   "indexStepList": 100,
                   "fediverse": false
+                },
+                "customHeader": {
+                  "title": {
+                    "fr": "Événements",
+                    "en": "Events"
+                  },
+                  "linkText": {
+                    "fr": "Ajouter un événement",
+                    "en": "Add an event"
+                  },
+                  "linkHref": "/ajouter-un-evenement",
+                  "linkIcon": "calendar-plus"
                 }
               }
             }
@@ -691,16 +704,8 @@
       "sections": [
         {
           "type": "searchHeader",
-          "id": "lieux-recherche-header",
+          "id": "acteurs-recherche-header",
           "props": {
-            "headline": {
-              "fr": "Tous les acteurs",
-              "en": "All actors"
-            },
-            "subhead": {
-              "fr": "Recherchez une structure ou un acteur de la Haute Vallée de l’Aude.",
-              "en": "Search for an organisation or actor in the Upper Aude Valley."
-            },
             "showSearch": true,
             "searchPlaceholder": {
               "fr": "Nom, ville, code postal…",
@@ -710,13 +715,22 @@
         },
         {
           "type": "searchProStatic",
-          "id": "lieux-repertoire",
+          "id": "acteurs-repertoire",
           "props": {
             "customHeader": {
               "title": {
                 "fr": "Tous les acteurs",
                 "en": "All actors"
               }
+            },
+            "addButton": {
+              "show": true,
+              "label": {
+                "fr": "Ajouter un acteur",
+                "en": "Add an actor"
+              },
+              "modal": "add-tiers-lieux",
+              "adminOnly": false
             },
             "useFilter": false,
             "showMap": false,
@@ -725,14 +739,32 @@
             "showActiveFiltersTags": false,
             "disableInfiniteScroll": false,
             "showDetailedViewToggle": true,
-            "searchVariant": "default",
+            "searchVariant": "navigator-tl",
             "baseParams": {
               "defaultTypes": [
                 "organizations"
               ],
-              "sourceKey": [
-                "hva"
-              ],
+              "defaultFilters": {
+                "tags": {
+                  "$nin": [
+                    "RéseauTiersLieux"
+                  ]
+                },
+                "address.addressCountry": {
+                  "$in": [
+                    "BE",
+                    "FR",
+                    "GP",
+                    "GF",
+                    "IT",
+                    "RE",
+                    "MQ",
+                    "YT",
+                    "NC",
+                    "CH"
+                  ]
+                }
+              },
               "defaultSortBy": {
                 "updated": -1
               },
@@ -751,13 +783,16 @@
               "columns": {
                 "sm": 1,
                 "md": 2,
-                "lg": 3,
+                "lg": 4,
                 "xl": 4
               },
               "card": {
-                "type": "profile",
-                "variant": "profile",
-                "detailsMode": "drawer"
+                "type": "image-cover",
+                "variant": "image-cover",
+                "detailsMode": "drawer",
+                "detailedMode": "service-pricing",
+                "overlayStats": "service-pricing",
+                "imageFit": "contain"
               }
             }
           }
@@ -1639,6 +1674,15 @@
                     "en": "All announcements"
                   }
                 },
+                "addButton": {
+                  "show": true,
+                  "label": {
+                    "fr": "Publier une annonce",
+                    "en": "Publish an announcement"
+                  },
+                  "modal": "add-classified",
+                  "adminOnly": false
+                },
                 "useFilter": true,
                 "showMap": false,
                 "enableMap": false,
@@ -1678,6 +1722,54 @@
           "fr": "Consultez les annonces du Portail HVA."
         }
       }
+    },
+    {
+      "path": "/ajouter-un-evenement",
+      "title": {
+        "fr": "Ajouter un événement",
+        "en": "Add an event"
+      },
+      "layout": "fullwidth",
+      "sections": [
+        {
+          "type": "title",
+          "id": "ajouter-un-evenement-titre",
+          "props": {
+            "title": {
+              "fr": "Ajouter un événement",
+              "en": "Add an event"
+            },
+            "subtitle": {
+              "fr": "Publiez un nouvel événement dans le réseau.",
+              "en": "Publish a new event in the network."
+            },
+            "align": "center",
+            "size": "md"
+          }
+        },
+        {
+          "type": "hero-parallax",
+          "id": "ajouter-un-evenement-action",
+          "props": {
+            "headline": {
+              "fr": "Créer un événement",
+              "en": "Create an event"
+            },
+            "buttons": [
+              {
+                "label": {
+                  "fr": "Ajouter un événement",
+                  "en": "Add an event"
+                },
+                "modal": "add-tiers-lieux-event",
+                "variant": "turquoise",
+                "requiresAuth": true
+              }
+            ],
+            "showScrollIndicator": false
+          }
+        }
+      ]
     },
     {
       "path": "/actualites",
@@ -1754,6 +1846,18 @@
                         ],
                         "indexStepList": 20,
                         "fediverse": false
+                      },
+                      "customHeader": {
+                        "title": {
+                          "fr": "Événements",
+                          "en": "Events"
+                        },
+                        "linkText": {
+                          "fr": "Ajouter un événement",
+                          "en": "Add an event"
+                        },
+                        "linkHref": "/ajouter-un-evenement",
+                        "linkIcon": "calendar-plus"
                       }
                     }
                   }
@@ -2613,7 +2717,8 @@
           {
             "href": "/lieux",
             "label": {
-              "fr": "Acteurs"
+              "fr": "Acteurs",
+              "en": "Actors"
             }
           },
           {
@@ -4714,55 +4819,6 @@
                     "input": "franceTierslieux1822023_1721_4lea64x9zyzijgmpwk4",
                     "answerPath": "franceTierslieux1822023_1721_4.multiCheckboxPlusfranceTierslieux1822023_1721_4lea64x9zyzijgmpwk4"
                   },
-                  "bedRoomPath": {
-                    "id": "6925ee8ac537f8056114aec7",
-                    "place": "navigatorDesTierslieux25112025_2059_0.navigatorDesTierslieux25112025_2059_0mieg4k7z9gv729cs53",
-                    "type": "answer",
-                    "name": "navigatorDesTierslieux25112025_2059_0.navigatorDesTierslieux25112025_2059_0mieg4k7yxrito5j9e6",
-                    "bedPrice": "navigatorDesTierslieux25112025_2059_0.navigatorDesTierslieux25112025_2059_0minaceqtibwcyy3khtm",
-                    "roomPrice": "navigatorDesTierslieux25112025_2059_0.navigatorDesTierslieux25112025_2059_0miq84do7c678u3c8xuq",
-                    "linkPath": "navigatorDesTierslieux25112025_2059_0.navigatorDesTierslieux25112025_2059_0miq83c8getjt3lcz64f",
-                    "area": "navigatorDesTierslieux25112025_2059_0.navigatorDesTierslieux25112025_2059_0mieg4k7zslc8awrql2",
-                    "equipments": "navigatorDesTierslieux25112025_2059_0.navigatorDesTierslieux25112025_2059_0mieg8j24m89gm99t5mi",
-                    "services": "navigatorDesTierslieux25112025_2059_0.navigatorDesTierslieux25112025_2059_0miq86g5vaw1kavrapkb",
-                    "roomType": "navigatorDesTierslieux25112025_2059_0.navigatorDesTierslieux25112025_2059_0mix3hskq78wglr6m61x",
-                    "moreInfo": "navigatorDesTierslieux25112025_2059_0.navigatorDesTierslieux25112025_2059_0miq88plgleoln5tmc7b"
-                  },
-                  "coworkingPath": {
-                    "id": "6925e2b05dd63b02ca70d6d9",
-                    "place": "navigatorDesTierslieux25112025_209_0.navigatorDesTierslieux25112025_209_0mieg4k7z9gv729cs53",
-                    "name": "navigatorDesTierslieux25112025_209_0.navigatorDesTierslieux25112025_209_0mieg4k7yxrito5j9e6",
-                    "area": "navigatorDesTierslieux25112025_209_0.navigatorDesTierslieux25112025_209_0mieg4k7zslc8awrql2",
-                    "extra": "navigatorDesTierslieux25112025_209_0.navigatorDesTierslieux25112025_209_0mieg8j24m89gm99t5mi",
-                    "linkPath": "navigatorDesTierslieux25112025_209_0.navigatorDesTierslieux25112025_209_0miq8118cmkh16zjwmt",
-                    "hourly": "navigatorDesTierslieux25112025_209_0.navigatorDesTierslieux25112025_209_0minag948nw1ltatx78o",
-                    "halfday": "navigatorDesTierslieux25112025_209_0.navigatorDesTierslieux25112025_209_0minagtkflgfepmrq32l",
-                    "fullday": "navigatorDesTierslieux25112025_209_0.navigatorDesTierslieux25112025_209_0minah6jdpwjpzymuxm",
-                    "equipments": "navigatorDesTierslieux25112025_209_0.navigatorDesTierslieux25112025_209_0mieg8j24m89gm99t5mi",
-                    "moreInfo": "navigatorDesTierslieux25112025_209_0.navigatorDesTierslieux25112025_209_0miq8auz2wess00qdkpe"
-                  },
-                  "roomPath": {
-                    "id": "6925869ad76aaf6c5a2b2f8a",
-                    "place": "navigatorDesTierslieux25112025_1436_0.navigatorDesTierslieux25112025_1436_0miokvr9ezvu0064fk",
-                    "type": "array",
-                    "step": "navigatorDesTierslieux25112025_1436_0",
-                    "input": "navigatorDesTierslieux25112025_1436_0miokvr9ezvu0064fk",
-                    "linkPath": "navigatorDesTierslieux25112025_1436_0.navigatorDesTierslieux25112025_1436_0miq81uh4gat3vgbtgkj",
-                    "name": 0,
-                    "area": 1,
-                    "minPers": 2,
-                    "maxPers": 3,
-                    "hourly": 4,
-                    "halfday": 5,
-                    "fullday": 6,
-                    "solidarity": 7,
-                    "images": 8,
-                    "equipments": "navigatorDesTierslieux25112025_1436_0.navigatorDesTierslieux25112025_1436_0miok91fh1gta2sneeu5",
-                    "catering": "navigatorDesTierslieux25112025_1436_0.navigatorDesTierslieux25112025_1436_0mieg8j24m89gm99t5mi",
-                    "moreInfo": "navigatorDesTierslieux25112025_1436_0.navigatorDesTierslieux25112025_1436_0miq8a6oceswkv6i75jp",
-                    "about": "navigatorDesTierslieux25112025_1436_0.navigatorDesTierslieux25112025_1436_0miolbscdcrucb5a8uuq",
-                    "tip": "navigatorDesTierslieux25112025_1436_0.navigatorDesTierslieux25112025_1436_0miol2ccdl9a86x4f3yc"
-                  },
                   "forms": {
                     "646498a5f2b3d6423d74b7f6": {
                       "name": "Fréquentation",
@@ -4822,7 +4878,10 @@
                       "linked": true,
                       "category": "salle-reunion"
                     }
-                  }
+                  },
+                  "showRooms": false,
+                  "showCoworking": false,
+                  "showAccommodation": false
                 }
               ],
               "rightSections": [
@@ -4833,20 +4892,6 @@
                   "showEmail": true,
                   "showPhone": true,
                   "showWebsite": true,
-                  "bedRoomPath": {
-                    "id": "6925ee8ac537f8056114aec7",
-                    "place": "navigatorDesTierslieux25112025_2059_0.navigatorDesTierslieux25112025_2059_0mieg4k7z9gv729cs53",
-                    "type": "single"
-                  },
-                  "coworkingPath": {
-                    "id": "6925e2b05dd63b02ca70d6d9",
-                    "place": "navigatorDesTierslieux25112025_209_0.navigatorDesTierslieux25112025_209_0mieg4k7z9gv729cs53"
-                  },
-                  "roomPath": {
-                    "id": "6925869ad76aaf6c5a2b2f8a",
-                    "place": "navigatorDesTierslieux25112025_1436_0.navigatorDesTierslieux25112025_1436_0miokvr9ezvu0064fk",
-                    "type": "array"
-                  },
                   "forms": {
                     "636cd563e2439b7fc12cd680": {
                       "name": "Usages des communs et outils utilisés",
@@ -4916,14 +4961,6 @@
                       "finder": "answers.navigatorDesTierslieux25112025_1436_0.findernavigatorDesTierslieux25112025_1436_0miem3epsztzcm9dgim",
                       "linked": true,
                       "category": "salle-reunion",
-                      "hide": true
-                    },
-                    "6876c3e58fa8df3c7f024253": {
-                      "name": "Auto-diagnostic collectif du lieu",
-                      "finder": "answers.navigatorDesTierslieux1572025_2311_0.findernavigatorDesTierslieux1572025_2311_0md5u4tkmsz33mya3xvb",
-                      "linked": true,
-                      "category": "evaluation",
-                      "openMode": "modal",
                       "hide": true
                     }
                   }
@@ -5683,19 +5720,6 @@
     "readerVariant": "default",
     "defaultCardVariant": "default",
     "defaultFeedLayout": "grid"
-  },
-  "floatingActionButton": {
-    "enabled": true,
-    "position": "bottom-left",
-    "label": {
-      "fr": "Ajouter un Tiers-Lieu",
-      "en": "Add a Third Place"
-    },
-    "icon": "square-plus",
-    "modal": "add-tiers-lieux",
-    "condition": {
-      "auth": "required"
-    }
   },
   "admin": {
     "enabled": true,
