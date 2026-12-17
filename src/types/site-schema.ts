@@ -2090,6 +2090,8 @@ export const Header = z.object({
   // opt-in, ignorée par les autres variantes de header. Sert à faire rentrer une barre pleine
   // (budget de largeur) sans raccourcir les libellés.
   navFontSize: z.enum(["sm", "md", "lg"]).optional(),
+  navBackground: z.string().optional(),
+  navForeground: z.string().optional(),
   path: z.string().min(1).optional(),
   nav: z.array(EnhancedNavItem),
   navVisibleOnlyForListedPages: z.boolean().optional(),

@@ -1165,6 +1165,7 @@ export const SearchTypeSchema = z.enum([
   "answers",
   "news",
   "proposals",
+  "classifieds",
 ]);
 
 export type SearchType = z.infer<typeof SearchTypeSchema>;
@@ -1267,6 +1268,7 @@ export const SEARCH_TYPE_ICON_NAMES: Record<SearchType, IconName> = {
   answers: "file-text",
   news: "newspaper",
   proposals: "lightbulb",
+  classifieds: "tag",
 };
 
 export const SearchProSectionSchema = z.object({

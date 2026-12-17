@@ -133,6 +133,9 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
 
   const marque = MARQUE_BANDEAU[header.height ?? "md"];
   const navFontSize = NAV_FONT_SIZE[header.navFontSize ?? "lg"];
+  const navUtilityTone = stuck
+    ? THEME_BTN
+    : "text-[#376268] hover:text-[#376268] hover:bg-[#376268]/10";
   // `HeaderLogo` rend `null` sans image NI `logoIcon` — sans cette garde, sa boîte (44×44 + `gap`)
   // resterait quand même dans le flux : un trou vide avant le titre/sous-titre. Même condition que
   // `HeaderLogo` (overlay ici, cf. son appel ci-dessous), dupliquée faute d'export booléen partagé.
@@ -153,7 +156,12 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
   // Fond de la barre une fois collée (image seule — `--header-text` ne sert
   // qu'au wordmark du bandeau).
   const bgImageStyle = header.backgroundImage
-    ? { backgroundImage: `url(${header.backgroundImage})` }
+    ? {
+        backgroundImage: `url(${header.backgroundImage})`,
+        backgroundSize: "100% 100%",
+        backgroundRepeat: "no-repeat",
+        backgroundPosition: "center",
+      }
     : undefined;
 
   const bgStyle = {
@@ -176,12 +184,12 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
           vient de `header.height` (cf. `PLANCHER_BANDEAU`) : il valait 50vh en dur — moitié bandeau
           / moitié section suivante — jusqu'à ce qu'une accueil demande le quart d'écran. Le bandeau
           S'ÉTEND si son contenu dépasse ce plancher, jamais de clipping. */}
-      <header className="relative bg-neutral-800 bg-cover bg-center" style={bgStyle}>
+      <header className="relative bg-[#df6267] bg-center" style={bgStyle}>
         <div aria-hidden className="absolute inset-0 pointer-events-none dark:bg-background/90" />
         {/* `pb-16` : réserve les 56px que la barre (en marge négative, cf. plus bas)
             superpose au bas du bandeau + une fine respiration — le wordmark ne
             passe jamais sous la barre. */}
-        <div className={`relative flex flex-col items-center justify-center px-4 pt-4 pb-16 ${PLANCHER_BANDEAU[header.height ?? "md"]}`}>
+        <div className={`relative flex flex-col items-center justify-center px-4 pt-4 pb-4 ${PLANCHER_BANDEAU[header.height ?? "md"]}`}>
           {/* `sm:flex-row` (au lieu de `flex-col`) : à partir de `sm:`, logo et titre/sous-titre
               passent en ligne. Taille du logo EXPLICITE par palier (`marque.logo`, cf. `MARQUE_BANDEAU`
               plus haut) — avant le 03/11/2026 elle était calculée (grid + `items-stretch` +
@@ -240,7 +248,7 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
         {/* Sentinelle à `bottom-14` (= la position naturelle du HAUT de la barre,
             qui chevauche les 56 derniers px du bandeau via sa marge négative) :
             elle sort de l'écran par le haut exactement quand la barre se colle. */}
-        <div ref={sentinelRef} aria-hidden className="absolute bottom-14 h-px w-px" />
+        <div ref={sentinelRef} aria-hidden className="absolute bottom-0 h-px w-px" />
       </header>
 
       {/* `-mt-14` : au repos, la barre SE SUPERPOSE aux 56 derniers px du bandeau,
@@ -250,20 +258,25 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
           (même fond appliqué deux fois, cf. retour de recette). Son fond propre
           n'apparaît (fondu 200ms) que quand elle est collée en haut, où le bandeau
           n'est plus derrière elle. */}
-      <nav className="sticky top-0 z-50 -mt-14">
+      <nav className="sticky top-0 z-50">
         <div
           aria-hidden
           className={cn(
             "absolute inset-0 pointer-events-none transition-opacity duration-200",
-            stuck ? "opacity-100" : "opacity-0"
+            "opacity-100"
           )}
         >
-          {/* `bg-neutral-800` SOUS l'image : ses zones semi-transparentes (canal
-              alpha) montrent un fond sombre neutre, jamais le contenu de la page. */}
-          <div className="absolute inset-0 bg-neutral-800 bg-cover bg-center shadow-deep" style={bgImageStyle} />
-          {/* Voile de lisibilité : la tranche d'image visible sur 56px n'est pas
-              forcément une zone prévue pour du texte blanc. */}
-          <div className="absolute inset-0 bg-black/35 dark:bg-background/90" />
+          {stuck ? (
+            <>
+              <div className="absolute inset-0 bg-neutral-800 bg-cover bg-center shadow-deep" style={bgImageStyle} />
+              <div className="absolute inset-0 bg-black/35 dark:bg-background/90" />
+            </>
+          ) : (
+            <div
+              className="absolute inset-0 shadow-deep"
+              style={{ backgroundColor: header.navBackground || "#e6c381" }}
+            />
+          )}
         </div>
 
         <div className="relative mx-auto max-w-[100rem] px-4">
@@ -273,7 +286,10 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
               ENTIÈRE, comme le logo/titre du bandeau au-dessus (centré sur la page) — avec l'ancien
               `auto_1fr_auto`, le menu ne se centrait que dans l'espace RESTANT après le logo, décalé
               vers la gauche dès que le groupe d'actions était plus large que le logo (systématique). */}
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 h-14">
+          <div className={cn(
+            "grid items-center gap-4 h-14",
+            stuck ? "grid-cols-[1fr_auto_1fr]" : "grid-cols-[0_auto_1fr]"
+          )}>
             {/* Colonne logo : toujours montée, sa largeur transitionne 0 → taille
                 réelle quand la barre se colle (un montage/démontage conditionnel
                 ferait sauter le nombre de colonnes de la grille, non animable). */}
@@ -302,7 +318,10 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
                 centrent sous le menu entier, jamais sous leur seule entrée. Centrés sur la 1re entrée, ils
                 sortaient de l'écran par la gauche — 180 px coupés à 1280 px, 100 px à 1440 px. Le soulignement
                 d'une entrée reste ancré sur son lien, qui porte déjà `relative`. */}
-            <div className="relative hidden xl:flex items-center justify-center gap-6 2xl:gap-12">
+            <div className={cn(
+              "relative hidden xl:flex items-center gap-6 2xl:gap-12",
+              stuck ? "justify-center" : "justify-start"
+            )}>
               {navItemsToDisplay.map((item, idx) => {
                 const isActive = isNavItemActive(item.path);
                 const hasChildren = !!item.children?.length;
@@ -315,19 +334,23 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
                       ariaCurrent={isActive ? "page" : undefined}
                       aria-label={iconOnly ? t(item.label) : undefined}
                       title={iconOnly ? t(item.label) : undefined}
+                      style={!stuck && header.navForeground ? { color: header.navForeground } : undefined}
                       className={cn(
                         "font-display transition-all relative inline-flex items-center gap-1.5 whitespace-nowrap font-serif",
                         stuck ? navFontSize.stuck : navFontSize.unstuck,
                         isActive
-                          ? "text-white"
-                          : "text-white/90 hover:text-white"
+                          ? (stuck ? "text-white" : "")
+                          : (stuck ? "text-white/90 hover:text-white" : "")
                       )}
                     >
                       <NavIcon icon={item.icon} className={iconOnly ? (stuck ? "size-5 shrink-0" : "size-6 shrink-0") : undefined} />
                       {!iconOnly && t(item.label)}
                       {item.badge && <Badge className="text-xs px-2 py-0.5">{t(item.badge.text)}</Badge>}
                       {hasChildren && <ChevronDown className="w-3 h-3" />}
-                      <span className={cn("absolute -bottom-1 left-0 h-0.5 bg-white transition-all", isActive ? "w-full" : "w-0 group-hover:w-full")}></span>
+                      <span
+                        className={cn("absolute -bottom-1 left-0 h-0.5 transition-all", stuck ? "bg-white" : "", isActive ? "w-full" : "w-0 group-hover:w-full")}
+                        style={!stuck && header.navForeground ? { backgroundColor: header.navForeground } : undefined}
+                      ></span>
                     </NavLink>
                     {hasChildren && item.children && (
                       <div className="absolute left-1/2 top-full z-60 mt-2 w-screen max-w-2xl -translate-x-1/2 -translate-y-1 rounded-xl border border-border bg-popover p-8 text-popover-foreground opacity-0 invisible shadow-2xl transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-hover:visible">
@@ -354,7 +377,7 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
               {/* Entrées `placement: "actions"` (la loupe, à la place de l'ancien bouton « Ctrl+K ») :
                   icône seule, blanc fixe comme le reste du groupe. */}
               {actionNavItems.map((item, idx) => (
-                <Button key={idx} asChild variant="ghost" size="icon" className={THEME_BTN} title={t(item.label)}>
+                <Button key={idx} asChild variant="ghost" size="icon" className={navUtilityTone} title={t(item.label)}>
                   <NavLink to={item.path ?? item.href} aria-label={t(item.label)}>
                     <NavIcon icon={item.icon} className="size-5 shrink-0" />
                   </NavLink>
@@ -362,11 +385,11 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
               ))}
               {header.utilities?.themeSwitch !== false && (
                 <ClientOnly fallback={<div className="w-10 h-10" />}>
-                  {() => <ToggleButtonTheme className={THEME_BTN} />}
+                  {() => <ToggleButtonTheme className={navUtilityTone} />}
                 </ClientOnly>
               )}
               {header.utilities?.langSwitch && (
-                <LangSwitch triggerClassName="text-white/90 hover:text-white hover:bg-white/10 dark:hover:bg-white/10" />
+                <LangSwitch triggerClassName={navUtilityTone} />
               )}
               {header.utilities?.auth && (
                 <AuthMenu layout="menu" density="compact" showDropdownHeader loginVariant="solid" loginLabel={header.ctaButton?.label} />
@@ -384,7 +407,7 @@ export default function HeaderStacked({ header }: HeaderStackedProps) {
             <div className="xl:hidden flex items-center gap-2">
               {header.utilities?.notifications && <NotificationBell />}
               {actionNavItems.map((item, idx) => (
-                <Button key={idx} asChild variant="ghost" size="icon" className={THEME_BTN} title={t(item.label)}>
+                <Button key={idx} asChild variant="ghost" size="icon" className={navUtilityTone} title={t(item.label)}>
                   <NavLink to={item.path ?? item.href} aria-label={t(item.label)}>
                     <NavIcon icon={item.icon} className="size-5 shrink-0" />
                   </NavLink>

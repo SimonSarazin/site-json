@@ -27,11 +27,12 @@
     "pledgeRetraction": true
   },
   "header": {
-    "type": "standard",
-    "logo": "https://www.portailhva.org/upload/communecter/organizations/5b713de540bb4eb87a808363/logo-portail-hva.jpg",
-    "logoAlt": {
-      "fr": "Portail HVA"
-    },
+    "type": "stacked",
+    "backgroundImage": "/images/portailHva/banner-prop.jpg",
+    "textColor": "#ffffff",
+    "navFontSize": "md",
+    "navBackground": "#e6c381",
+    "navForeground": "#376268",
     "path": "/",
     "nav": [
       {
@@ -42,7 +43,7 @@
       },
       {
         "label": {
-          "fr": "Répertoire"
+          "fr": "Acteurs"
         },
         "path": "/lieux"
       },
@@ -50,19 +51,19 @@
         "label": {
           "fr": "Annonces"
         },
-        "path": "/actualites"
+        "path": "/annonces"
       },
       {
         "label": {
           "fr": "Nous Rejoindre"
         },
-        "path": "/register"
+        "path": "/nous-rejoindre"
       },
       {
         "label": {
           "fr": "Nous Contacter"
         },
-        "path": "/a-propos"
+        "path": "/nous-contacter"
       },
       {
         "label": {
@@ -73,7 +74,7 @@
     ],
     "sticky": true,
     "transparent": false,
-    "height": "md",
+    "height": "lg",
     "utilities": {
       "themeSwitch": true,
       "langSwitch": false,
@@ -91,42 +92,168 @@
       "layout": "fullwidth",
       "sections": [
         {
-          "type": "agenda",
-          "id": "hva-agenda",
+          "type": "gridLayout",
+          "id": "hva-agenda-grid",
           "props": {
-            "filters": {
-              "type": true,
-              "text": true,
-              "tags": true
-            },
-            "defaultMode": "list",
-            "tabs": [
-              "upcoming",
-              "ongoing",
-              "past"
-            ],
-            "detailsMode": "drawer",
-            "enableMap": false,
-            "mapView": "map",
-            "map": {
-              "marker": {
-                "useItemImage": true,
-                "style": "pin",
-                "color": "primary"
+            "leftColumns": 1,
+            "rightColumns": 3,
+            "gap": 4,
+            "align": "stretch",
+            "leftSection": {
+              "type": "filters",
+              "id": "hva-agenda-filters",
+              "props": {
+                "title": {
+                  "fr": "Filtres"
+                },
+                "defaultOpenGroups": [
+                  "categories"
+                ],
+                "filterGroups": [
+                  {
+                    "id": "categories",
+                    "label": {
+                      "fr": "Mots-clés",
+                      "en": "Keywords"
+                    },
+                    "field": "tags",
+                    "options": [
+                      {
+                        "id": "Agriculture Pêche Forêt",
+                        "label": {
+                          "fr": "Agriculture Pêche Forêt",
+                          "en": "Agriculture, fishing and forestry"
+                        },
+                        "name": "Agriculture Pêche Forêt"
+                      },
+                      {
+                        "id": "Alimentation Consommation",
+                        "label": {
+                          "fr": "Alimentation Consommation",
+                          "en": "Food and consumption"
+                        },
+                        "name": "Alimentation Consommation"
+                      },
+                      {
+                        "id": "Art Artisanat",
+                        "label": {
+                          "fr": "Art Artisanat",
+                          "en": "Arts and crafts"
+                        },
+                        "name": "Art Artisanat"
+                      },
+                      {
+                        "id": "Communication",
+                        "label": {
+                          "fr": "Communication",
+                          "en": "Communication"
+                        },
+                        "name": "Communication"
+                      },
+                      {
+                        "id": "Construction Habitat",
+                        "label": {
+                          "fr": "Construction Habitat",
+                          "en": "Construction and housing"
+                        },
+                        "name": "Construction Habitat"
+                      },
+                      {
+                        "id": "Culture Patrimoine",
+                        "label": {
+                          "fr": "Culture Patrimoine",
+                          "en": "Culture and heritage"
+                        },
+                        "name": "Culture Patrimoine"
+                      },
+                      {
+                        "id": "Education Populaire",
+                        "label": {
+                          "fr": "Education Populaire",
+                          "en": "Popular education"
+                        },
+                        "name": "Education Populaire"
+                      },
+                      {
+                        "id": "Environnement Ecologie",
+                        "label": {
+                          "fr": "Environnement Ecologie",
+                          "en": "Environment and ecology"
+                        },
+                        "name": "Environnement Ecologie"
+                      },
+                      {
+                        "id": "Mobilité Transport",
+                        "label": {
+                          "fr": "Mobilité Transport",
+                          "en": "Mobility and transport"
+                        },
+                        "name": "Mobilité Transport"
+                      },
+                      {
+                        "id": "Social Citoyenneté",
+                        "label": {
+                          "fr": "Social Citoyenneté",
+                          "en": "Social and citizenship"
+                        },
+                        "name": "Social Citoyenneté"
+                      },
+                      {
+                        "id": "Soin Santé",
+                        "label": {
+                          "fr": "Soin Santé",
+                          "en": "Care and health"
+                        },
+                        "name": "Soin Santé"
+                      },
+                      {
+                        "id": "Spiritualité Ésotérisme",
+                        "label": {
+                          "fr": "Spiritualité Ésotérisme",
+                          "en": "Spirituality and esotericism"
+                        },
+                        "name": "Spiritualité Ésotérisme"
+                      }
+                    ],
+                    "optionStyle": "check",
+                    "order": 0
+                  }
+                ],
+                "className": "sticky top-20"
               }
             },
-            "columns": {
-              "sm": 1,
-              "md": 2,
-              "lg": 3,
-              "xl": 4
-            },
-            "baseParams": {
-              "sourceKey": [
-                "hva"
-              ],
-              "indexStepList": 20,
-              "fediverse": false
+            "rightSection": {
+              "type": "agenda",
+              "id": "hva-agenda",
+              "props": {
+                "filters": {
+                  "type": false,
+                  "text": false,
+                  "tags": false
+                },
+                "defaultMode": "list",
+                "defaultTab": "upcoming",
+                "showViewToggle": false,
+                "showTabs": false,
+                "detailsMode": "drawer",
+                "enableMap": false,
+                "mapView": "map",
+                "map": {
+                  "marker": {
+                    "useItemImage": true,
+                    "style": "pin",
+                    "color": "primary"
+                  }
+                },
+                "maxWidth": "full",
+                "baseParams": {
+                  "sourceKey": [
+                    "hva"
+                  ],
+                  "indexStepList": 100,
+                  "fediverse": false
+                }
+              }
             }
           }
         }
@@ -557,426 +684,80 @@
     {
       "path": "/lieux",
       "title": {
-        "fr": "Les tiers-lieux - Le réseau social des tiers-lieux",
-        "en": "Third places - The third places social network"
+        "fr": "Acteurs — Portail HVA",
+        "en": "Actors — HVA Portal"
       },
       "layout": "fullwidth",
       "sections": [
         {
-          "type": "gridLayout",
-          "id": "lieux-grid",
+          "type": "searchHeader",
+          "id": "lieux-recherche-header",
           "props": {
-            "leftColumns": 1,
-            "rightColumns": 3,
-            "gap": 4,
-            "leftSection": {
-              "type": "filters",
-              "id": "lieux-filters",
-              "props": {
-                "title": {
-                  "fr": "Filtres",
-                  "en": "Filters"
-                },
-                "defaultOpenGroups": [
-                  "typologies",
-                  "reseauxThematiques"
-                ],
-                "filterGroups": [
-                  {
-                    "id": "reseauxRegionaux",
-                    "type": "entityList",
-                    "label": {
-                      "fr": "Réseaux régionaux",
-                      "en": "Regional networks"
-                    },
-                    "filterType": "sourceKey",
-                    "filterBy": "slug",
-                    "baseParams": {
-                      "defaultTypes": [
-                        "organizations"
-                      ],
-                      "defaultFilters": {
-                        "tags": [
-                          "RéseauTiersLieux"
-                        ]
-                      },
-                      "defaultFields": [
-                        "name",
-                        "slug"
-                      ],
-                      "notSourceKey": true,
-                      "indexStepList": 100
-                    },
-                    "optionStyle": "check",
-                    "order": 0
-                  },
-                  {
-                    "id": "typologies",
-                    "label": {
-                      "fr": "Typologies",
-                      "en": "Types"
-                    },
-                    "options": [
-                      {
-                        "id": "ateliers-artisanaux",
-                        "label": {
-                          "fr": "Ateliers artisanaux partagés",
-                          "en": "Shared craft workshops"
-                        },
-                        "name": "Ateliers artisanaux partagés"
-                      },
-                      {
-                        "id": "coworking",
-                        "label": {
-                          "fr": "Bureaux partagés / Coworking",
-                          "en": "Shared offices / Coworking"
-                        },
-                        "name": "Bureaux partagés / Coworking"
-                      },
-                      {
-                        "id": "foodlab",
-                        "label": {
-                          "fr": "Cuisine partagée / Foodlab",
-                          "en": "Shared kitchen / Foodlab"
-                        },
-                        "name": "Cuisine partagée / Foodlab"
-                      },
-                      {
-                        "id": "fablab",
-                        "label": {
-                          "fr": "Fablab / Makerspace / Hackerspace",
-                          "en": "Fablab / Makerspace / Hackerspace"
-                        },
-                        "name": "Fablab / Makerspace / Hackerspace (Espaces du Faire)"
-                      },
-                      {
-                        "id": "livinglab",
-                        "label": {
-                          "fr": "LivingLab / Innovation sociale",
-                          "en": "LivingLab / Social innovation"
-                        },
-                        "name": "LivingLab / Laboratoire d'innovation sociale"
-                      },
-                      {
-                        "id": "nourricier",
-                        "label": {
-                          "fr": "Tiers-lieu nourricier",
-                          "en": "Food-producing third place"
-                        },
-                        "name": "Tiers-lieu nourricier"
-                      },
-                      {
-                        "id": "culturel",
-                        "label": {
-                          "fr": "Tiers-lieu culturel",
-                          "en": "Cultural third place"
-                        },
-                        "name": "Tiers-lieu culturel / Lieux intermédiaires et indépendants"
-                      },
-                      {
-                        "id": "autre",
-                        "label": {
-                          "fr": "Autre famille de tiers-lieux",
-                          "en": "Other third place types"
-                        },
-                        "name": "Autre famille de tiers-lieux"
-                      }
-                    ],
-                    "optionStyle": "check",
-                    "order": 2
-                  },
-                  {
-                    "id": "pays",
-                    "type": "scopeList",
-                    "label": {
-                      "fr": "Pays",
-                      "en": "Countries"
-                    },
-                    "config": {
-                      "countryCode": [
-                        "FR",
-                        "BE",
-                        "CH",
-                        "GP",
-                        "GF",
-                        "MQ",
-                        "YT",
-                        "RE"
-                      ],
-                      "level": [
-                        "1"
-                      ],
-                      "sortBy": "name"
-                    },
-                    "optionStyle": "check",
-                    "order": 3
-                  },
-                  {
-                    "id": "regions",
-                    "type": "scopeList",
-                    "label": {
-                      "fr": "Régions",
-                      "en": "Regions"
-                    },
-                    "config": {
-                      "countryCode": [
-                        "FR",
-                        "BE",
-                        "CH",
-                        "GP",
-                        "GF",
-                        "MQ",
-                        "YT",
-                        "RE"
-                      ],
-                      "level": [
-                        "3"
-                      ],
-                      "sortBy": "name"
-                    },
-                    "optionStyle": "check",
-                    "order": 4
-                  },
-                  {
-                    "id": "portage",
-                    "label": {
-                      "fr": "Portage",
-                      "en": "Governance"
-                    },
-                    "options": [
-                      {
-                        "id": "association",
-                        "label": {
-                          "fr": "Association",
-                          "en": "Association"
-                        },
-                        "name": "Association"
-                      },
-                      {
-                        "id": "collectif-citoyen",
-                        "label": {
-                          "fr": "Collectif citoyen",
-                          "en": "Citizen collective"
-                        },
-                        "name": "Collectif citoyen"
-                      },
-                      {
-                        "id": "universites",
-                        "label": {
-                          "fr": "Universités / Écoles",
-                          "en": "Universities / Schools"
-                        },
-                        "name": "Universités / Écoles d'ingénieurs ou de commerce / EPST"
-                      },
-                      {
-                        "id": "etablissements-scolaires",
-                        "label": {
-                          "fr": "Établissements scolaires",
-                          "en": "Schools"
-                        },
-                        "name": "Établissements scolaires (Lycée, Collège, Ecole)"
-                      },
-                      {
-                        "id": "collectivites",
-                        "label": {
-                          "fr": "Collectivités",
-                          "en": "Local authorities"
-                        },
-                        "name": "Collectivités (Département, Intercommunalité, Région, etc)"
-                      },
-                      {
-                        "id": "sarl-sa-sas",
-                        "label": {
-                          "fr": "SARL-SA-SAS",
-                          "en": "SARL-SA-SAS"
-                        },
-                        "name": "SARL-SA-SAS"
-                      },
-                      {
-                        "id": "scic",
-                        "label": {
-                          "fr": "SCIC",
-                          "en": "SCIC"
-                        },
-                        "name": "SCIC"
-                      },
-                      {
-                        "id": "scop",
-                        "label": {
-                          "fr": "SCOP",
-                          "en": "SCOP"
-                        },
-                        "name": "SCOP"
-                      },
-                      {
-                        "id": "autre-gestion",
-                        "label": {
-                          "fr": "Autre mode de gestion",
-                          "en": "Other governance"
-                        },
-                        "name": "Autre mode de gestion"
-                      }
-                    ],
-                    "optionStyle": "check",
-                    "order": 5
-                  }
-                ],
-                "filtersByAnswers": {
-                  "activités": {
-                    "label": {
-                      "fr": "Activités",
-                      "en": "Activities"
-                    },
-                    "forms": "6486d24e9cad105cbf29a777",
-                    "path": "lesCommunsDesTierslieux1262023_1215_0.multiCheckboxPluslesCommunsDesTierslieux1262023_1215_0liu3d5bbs2lwwdpiosq",
-                    "finderPath": "answers.lesCommunsDesTierslieux1262023_1215_0.finderlesCommunsDesTierslieux1262023_1215_0lix46h1uhnukfgtzj6s",
-                    "optionStyle": "check",
-                    "order": 6
-                  },
-                  "équipement": {
-                    "label": {
-                      "fr": "Équipements",
-                      "en": "Equipment"
-                    },
-                    "forms": "645b300b6d70bb35426fc0e3",
-                    "path": "lesCommunsDesTierslieux1052023_949_0.multiCheckboxPluslesCommunsDesTierslieux1052023_949_0lhi0h2l1gjvac3zpbcw",
-                    "finderPath": "answers.lesCommunsDesTierslieux1052023_949_0.finderlesCommunsDesTierslieux1052023_949_0lat3sl0xwwg06k856jc",
-                    "optionStyle": "check",
-                    "order": 7
-                  },
-                  "services": {
-                    "label": {
-                      "fr": "Service",
-                      "en": "Service"
-                    },
-                    "type": "form",
-                    "value": {
-                      "Coworking": {
-                        "id": "6925e2b05dd63b02ca70d6d9",
-                        "finder": "answers.navigatorDesTierslieux25112025_209_0.findernavigatorDesTierslieux25112025_209_0miem3epsztzcm9dgim"
-                      },
-                      "Salle de Réunion": {
-                        "id": "6925869ad76aaf6c5a2b2f8a",
-                        "finder": "answers.navigatorDesTierslieux25112025_1436_0.findernavigatorDesTierslieux25112025_1436_0miem3epsztzcm9dgim"
-                      },
-                      "Hébérgement": {
-                        "id": "6925ee8ac537f8056114aec7",
-                        "finder": "answers.navigatorDesTierslieux25112025_2059_0.findernavigatorDesTierslieux25112025_2059_0miem3epsztzcm9dgim"
-                      }
-                    },
-                    "optionStyle": "check",
-                    "order": 8
-                  },
-                  "licoop": {
-                    "label": {
-                      "fr": "Licoop",
-                      "en": "Licoop"
-                    },
-                    "forms": "6876c3e58fa8df3c7f024253",
-                    "path": "navigatorDesTierslieux1572025_2311_0.findernavigatorDesTierslieux1572025_2311_0md5u4tkmsz33mya3xvb",
-                    "finderPath": "answers.navigatorDesTierslieux1572025_2311_0.findernavigatorDesTierslieux1572025_2311_0md5u4tkmsz33mya3xvb",
-                    "optionStyle": "check",
-                    "order": 9
-                  }
-                },
-                "filtersByPath": {
-                  "reseauxThematiques": {
-                    "label": {
-                      "fr": "Réseaux thématiques",
-                      "en": "Thematic networks"
-                    },
-                    "thematicPath": "lesCommunsDesTierslieux17102023_108_0.multiCheckboxPluslesCommunsDesTierslieux17102023_108_0lntzgckrxocls9xuwxo",
-                    "finderPath": "answers.lesCommunsDesTierslieux17102023_108_0.finderlesCommunsDesTierslieux17102023_108_0lo5zvgqitv0b2mx2rl",
-                    "notSourceKey": true,
-                    "optionStyle": "check",
-                    "order": 1
-                  }
-                },
-                "className": "sticky top-20"
+            "headline": {
+              "fr": "Tous les acteurs",
+              "en": "All actors"
+            },
+            "subhead": {
+              "fr": "Recherchez une structure ou un acteur de la Haute Vallée de l’Aude.",
+              "en": "Search for an organisation or actor in the Upper Aude Valley."
+            },
+            "showSearch": true,
+            "searchPlaceholder": {
+              "fr": "Nom, ville, code postal…",
+              "en": "Name, city, postal code…"
+            }
+          }
+        },
+        {
+          "type": "searchProStatic",
+          "id": "lieux-repertoire",
+          "props": {
+            "customHeader": {
+              "title": {
+                "fr": "Tous les acteurs",
+                "en": "All actors"
               }
             },
-            "rightSection": {
-              "type": "searchProStatic",
-              "id": "section-events",
-              "props": {
-                "customHeader": {
-                  "title": {
-                    "fr": "Tous les tiers-lieux",
-                    "en": "All third places"
-                  }
-                },
-                "useFilter": true,
-                "showMap": false,
-                "enableMap": true,
-                "showActiveFiltersTypes": true,
-                "showActiveFiltersTags": true,
-                "disableInfiniteScroll": false,
-                "showDetailedViewToggle": true,
-                "searchVariant": "navigator-tl",
-                "baseParams": {
-                  "defaultTypes": [
-                    "organizations"
-                  ],
-                  "defaultFilters": {
-                    "tags": {
-                      "$nin": [
-                        "RéseauTiersLieux"
-                      ]
-                    },
-                    "address.addressCountry": {
-                      "$in": [
-                        "BE",
-                        "FR",
-                        "GP",
-                        "GF",
-                        "IT",
-                        "RE",
-                        "MQ",
-                        "YT",
-                        "NC",
-                        "CH"
-                      ]
-                    }
-                  },
-                  "defaultSortBy": {
-                    "updated": -1
-                  },
-                  "searchBy": [
-                    "name",
-                    "address.addressLocality",
-                    "address.level4Name",
-                    "address.level3Name",
-                    "address.level2Name",
-                    "address.level1Name",
-                    "address.postalCode"
-                  ],
-                  "indexStepList": 20
-                },
-                "list": {
-                  "columns": {
-                    "sm": 1,
-                    "md": 2,
-                    "lg": 4,
-                    "xl": 4
-                  },
-                  "card": {
-                    "type": "image-cover",
-                    "variant": "image-cover",
-                    "detailsMode": "drawer",
-                    "detailedMode": "service-pricing",
-                    "overlayStats": "service-pricing",
-                    "imageFit": "contain"
-                  }
-                },
-                "map": {
-                  "layout": "split",
-                  "marker": {
-                    "useItemImage": true,
-                    "style": "circle",
-                    "color": "secondary",
-                    "borderColor": "background"
-                  }
-                }
+            "useFilter": false,
+            "showMap": false,
+            "enableMap": false,
+            "showActiveFiltersTypes": false,
+            "showActiveFiltersTags": false,
+            "disableInfiniteScroll": false,
+            "showDetailedViewToggle": true,
+            "searchVariant": "default",
+            "baseParams": {
+              "defaultTypes": [
+                "organizations"
+              ],
+              "sourceKey": [
+                "hva"
+              ],
+              "defaultSortBy": {
+                "updated": -1
+              },
+              "searchBy": [
+                "name",
+                "address.addressLocality",
+                "address.level4Name",
+                "address.level3Name",
+                "address.level2Name",
+                "address.level1Name",
+                "address.postalCode"
+              ],
+              "indexStepList": 20
+            },
+            "list": {
+              "columns": {
+                "sm": 1,
+                "md": 2,
+                "lg": 3,
+                "xl": 4
+              },
+              "card": {
+                "type": "profile",
+                "variant": "profile",
+                "detailsMode": "drawer"
               }
             }
           }
@@ -1667,6 +1448,238 @@
       ]
     },
     {
+      "path": "/nous-rejoindre",
+      "title": {
+        "fr": "Nous rejoindre — Présentation",
+        "en": "Join us — Presentation"
+      },
+      "layout": "fullwidth",
+      "sections": [
+        {
+          "type": "title",
+          "id": "nous-rejoindre-presentation",
+          "props": {
+            "title": {
+              "fr": "Présentation",
+              "en": "Presentation"
+            },
+            "align": "center",
+            "size": "xl"
+          }
+        },
+        {
+          "type": "markdown",
+          "id": "nous-rejoindre-texte",
+          "props": {
+            "sourceType": "inline",
+            "md": "Découlant de la volonté d'acteurs impliqués dans l'économie sociale, solidaire et écologique du territoire, l'association RIHVA (Réseau des Initiatives de la Haute Vallée de l'Aude) a créé ce site en cohérence avec les événements qu'elle organise (la Tambouille des Initiatives, le Festi-Forum des Associations et la Fête des Plantes Sauvages) et les outils qu'elle propose comme la Grainothèque et le magazine L'Audacieux.\n\n## L'objectif\n\nPromouvoir les activités des acteurs locaux par une vitrine qui :\n\n- augmente leur visibilité et incite à la mutualisation ;\n- allège leurs efforts de communication en réduisant leurs coûts de conception, de publication et de distribution de leurs informations ;\n- consolide leur ancrage au sein du territoire en accroissant leur panel d'utilisateurs et de consommateurs.\n\nOffrir aux habitants et aux visiteurs un espace dédié qui :\n\n- concentre, classe et filtre les informations pour faciliter la recherche, le choix et l'identification ;\n- encourage la rencontre, l'échange intergénérationnel, la participation et l'implication ;\n- aide à la découverte des nombreuses, diverses et dynamiques ressources locales ;\n- améliore l'impact écologique en permettant de rationaliser les moyens de communication.\n\n## L'historique\n\nEn 2016 à Greffeil ont eu lieu les rencontres annuelles des amis de François de Ravignan qui avaient pour thème « Relier les Initiatives de la Haute Vallée de l'Aude ». Les échanges sur ce sujet ont permis de mettre en exergue un ensemble de constats assez particuliers :\n\n- un foisonnement d'acteurs et de structures collectives, pour la plupart nouvellement arrivés sur ce territoire, œuvrant principalement dans des domaines sociaux, environnementaux et culturels et portés par une vision commune d'un vivre ensemble bienveillant, épanouissant et réjouissant ;\n- mais ce tissu, quoique dynamique, souffrait d'un manque de réelles synergies entre les initiateurs ainsi que d'une carence de visibilité de leurs actions, souvent liée à des problématiques structurelles, organisationnelles et territoriales ;\n- un besoin apparaissait donc en faveur de la valorisation et du renforcement de ces ressources et de ces potentialités locales, inscrites dans une démarche de développement social, culturel et aussi bien sûr économique.\n\nLes rencontres suivantes des ami·es de François de Ravignan à Serres, Luc/Aude, Festes, Rouvenac, ainsi que plusieurs ateliers organisés par des acteurs-initiateurs locaux intéressés à creuser ce sujet, ont montré une convergence d'idées et des pistes de propositions qui exprimaient :\n\n- une perception commune que la co-construction d'événements ainsi que leurs efforts de publication pour promouvoir leurs activités était sacrément chronophage et énergivore, avec parfois au final des ressentis de faible efficacité et de gaspillage, tous deux créateurs de frustration ;\n- le souhait de renforcer les liens entre les nouveaux « arrivants » sur ce territoire cosmopolite et les habitants autochtones ainsi que les structures plus institutionnelles ;\n- une volonté d'orientation « éthique » respectant les valeurs d'une démarche solidaire et écologique dans le cadre d'un développement local de transition.\n\nPour donner une autre dimension à leurs actions, il s'avérait nécessaire de créer un outil de communication collaboratif dans la contribution et la diffusion."
+          }
+        },
+        {
+          "type": "title",
+          "id": "nous-rejoindre-inscription",
+          "props": {
+            "title": {
+              "fr": "Inscription",
+              "en": "Registration"
+            },
+            "align": "center",
+            "size": "lg"
+          }
+        },
+        {
+          "type": "markdown",
+          "id": "nous-rejoindre-inscription-texte",
+          "props": {
+            "sourceType": "inline",
+            "md": "Vous souhaitez rendre **votre activité, vos initiatives plus visibles** et ainsi renforcer votre ancrage sur les deux communautés de communes du Limouxin et des Pyrénées Audoises !\n\nEh bien, ce site vous offre un **mode de communication indépendant, de confiance et plus efficace** entre vous, les acteurs porteurs d'initiatives et contributeurs au site, et tout visiteur du Portail. Il procure à chacun **un regard plus précis, plus exhaustif et plus pertinent** sur toutes les belles activités du territoire et permet des **mises en relation plus judicieuses**.\n\n## Contribuer au Portail implique\n\n### 1. L'acceptation de la charte ci-dessous\n\nCe Portail regroupe et présente les acteurs qui œuvrent dans la Haute Vallée de l'Aude. Ils ont comme **engagements communs** de :\n\n- valoriser et renforcer les ressources et les potentiels de la Haute Vallée de l'Aude dans une perspective de transition vers une société plus humaine, plus solidaire et plus respectueuse de l'environnement ;\n- faciliter la découverte, la promotion et la mise en réseau de toutes les initiatives locales utiles socialement, écologiquement et culturellement ;\n- impulser une véritable participation citoyenne en encourageant les échanges et les actions collectives pour un mieux-vivre ensemble ;\n- favoriser le pluralisme d'une expression libre, démocratique, non prosélyte et qui ne promeut aucune forme de domination économique, sexiste, raciste, etc. ;\n- porter un message de progrès social et écologique dont le but premier ne soit pas purement lucratif ;\n- contribuer, par son implication personnelle et sa responsabilisation individuelle, à la vie harmonieuse et pérenne du Portail.\n\n### 2. L'adhésion à l'association RIHVA\n\nCette association garantit un fonctionnement démocratique, transparent et désintéressé. Ce site ne sera pérenne que grâce à votre **contribution financière** et, surtout, à vos **contributions rédactionnelles**.\n\n- Le montant minimum annuel est de seulement **20 €**.\n- Vous trouverez le **bulletin d'adhésion** en cliquant sur le bouton ci-dessous.\n- Il est à remplir et à renvoyer avec votre règlement. Un reçu pourra vous être délivré à la demande.\n- Votre compte ne sera actif qu'après réception de votre règlement.\n\n[Télécharger le bulletin d'inscription](https://www.communecter.org/upload/communecter/organizations/5b713de540bb4eb87a808363/file/bulletin-dadhesion-2024.pdf)"
+          }
+        },
+        {
+          "type": "title",
+          "id": "nous-rejoindre-activation",
+          "props": {
+            "title": {
+              "fr": "Activation",
+              "en": "Activation"
+            },
+            "align": "center",
+            "size": "lg"
+          }
+        },
+        {
+          "type": "markdown",
+          "id": "nous-rejoindre-procedure",
+          "props": {
+            "sourceType": "inline",
+            "md": "## Procédure\n\n- Créez **votre compte personnel** en cliquant sur le bouton ci-dessous. Identifiez-vous avec votre adresse courriel personnelle.\n- Vous créez ainsi votre page à renseigner comme vous le souhaitez.\n- En vous rendant sur la page « Répertoire », cliquez sur le bouton vert en haut à droite de la page « **Créer une organisation** ».\n- Une fois validée, **attendez 5 secondes** qu'une page plus complète s'ouvre afin de renseigner la description longue et la bannière, puis validez.\n- Après réception et **acceptation** de votre proposition par notre équipe, vous serez invité à **administrer** votre structure qui apparaîtra en ligne dans le Répertoire.\n- Ensuite, quand vous vous connecterez, vous verrez apparaître en haut à droite du bandeau « Agenda, Répertoire, Annonces » les boutons « Mon chat, Mes notifications, Mon réseau, Ma page et Menu ».\n- Vous pourrez ainsi, dans la page « Agenda », **créer un événement** pour votre organisation en cliquant sur le bouton « Créer un événement ».\n- Une fois validée, **attendez 5 secondes** qu'une page plus complète s'ouvre.\n- Vous pourrez renseigner la description longue et la bannière, mais aussi modifier ou compléter les chapitres en cliquant sur les boutons « Éditer ».\n- Vous pourrez aussi, dans la page « Annonces », **proposer des annonces** pour votre organisation en cliquant sur le bouton « Publier une annonce ».\n- Dans la page « Répertoire », il vous sera toujours possible de **modifier votre organisation** en cliquant sur les boutons « Éditer » à droite.\n- Pensez à **actualiser les pages** afin de faciliter les enregistrements."
+          }
+        }
+      ],
+      "seo": {
+        "description": {
+          "fr": "Présentation du projet Portail HVA et de son histoire."
+        }
+      }
+    },
+    {
+      "path": "/annonces",
+      "title": {
+        "fr": "Annonces",
+        "en": "Announcements"
+      },
+      "layout": "fullwidth",
+      "sections": [
+        {
+          "type": "gridLayout",
+          "id": "annonces-grid",
+          "props": {
+            "leftColumns": 1,
+            "rightColumns": 3,
+            "gap": 4,
+            "align": "stretch",
+            "leftSection": {
+              "type": "filters",
+              "id": "annonces-filtres",
+              "props": {
+                "title": {
+                  "fr": "Catégories",
+                  "en": "Categories"
+                },
+                "defaultOpenGroups": [
+                  "categorie"
+                ],
+                "filterGroups": [
+                  {
+                    "id": "categorie",
+                    "label": {
+                      "fr": "Catégorie",
+                      "en": "Category"
+                    },
+                    "field": "tags",
+                    "options": [
+                      {
+                        "id": "Don",
+                        "label": {
+                          "fr": "Don"
+                        },
+                        "name": "Don"
+                      },
+                      {
+                        "id": "Echange",
+                        "label": {
+                          "fr": "Échange"
+                        },
+                        "name": "Echange"
+                      },
+                      {
+                        "id": "Benevolat",
+                        "label": {
+                          "fr": "Bénévolat"
+                        },
+                        "name": "Benevolat"
+                      },
+                      {
+                        "id": "Pret",
+                        "label": {
+                          "fr": "Prêt"
+                        },
+                        "name": "Pret"
+                      },
+                      {
+                        "id": "Location",
+                        "label": {
+                          "fr": "Location"
+                        },
+                        "name": "Location"
+                      },
+                      {
+                        "id": "Achat",
+                        "label": {
+                          "fr": "Achat"
+                        },
+                        "name": "Achat"
+                      },
+                      {
+                        "id": "Vente",
+                        "label": {
+                          "fr": "Vente"
+                        },
+                        "name": "Vente"
+                      },
+                      {
+                        "id": "Emploi",
+                        "label": {
+                          "fr": "Emploi"
+                        },
+                        "name": "Emploi"
+                      },
+                      {
+                        "id": "Autre",
+                        "label": {
+                          "fr": "Autre"
+                        },
+                        "name": "Autre"
+                      }
+                    ],
+                    "optionStyle": "check",
+                    "order": 0
+                  }
+                ],
+                "className": "sticky top-20"
+              }
+            },
+            "rightSection": {
+              "type": "searchProStatic",
+              "id": "annonces-liste",
+              "props": {
+                "customHeader": {
+                  "title": {
+                    "fr": "Toutes les annonces",
+                    "en": "All announcements"
+                  }
+                },
+                "useFilter": true,
+                "showMap": false,
+                "enableMap": false,
+                "showActiveFiltersTypes": true,
+                "showActiveFiltersTags": true,
+                "disableInfiniteScroll": false,
+                "showDetailedViewToggle": true,
+                "baseParams": {
+                  "defaultTypes": [
+                    "classifieds"
+                  ],
+                  "sourceKey": [
+                    "hva"
+                  ],
+                  "indexStepList": 20
+                },
+                "list": {
+                  "columns": {
+                    "sm": 1,
+                    "md": 2,
+                    "lg": 2,
+                    "xl": 3
+                  },
+                  "card": {
+                    "type": "default",
+                    "variant": "default",
+                    "detailsMode": "drawer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "seo": {
+        "description": {
+          "fr": "Consultez les annonces du Portail HVA."
+        }
+      }
+    },
+    {
       "path": "/actualites",
       "title": {
         "fr": "Actus & Événements - Le réseau social des tiers-lieux",
@@ -1800,6 +1813,45 @@
         "description": {
           "fr": "Toutes les actualités du réseau des tiers-lieux.",
           "en": "All news from the third places network."
+        }
+      }
+    },
+    {
+      "path": "/nous-contacter",
+      "title": {
+        "fr": "Nous contacter",
+        "en": "Contact us"
+      },
+      "layout": "fullwidth",
+      "sections": [
+        {
+          "type": "title",
+          "id": "nous-contacter-titre",
+          "props": {
+            "title": {
+              "fr": "Nous contacter",
+              "en": "Contact us"
+            },
+            "subtitle": {
+              "fr": "Association RIHVA — Réseau des Initiatives de la Haute Vallée de l'Aude",
+              "en": "RIHVA Association — Network of Initiatives of the Upper Aude Valley"
+            },
+            "align": "center",
+            "size": "xl"
+          }
+        },
+        {
+          "type": "markdown",
+          "id": "nous-contacter-coordonnees",
+          "props": {
+            "sourceType": "inline",
+            "md": "## Nous écrire\n\n**Association RIHVA**  \nChez Georges Bennavail  \n1 chemin de Camières  \n11260 Rouvenac\n\n- Courriel du Portail HVA : [portailhva@gmail.com](mailto:portailhva@gmail.com)\n- Courriel de l'association : [reseauhva@gmail.com](mailto:reseauhva@gmail.com)\n- Responsable éditorial : Georges Bennavail\n- Téléphone : [04.68.74.39.73](tel:+33468743973)\n- Courriel du responsable éditorial : [georges.bennavail@orange.fr](mailto:georges.bennavail@orange.fr)\n\n## Signaler un contenu\n\nVous pouvez nous signaler un contenu qui vous semble abusif, contraire à la charte du site ou susceptible de porter atteinte à un tiers par courriel, en précisant le lien concerné et les éléments utiles à son examen."
+          }
+        }
+      ],
+      "seo": {
+        "description": {
+          "fr": "Contacter l'association RIHVA et signaler un contenu du Portail HVA."
         }
       }
     },
@@ -2297,19 +2349,29 @@
     {
       "path": "/mentions-legales",
       "title": {
-        "fr": "Mentions légales - Le réseau social des tiers-lieux",
-        "en": "Legal notice - The third places social network"
+        "fr": "Mentions légales",
+        "en": "Legal notice"
       },
       "layout": "fullwidth",
       "sections": [
         {
-          "type": "html",
+          "type": "title",
+          "id": "mentions-legales-titre",
+          "props": {
+            "title": {
+              "fr": "Mentions légales",
+              "en": "Legal notice"
+            },
+            "align": "center",
+            "size": "xl"
+          }
+        },
+        {
+          "type": "markdown",
           "id": "mentions-legales",
           "props": {
-            "html": {
-              "fr": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Mentions légales</h1>\n<p class=\"text-muted-foreground mb-8\">Conformément à l'article 6-III de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique (LCEN).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Éditeur du site</h2>\n<p class=\"text-muted-foreground mb-2\">Association <a href=\"https://anis-catalyst.org/\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">ANIS</a> — association régie par la loi du 1<sup>er</sup> juillet 1901.</p>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\">\n<li>Siège social : 16, allée de la Filature, 59000 Lille</li>\n<li>N° RNA : W595011926</li>\n<li>SIRET : 439 650 300 00031</li>\n<li>Courriel : contact@tiers-lieux.org</li>\n</ul>\n<p class=\"text-muted-foreground mb-6\">L'association ANIS, qui travaille sur la question des tiers-lieux <a href=\"https://www.youtube.com/watch?v=fdn5qJzSZRM\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">depuis 2011</a>, joue le rôle de garant juridique de l'édition du site tiers-lieux.org pour le collectif des lieux Licoop - Lieux comme Communs de Proximité (voir paragraphe gouvernance). Nous suivons pour cela le modèle juridique de Wikipedia (protégé juridiquement par la Wikimedia Foundation).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Gouvernance</h2>\n<p class=\"text-muted-foreground mb-6\">Tiers-Lieux.org est géré par un collectif de lieux qui se pensent comme des « communs de proximité ». Ils se regroupent sous l'appellation <a href=\"/lieux?licoop=Oui\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">Licoop</a> et ont tous réalisé pour cela l'<a href=\"/coform/6876c3e58fa8df3c7f024253/place\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">auto-diagnostic Licoop</a> (ouvert à tous les lieux), et ont eu un droit de vote une fois leur diagnostic garanti par un <a href=\"https://fr.wikipedia.org/wiki/Syst%C3%A8me_participatif_de_garantie\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">système participatif de garantie</a>. Ce droit de vote leur a été attribué sur le principe d'un lieu = 3 voix (une voix en démocratie directe, une à déléguer au réseau de leur choix et une à déléguer à une ou un contributeur de leur choix). Pour valider juridiquement ce principe, une convention est signée avec l'<a href=\"https://anis-catalyst.org/\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">ANIS</a> et la <a href=\"https://lsc.encommuns.org/\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">Legal Service For Commons</a> : elle reprend ce cadre démocratique et engage statutairement les deux structures à le respecter.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Hébergeur</h2>\n<p class=\"text-muted-foreground mb-6\">Open Atlas — La Saline, 56 rue Andy, 97422 Saint-Paul.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Propriété intellectuelle</h2>\n<p class=\"text-muted-foreground mb-6\">Les éléments graphiques et le logo sont la propriété de la <a href=\"https://lsc.encommuns.org/\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">Legal Service For Commons</a>. Les contenus textes du site sont sous licence libre AGPL 4.0. La plateforme s'appuie sur le logiciel libre <strong>Communecter</strong> (licence <a href=\"https://gitlab.adullact.net/pixelhumain/co2/-/tree/master\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">Apache 2.0 pour le serveur co2</a> et licence <a href=\"https://gitlab.adullact.net/pixelhumain/site-json\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">GPL pour le client</a>) ; les données des tiers-lieux sont diffusées sous licence <strong>ODbL</strong> et accessibles via l'<a href=\"/api-donnees\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">API</a>.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Données personnelles</h2>\n<p class=\"text-muted-foreground mb-6\">Le traitement de vos données personnelles est décrit dans notre <a href=\"/confidentialite\" class=\"text-primary hover:underline\">politique de confidentialité</a>.</p>\n</div>",
-              "en": "<div class=\"container mx-auto max-w-4xl py-16 px-4\">\n<h1 class=\"text-3xl font-bold mb-6\">Legal notice</h1>\n<p class=\"text-muted-foreground mb-8\">In accordance with Article 6-III of French Act No. 2004-575 of 21 June 2004 on confidence in the digital economy (LCEN).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Publisher</h2>\n<p class=\"text-muted-foreground mb-2\">Association <a href=\"https://anis-catalyst.org/\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">ANIS</a> — a non-profit association governed by the French Act of 1 July 1901.</p>\n<ul class=\"text-muted-foreground mb-6 space-y-1 list-disc pl-5\">\n<li>Registered office: 16, allée de la Filature, 59000 Lille, France</li>\n<li>Registration no. (RNA): W595011926</li>\n<li>SIRET: 439 650 300 00031</li>\n<li>Email: contact@tiers-lieux.org</li>\n</ul>\n<p class=\"text-muted-foreground mb-6\">ANIS, which has been working on third places <a href=\"https://www.youtube.com/watch?v=fdn5qJzSZRM\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">since 2011</a>, acts as legal guarantor for the publication of tiers-lieux.org on behalf of the Licoop collective - Lieux comme Communs de Proximité (see the Governance section). We follow the legal model used by Wikipedia (legally protected by the Wikimedia Foundation).</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Governance</h2>\n<p class=\"text-muted-foreground mb-6\">Tiers-Lieux.org is run by a collective of places that see themselves as \"local commons\". They come together under the name <a href=\"/lieux?licoop=Oui\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">Licoop</a> and have all completed the <a href=\"/coform/6876c3e58fa8df3c7f024253/place\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">Licoop self-assessment</a> (open to all places), and were granted voting rights once their assessment was certified through a <a href=\"https://fr.wikipedia.org/wiki/Syst%C3%A8me_participatif_de_garantie\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">participatory guarantee system</a>. These voting rights were granted on the principle of one place = 3 votes (one vote in direct democracy, one to delegate to the network of their choice, and one to delegate to a contributor of their choice). To legally formalise this principle, an agreement with <a href=\"https://anis-catalyst.org/\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">ANIS</a> and Legal Service For Commons is signed, setting out this democratic framework and requiring ANIS and <a href=\"https://lsc.encommuns.org/\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">Legal Service For Commons</a> to statutorily uphold this governance.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Host</h2>\n<p class=\"text-muted-foreground mb-6\">Open Atlas — La Saline, 56 rue Andy, 97422 Saint-Paul, France.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Intellectual property</h2>\n<p class=\"text-muted-foreground mb-6\">The graphic elements and logo are the property of <a href=\"https://lsc.encommuns.org/\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">Legal Service For Commons</a>. The site's text content is published under the free AGPL 4.0 licence. The platform is built on the open-source software <strong>Communecter</strong> (licence <a href=\"https://gitlab.adullact.net/pixelhumain/co2/-/tree/master\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">Apache 2.0 for the co2 server</a> and <a href=\"https://gitlab.adullact.net/pixelhumain/site-json\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">GPL for the client</a>) ; third-place data is published under the <strong>ODbL</strong> licence and accessible via the <a href=\"/api-donnees\" class=\"text-primary hover:underline\" target=\"_blank\" rel=\"noopener noreferrer\">API</a>.</p>\n<h2 class=\"text-xl font-bold mb-3 mt-8\">Personal data</h2>\n<p class=\"text-muted-foreground mb-6\">The processing of your personal data is described in our <a href=\"/confidentialite\" class=\"text-primary hover:underline\">privacy policy</a>.</p>\n</div>"
-            }
+            "sourceType": "inline",
+            "md": "En vous connectant sur ce site, vous acceptez sans réserve les présentes modalités. Conformément à l'article 6 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique, les responsables du présent site internet [https://www.portailhva.org/](https://www.portailhva.org/) sont :\n\n## Éditeur du site\n\n**Association RIHVA — Réseau des Initiatives de la Haute Vallée de l'Aude**\n\nChez Georges Bennavail  \n1 chemin de Camières  \n11260 Rouvenac  \n[reseauhva@gmail.com](mailto:reseauhva@gmail.com)\n\n- N° RNA : W112002719\n- Identifiant SIREN : 84246473700019\n- Code APE : 9499Z\n\n### Responsable éditorial\n\nGeorges Bennavail  \nTéléphone : 04.68.74.39.73  \n[georges.bennavail@orange.fr](mailto:georges.bennavail@orange.fr)\n\nCette association, dont l'objet est de **faciliter la mise en réseau des acteurs porteurs d'initiatives en Haute Vallée de l'Aude**, inscrit son projet dans une dimension d'intérêt général en s'ouvrant à tous les publics, notamment les plus fragiles, en garantissant en toutes circonstances un fonctionnement démocratique et transparent et en assurant le caractère désintéressé de sa gestion.\n\nLes modérateurs du site sont les administrateurs de l'association désignés pour cela.\n\nLes renseignements nominatifs recueillis lors de votre adhésion font l'objet d'un traitement informatisé et sont destinés au secrétariat de l'association. Conformément aux dispositions de la loi n°78-17 du 6 janvier 1978 relative à l'informatique, aux fichiers et aux libertés, vous bénéficiez d'un droit d'accès aux informations qui vous concernent et de rectification de celles-ci. Pour exercer ce droit et obtenir la communication de ces informations, adressez-vous au secrétariat de l'association.\n\n## Développeur du site\n\n**Association loi 1901 Open Atlas**\n\n- Numéro de SIRET : 513 381 830 00027\n- 56 rue Andy, 97422 La Réunion\n- Courriel : [contact@communecter.org](mailto:contact@communecter.org)\n- Site web : [https://www.open-atlas.org/](https://www.open-atlas.org/)\n\n## Hébergeur du site\n\n- Hébergeur : [OVH.net](https://www.ovh.com/)\n- Nom de domaine : [Gandi.net](https://help.gandi.net/fr/contact/) \n\n## Conditions d'utilisation\n\nSeuls les acteurs-contributeurs dont les structures ou organisations ont été validées sont autorisés à alimenter leurs pages allouées sur le site.\n\nLe site ne pourra, **en aucun cas, être tenu responsable** du contenu des documents — textes, photos ou autres — fournis par les acteurs-contributeurs.\n\n**Les modérateurs du site se réservent le droit de supprimer**, sans préavis ni indemnité ni droit à remboursement, toute information qui ne serait pas conforme à la charte du site et/ou qui serait susceptible de porter atteinte à un tiers.\n\n**Il est permis à tout utilisateur**, acteur-contributeur ou visiteur, de nous signaler un contenu qui lui semble abusif et/ou contraire à la charte en cliquant sur l'onglet « Nous contacter »."
           }
         }
       ]
@@ -2551,17 +2613,17 @@
           {
             "href": "/lieux",
             "label": {
-              "fr": "Répertoire"
+              "fr": "Acteurs"
             }
           },
           {
-            "href": "/actualites",
+            "href": "/annonces",
             "label": {
               "fr": "Annonces"
             }
           },
           {
-            "href": "/register",
+            "href": "/nous-rejoindre",
             "label": {
               "fr": "Nous Rejoindre"
             },
@@ -2570,7 +2632,7 @@
             }
           },
           {
-            "href": "/a-propos",
+            "href": "/nous-contacter",
             "label": {
               "fr": "Nous Contacter"
             }

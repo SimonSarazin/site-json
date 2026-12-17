@@ -628,6 +628,10 @@ export function Agenda({ props }: { props: AgendaSectionProps }) {
           preview={preview}
           columns={columns}
           showTabs={showTabs}
+          onEventClick={(ev) => {
+            setSelected(ev as unknown as SearchEntity);
+            setOpenDetails(true);
+          }}
           // Teaser (limit) : pas de « charger plus » — on plafonne déjà les buckets. Sinon, pagination
           // PAR ONGLET : En cours/À venir sur le flux « prochains », Passés sur le sien.
           hasMore={limit ? undefined : { ongoing: upcomingFetch.hasNextPage, upcoming: upcomingFetch.hasNextPage, past: pastFetch.hasNextPage }}
