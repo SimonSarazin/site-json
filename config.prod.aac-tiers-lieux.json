@@ -30,10 +30,10 @@
   },
   "header": {
     "type": "mega-menu",
-    "logo": "images/tiersLieux/Logo_Tl_Temp2.png",
+    "logo": "/images/aac-tiers-lieux/TL_Appel_a_communs.svg",
     "logoAlt": {
-      "fr": "Tiers Lieux",
-      "en": "Tiers Lieux"
+      "fr": "Appel à communs des tiers-lieux",
+      "en": "Third places call for commons"
     },
     "path": "/",
     "nav": [
@@ -108,8 +108,8 @@
               "en": "Identify resources useful to third places and support the groups that take care of them."
             },
             "subtitle": {
-              "fr": "La plateforme des communs des tiers-lieux est active : présentez vos ressources, déclarez vos besoins de financement pour chaque enjeu identifié et animez le soutien des acteurs intéressés.",
-              "en": "The third places commons platform is active: present your resources, declare your financing needs for each identified challenge and mobilize support from interested actors."
+              "fr": "La plateforme des communs des tiers-lieux est active : présentez vos ressources, déclarez vos besoins de financement pour chaque enjeu identifié et mobilisons pour permettre de cofinancer les communs de l’écosystème.\n\nVous pourrez aussi, via le catalogue des usages, répondre au questionnaire de vos propres usages en tiers-lieu, une étape indispensable pour faciliter la coopération.",
+              "en": "The third places commons platform is active: present your resources, declare your financing needs for each identified challenge and mobilize support to co-finance the commons of the ecosystem.\n\nYou can also use the uses catalogue to answer questions about your own third-place usage — an essential step to facilitate cooperation."
             },
             "className": "bg-white",
             "align": "center",
@@ -121,24 +121,13 @@
           "id": "welcome-contribute",
           "props": {
             "layout": "grid",
-            "columns": 3,
+            "columns": 2,
             "variant": "default",
-            "className": "bg-accent/40",
+            "className": "max-w-xl mx-auto",
             "showHeader": false,
             "showResultCount": false,
             "showViewToggle": false,
             "items": [
-              {
-                "title": {
-                  "fr": "Contributeurs aux communs",
-                  "en": "Commons contributors"
-                },
-                "text": {
-                  "fr": "Vous cherchez une ressource ouverte et partagée pour répondre à vos besoins ? Vous avez envie de contribuer aux communs des tiers-lieux afin de mutualiser les efforts ?",
-                  "en": "Are you looking for an open, shared resource to meet your needs? Would you like to contribute to third-place commons and mutualize efforts?"
-                },
-                "href": "/communs"
-              },
               {
                 "title": {
                   "fr": "54",
@@ -147,8 +136,7 @@
                 "text": {
                   "fr": "Communs déposés",
                   "en": "Commons submitted"
-                },
-                "href": "/communs"
+                }
               },
               {
                 "title": {
@@ -158,8 +146,7 @@
                 "text": {
                   "fr": "Contributeurs",
                   "en": "Contributors"
-                },
-                "href": "/communs"
+                }
               }
             ]
           }
@@ -190,6 +177,16 @@
             },
             "showDepositButton": true,
             "className": "max-w-7xl mx-auto px-6 pb-20"
+          }
+        },
+        {
+          "type": "html",
+          "id": "welcome-communs-tous",
+          "props": {
+            "html": {
+              "fr": "<div class=\"flex justify-center px-6 pb-16 pt-4\"><a href=\"/communs\" class=\"inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90\">Voir tous les communs</a></div>",
+              "en": "<div class=\"flex justify-center px-6 pb-16 pt-4\"><a href=\"/communs\" class=\"inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90\">View all commons</a></div>"
+            }
           }
         }
       ]
@@ -1903,30 +1900,8 @@
                 },
                 "defaultOpen": false,
                 "content": {
-                  "fr": "<p>Pour plus d'informations, contactez notre équipe :</p><ul><li>Par email : <a href=\"mailto:bonjour@lescommunsdestierslieux.org\">bonjour@lescommunsdestierslieux.org</a></li><li>Sur le chat des Tiers-Lieux : <a href=\"https://matrix.to/#/#AAC_general:tiers-lieux.org\">ici</a></li><li>Sur le Forum des Tiers-Lieux : <a href=\"http://forum.tiers-lieux.org/t/lappel-a-communs-des-tiers-lieux-espace-dechanges-sur-le-dispositif\">ici</a></li></ul>",
-                  "en": "<p>For more information, contact our team:</p><ul><li>By email: <a href=\"mailto:bonjour@lescommunsdestierslieux.org\">bonjour@lescommunsdestierslieux.org</a></li><li>On the Third Places chat: <a href=\"https://matrix.to/#/#AAC_general:tiers-lieux.org\">here</a></li><li>On the Third Places forum: <a href=\"http://forum.tiers-lieux.org/t/lappel-a-communs-des-tiers-lieux-espace-dechanges-sur-le-dispositif\">here</a></li></ul>"
-                }
-              },
-              {
-                "title": {
-                  "fr": "Comment fonctionne la campagne de cofinancement abondée par France Tiers-lieux (2024) ?",
-                  "en": "How does the co-financing campaign supported by France Tiers-lieux (2024) work?"
-                },
-                "defaultOpen": false,
-                "content": {
-                  "fr": "<p>Pendant la campagne de cofinancement, chaque tiers-lieu doit indiquer le montant du financement qu’il souhaite allouer à un ou plusieurs communs. Une fois les montants attribués aux communs de son choix, un récapitulatif (appelé « panier d’investissements ») de ses choix lui est présenté sur lequel s’affiche le montant total de ses investissements et la part de cofinancement de France Tiers-lieux (appelée « abondement ») qui sera attribuée aux communs qu’il a choisi.</p><p>Pour cette première expérimentation, France Tiers-lieux double l’investissement des tiers-lieux jusqu’à 500 € par tiers-lieu, sur le principe suivant : pour chaque tranche de 100 € versée par un tiers-lieu à un commun, France Tiers-lieux alloue 100 € à ce même commun (et ce jusqu’à épuisement de son enveloppe budgétaire de 100 000 €).</p><p>Il est possible pour un tiers-lieu d’investir plus de 500 € dans la campagne de cofinancement mais dans ce cas, l’abondement de France Tiers-lieux sera plafonné en tout état de cause à 500 €, quel que soit le montant de l’investissement de ce tiers-lieu.</p><p>Une fois l’engagement confirmé, les cofinancements (du tiers-lieu et de France Tiers-lieux) sont affichés sur la page du commun.</p>",
-                  "en": "<p>During the co-financing campaign, each third place indicates the amount it wishes to allocate to one or more commons. After the amounts have been assigned to the selected commons, a summary (called the \"investment basket\") displays the total investment and the France Tiers-lieux co-financing share (called the \"match\") allocated to the selected commons.</p><p>For this first pilot, France Tiers-lieux matches third-place investments up to €500 per third place: for each €100 paid by a third place to a common, France Tiers-lieux allocates €100 to the same common, until the €100,000 budget is exhausted.</p><p>A third place may invest more than €500, but the France Tiers-lieux match is capped at €500 regardless of the investment amount.</p><p>Once the commitment is confirmed, both co-financing amounts are displayed on the common's page.</p>"
-                }
-              },
-              {
-                "title": {
-                  "fr": "Quelle aide est disponible pour les porteurs de Commun ?",
-                  "en": "What support is available for commons applicants?"
-                },
-                "defaultOpen": false,
-                "content": {
-                  "fr": "<p>La Fabrique à Communs fournit un accompagnement technique pour la présentation des communs et l'utilisation de la plateforme, ainsi que des conseils sur les projets et les relations avec l'écosystème des tiers-lieux. Cet accompagnement est réalisé de manière contributive sur les points suivants :</p><ul><li>Prise de recul sur la description du commun</li><li>Aide à la transparence des informations vis-à-vis des Tiers-Lieux</li><li>Échanges autour de la présentation de la candidature</li></ul><p>Les problématiques liées à la plateforme elle-même seront à traiter directement avec le chat d’Open Atlas.</p>",
-                  "en": "<p>The Fabrique à Communs provides technical support for presenting commons and using the platform, as well as advice on projects and relationships within the third-place ecosystem. This support is provided on a contributory basis for:</p><ul><li>Reviewing the description of the common</li><li>Helping make information transparent to third places</li><li>Discussing the presentation of the application</li></ul><p>Platform-related issues should be handled directly through the Open Atlas chat.</p>"
+                  "fr": "<p>Pour plus d'informations, contactez notre équipe :</p><ul><li>Par email : <a href=\"mailto:contact@tiers-lieux.org\">contact@tiers-lieux.org</a></li><li>Sur le chat des Tiers-Lieux : <a href=\"https://matrix.to/#/#AAC_general:tiers-lieux.org\">ici</a></li><li>Sur le Forum des Tiers-Lieux : <a href=\"http://forum.tiers-lieux.org/t/lappel-a-communs-des-tiers-lieux-espace-dechanges-sur-le-dispositif\">ici</a></li></ul>",
+                  "en": "<p>For more information, contact our team:</p><ul><li>By email: <a href=\"mailto:contact@tiers-lieux.org\">contact@tiers-lieux.org</a></li><li>On the Third Places chat: <a href=\"https://matrix.to/#/#AAC_general:tiers-lieux.org\">here</a></li><li>On the Third Places forum: <a href=\"http://forum.tiers-lieux.org/t/lappel-a-communs-des-tiers-lieux-espace-dechanges-sur-le-dispositif\">here</a></li></ul>"
                 }
               },
               {
@@ -1975,28 +1950,6 @@
               },
               {
                 "title": {
-                  "fr": "Quels sont les critères de sélection pour la campagne de cofinancement abondée France Tiers-lieux (2024) ?",
-                  "en": "What are the selection criteria for the France Tiers-lieux supported co-financing campaign (2024)?"
-                },
-                "defaultOpen": false,
-                "content": {
-                  "fr": "<p>Les critères sont :</p><ul><li>Réponse aux priorités des tiers-lieux.</li><li>Gouvernance partagée et organisation collective.</li><li>Clarté des modalités de contribution.</li><li>Maturité et structuration du commun.</li><li>Justification des besoins financiers.</li></ul>",
-                  "en": "<p>The criteria are:</p><ul><li>Response to third-place priorities.</li><li>Shared governance and collective organisation.</li><li>Clear contribution arrangements.</li><li>Common maturity and structure.</li><li>Justification of financial needs.</li></ul>"
-                }
-              },
-              {
-                "title": {
-                  "fr": "Quelles sont les priorités identifiées pour la campagne de cofinancement abondée France Tiers-lieux (2024) ?",
-                  "en": "What priorities were identified for the France Tiers-lieux supported co-financing campaign (2024)?"
-                },
-                "defaultOpen": false,
-                "content": {
-                  "fr": "<p>Les priorités sont :</p><ul><li>Outils de gestion (ERP, comptabilité).</li><li>Ressources juridiques.</li><li>Gestion des RH et des bénévoles.</li><li>Formation et échange de compétences (exemple : Open Badges).</li><li>Animation de communautés.</li><li>Documentation et évaluation.</li><li>Recherche de financement.</li><li>Gouvernance partagée.</li><li>Communication non propriétaire.</li><li>Coopération avec les collectivités territoriales.</li></ul>",
-                  "en": "<p>The priorities are:</p><ul><li>Management tools (ERP, accounting).</li><li>Legal resources.</li><li>HR and volunteer management.</li><li>Training and skills exchange (for example, Open Badges).</li><li>Community facilitation.</li><li>Documentation and evaluation.</li><li>Fundraising.</li><li>Shared governance.</li><li>Non-proprietary communication.</li><li>Cooperation with local and regional authorities.</li></ul>"
-                }
-              },
-              {
-                "title": {
                   "fr": "Quels sont les engagements des porteurs de Commun ?",
                   "en": "What commitments do commons applicants make?"
                 },
@@ -2014,8 +1967,8 @@
     {
       "path": "/a-propos",
       "title": {
-        "fr": "À propos de Tiers-Lieux.org",
-        "en": "About Tiers-Lieux.org"
+        "fr": "À propos de Tiers-Lieux.org et de l’appel à communs",
+        "en": "About Tiers-Lieux.org and the call for commons"
       },
       "layout": "fullwidth",
       "seo": {
@@ -2030,8 +1983,8 @@
           "id": "a-propos-hero",
           "props": {
             "title": {
-              "fr": "À propos de Tiers-Lieux.org",
-              "en": "About Tiers-Lieux.org"
+              "fr": "À propos de Tiers-Lieux.org et de l’appel à communs",
+              "en": "About Tiers-Lieux.org and the call for commons"
             },
             "subtitle": {
               "fr": "Plateforme de coopération par et pour les tiers-lieux",
@@ -2051,8 +2004,8 @@
               "en": "Welcome to this platform dedicated to cooperation between places"
             },
             "description": {
-              "fr": "Ici, vous pouvez communiquer entre tiers-lieux, utiliser de super outils libres pour vous faciliter la vie et profiter de nombreux services proposés par les tiers-lieux eux-mêmes.\n\nVoici les services actuellement proposés :\n\n- **[Service](/services)** — Le moteur de recherche dans les services proposés par les lieux (salles de réunion, hébergements, espaces de coworking, etc.), avec aussi une page dédiée aux professionnels : [tiers-lieux.org/reservation](/reservation).\n- **[Lieux](/lieux)** — Les lieux et leurs fiches (avec événements, actualités, données, etc.) et leur observatoire.\n- **[Outils](/outils-ressources)** — Les outils pour un lieu (en partenariat avec [Lasuite.coop](https://Lasuite.coop)), mais aussi pour échanger entre lieux avec le forum et le chat, et capitaliser les connaissances avec notre wiki Movilab.\n- **[Communs](/communs)** — La base des communs globaux à l’écosystème, la possibilité de les cofinancer et de suivre les améliorations, mais aussi de remonter nos usages pour créer plus de mutualisation.\n- **[Coopérer](/cooperer)** — Un espace pour organiser la gouvernance et la vie de [Tiers-Lieux.org](/), avec notamment le diagnostic Licoop (Lieu comme commun de proximité), un espace de décision collectif et le suivi de nos événements.\n\nMais qu’est-ce qui fait l’originalité de [Tiers-Lieux.org](/) ? On vous dit tout ci-dessous !",
-              "en": "Here, you can connect with other third places, use great free tools to make life easier, and benefit from many services offered by third places themselves.\n\nHere are the services currently available:\n\n- **[Service](/services)** — Search services offered by places (meeting rooms, accommodation, coworking spaces, etc.), with a dedicated page for professionals: [tiers-lieux.org/reservation](/reservation).\n- **[Places](/lieux)** — Places and their profiles (including events, news and data) as well as their observatory.\n- **[Tools](/outils-ressources)** — Tools for a place (in partnership with [Lasuite.coop](https://Lasuite.coop)), ways to connect with other places through the forum and chat, and a way to build shared knowledge through our Movilab wiki.\n- **[Commons](/communs)** — A directory of commons across the ecosystem, with ways to co-fund them, track improvements and share our uses to foster greater mutualisation.\n- **[Cooperate](/cooperer)** — A space to organise the governance and life of [Tiers-Lieux.org](/), including the Licoop (Place as a Local Commons) diagnosis, a collective decision-making space and event tracking.\n\nBut what makes [Tiers-Lieux.org](/) unique? Find out below!"
+              "fr": "Cette plateforme dédiée aux communs des tiers-lieux va vous permettre 3 choses en particulier :\n\n- Identifier les communs existants\n- Recenser vos usages de solutions et consulter le catalogue des solutions des lieux\n- Cofinancer et suivre les avancées des communs que vous utilisez ou souhaitez soutenir afin de mutualiser à plusieurs\n\nCette plateforme est reliée à l’outillage proposé par [tiers-lieux.org](https://tiers-lieux.org) dont voici les services actuellement proposés :\n\n- **[Service](/services)** — Le moteur de recherche dans les services proposés par les lieux (salles de réunion, hébergements, espaces de coworking, etc.), avec aussi une page dédiée aux professionnels : [tiers-lieux.org/reservation](/reservation).\n- **[Lieux](/lieux)** — Les lieux et leurs fiches (avec événements, actualités, données, etc.) et leur observatoire.\n- **[Outils](/outils-ressources)** — Les outils pour un lieu (en partenariat avec [Lasuite.coop](https://Lasuite.coop)), mais aussi pour échanger entre lieux avec le forum et le chat, et capitaliser les connaissances avec notre wiki Movilab.\n- **[Communs](/communs)** — La base des communs globaux à l’écosystème, la possibilité de les cofinancer et de suivre les améliorations, mais aussi de remonter nos usages pour créer plus de mutualisation.\n- **[Coopérer](/cooperer)** — Un espace pour organiser la gouvernance et la vie de [Tiers-Lieux.org](/), avec notamment le diagnostic Licoop (Lieu comme commun de proximité), un espace de décision collectif et le suivi de nos événements.\n\nMais qu’est-ce qui fait l’originalité de [Tiers-Lieux.org](/) ? On vous dit tout ci-dessous !",
+              "en": "This platform dedicated to third places commons will allow you to do three things in particular:\n\n- Identify existing commons\n- Catalogue your solution usage and browse the places' solution catalogue\n- Co-finance and follow the progress of commons you use or wish to support, in order to mutualize together\n\nThis platform is connected to the tools offered by [tiers-lieux.org](https://tiers-lieux.org), whose services are presented below:\n\n- **[Service](/services)** — Search services offered by places (meeting rooms, accommodation, coworking spaces, etc.), with a dedicated page for professionals: [tiers-lieux.org/reservation](/reservation).\n- **[Places](/lieux)** — Places and their profiles (including events, news and data) as well as their observatory.\n- **[Tools](/outils-ressources)** — Tools for a place (in partnership with [Lasuite.coop](https://Lasuite.coop)), ways to connect with other places through the forum and chat, and a way to build shared knowledge through our Movilab wiki.\n- **[Commons](/communs)** — A directory of commons across the ecosystem, with ways to co-fund them, track improvements and share our uses to foster greater mutualisation.\n- **[Cooperate](/cooperer)** — A space to organise the governance and life of [Tiers-Lieux.org](/), including the Licoop (Place as a Local Commons) diagnosis, a collective decision-making space and event tracking.\n\nBut what makes [Tiers-Lieux.org](/) unique? Find out below!"
             },
             "imagePosition": "right",
             "width": "wide"
@@ -2628,8 +2581,8 @@
               "en": "Identify resources useful to third places and support the groups that take care of them."
             },
             "subtitle": {
-              "fr": "La plateforme des communs des tiers-lieux est active : présentez vos ressources, déclarez vos besoins de financement pour chaque enjeu identifié et animez le soutien des acteurs intéressés.",
-              "en": "The third places commons platform is active: present your resources, declare your financing needs for each identified challenge and mobilize support from interested actors."
+              "fr": "La plateforme des communs des tiers-lieux est active : présentez vos ressources, déclarez vos besoins de financement pour chaque enjeu identifié et mobilisons pour permettre de cofinancer les communs de l’écosystème.",
+              "en": "The third places commons platform is active: present your resources, declare your financing needs for each identified challenge and mobilize support to co-finance the commons of the ecosystem."
             },
             "align": "center",
             "size": "xl"
@@ -2844,10 +2797,10 @@
   ],
   "footer": {
     "type": "minimal-centered",
-    "logo": "images/tiersLieux/Logo_Tl_Temp2.png",
+    "logo": "/images/aac-tiers-lieux/TL_Appel_a_communs.svg",
     "logoAlt": {
-      "fr": "Tiers Lieux",
-      "en": "Tiers Lieux"
+      "fr": "Appel à communs des tiers-lieux",
+      "en": "Third places call for commons"
     },
     "columns": [
       {
@@ -3096,7 +3049,7 @@
         "shadow2xl": "0px 20px 48px 0px hsl(0 0% 0% / 0.50)"
       }
     },
-    "customCSS": "#a-propos-licoop .prose > p:last-child { text-align: center; }\n@media (min-width: 640px) { footer > .container > div:last-child { justify-content: flex-end; } }\nheader nav > div > div:nth-child(2) { gap: 2rem; }\nheader nav > div > div:nth-child(2) > div { margin-left: 0 !important; }\n#welcome-hero { padding: 3.75rem 1.5rem 2.5rem; background: #fff; }\n#welcome-hero h2 { max-width: 1000px; margin: 0 auto 1.25rem; color: #43c9b7; font-family: Montserrat, Inter, sans-serif; font-size: clamp(2rem, 3.6vw, 3.25rem); font-weight: 800; line-height: 1.06; letter-spacing: -0.045em; }\n#welcome-hero p { max-width: 760px; margin: 0 auto; color: #333333; font-size: clamp(1.05rem, 1.5vw, 1.25rem); line-height: 1.6; }\n#welcome-contribute { background: #fff; padding-top: 1.5rem; padding-bottom: 3.5rem; }\n#welcome-contribute > div { max-width: 1500px; }\n#welcome-contribute .grid { gap: 2rem; }\n#welcome-contribute .grid > a { height: 250px; }\n#welcome-contribute .grid > a > div { height: 100%; min-height: 250px; border: 1px solid #e0e7e9; border-radius: 1.35rem; box-shadow: 0 2px 6px rgba(33, 71, 74, 0.04); background: #fff; padding: 2rem 2rem 1.75rem; }\n#welcome-contribute .grid > a:nth-child(1) > div { display: flex; flex-direction: column; }\n#welcome-contribute .grid > a:nth-child(1) h3 { margin: 0 0 2.25rem; color: #0f2944; font-family: Montserrat, Inter, sans-serif; font-size: 1.55rem; line-height: 1.25; text-align: left; }\n#welcome-contribute .grid > a:nth-child(1) p { max-width: 26rem; margin: 0; color: #43c9b7; font-family: Montserrat, Inter, sans-serif; font-size: 1.15rem; line-height: 1.55; text-align: left; }\n#welcome-contribute .grid > a:nth-child(2) h3,\n#welcome-contribute .grid > a:nth-child(3) h3 { margin: 0 0 2.75rem; color: #0f2944; font-family: Montserrat, Inter, sans-serif; font-size: 1.55rem; line-height: 1.25; text-align: left; }\n#welcome-contribute .grid > a:nth-child(2) p,\n#welcome-contribute .grid > a:nth-child(3) p { margin: 0; color: #43c9b7; font-family: Montserrat, Inter, sans-serif; font-size: 1.15rem; line-height: 1.55; text-align: left; }\n#welcome-contribute .grid > a h3 { font-family: Montserrat, Inter, sans-serif; }\n#welcome-communs { background: #fff; }\n#welcome-communs h2 { color: #43c9b7; font-family: Montserrat, Inter, sans-serif; }"
+    "customCSS": "#a-propos-licoop .prose > p:last-child { text-align: center; }\n@media (min-width: 640px) { footer > .container > div:last-child { justify-content: flex-end; } }\nheader nav > div { gap: 0.75rem; }\nheader nav > div > div:nth-child(2) { gap: 0.35rem; }\nheader nav > div > div:nth-child(2) > div { margin-left: 0 !important; }\nheader nav [class*=\"pledge\"], header nav [class*=\"promise\"] { margin-left: 0.25rem; margin-right: 0.25rem; white-space: nowrap; }\n#welcome-hero { padding: 1.75rem 1.5rem 1rem; background: #fff; }\n#welcome-hero h2 { max-width: 1000px; margin: 0 auto 0.55rem; color: #43c9b7; font-family: Montserrat, Inter, sans-serif; font-size: clamp(2rem, 3.6vw, 3.25rem); font-weight: 800; line-height: 1.06; letter-spacing: -0.045em; }\n#welcome-hero p { max-width: 760px; margin: 0.75rem auto 0; color: #333333; font-size: clamp(0.88rem, 1.1vw, 1rem); line-height: 1.4; }\n#welcome-contribute { background: #fff; padding-top: 0.5rem; padding-bottom: 2rem; }\n#welcome-contribute > div { max-width: 760px; }\n#welcome-contribute .grid { gap: 1.25rem; }\n#welcome-contribute .grid > a { height: 96px; }\n#welcome-contribute .grid > a > div { height: 100%; min-height: 96px; border: 1px solid #e0e7e9; border-radius: 0.9rem; box-shadow: 0 2px 6px rgba(33, 71, 74, 0.04); background: #fff; padding: 1.25rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }\n#welcome-contribute .grid > a h3 { margin: 0; color: #0f2944; font-family: Montserrat, Inter, sans-serif; font-size: 1.25rem; line-height: 1.15; text-align: center; }\n#welcome-contribute .grid > a p { margin: 0.15rem 0 0; color: #43c9b7; font-family: Montserrat, Inter, sans-serif; font-size: 1rem; line-height: 1.3; text-align: center; }\n#welcome-communs { background: #fff; padding-top: 1rem; }\n#welcome-communs h2 { color: #43c9b7; font-family: Montserrat, Inter, sans-serif; }"
   },
   "auth": {
     "variant": "default",
