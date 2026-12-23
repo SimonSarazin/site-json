@@ -6,11 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCocolight } from "@/hooks/useCocolight";
 import { useToast } from "@/hooks/use-toast";
+import type { EntityTypes } from "@communecter/cocolight-api-client";
 
 interface ClassifiedModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreated?: (entity: unknown) => void;
+  onCreated?: (entity: EntityTypes) => void;
 }
 
 function randomObjectId(): string {
@@ -20,7 +21,7 @@ function randomObjectId(): string {
 }
 
 export default function ClassifiedModal({ open, onOpenChange, onCreated }: ClassifiedModalProps) {
-  const { apiClient, me } = useCocolight();
+  const { api, me } = useCocolight();
   const { toast } = useToast();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -31,7 +32,7 @@ export default function ClassifiedModal({ open, onOpenChange, onCreated }: Class
   const [submitting, setSubmitting] = useState(false);
 
   const submit = async () => {
-    if (!apiClient || !me?.id) return;
+    if (!api || !me?.id) return;
     if (!name.trim() || !subtype.trim()) {
       toast({ title: "Information manquante", description: "Le titre et la catégorie sont requis.", variant: "destructive" });
       return;
@@ -39,7 +40,7 @@ export default function ClassifiedModal({ open, onOpenChange, onCreated }: Class
 
     setSubmitting(true);
     try {
-      const result = await apiClient.call("ADD_CLASSIFIED", {
+      const result = await api.endpointApi.addClassified({
         id: randomObjectId(),
         collection: "classifieds",
         key: "classified",
@@ -47,6 +48,7 @@ export default function ClassifiedModal({ open, onOpenChange, onCreated }: Class
         section,
         category,
         subtype: subtype.trim(),
+        scope: "",
         description: description.trim() || undefined,
         tags: tags.split(",").map((tag) => tag.trim()).filter(Boolean),
         preferences: {
